@@ -281,7 +281,7 @@ Lead: Ashley Wu (sign-off) · With: everyone
 - The public app is in **open beta** (`beta:true`): everything is free and visible. Post-beta behavior is built and tested
   (v87) but the switch stays off until Chris decides (cutoff date, LongShots public or not, Quick Pick/drafts without the
   board).
-- From **Dec 1** the Best 3 rank by "proven lanes" (`d4.b3lane`, v3.5.38); November's card is untouched.
+- From **Nov 28** the Best 3 rank by "proven lanes" (`d4.b3lane`, v3.5.38; moved up from Dec 1 in v3.5.40 at Chris's call). Cards locked before that are untouched.
 - The womb/storage incident of Nov 26 is fixed (v3.5.37): storage merges all the way down; pages without saved history leave
   the womb, calibration rows and power history alone.
 - The December launch brief (audit, backtest, beta-exit plan, positioning) is a Claude Doc Chris has.
