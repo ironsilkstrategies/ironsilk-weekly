@@ -196,7 +196,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!HELD.size ||
 /* …and an iPhone zooms the whole page in when a box under 16px gets the keyboard (the stake box zoomed the Slate in). On iOS only, the
    page keeps its own scale while typing; pinching to zoom still works there, iOS ignores the cap for fingers. */
 try { if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { const m = document.querySelector('meta[name="viewport"]'); if (m && !/maximum-scale/.test(m.content)) m.content += ',maximum-scale=1'; } } catch (e) { /* no viewport tag: nothing to hold */ }
-const repaintLive = () => { if (WIRE) WIRE.tick(); if (S.tab === 'live' && WIRE) viewLive(); else if (S.tab === 'today' || S.tab === 'longshots' || S.tab === 'props' || S.tab === 'slate' || S.tab === 'cast') render(); else if (S.tab === 'challenges') runsRepaint(); else if (S.tab === 'tix') tixRepaint(); };
+const repaintLive = () => { if (WIRE) WIRE.tick(); if (S.tab === 'live' && WIRE) viewLive(); else if (S.tab === 'today' || S.tab === 'longshots' || S.tab === 'props' || S.tab === 'slate' || S.tab === 'cast') render(); else if (S.tab === 'challenges') runsRepaint(); else if (S.tab === 'tix') tixRepaint(); else if (S.tab === 'receipts') rcLive(); };
 let rpT = 0; const liveRepaint = () => { clearTimeout(rpT); rpT = setTimeout(() => { whenFree(repaintLive); runDot(); }, 120); };
 /* v62 · the run cards follow the scores on their own (the rest of the Challenges page — its search box, its filters — stays put) */
 function runsRepaint() { const g = $('#v-challenges .rgrid'); if (!g) return; const f = document.activeElement, sel = f && f.closest && f.closest('.runcard') ? f.dataset.change && f.dataset.rid : null; if (sel) return; g.innerHTML = liveRuns().map(runCard).join(''); }
@@ -350,7 +350,7 @@ function viewToday() {
       : `<h1 class="title">Today’s card</h1><div class="slips"><div class="shimmer"></div></div>`;
     return;
   }
-  const T0 = F.today, today = deskDay(), T = T0 && T0.d === today ? T0 : null, R = F.record || {};
+  const T0 = F.today, today = deskDay(), T = T0 && T0.d === today ? T0 : null, R = liveRec(F);
   const picks = (T && T.picks) || [], graded = picks.map(liveGrade), sub = okUrl(F.subscribe);
   const anyHidden = picks.some(x => x.hidden), done = picks.length && graded.every(x => !x.hidden && (x.hit != null || x.push));
   let title, lede;
@@ -743,10 +743,8 @@ function footHtml() {
 }
 
 /* ── Receipts ────────────────────────────────────────────────────────────── */
-/* v60 · Nov 23, Chris: "I love that calendar… can we have Noah curate us some fly shit like that somewhere in the public
-   app". The month: every card day on a black-and-gold board, green when it won, red when it lost, deeper the bigger the
-   day, the month's units up top. Tap a day and its slip comes off the board. The desk sends every day since the first
-   (feed.cal); an older feed falls back to the last 30 cards. Today comes from the live card. */
+/* v60 · Nov 23, Chris: "I love that calendar". The month on a black-and-gold board: green won, red lost, deeper the bigger the day,
+   the month's units up top; tap a day for its slip. Every day since the first rides in feed.cal (older feeds: the last 30 cards). */
 const ymOf = d => String(d || '').slice(0, 7);
 const ymAdd = (m, k) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + k, 1)).toISOString().slice(0, 7);
 const ymName = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 15)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
@@ -812,24 +810,37 @@ function calPaint(anim, focus) {
   const f = focus && c.querySelector(focus), t = f && !f.disabled ? f : focus && c.querySelector('.calnv:not([disabled])');
   if (t) try { t.focus({ preventScroll: true }); } catch { /* an older browser: fine */ }
 }
+/* v92 · Chris: the ledger moves live like the calendar. liveRec: the record with today's finals in it (the desk's grades are in it
+   already; this page's own are added), on the ledger, its chart's end, Today and Join. rcLive repaints the receipts with the scores. */
+function liveRec(F) {
+  const R = F.record || {}, H = (F.history || []).filter(h => h && (h.picks || []).length), T = F.today;
+  const P = T && isDay(T.d) && !H.some(h => h.d === T.d) ? T.picks || [] : [], L = P.map(liveGrade), f = tally(P), g = tally(L);
+  return { ...R, H, L, g, d: T && T.d, w: (R.w || 0) + g.w - f.w, l: (R.l || 0) + g.l - f.l, pu: (R.pu || 0) + g.p - f.p, u: (+R.u || 0) + g.u - f.u };
+}
+function tapeTop(F) {
+  const Q = liveRec(F), { H, L, g, w, l, pu } = Q, U = Q.u, n = w + l, lv = g.n && L.some(x => x.hidden || (x.hit == null && !x.push));
+  /* units over time: the window we have, then today's card, ending on the all-time number */
+  const days = [...H].reverse().map(h => ({ d: h.d, t: tally(h.picks) })); if (g.n) days.push({ d: Q.d, t: g });
+  let run = U - days.reduce((a, x) => a + x.t.u, 0), chart = ''; const pts = [run];
+  for (const x of days) { run += x.t.u; pts.push(run); }
+  if (pts.length > 2) {
+    const W = 320, Hh = 120, lo = Math.min(...pts, 0), hi = Math.max(...pts, 0), span = hi - lo || 1, X = i => (i / (pts.length - 1)) * W, Y = v => 8 + (1 - (v - lo) / span) * (Hh - 16);
+    const path = pts.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), end = pts[pts.length - 1], dot = `cx="${W}" cy="${Y(end).toFixed(1)}" r="4.5" fill="${end >= 0 ? '#16734A' : '#C23A2B'}"`;
+    chart = `<figure class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Units won over the last ${days.length} cards, now ${signed(end, 1)}${lv ? ', today’s card still playing' : ''}">
+      <line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="rgba(21,19,15,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <path d="${path} L${W} ${Y(0).toFixed(1)} L0 ${Y(0).toFixed(1)} Z" fill="rgba(21,19,15,.07)"/><path d="${path}" fill="none" stroke="#15130F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      ${lv ? `<circle class="lvr" ${dot}/>` : ''}<circle ${dot}/></svg>
+      <figcaption>Units, card by card, over the last ${days.length} cards. The dashed line is break-even.${lv ? ' The end moves as today’s games go final.' : ''}</figcaption></figure>`;
+  }
+  return `<dl class="sum"><dt>Record</dt><dd class="big">${w}–${l}${pu ? '–' + pu : ''}</dd>
+        <dt>Hit rate</dt><dd>${n ? Math.round((w / n) * 100) + '%' : '—'}</dd>
+        <dt>Units</dt><dd class="${U >= 0 ? 'pos' : 'neg'}">${signed(U)}u</dd></dl>${chart}`;
+}
+function rcLive() { const t = $('#tapetop'), a = document.activeElement; if (!t || !S.feed) return; t.innerHTML = tapeTop(S.feed); if (!(a && a.closest && a.closest('#cal'))) calPaint(); }
 function viewReceipts() {
   const el = $('#v-receipts'), F = S.feed;
   if (!F) { el.innerHTML = `<h1 class="title">Every result</h1>${S.feedErr ? '<p class="lede">The record didn’t load. Check your connection.</p><div class="row" style="margin-top:18px"><button class="btn foil" data-act="retry">Try again</button></div>' : '<div class="shimmer"></div>'}`; return; }
-  const R = F.record || {}, n = (R.w || 0) + (R.l || 0), H = (F.history || []).filter(h => h && (h.picks || []).length);
-  /* units over time: the window we have, ending on the all-time number */
-  const days = [...H].reverse().map(h => ({ d: h.d, t: tally(h.picks) }));
-  const windowU = days.reduce((a, x) => a + x.t.u, 0); let run = (+R.u || 0) - windowU; const pts = [run];
-  for (const x of days) { run += x.t.u; pts.push(run); }
-  let chart = '';
-  if (pts.length > 2) {
-    const W = 320, Hh = 120, lo = Math.min(...pts, 0), hi = Math.max(...pts, 0), span = hi - lo || 1, X = i => (i / (pts.length - 1)) * W, Y = v => 8 + (1 - (v - lo) / span) * (Hh - 16);
-    const path = pts.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), end = pts[pts.length - 1];
-    chart = `<figure class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Units won over the last ${days.length} cards, now ${signed(end, 1)}">
-      <line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="rgba(21,19,15,.45)" stroke-width="1" stroke-dasharray="3 4"/>
-      <path d="${path} L${W} ${Y(0).toFixed(1)} L0 ${Y(0).toFixed(1)} Z" fill="rgba(21,19,15,.07)"/><path d="${path}" fill="none" stroke="#15130F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-      <circle cx="${W}" cy="${Y(end).toFixed(1)}" r="4.5" fill="${end >= 0 ? '#16734A' : '#C23A2B'}"/></svg>
-      <figcaption>Units, card by card, over the last ${days.length} cards. The dashed line is break-even.</figcaption></figure>`;
-  }
+  const R = F.record || {}, H = (F.history || []).filter(h => h && (h.picks || []).length);
   const by = {}; for (const h of H) for (const x of h.picks) { const b = by[x.sp] || (by[x.sp] = []); b.push(x); }
   const lgs = ORDER.filter(sp => by[sp]).map(sp => { const t = tally(by[sp]); return `<b>${esc(LEAGUE[sp])}</b><span>${t.w}–${t.l}${t.p ? '–' + t.p : ''}</span><span class="${t.u >= 0 ? 'pos' : 'neg'}">${signed(t.u, 1)}u</span>`; }).join('');
   const rows = H.map(h => { const t = tally(h.picks); return `<div class="day"><div class="day-h"><span>${esc(shortDay(h.d))}</span><span>${t.w}–${t.l}${t.p ? '–' + t.p : ''}</span><span class="${t.u >= 0 ? 'pos' : 'neg'}">${signed(t.u)}u</span></div>
@@ -840,11 +851,8 @@ function viewReceipts() {
   el.innerHTML = `<h1 class="title">Every result on the record</h1>
     <p class="lede">Each card is sealed before the games and graded at the final. Wins and losses both stay up. One unit is risked on every pick.</p>
     <div class="two rc">${cal ? `<section class="calx" id="cal" aria-label="Results by day">${cal}</section>` : ''}<div class="tape"><div class="tape-h"><b>TheDesk</b><span>Best 3 ledger${R.first ? ', since ' + esc(shortDay(R.first)) : ''}</span></div>
-      <dl class="sum"><dt>Record</dt><dd class="big">${R.w || 0}–${R.l || 0}${R.pu ? '–' + R.pu : ''}</dd>
-        <dt>Hit rate</dt><dd>${n ? Math.round((R.w / n) * 100) + '%' : '—'}</dd>
-        <dt>Units</dt><dd class="${(+R.u || 0) >= 0 ? 'pos' : 'neg'}">${signed(+R.u || 0)}u</dd></dl>
-      ${chart}${rows || '<div class="blank"><b>No graded cards yet</b><p>The ledger starts with the first final.</p></div>'}
-      <div class="tape-f">Showing the last ${H.length} cards. The record above counts every card since the first.</div></div>
+      <div id="tapetop">${tapeTop(F)}</div>${rows || '<div class="blank"><b>No graded cards yet</b><p>The ledger starts with the first final.</p></div>'}
+      <div class="tape-f">Showing the last ${H.length} cards. The record above counts every card since the first, today’s as each game goes final.</div></div>
     <div class="rside">${lgs ? `<h2 class="h2">By league</h2><p class="note">Over the last ${H.length} cards.</p><div class="lgs">${lgs}</div>` : ''}${cashHtml}</div></div>${footHtml()}`;
 }
 
@@ -1410,14 +1418,10 @@ function blRow(c, need) {
     ${b ? `<div class="bl-bar" role="img" aria-label="${p}% of the way to a new generation"><i style="width:${p}%"></i></div><div class="bl-s">${p}% of the way to a new generation · ${Math.min(b.n, need.n)}/${need.n} games watched</div>` : ''}
     ${(c.hist || []).length ? `<div class="bl-s">Generation ${c.gen} took over ${esc(shortDay(c.hist[c.hist.length - 1].to || deskDay()))}</div>` : ''}</div>`;
 }
-/* v57 · the North Star says since when no character may claim more than its own record proves (feed: bloodlines.north.std).
-   v56 · evolution (Chris, Nov 22: "the parent has to EVOLVE to a higher set of standards and becomes a 'legacy 2' character and the child
-   becomes a 'gen 2'"): an evolved character wears its Legacy, an heir that made a parent evolve wears its Gen; the North Star (80%+
-   official picks hitting 9 in 10) and the family's news sit under the roster. Every number from the feed is coerced, every word escaped.
-   v55 · family life: what an heir is going through with its parents right now, and the lessons it keeps (public words, no method talk).
-   v54 · Bloodlines 2.0, births (Chris, Nov 22: "once born they become a character on the app with their own name style and
-   ideology"): an heir born of two characters wears a crest split in its parents' colors, says whose child it is and when it was
-   born, and carries its rookie badge until it graduates. The womb's litters get a line under the roster. */
+/* v54–v57 · Bloodlines (Chris, Nov 22). An heir born of two characters wears a crest split in its parents' colors, says whose child it
+   is and when it was born, and keeps its rookie badge until it graduates; family life and its lessons in public words. An evolved
+   parent wears its Legacy, the heir that made it evolve its Gen. The North Star (80%+ official picks hitting 9 in 10; feed:
+   bloodlines.north.std) and the family news sit under the roster. Every number is coerced, every word escaped. */
 const KID_G = new Set(['🔮', '📐', '🎯', '⚙️', '⭐']), KID_T = new Set(['✨', '⚡', '🌗', '⚓']);
 function crestSvg(k, px, cls) { const a = okColor(k.ca), b = okColor(k.cb), g = KID_G.has(k.g) ? k.g : '⭐', t = KID_T.has(k.t) ? k.t : '⚓';
   return `<svg class="crest${cls ? ' ' + cls : ''}" viewBox="0 0 64 72" width="${px}" height="${Math.round(px * 1.125)}" aria-hidden="true"><path d="M32 3 L5 11 V35 C5 52 18 63 32 69 Z" fill="${a}"/><path d="M32 3 L59 11 V35 C59 52 46 63 32 69 Z" fill="${b}"/><path d="M32 3 L59 11 V35 C59 52 46 63 32 69 C18 63 5 52 5 35 V11 Z" fill="none" stroke="#F2D067" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="38" r="14" fill="#06190F" stroke="#F2D067" stroke-width="1.5"/><text x="32" y="43.5" font-size="15" text-anchor="middle">${g}</text><text x="32" y="22" font-size="9" text-anchor="middle">${t}</text></svg>`; }
@@ -1648,7 +1652,7 @@ const YES = '<svg class="y" viewBox="0 0 24 24" role="img" aria-label="Included"
 const NO = '<svg class="n" viewBox="0 0 24 24" role="img" aria-label="Not included"><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 function viewJoin() {
   const el = $('#v-join'), F = S.feed || {}, beta = F.beta !== false, sub = beta ? '' : okUrl(F.subscribe), soc = { ...CFG.social, ...(F.social || {}) }, tg = okUrl(soc.tg), fb = okUrl(soc.fb), ig = okUrl(soc.ig), xx = okUrl(soc.x);
-  const price = '$50/mo or $300/yr', R = F.record || {}, n = (R.w || 0) + (R.l || 0);
+  const price = '$50/mo or $300/yr', R = liveRec(F), n = (R.w || 0) + (R.l || 0);
   const T = F.today, H = beta ? null : headStart(T), isToday = T && T.d === deskDay(), when = isToday ? 'today' : T ? 'on ' + weekday(T.d) : '';
   const lead = H ? `<div class="headstart"><div class="hs-n">${esc(hm(H.lead))}</div><b class="hs-l">Head start ${esc(when)}</b><span class="hs-s">${isToday && Date.now() < H.first
       ? `Members have had the card since ${esc(clock(H.lock))}. The public’s first look is at ${esc(clock(H.first))}.`

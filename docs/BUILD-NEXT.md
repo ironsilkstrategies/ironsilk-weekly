@@ -318,3 +318,12 @@ Tests: `push1127_test.mjs` (20), `pushdo1127_test.mjs` (20).
 
 **My Desk widgets.** `desk/widget.html` + `widget.js`: the preview, the pop-out mini desk (Document PiP), embed code, a see-through OBS
 overlay, the iPhone Scriptable script (generated from My Desk), and the Windows 11 widget (`widget/today.json`).
+
+### App v92 / css v70 / sw v95 (Nov 28): the ledger moves live
+
+Chris, 2:14 PM, with two screenshots (the calendar already +0.65 for today, the ledger under it still 59–44, +1.09u): "attachment one should
+reflect live updates like attachment 2… the bar is moving live… in the north direction when cmu won". `liveRec(F)` in `desk/app.js` is the
+record with today's finals in it: the desk's grades are already in `record`, the page's own grades (from the final score, `liveGrade`) are added,
+nothing is counted twice. The Receipts ledger (record, hit rate, units), its chart (today's card is the last point, with a live ring while
+picks are still to play), Today's "On the record" line and Join's proof all read it. The scores loop repaints the ledger and the calendar in
+place (`rcLive`, from `repaintLive`). Test: `rc1128app_test.js` (13).
