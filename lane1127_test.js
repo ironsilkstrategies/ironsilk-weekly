@@ -1,5 +1,5 @@
 /* v3.5.38 · THE PROVEN LANES. Nov 27, Chris: "is there a way with all this data we've collected to find a new ideology for the free 3
-   picks that may give us better results going into next month?" From Dec 1 the Best 3 keeps every gate it has but ranks by who has been
+   picks that may give us better results going into next month?" From Nov 28 (set for Dec 1, switched on early at Chris's call) the Best 3 keeps every gate it has but ranks by who has been
    paying in exactly this bet: each character on the pick, its last 21 days in that sport × market × role, units per call shrunk toward
    zero (20 calls of nothing, 15 calls at least), the best two added. The walk-forward replay on the real ledger lives in
    scratchpad/bt (private data, never committed); this pins the rule. */
@@ -34,7 +34,7 @@ setTimeout(() => { try {
   w.__BY = JSON.stringify(by);
   const run = () => JSON.parse(w.eval(`JSON.stringify((()=>{const r=best3Pool(JSON.parse(window.__BY));return{p:r.map(x=>x.pick),rank:r.rank||null,lane:r.map(x=>x.lane),by:r.map(x=>x.laneBy)};})())`));
   let r = run();
-  T('Dec 1: the proven-lanes ranking is on', w.eval('b3LaneOn()') === true && r.rank === 'lane');
+  T('Dec 1 (on since Nov 28): the proven-lanes ranking is on', w.eval('b3LaneOn()') === true && r.rank === 'lane');
   T('…the Scout\'s spread dog (a lane paying 16-6) is the NBA pick, ahead of the Simulator\'s better-confidence favorite (a lane at 10-12 for -200)', r.p[0] === 'C +4.5' && !r.p.includes('B ML') || (r.p.indexOf('C +4.5') < r.p.indexOf('B ML')), r.p.join(', '));
   T('…one sport each first still holds (the NHL under makes the card)', r.p.includes('Under 6.5'));
   T('…each pick carries the lanes it was ranked on (who, how many calls, units)', r.by[0] && r.by[0][0] && r.by[0][0].v === 'Scout' && r.by[0][0].n >= 15, JSON.stringify(r.by));
@@ -45,9 +45,11 @@ setTimeout(() => { try {
   w.eval(`set(B3_LANE_KEY,false)`); r = run();
   T('switched off: the old ranking (confidence × record) is back', w.eval('b3LaneOn()') === false && r.rank === null && r.p[0] === 'B ML', r.p.join(', '));
   w.eval(`set(B3_LANE_KEY,true)`);
-  /* before Dec 1: unchanged */
-  w.__NOW = Date.parse('2026-11-30T19:30:00Z'); w.eval('TODAY_T=0;B3LT_C=null;');
+  /* before Nov 28: unchanged */
+  w.__NOW = Date.parse('2026-11-27T19:30:00Z'); w.eval('TODAY_T=0;B3LT_C=null;');
   r = run();
-  T('before Dec 1 (November\'s record) the card ranks as it always did', w.eval('b3LaneOn()') === false && r.p[0] === 'B ML', r.p.join(', '));
+  T('before Nov 28 the card ranks as it always did', w.eval('b3LaneOn()') === false && r.p[0] === 'B ML', r.p.join(', '));
+  w.__NOW = Date.parse('2026-11-28T15:00:00Z'); w.eval('TODAY_T=0;B3LT_C=null;');
+  T('Nov 28, 9 AM Central (Chris: "Yes I want it on now"): the proven-lanes ranking is on for that day\'s card', w.eval('today()') === '2026-11-28' && w.eval('b3LaneOn()') === true && w.eval('B3_LANE_FROM') === '2026-11-28');
 } catch (e) { T('harness', false, e.stack); }
   console.log(out.join('\n')); console.log(`\n${out.filter(x => x.startsWith('PASS')).length} pass / ${out.filter(x => x.startsWith('FAIL')).length} fail`); process.exit(out.some(x => x.startsWith('FAIL')) ? 1 : 0); }, 2500);

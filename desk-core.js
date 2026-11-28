@@ -465,13 +465,13 @@ function pickFit(x,sp,o,R){o=o||pickConf(x,sp);if(!o)return 0;return o.cf*deskLa
    picks that may give us better results going into next month?" The Best 3 keeps every gate it has (an official call, priced −200 to
    +400, worth its price, lane open, model not fighting the market, one sport each first) but it ranked by confidence × the top
    character's league-and-market record, and that confidence mostly tracks the price: over its life the card's published near-even picks
-   (−114 to +114) went 29-15 for +11.5u while its favorites at −150 or shorter went 21-20 for −8.6u. From Dec 1 it ranks by WHO HAS BEEN PAYING
+   (−114 to +114) went 29-15 for +11.5u while its favorites at −150 or shorter went 21-20 for −8.6u. From Nov 28 (set for Dec 1; Chris, Nov 28: "Yes I want it on now") it ranks by WHO HAS BEEN PAYING
    IN EXACTLY THIS BET: for every character on the pick, its last 21 days in that sport × market × role (college hoops spread dogs,
    college football unders…), units per call shrunk toward zero (20 calls of nothing in front, 15 calls at least), the best two added.
    Replayed walk-forward on the ledger (each day only from the days before it) with the same gates: 31-16, +11.7% from Oct 28 to Nov 26
    (+9.2% through Nov 13, +13.3% after) where the old ranking went −5.9%, and positive under all 81 settings tried (14/21/30 days, three
    shrinks, three minimums, the best one, two or three characters). The old ranking stays one switch away (d4.b3lane = false). */
-const B3_LANE_FROM='2026-12-01',B3_LANE_KEY='d4.b3lane',B3_LANE_DAYS=21,B3_LANE_K=20,B3_LANE_N=15;
+const B3_LANE_FROM='2026-11-28',B3_LANE_KEY='d4.b3lane',B3_LANE_DAYS=21,B3_LANE_K=20,B3_LANE_N=15;
 function b3LaneOn(){try{return today()>=B3_LANE_FROM&&get(B3_LANE_KEY,true)!==false;}catch(e){return false;}}
 const b3LaneRole=(m,side,line,price)=>m==='total'?(/under/i.test(String(side))?'under':'over'):m==='spread'?(line!=null&&line!==''&&+line<0?'fav':'dog'):(+price<0?'fav':'dog');
 let B3LT_C=null;
