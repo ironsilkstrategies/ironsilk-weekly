@@ -41,7 +41,7 @@ Type:
 SGPs Combined
 Description:
 2 Leg Parlay (Includes 1 SGPs)
-SGP 1: FOOTBALL - NCAA - Northern Illinois v North Dakota State
+SGP 1: FOOTBALL - NCAA - North Dakota State v Northern Illinois
 Total points - Under 45.5 (Game)
 Spread - Bison -24.5 (Game)`;
 const NOW = Date.parse('2026-11-21T19:40:00Z');

@@ -1484,7 +1484,10 @@ function parseSGPTicketText(text){
       /* v3.0.13 · one ticket can mix both dialects (football "(Game)", basketball "(Match)" on ticket 1015366949): each game's own
          lines decide its orientation; the ticket-wide guess only when the block says neither */
       let blockMatch=null;for(let j=bi+1;j<body.length&&!/^SGP\s*\d+\s*:/i.test(body[j]);j++){if(/\(Match\)\s*$/i.test(body[j])){blockMatch=true;break;}if(/\(Game\)\s*$/i.test(body[j])){blockMatch=false;break;}}
-      let A=awayAb,H=homeAb;if(blockMatch==null?matchStyle:blockMatch){A=homeAb;H=awayAb;}
+      /* v3.5.41 · a football block lists HOME v AWAY in either dialect: every real ticket checked against the schedule says so (Dolphins v
+         Chiefs 9/27 at Miami, Rams v Bills 10/12 in LA, Iowa v Purdue 11/14 at Kinnick, and ticket 1019992791's Texans v Ravens, Vikings v
+         Falcons, Bengals v Saints and Colts v Giants, 11/29, each at the first-named team). A known slate still has the last word. */
+      let A=awayAb,H=homeAb;if(sport==='nfl'||sport==='ncaaf'||(blockMatch==null?matchStyle:blockMatch)){A=homeAb;H=awayAb;}
       try{const wk=sport==='nfl'||sport==='ncaaf'?Object.values(get(sport==='nfl'?'d4.nflgames':'d4.ncaafgames',{})||{}).flatMap(W=>(W&&(Array.isArray(W)?W:W.v))||[]).filter(g=>g&&g.away&&g.home):[];
         const allG=[...(sportGames(sport)||[]),...wk,...(sport==='nhl'&&typeof NHL_UPCOMING!=='undefined'?NHL_UPCOMING:[])];
         const known=new Set(allG.map(g=>g.away.abbr+'@'+g.home.abbr));
@@ -1635,7 +1638,8 @@ async function intakeText(text,sig,type,src){try{preIntakeSnap();}catch(e){}
       const parts=[`Ticket #${res.ticketNo} ${res.replaced?'updated':'saved'}`];
       if(res.legCount)parts.push(`${res.legCount} leg${res.legCount>1?'s':''} to My Parlays`);
       if(res.propSkipped)parts.push(`${res.propSkipped} player-prop line${res.propSkipped>1?'s':''} not recognized`);
-      if(res.skipped.length)parts.push(`${res.skipped.length} line${res.skipped.length>1?'s':''} unrecognized`);
+      const other=res.skipped.length-(res.propSkipped||0);   /* v3.5.41 · a prop line it can't read was counted twice ("6 player-prop lines not recognized — 6 lines unrecognized") */
+      if(other>0)parts.push(`${other} other line${other>1?'s':''} unrecognized`);
       const note=parts.join(' — ');
       return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:[note],xpicks:[],unread:[]}},how:note};
     }
@@ -3602,7 +3606,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261128a',DESK_VER='3.5.40';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261129a',DESK_VER='3.5.41';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -9008,11 +9012,14 @@ function fbpArchiveId(sp,want,base,BAD){
   const near=hits.find(h=>h.dist!=null&&h.dist<=1.5*864e5);if(near)return near.id;const und=hits.find(h=>h.dist==null);return und&&!(und.fin&&String(base||'').slice(0,10)>=today())&&!hits.some(h=>h.dist!=null&&h.dist<=8*864e5)?und.id:null;   /* a finished game is never today's game */   /* v2.84.1 · a leg's game is on its own day (±1): the 10-day window graded today's KC@DEN props off an earlier KC–DEN box */
 }
 function fbpBox(id,sp,needDef){
-  const hasDef=b=>!!(b&&b.teamStats&&Object.values(b.teamStats).some(t=>t&&t.defensive));
+  /* v3.5.41 · needDef names the category a prop reads (true = defensive, as before). The football engine's own box keeps passing,
+     rushing and receiving only, so a kicker or an interception prop reads this page's own parse, never a box without its rows */
+  const need=needDef===true?'defensive':needDef||'';
+  const hasDef=b=>!!(b&&b.teamStats&&Object.values(b.teamStats).some(t=>t&&t[need]));
   let mem=((sp==='nfl'||sp==='ncaaf')&&typeof FB_BOX_CACHE!=='undefined'&&FB_BOX_CACHE[id]&&FB_BOX_CACHE[id].teamStats)?FB_BOX_CACHE[id]:null;
-  if(needDef&&mem&&!hasDef(mem))mem=null;
+  if(need&&mem&&!hasDef(mem))mem=null;
   const store=roGet(FBP_BOX_KEY,{},60e3)||{};const saved=store[sp+':'+id];   /* v2.51 · read once, not once per leg (165 parses of a 0.8 MB store on every regrade) */
-  if(saved&&saved.box&&saved.final&&(!needDef||hasDef(saved.box)))return saved.box; // FINAL boxes never change
+  if(saved&&saved.box&&saved.final&&(!need||hasDef(saved.box)))return saved.box; // FINAL boxes never change
   const m=FBP_MEM[id];
   const fresh=m&&Date.now()-m.ts<45000;
   if(mem&&!(m&&m.ts>mem.ts))return mem;
@@ -9058,11 +9065,15 @@ const FB_GEN=[[/^passing\s+(?:tds?|touchdowns?)(?:\s+thrown)?$/i,'passing','TD',
   [/^(?:rushing|rush)\s+(?:tds?|touchdowns?)$/i,'rushing','TD',null,'rushing TDs'],[/^(?:(?:rushing|rush)\s+attempts|carries)$/i,'rushing','CAR',null,'carries'],[/^longest\s+rush$/i,'rushing','LONG',null,'longest rush'],
   [/^receiving\s+(?:tds?|touchdowns?)$/i,'receiving','TD',null,'receiving TDs'],[/^longest\s+reception$/i,'receiving','LONG',null,'longest reception'],[/^targets$/i,'receiving','TGTS',null,'targets'],
   [/^(?:total\s+)?tackles(?:\s*(?:\+|and)\s*assists)?$/i,'defensive','TOT',null,'tackles'],[/^solo\s+tackles$/i,'defensive','SOLO',null,'solo tackles'],[/^tackles\s+for\s+loss$/i,'defensive','TFL',null,'TFL'],
-  [/^(?:passes\s+defended|pass\s+deflections)$/i,'defensive','PD',null,'passes defended']];
+  [/^(?:passes\s+defended|pass\s+deflections)$/i,'defensive','PD',null,'passes defended'],
+  /* v3.5.41 · Nov 29, ticket 1019992791 dropped 6 of 22 legs: kicker props. ESPN's kicking row reads FG "3/3", XP "1/1", PTS "10"
+     ("made" is trimmed first, so "Field goals made" and "PATs made" land here too) */
+  [/^field\s+goals?$/i,'kicking','FG',0,'field goals'],[/^field\s+goal\s+attempts$/i,'kicking','FG',1,'FG attempts'],[/^kicking\s+points$/i,'kicking','PTS',null,'kicking points'],
+  [/^(?:pats?|extra\s+points?|xps?)$/i,'kicking','XP',0,'PATs made'],[/^longest\s+(?:field\s+goal|fg)$/i,'kicking','LONG',null,'longest FG']];
 function fbGenStat(phrase){const t=String(phrase||'').trim().replace(/\s+made$/i,'').replace(/^(?:yds|yards)\s+(?=longest)/i,'');   /* v2.80.0 · "C. Lamb 25+ yds Longest reception" */for(const [re,cat,field,part,label] of FB_GEN)if(re.test(t))return{cat,field,part,label};return null;}
 function gradeFBSpecialProp(leg,box,R){
   if(leg.fbProp.stat==='gen'){const P=leg.fbProp;const live=box.state==='in';let val=0,found=null,anywhere=false;
-    Object.values(box.teamStats).forEach(st=>{['passing','rushing','receiving','defensive','kr','pr','ints'].forEach(c=>{if(fbpFindRow(st[c]||[],P.player))anywhere=true;});
+    Object.values(box.teamStats).forEach(st=>{['passing','rushing','receiving','defensive','kr','pr','ints','kicking'].forEach(c=>{if(fbpFindRow(st[c]||[],P.player))anywhere=true;});
       (P.cats||[P.cat]).forEach(cat=>{const r=fbpFindRow(st[cat]||[],P.player);if(r){found=r;let v=r[P.field];if(v==null&&P.field==='C/ATT')v=r['C/ATT']||r.CMP;if(P.part!=null)v=String(v||'0').split('/')[P.part];val+=parseFloat(String(v==null?'0':v).replace(/[^0-9.\-]/g,''))||0;}});});   /* v2.65 · combos sum their categories */
     if(!found&&!anywhere){if(live)return{hit:null,detail:'player not in box yet',live};if(box.state==='post')return propDnpVoid(P.player);}
     const thr=P.thr,dir=P.dir||'atleast';let hit;if(dir==='under')hit=val>thr?false:(live?null:true);else{const ok=dir==='atleast'?val>=thr:val>thr;hit=ok?true:(live?null:false);}
@@ -9103,7 +9114,8 @@ function gradeFBPropLeg(leg,ticketDate){
   const ev=fbpEventId(leg,ticketDate);
   if(!ev.id)return{hit:null,detail:ev.pending?'looking up game…':'game not found (checked your archive + ESPN weeks & days around '+(leg.gameDate||ticketDate||'that date')+')',live:!!(R&&R.live)};
   const special=leg.fbProp.stat==='td'||leg.fbProp.stat==='sacks'||leg.fbProp.stat==='gen';
-  const box=fbpBox(ev.id,sp,special&&(leg.fbProp.stat!=='gen'||leg.fbProp.cat==='defensive'));
+  const P0=leg.fbProp,need=P0.stat!=='gen'?'defensive':(P0.cats||[P0.cat]).find(c=>!/^(?:passing|rushing|receiving)$/.test(c))||'';
+  const box=fbpBox(ev.id,sp,special&&need);
   if(box&&fbpWrongGame(box,leg,ticketDate,sp,ev.id))return{hit:null,detail:'looking up game…',live:false};
   if(special&&box&&box.teamStats&&Object.keys(box.teamStats).length&&box.state!=='pre')return gradeFBSpecialProp(leg,box,R);
   if(!box||!box.teamStats||!Object.keys(box.teamStats).length)

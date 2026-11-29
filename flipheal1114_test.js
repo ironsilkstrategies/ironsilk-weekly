@@ -13,7 +13,7 @@ const TK = ['Ticket Number:', '1099000001', 'Accepted Date:', '11/15/26', 'Amoun
 setTimeout(() => { try {
   w.__T = TK; const r = w.eval('parseSGPTicketText(sgpNormalize(window.__T))');
   const G = w.eval(`(get(LS.locked,[])||[]).find(t=>t.id==='ext1099000001').legs.map(l=>l.sport+' '+l.game+' '+l.pick)`);
-  T('one ticket, two dialects: the football block reads away-first "(Game)", the basketball block home-first "(Match)"', r.ok && G.includes('ncaaf IOWA@PUR Over 39.5') && G.includes('ncaaf IOWA@PUR IOWA -8.5') && G.includes('nba DAL@CLE DAL ML'), JSON.stringify(G));
+  T('one ticket, two dialects: the football block reads home-first like the real game (v3.5.41: Purdue at Iowa, Nov 14, ESPN 401858519), the basketball block home-first "(Match)"', r.ok && G.includes('ncaaf PUR@IOWA Over 39.5') && G.includes('ncaaf PUR@IOWA IOWA -8.5') && G.includes('nba DAL@CLE DAL ML'), JSON.stringify(G));
   /* the real game is the other way round: CLE at DAL, final 110-118 */
   w.eval(`const A=get(LS.allfinals,{});A[finalsKey('nba','CLE@DAL')]={sport:'nba',a:110,h:118,d:'2026-11-15',ts:Date.now()};set(LS.allfinals,A);ALLF_C=null;`);
   const R = w.eval(`(()=>{const t=(get(LS.locked,[])||[]).find(t=>t.id==='ext1099000001');const l=t.legs.find(x=>x.pick==='DAL ML');const g=gradeLeg(l,t.date);return{g,game:l.game,saved:(get(LS.locked,[])||[]).find(t=>t.id==='ext1099000001').legs.find(x=>x.pick==='DAL ML').game};})()`);

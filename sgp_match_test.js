@@ -118,7 +118,7 @@ function load(page){
   // orientation self-heal + dialect check: an away-first ticket in the OLD dialect is left alone
   {const {w}=load('nfl.html');await wait(2000);
     w.eval(`set(LS.locked,[]);parseSGPTicketText(\`Ticket Number:\n7\nAccepted Date:\n9/29/26\nAmount:\n$1\nTo win:\n$5\nDescription:\n2 Leg Parlay (Includes 1 SGPs)\nSGP 1: FOOTBALL - NFL - Miami Dolphins v Kansas City Chiefs\nSpread - Chiefs -0.5 (Game)\nTotal points - Under 55.5 (Game)\`)`);
-    T('older "(Game)" tickets keep AWAY v HOME (Miami @ Kansas City)',w.eval("get(LS.locked,[])[0].legs[0].game")==='MIA@KC');
+    T('"(Game)" football reads HOME v AWAY like the real game (v3.5.41: the Chiefs played at Miami, Sept 27, 2026)',w.eval("get(LS.locked,[])[0].legs[0].game")==='KC@MIA');
     w.eval(`set(LS.locked,[{id:'h1',date:'2026-09-29',source:'mine',legs:[{game:'EDM@VAN',pick:'VAN +3.5',sport:'nhl',gameDate:'2026-09-29'}]}])`);
     await w.eval("mgRefresh(true)");
     T('a leg saved home/away-flipped heals itself once ESPN shows the real game (EDM@VAN → VAN@EDM)',w.eval("get(LS.locked,[])[0].legs[0].game")==='VAN@EDM');}
