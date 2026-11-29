@@ -327,3 +327,24 @@ record with today's finals in it: the desk's grades are already in `record`, the
 nothing is counted twice. The Receipts ledger (record, hit rate, units), its chart (today's card is the last point, with a live ring while
 picks are still to play), Today's "On the record" line and Join's proof all read it. The scores loop repaints the ledger and the calendar in
 place (`rcLive`, from `repaintLive`). Test: `rc1128app_test.js` (13).
+
+### Machine 3.5.41 (Nov 29): kicker props, and football SGP headers read home-first
+
+Ticket 1019992791 (22 legs, 4 NFL SGPs) saved only 16: the reader didn't know kicker props, and the import note counted the same 6 lines
+twice ("6 player-prop lines not recognized — 6 lines unrecognized"). `FB_GEN` in `shared.js` now reads "Field goals (made)", "Field goal
+attempts", "Kicking points", "PATs / Extra points made" and "Longest field goal" from ESPN's kicking row (labels FG "3/3", XP "1/1", PTS
+"10", checked against a real Week 12 box). `fbpBox(id, sp, need)` takes the category a prop reads, so a kicker (or interception) leg never
+reads the football engine's own box, which keeps passing/rushing/receiving only. The note counts an unread line once. Football SGP headers
+list HOME v AWAY in both dialects (checked: Dolphins v Chiefs at Miami 9/27, Rams v Bills in LA 10/12, Iowa v Purdue at Kinnick 11/14, and
+all four games on this ticket); a known slate still has the last word. Three old fixtures that assumed away-first were corrected to the real
+games. Test: `kick1129_test.js` (16).
+
+### App v93 / css v71 / sw v96 (Nov 29): Noah's insignia
+
+Chris, on the Cast page's SIM / JUDGE / COACH pills: "those should be 4k dope designs that Noah curates". `desk/insignia.js` (v1, in the
+shell, imported by app.js): every character's tag is a die-struck clay chip in its color (six edge inserts, a foil ring with milled teeth,
+a deep inlay) with its own mark in foil: orbits (Simulator), gavel (Judge), the play (Coach), tally (Scorekeeper), crystal ball (Oracle),
+compass (Covers), hourglass (Historian), crowd (Crowd), bolt (Commissioner), dog (Underdog Spotter), spyglass (Scout), gear (Grinder), lock
+(Closer), columns (Banker), knight (Brain). Marks are matched on name, call sign and id, so a new heir still finds one; anyone undrawn gets a
+monogram. An heir's chip is split in its parents' colors, like its crest. Cards wear it at 44 px, profiles at 76 px; the call sign stays real
+text in foil. Test: `insignia1129app_test.js` (12).

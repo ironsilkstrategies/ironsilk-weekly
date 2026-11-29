@@ -389,6 +389,13 @@ button.cd{cursor:pointer}
 .cc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .cc-chip{font:800 15px/1 var(--display);letter-spacing:.1em;padding:6px 10px 5px;border-radius:7px;color:#0F0D09;background:var(--cc)}
 .cc-rec{font-size:13.5px;font-weight:700;color:var(--cream-2);font-variant-numeric:tabular-nums}
+/* v93 · Noah's insignia (desk/insignia.js): each character's die-struck chip and its call sign in foil */
+.ins{display:inline-flex;align-items:center;gap:9px;min-width:0}.ins.big{gap:14px}
+.ins-chip{flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ins-call{font:900 18px/1 var(--display);letter-spacing:.06em;color:var(--foil);white-space:nowrap}.ins.big .ins-call{font-size:24px}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){.ins-call{background:linear-gradient(180deg,#FFF3C4,#F2D067 45%,#B8862B 82%,#F2D067);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){button.castcard:hover .ins-chip{transform:rotate(-14deg) scale(1.04)}}
+html.calm .ins-chip{transition:none;transform:none}@media (forced-colors:active){.ins-call{background:none;-webkit-text-fill-color:CanvasText}}
 .castcard h3{margin:12px 0 0;font:900 34px/.92 var(--display);text-transform:uppercase;letter-spacing:.01em}
 .cc-bio{margin:8px 0 0;color:var(--cream-2);font-size:15px;line-height:1.5}
 .cc-sub{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px;font:800 16px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--cream)}
