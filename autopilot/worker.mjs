@@ -566,7 +566,7 @@ const KIND = { 'Best 3': '⭐ Best 3', 'Prop': '🎯 Prop', "Banker's parlay": "
 export async function runPublic(p, deps) { const T = deps?.tg || tg; const now = deps?.now || Date.now(); const legs = (p.pub && p.pub.legs) || []; if (!legs.length) return 0;
   /* v3.1.2 · Nov 13: whatever goes to Facebook goes to the free channel and the public lounge too */
   const dests = [p.bc && p.bc.pub, p.bc && p.bc.pubLounge].filter(Boolean); let acted = 0; p.st = p.st || {}; p.sent = p.sent || {};
-  const beta = !!(p.feed && p.feed.beta === true);
+  const beta = betaOn(p.feed, now);
   for (const l of legs) { if (!l.prop || p.st[l.k]) continue; let s = null; try { s = await (deps?.gradeProp || gradeProp)({ sp: l.sp, player: l.player, team: l.team, stat: l.stat, thr: l.thr, side: l.side }, p.d); } catch (e) { } if (s) p.st[l.k] = s; }
   if (!dests.length && !Soc.anyOn(deps)) return 0;
   /* v2.97 · the other outlets get it once Telegram has it (a Telegram miss retries all of them next pass)
@@ -888,12 +888,24 @@ export async function runGamePages(state, S, today, deps) { if (String(deps?.gam
   for (const pg of due) (W[pg.day] = W[pg.day] || {})[pg.k] = (pg.phase === 'final' ? 'f' : 'p') + t36(pg.t);
   if (files['robots.txt']) G.robots = true; G.at = now; delete G.err; delete G.errTok; log('game pages ·', [nn ? nn + ' new' : '', nf ? nf + ' final' : '', stale.length ? stale.length + ' removed' : ''].filter(Boolean).join(' · ')); return 1; }
 /* the public page: the full card the app handed over, with whatever hasn't unlocked yet hidden, and every grade the worker knows */
+/* v3.5.42 · Chris, Nov 29: "the app needs to close off beta on December 1st". From Dec 1's card day (the desk's day turns at 5 AM Central,
+   here and on the phone) the open beta is over, whatever the last page the phone handed over says: it may not have run yet that morning. */
+export const BETA_END = '2026-12-01';
+export const betaOn = (F, now) => !!(F && F.beta === true) && chicagoDay(now || Date.now()) < BETA_END;
+/* v3.5.42 · after the beta, today's calls on the Cast stay sealed until 30 minutes before their games, exactly as the phone seals them
+   (pubCharSealed): a prop carries no start, so it stays sealed until it's graded; team rows lose today's marks and order. The page the
+   phone hands over is the full one, so this worker seals them too, or they'd go out in the open the morning the beta ends. */
+function charSealed(C, now) { if (!Array.isArray(C)) return C; const n = t => [t.ml, t.ats, t.ou, t.for, t.vs].reduce((s, x) => s + (Array.isArray(x) ? x.reduce((q, v) => q + (+v || 0), 0) : x && typeof x === 'object' ? (+x.w || 0) + (+x.l || 0) : 0), 0);
+  return C.map(c => ({ ...c, picks: (c.picks || []).map(p => { if (!p || p.hidden || p.hit != null || p.push) return p; const at = p.kind !== 'prop' ? (p.unlockAt || (Date.parse(p.start || '') - 30 * 60e3)) : null;
+      if (at != null && isFinite(at) && now >= at) return { ...p, unlockAt: at }; return { hidden: true, kind: p.kind || 'game', sp: p.sp, start: p.kind !== 'prop' ? (p.start || '') : '', unlockAt: at != null && isFinite(at) ? at : null }; }),
+    teams: (c.teams || []).map(t => { const o = { ...t }; delete o.now; return o; }).sort((a, b) => n(b) - n(a) || String(a.team).localeCompare(String(b.team))) })); }
 export function publicView(feed, st, now) { const F = JSON.parse(JSON.stringify(feed || {})); st = st || {}; const T0 = F.today; if (!T0) { F.generated = now; return F; }
+  const beta = betaOn(F, now); if (!beta) { if (F.beta === true) { for (const k of ['vip', 'board', 'founder', 'props', 'bloodlines', 'betaSig']) delete F[k]; (T0.picks || []).forEach(x => { delete x.calls; }); } F.beta = false; F.characters = charSealed(F.characters, now); }
   const key = x => [x.sp, x.game || x.team || '', x.pick || ''].join('|');
   const hide = x => ({ hidden: true, sp: x.sp, start: x.start || '', unlockAt: x.unlockAt || null });
   /* v2.35 · open = graded, or past its unlock (T-30 from the start when only the start is known). No time at all → stays hidden. */
   /* v3.1 · the open beta: when the app says so, nothing waits for its unlock */
-  const shut = x => { if (F.beta === true) return false; if (x.hit != null || x.push) return false; const t = x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3); return !(isFinite(t) && now >= t); };
+  const shut = x => { if (beta) return false; if (x.hit != null || x.push) return false; const t = x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3); return !(isFinite(t) && now >= t); };
   const R = F.record || { w: 0, l: 0, pu: 0, u: 0 };
   T0.picks = (T0.picks || []).map(x => { if (x.hidden) return x; const s = st[key(x)];
     if (x.hit == null && !x.push && s) { if (s === 'P') x.push = true; else { x.hit = s === 'W'; if (x.hit) { R.w++; R.u += units(x.price, 'W'); } else { R.l++; R.u -= 1; } } }
@@ -914,7 +926,10 @@ async function sitePut(site, text, deps) { const tok = (site && site.tok) || (si
   if (site.repo === SITE) siteSeen(r.status); return { ok: r.ok, status: r.status }; }
 export async function publishPublic(state, deps) { const now = deps?.now || Date.now(); const ds = Object.keys(state.posts || {}).sort(); const d = ds.reverse().find(x => state.posts[x] && state.posts[x].feed && state.posts[x].site);
   if (!d) return 0; const p = state.posts[d]; const V = publicView(p.feed, p.st, now); const sig = sigOf(JSON.stringify({ ...V, generated: 0 }));
-  if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
+  if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) { await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
+    await Pu.cotdSend(V, p.feed, deps, env);   /* v3.5.42 · the Character of the Day's picks, for members' accounts only */
+    const d1 = ds.find(x => x < d && state.posts[x] && state.posts[x].feed); if (d1) await Pu.bankSend(state.posts[d1].feed, deps, env);   /* (yesterday's late grades first) */
+    await Pu.bankSend(p.feed, deps, env); }   /* v3.5.42 · every character's book: Back a Character */
   state.pubSig = state.pubSig || {}; const prev = state.pubSig[d];
   if (prev === sig || (typeof prev === 'string' && prev.length > 64 && sigOf(prev) === sig)) { state.pubSig[d] = sig; return 0; }
   /* v3.5.9 · a day before today this worker holds no fingerprint for: the site may already show a newer page; never put an older one over it */

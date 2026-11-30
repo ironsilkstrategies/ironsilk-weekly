@@ -1,6 +1,7 @@
 import { say } from './voice.js?v=3';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
+import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -18,7 +19,7 @@ const CFG = {
   deskTz: 'America/Chicago',
 };
 
-/* ── small tools ─────────────────────────────────────────────────────────── */
+/* ── small tools ── */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,13 +104,13 @@ function readPick(x) {
   return { big: p, plain: '' };
 }
 
-/* ── state ───────────────────────────────────────────────────────────────── */
+/* ── state ── */
 const S = { feed: null, feedErr: false, slate: null, slateErr: false, live: {}, liveD: {}, tab: 'today', seen: {}, first: true,
   slateDay: 0, slateSp: 'all', rankSp: '', rankAll: false, openGame: '', guide: null, canPrompt: null,
   bf: Object.assign({ win: 'up', tier: 'all', bt: 'all', ch: 'all', view: 'time', cf: 0, say: 'all', lane: '', fc: 'all' }, store.get('bf') || {}) };
-const TABS = ['today', 'slate', 'props', 'me', 'tix', 'gc', 'live', 'longshots', 'challenges', 'leagues', 'cast', 'chat', 'receipts', 'join', 'admin', 'u'];
+const TABS = ['today', 'slate', 'props', 'me', 'tix', 'gc', 'live', 'longshots', 'challenges', 'leagues', 'cast', 'bank', 'chat', 'receipts', 'join', 'admin', 'u'];
 
-/* ── data ────────────────────────────────────────────────────────────────── */
+/* ── data ── */
 async function getJSON(url, wait = 9000) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), wait);
   try {
@@ -265,7 +266,7 @@ function tally(picks) {
   return { w, l, p, u, n: w + l + p };
 }
 
-/* ── pieces ──────────────────────────────────────────────────────────────── */
+/* ── pieces ── */
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
 const punches = p => { const n = Math.max(0, Math.min(10, Math.round((+p || 0) * 10))); return `<div class="punch" role="img" aria-label="${pct(p)} percent">${Array.from({ length: 10 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}<b>${pct(p)}%</b></div>`; };
 
@@ -327,7 +328,7 @@ function slipHtml(x0, i, key, opt = {}) {
 }
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
-/* ── Today ───────────────────────────────────────────────────────────────── */
+/* ── Today ── */
 /* ── the welcome (v3.1.4, Chris, Nov 15: "it just jumps right in to the 3 picks and doesn't explain the site or what we do … make sure
    it's public friendly and tries to think for them"). Full on a first visit; a slim "New here?" bar after "Got it". */
 function introHtml() { const seen = store.get('intro') === 1, F = S.feed || {}, nC = (F.characters || []).length || 13;
@@ -398,7 +399,7 @@ function viewToday() {
       <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, in a private Telegram.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
-  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
+  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
     <div id="seal"></div>${vip}
     ${T && picks.length ? `<div class="row" style="margin-top:22px"><button type="button" class="btn line" data-act="share">Share today’s card</button></div>` : ''}${footHtml()}`;
   if (T) { remember(picks.map((x, i) => [keys[i], x])); remember(props.map((x, i) => [`${T.d}|p${i}`, x])); seal(T); }
@@ -598,14 +599,9 @@ function viewTix() {
 function tixRepaint() { const g = $('#tixList'); if (g && AC.me) g.innerHTML = tixListHtml(); tixBadge(); }
 function parseLegs(txt) { return String(txt || '').split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 15).map(line => { const m = line.match(/\s([+-−]\d{3,5})\s*$/);
   const price = m ? +m[1].replace('−', '-') : null; return { src: 'own', pick: (m ? line.slice(0, m.index) : line).trim().slice(0, 80), price }; }).filter(l => l.pick); }
-/* ── Props (v3.0.20, Chris, Nov 14: "better than them… unrecognizable… way more modern"). Our own take, our own look:
-   · the Desk Score — one 0–100 read per prop: his last 10, his last 5, how sure the room is, how many characters are on it;
-   · the run strip — his last 10 games as ticket stubs against the line, punched gold when he cleared it;
-   · lenses — smart presets, not just filters: the room agrees, on a heater, bounce-back (missed last time, usually clears),
-     home cooking, road trip; plus sport, stat and a minimum score;
-   · the room — every character seated at the table with its own read;
-   · whispers — a running ticker of what the numbers are saying today;
-   · the slip — stack props into your own slip; the room's combined chance and fair odds update as you build, then copy it. */
+/* ── Props (v3.0.20, Chris, Nov 14: "better than them… way more modern"). The Desk Score (0–100 from his last 10, last 5, the room's
+   confidence and how many characters are on it), the run strip (last 10 games as stubs against the line), lenses (smart presets), the
+   room (every character's read), whispers (a ticker) and the slip (stack props, see the combined chance and fair odds, copy it). */
 const PL = { all: 'Everything', live: '● Live now', room: 'The room agrees', heat: 'On a heater', bounce: 'Bounce-back', home: 'Home cooking', road: 'Road trip' };
 S.pf = store.get('pf') || { lens: 'all', sp: 'all', stat: 'all', min: 0, sort: 'score', view: 'cards' };
 S.slip = store.get('pslip') || [];
@@ -743,7 +739,7 @@ function footHtml() {
     <p><button type="button" class="btn line restart" data-act="restart">↻ Restart the app</button> <span class="small-note">Not seeing the latest? This loads the newest version.</span></p></footer>`;
 }
 
-/* ── Receipts ────────────────────────────────────────────────────────────── */
+/* ── Receipts ── */
 /* v60 · Nov 23, Chris: "I love that calendar". The month on a black-and-gold board: green won, red lost, deeper the bigger the day,
    the month's units up top; tap a day for its slip. Every day since the first rides in feed.cal (older feeds: the last 30 cards). */
 const ymOf = d => String(d || '').slice(0, 7);
@@ -857,7 +853,7 @@ function viewReceipts() {
     <div class="rside">${lgs ? `<h2 class="h2">By league</h2><p class="note">Over the last ${H.length} cards.</p><div class="lgs">${lgs}</div>` : ''}${cashHtml}</div></div>${footHtml()}`;
 }
 
-/* ── Slate ───────────────────────────────────────────────────────────────── */
+/* ── Slate ── */
 const pips = s => `<span class="pips" role="img" aria-label="last five: ${esc(String(s).split('').join(' '))}">${String(s || '').split('').map(c => `<i${c === 'W' ? ' class="w"' : ''}></i>`).join('')}</span>`;
 function openPickOn(g) {
   const T = S.feed && S.feed.today; if (!T || T.d !== deskDay()) return null;
@@ -922,11 +918,8 @@ const TOP_CF = 'top10';
 /* v70 · Nov 25, Chris: "a filter for only characters with winning + units on a bet". 💰 Winning & up: a winning record AND up units
    in that kind of bet (its badge's record, 12+ graded); a half call by its own half record */
 const UP_MIN = 12, upRec = r => !!r && fin(r.w) && fin(r.l) && r.w + r.l >= UP_MIN && r.w > r.l && fin(r.u) && r.u > 0;
-/* v77 · Nov 26, 1:00 PM, Chris: "give the subscribers a chance to pick their fav characters per sport per option for instance the scorekeeper
-   on nba ml’s and judge for nhl overs and the grinder for underdog ml picks in NCAAB… a “store as fav” option when they are on the characters
-   profiles… which doubles as a filter on slates so they can filter down and see what their favs picked across the board". A fav is a
-   character in one lane (sport · bet type · favorite / underdog / over / under), starred from its profile or from any game's "who's with
-   it" list; ⭐ My favs on the Slate shows only those calls, with the starred lanes' combined record. Kept on this device. */
+/* v77 · Nov 26, Chris: favorite characters per sport and bet type ("the scorekeeper on nba ml’s… judge for nhl overs"), starred from a
+   profile or a game's "who's with it" list; ⭐ My favs on the Slate shows only those calls with their combined record. Kept on this device. */
 const LSP = { mlb: 'MLB', nfl: 'NFL', ncaaf: 'CFB', nhl: 'NHL', nba: 'NBA', ncaab: 'CBB' }, LSPR = Object.fromEntries(Object.entries(LSP).map(([k, v]) => [v, k]));
 const laneLabK = k => { const [sp, m, t] = String(k).split('|'); return `${LSP[sp] || String(sp).toUpperCase()} ${m === 'total' ? (t === 'under' ? 'unders' : 'overs') : (m === 'ml' ? 'ML' : 'spread') + ' ' + (t === 'fav' ? 'favorites' : t === 'dog' ? 'dogs' : 'sides')}`; };
 /* a call's lane: the key the desk sends, or read off its label ("CBB ML favorites") for a feed from before it sent one */
@@ -1241,7 +1234,7 @@ const vOfName = n => { const C = (S.feed && S.feed.characters) || []; const c = 
 let VMETA = null;
 const voiceMeta = v => { const F = S.feed; if (!VMETA || VMETA.f !== F) VMETA = { f: F, m: new Map(((F && F.characters) || []).filter(c => c.kid).map(c => [c.v, { arch: c.kid.arch, a: c.kid.a, b: c.kid.b, creed: c.kid.creed }])) }; return VMETA.m.get(v) || null; };
 const voiceOf = (v, p, idx) => { try { return say(v, p, idx, deskDay(), a => nickOf(p.sp, p.game, a), voiceMeta(v)); } catch (e) { return p.note || ''; } };
-/* ── the open beta: the whole card, and every character's say on each pick ──────── */
+/* ── the open beta: the whole card, and every character's say on each pick ── */
 const vipBadge = () => (S.feed && S.feed.beta ? '<span class="vipbadge">VIP · free in beta</span>' : '<span class="vipbadge">VIP</span>');
 function callsHtml(calls) {
   const L = (calls || []).filter(c => c && c.who); if (!L.length) return '';
@@ -1409,8 +1402,10 @@ function vipHtml(F) {
   return top + bank + props;
 }
 
-/* ── the characters: bios, records, today's official picks, bloodlines ──────── */
+/* ── the characters: bios, records, today's official picks, bloodlines ── */
 const okColor = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#F2D067');
+/* v94 · what the Character of the Day card borrows from the app (desk/cotd.js) */
+const CAPI = () => ({ esc, signed, legRow, acctPass, acctApi, insignia, go, toast, copyText, tkSave, tid, render, clock, cTitle, LEAGUE, odds, okColor, shortDay, tab: () => S.tab, see: v => { S.castPick = v; store.set('castpick', v); go('cast', true); } });
 const MKT = { ml: 'Moneylines', spread: 'Spreads', total: 'Totals' };
 function crownPct(b, need) { if (!b) return 0; const z = b.bar > 0 ? Math.max(0, Math.min(1, b.z / b.bar)) : 0; return (Math.min(1, b.n / need.n) + Math.min(1, b.days / need.days) + 2 * z) / 4; }
 function blRow(c, need) {
@@ -1465,6 +1460,17 @@ const parU = o => (o.w + o.l ? `${signed(+o.u || 0, 1)}u` : '—');
    shows its own — every leg with its price, graded live (v74: the Cast page no longer lists them all). */
 const parKind = P => (P.skill ? 'suit' : P.px ? 'props' : 'game');
 const parToday = (F, v) => ((F && F.vip && F.vip.parlays) || []).filter(P => P && Array.isArray(P.legs) && P.legs.length && PAR_K[parKind(P)] && (v == null || P.v === v));
+/* v94 · Nov 29, Chris (the Grinder's profile read 5–0 under "Today 1–1"): "Why isn't these records being updated live?" A character's
+   record counts today's finals as they land (the desk's grades are in it already; the page's own are added), and its parlay record a
+   ticket of today's the page has seen decided, unless the desk's record already has that day's ticket (par.last). */
+function liveCRec(c) { const R = c.record || {}, G = (c.picks || []).filter(p => p.kind !== 'prop' && !p.hidden), f = tally(G), t = tally(G.map(p => { const g = withGame(p); return g.game ? liveGrade(g) : g; }));
+  return { ...R, w: (R.w || 0) + t.w - f.w, l: (R.l || 0) + t.l - f.l, pu: (R.pu || 0) + t.p - f.p, u: +((+R.u || 0) + t.u - f.u).toFixed(2) }; }
+function liveCPar(c, F) { const P = JSON.parse(JSON.stringify(c.par || {})), d = F && F.today && F.today.d;
+  for (const T of parToday(F, c.v)) { const k = parKind(T); if ((P.last || []).some(x => x.d === d && x.k === k)) continue;
+    const S = T.legs.map(l => legState(l).st), n = T.legs.filter((l, i) => S[i] !== 'p'), r = S.includes('l') ? 'l' : S.every(x => x === 'w' || x === 'p') ? (n.length ? 'w' : 'p') : '';
+    if (!r) continue; const o = P[k] = P[k] || { w: 0, l: 0, p: 0, u: 0, lw: 0, ll: 0 };
+    o[r]++; o.u = +((+o.u || 0) + (r === 'l' ? -1 : r === 'w' ? n.reduce((a, l) => a * (1 + unitsWon(+l.price || -110)), 1) - 1 : 0)).toFixed(2); }
+  return P; }
 function parTixHtml(P) { const [ic, lab] = PAR_K[parKind(P)];
   return `<div class="paper tix ptk"><div class="tix-h"><b>${ic} ${lab}</b><span>${P.legs.length} legs · ${esc(P.price != null && P.price !== '' && isFinite(+P.price) ? odds(+P.price) : P.price || '')} · ${pct(P.p)}% to cash</span></div>${tkSum(P.legs, P.p)}${P.legs.map(legRow).join('')}</div>`; }
 /* v75 · today's parlays come first in the lane, above its record, and a character with none today says so (once the desk has
@@ -1506,13 +1512,13 @@ function viewCast() {
   if (!pick) {
     const race = cells.filter(c => c.best).map(c => ({ c, p: crownPct(c.best, need) })).sort((a, b) => b.p - a.p).slice(0, 5);
     const fresh = C.filter(c => c.kid && c.kid.born && kidAge(c.kid) >= 0 && kidAge(c.kid) <= 7), wl = (B && B.womb && B.womb.litters) || [];
-    const lane = C.filter(c => c.par).map(c => ({ c, T: parSum(c.par) })).filter(x => x.T.w + x.T.l).sort((a, b) => b.T.u - a.T.u || b.T.w - a.T.w);
+    const lane = C.filter(c => c.par).map(c => ({ c, T: parSum(liveCPar(c, F)) })).filter(x => x.T.w + x.T.l).sort((a, b) => b.T.u - a.T.u || b.T.w - a.T.w);
     /* v74 · Nov 25, 3:24 PM, Chris: "Now that the parlays are in the characters profile.. can we take them off this main cast page?!" — today's
        tickets live in each profile's parlay lane only (with its record and history); the Cast page is the roster again. */
     el.innerHTML = `<h1 class="title">The characters</h1><p class="lede">Every pick on TheDesk comes from these voices. Each one sees the game its own way and keeps its own record. Pick one to see everything it’s called.</p>${sel}
       ${fresh.length ? `<div class="newheir">${fresh.map(c => `<button type="button" class="nh" style="--cc:${okColor(c.color)}" data-act="castpick" data-v="${esc(c.v)}">${crestSvg(c.kid, 40)}<span><b>👶 New on the desk: ${esc(c.name)}</b><small>Child of ${esc(c.kid.a)} and ${esc(c.kid.b)} · born ${esc(shortDay(String(c.kid.born).slice(0, 10)))}</small></span><i>Meet →</i></button>`).join('')}</div>` : ''}
-      <div class="castgrid">${C.map(c => { const g = c.record || {}, pr = c.props || {}, today = (c.picks || []).length, PS = parSum(c.par);
-        return `<button type="button" class="castcard mini${c.kid ? ' kid' : ''}" style="--cc:${okColor(c.color)}" data-act="castpick" data-v="${esc(c.v)}"><div class="cc-h">${insignia(c)}${kidTag(c)}${legTag(c)}<span class="cc-rec">${todayTxt(c) || (today ? `${today} pick${today === 1 ? '' : 's'} today` : 'No pick today')}</span></div>
+      <div class="castgrid">${C.map(c => { const g = liveCRec(c), pr = c.props || {}, today = (c.picks || []).length, PS = parSum(liveCPar(c, F)), KD = cotdOf(F);
+        return `<button type="button" class="castcard mini${c.kid ? ' kid' : ''}" style="--cc:${okColor(c.color)}" data-act="castpick" data-v="${esc(c.v)}"><div class="cc-h">${insignia(c)}${kidTag(c)}${legTag(c)}${KD && KD.c.v === c.v ? '<span class="chd-tag">★ Character of the Day</span>' : ''}<span class="cc-rec">${todayTxt(c) || (today ? `${today} pick${today === 1 ? '' : 's'} today` : 'No pick today')}</span></div>
           <h3>${c.kid ? crestSvg(c.kid, 30, 'cc-crest') : ''}${esc(c.name)}</h3>${cTitle(c) ? `<p class="cc-title">${esc(cTitle(c))}</p>` : ''}<div class="cc-stats"><span><b>${rec(g)}</b>games${g.w + g.l ? `, ${signed(g.u)}u` : ''}</span><span><b>${rec(pr)}</b>props</span><span class="ccp"><b>${parRec(PS)}</b>parlays${PS.w + PS.l ? `, <em class="${uCls(PS.u)}">${signed(PS.u, 1)}u</em>` : ''}</span></div>${(n => n ? `<span class="cc-par">🎟 ${n} parlay${n === 1 ? '' : 's'} today</span>` : '')(parToday(F, c.v).length)}${(n => n ? `<span class="cc-par cc-fav">⭐ ${n} lane${n === 1 ? '' : 's'} starred</span>` : '')([...S.favs].filter(id => id.startsWith(c.v + '#')).length)}<span class="cc-more">See profile →</span></button>`; }).join('')}</div>
       ${lane.length ? `<section class="crown parboard"><div class="vh"><h2 class="h2">The parlay lane</h2></div><p class="note">Every character builds its own tickets: a game parlay from its 70%+ calls, a strong-suit ticket and a prop parlay. A unit a ticket, last 60 days. Who’s up and who’s down:</p>
         <div class="paper race">${lane.map(({ c, T }, i) => `<button type="button" class="rcr pl-b" data-act="castpick" data-v="${esc(c.v)}"><span class="n">${i + 1}</span><span class="t"><i style="background:${okColor(c.color)}"></i>${esc(c.name)} <em>${parRec(T)}</em><small>${Object.keys(PAR_K).filter(k => c.par[k] && parN(c.par[k])).map(k => `${PAR_K[k][0]} ${parRec(c.par[k])}`).join(' · ')}</small></span><span class="wst ${uCls(T.u)}">${signed(T.u, 1)}u</span></button>`).join('')}</div></section>` : ''}
@@ -1522,7 +1528,7 @@ function viewCast() {
         <div class="paper race">${wl.map(L => `<div class="rcr"><span class="n">🥚</span><span class="t">${esc(L.a)} × ${esc(L.b)}<small>${L.arch ? 'a ' + esc(L.arch) : ''}${L.conceived ? ' · since ' + esc(shortDay(String(L.conceived).slice(0, 10))) : ''}</small></span><span class="wst">${L.due ? 'Due' : 'Expecting'}</span></div>`).join('')}</div></section>` : ''}${famNews(B && B.womb && B.womb.events)}${northSec(B && B.north)}${footHtml()}`;
     return;
   }
-  const c = C.find(x => x.v === pick), g = c.record || {}, pr = c.props || {}, lines = cells.filter(x => x.v === c.v), PS = parSum(c.par);
+  const c = C.find(x => x.v === pick), g = liveCRec(c), pr = c.props || {}, lines = cells.filter(x => x.v === c.v), LP = liveCPar(c, F), PS = parSum(LP);
   const games = (c.picks || []).filter(p => p.kind !== 'prop'), props = (c.picks || []).filter(p => p.kind === 'prop');
   /* graded live on the phone, like every ticket: score + clock + live chance while it plays, ✓/✗ the moment it's decided */
   const pickRow = (p0, pi) => { if (p0 && p0.hidden) { const u = p0.unlockAt; return `<div class="leg"><div class="li"><span class="mk h">•</span><span class="pk">Sealed ${p0.kind === 'prop' ? 'prop' : 'pick'}<small>${esc([LEAGUE[p0.sp], u ? 'opens ' + clock(u) : 'members only until it’s graded'].filter(Boolean).join(' · '))}</small></span><span class="u"${u ? ` data-until="${u}"` : ''}>${u ? esc(left(u - Date.now())) : ''}</span></div></div>`; }
@@ -1533,10 +1539,10 @@ function viewCast() {
     <article class="profile" style="--cc:${okColor(c.color)}"><div class="cc-h">${insignia(c, 1)}${vipBadge()}</div>
       <h1 class="title">${esc(c.name)}</h1>${cTitle(c) ? `<p class="cc-title big">${esc(cTitle(c))}</p>` : ''}${c.kid ? familyHtml(c) : ''}${legacyHtml(c)}<p class="lede">${esc(c.bio || '')}</p>
       ${c.origin ? `<div class="origin"><b>Where the eye comes from</b><p>${esc(c.origin)}</p></div>` : ''}
-      <div class="statrow"><div><b>${rec(g)}</b><span>Official game picks${g.w + g.l ? `, ${signed(g.u)}u` : ''}</span></div><div><b>${rec(pr)}</b><span>Props</span></div><div class="sr-par"><b>${parRec(PS)}</b><span>Parlays${PS.w + PS.l ? `, <em class="${uCls(PS.u)}">${signed(PS.u, 1)}u</em>` : ''}</span></div><div><b>${(c.picks || []).length}</b><span>Picks today</span></div></div>
+      <div class="statrow"><div><b>${rec(g)}</b><span>Official game picks${g.w + g.l ? `, ${signed(g.u)}u` : ''}</span></div><div><b>${rec(pr)}</b><span>Props</span></div><div class="sr-par"><b>${parRec(PS)}</b><span>Parlays${PS.w + PS.l ? `, <em class="${uCls(PS.u)}">${signed(PS.u, 1)}u</em>` : ''}</span></div><div><b>${(c.picks || []).length}</b><span>Picks today</span></div></div><button type="button" class="btn line sm bk-go" data-act="bankgo" data-v="${esc(c.v)}">Back it with D$1,000</button>
       ${(c.best || []).length ? `<h2 class="h2">Best at</h2><div class="lanes">${c.best.map(x => `<span class="lane good">${esc(x.lane)} <b>${x.w}–${x.l}</b>${x.u ? ` ${x.u > 0 ? '+' : ''}${x.u}u` : ''}</span>`).join('')}${(c.still || []).map(x => `<span class="lane meh">Still learning: ${esc(x.lane)} <b>${x.w}–${x.l}</b></span>`).join('')}</div>` : ''}
       ${lanesHtml(c)}
-      ${c.par || parToday(F, c.v).length ? parHtml(c.par, parToday(F, c.v), parToday(F).length > 0) : ''}
+      ${c.par || parToday(F, c.v).length ? parHtml(LP, parToday(F, c.v), parToday(F).length > 0) : ''}
       <h2 class="h2">Today’s official picks</h2>${todayTxt(c) ? `<p class="tk-sum castday">${todayTxt(c)}${S.liveAt && todayLive(c).on ? ` · <span class="tk-upd">Scores updated ${esc(new Date(S.liveAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</p>` : ''}${games.length || props.length ? `<div class="paper tix">${games.map(pickRow).join('')}${props.length ? `<div class="tix-h sub"><b>Props</b></div>${props.map((p, i) => pickRow(p, i + games.length)).join('')}` : ''}</div>` : '<p class="note">Nothing official today. It only speaks when it’s sure.</p>'}
       ${(c.recent || []).length ? `<h2 class="h2">Recent results</h2><div class="paper tix">${c.recent.map(r => `<div class="leg"><div class="li">${mark(r.r)}<span class="pk">${esc(r.kind === 'prop' ? r.pick : readPick(r).big)}${r.price != null ? ' ' + esc(odds(r.price)) : ''}<small>${esc([LEAGUE[r.sp], r.gl, shortDay(r.d)].filter(Boolean).join(' · '))}</small></span><span class="u"></span></div></div>`).join('')}</div>` : ''}
       ${(c.teams || []).length ? teamsHtml(c.teams, wl) : ''}
@@ -1639,7 +1645,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'chatText') { e.preventDefault(); e.target.form.requestSubmit(); } });
 async function chatMod(body, done) { const P = chatPass(); if (!P || !P.owner) return; try { const j = await chatApi('/chat/mod', { token: P.token, ...body }); done && done(j); } catch (err) { toast(err.message); } }
 
-/* ── Join ────────────────────────────────────────────────────────────────── */
+/* ── Join ── */
 /* how long members had the latest card before the public saw its first pick (all from public timestamps) */
 function headStart(T) {
   if (!T || !fin(ms(T.lockedAt))) return null;
@@ -1697,7 +1703,7 @@ function viewJoin() {
     </div></div>${F.handle ? `<p class="note" style="margin-top:34px">Run by ${esc(F.handle)}.</p>` : ''}${footHtml()}`;
 }
 
-/* ── install guide ───────────────────────────────────────────────────────── */
+/* ── install guide ── */
 const UA = navigator.userAgent || '';
 /* ── Inside Telegram (Chris, Nov 15: "facilitate it into a TG app that I'll run in the lounge"). The same public app, opened as a
    Telegram Mini App from the lounge's pinned button: full screen in our colors, Telegram's own back button, no "save to home screen"
@@ -1742,7 +1748,7 @@ function chip() { $('#installChip').hidden = isStandalone(); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.canPrompt = e; if (S.guide) $('#guideRoot').innerHTML = guideHtml(); });
 window.addEventListener('appinstalled', () => { S.canPrompt = null; closeGuide(); $('#installChip').hidden = true; toast('TheDesk is installed'); });
 
-/* ── shell ───────────────────────────────────────────────────────────────── */
+/* ── shell ── */
 function toast(msg) {
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--tabs) + 22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:96;background:#15130F;color:#F6F1E4;padding:11px 16px;border-radius:10px;font-weight:650;font-size:14.5px;box-shadow:0 10px 24px rgba(0,0,0,.45);max-width:88vw;text-align:center'; document.body.appendChild(t); }
   t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600);
@@ -1789,12 +1795,9 @@ function roadmap(c, r, proj, gh) { const cps = checkpoints(c), bal = r ? r.bal :
     <div class="rd-names">${cps.map((x, i) => `<button type="button" class="${bal >= x.amt ? 'hit' : ''}${nx === x ? ' nx' : ''}" data-act="stepopen" data-cid="${esc(c.id)}" data-rid="${r ? esc(r.rid) : ''}" data-i="${i}"><b>${esc(x.name)}</b>${dd$(x.amt)}</button>`).join('')}</div>
     <p class="rd-tap">Tap any step to see what it takes from here.</p>
     ${r ? `<p class="rd-pacetxt ${bal >= pace ? 'up' : 'dn'}">${bal >= pace ? '▲ Ahead of pace' : '▼ Behind pace'}: the plan wants ${dd$(pace)} by now.${nx && r && r.status === 'live' ? ` <span class="rd-next">${dd$(nx.amt - bal)} to ${esc(nx.name)}${reach ? ` · a cash takes you past <b>${esc(reach.name)}</b>` : ''}</span>` : ''}</p>` : ''}</div>`; }
-/* ── v64 · Nov 23, 11:26 PM, Chris: "I should be able to click every step on the roadmap and see what's required to get to the next
-   step with a clear understanding on how I can move forward the best … also making sure that it recalibrates the next step when the
-   step before was a few numerals one way or the other in regards to the parlay odds". Every checkpoint opens a sheet: what it takes
-   from where the run stands right now (worked from the live balance, so a ticket that cashed a little longer or shorter than planned
-   moves every step after it), where the pace puts it, the straight cashes it takes on each route with the chance of each, the
-   route's own tickets one by one, the one-ticket shot, and what comes after it. ── */
+/* ── v64 · Nov 23, Chris: tap every roadmap step to see what it takes, recalibrated when the step before cashed a little longer or
+   shorter. Each checkpoint opens a sheet worked from the live balance: the pace, the straight cashes each route needs with their chances,
+   the route's tickets, the one-ticket shot and what comes after. ── */
 const SX = { cid: '', rid: '', i: -1 };
 const sxRng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const sxHash = s0 => { let h = 2166136261; for (const ch of String(s0)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -1929,12 +1932,9 @@ function ghostHtml(c, r) { if (!ghOn(r.rid)) return r.status === 'live' ? `<butt
     ${tail}${A.length > 1 ? field : ''}
     <button type="button" class="gh-x" data-act="ghostoff" data-rid="${esc(r.rid)}">Hide the ghost</button></div>`; }
 const ghostBal = (c, r) => { if (!ghOn(r.rid) || !GH.data) return null; const X = ghRival(c, r); if (!X) return null; const P = ghostPath(c, r, X); return P ? P.bal : null; };
-/* ── v62 · Nov 23, Chris: "I don't know if it's registering a ticket to attach to the challenge … in our previous challenge versions it
-   would take the best picks available and build an auto parlay … give the option to pick the best in said sport or the most confidence
-   amongst the characters or who's hot at the moment … more than anything I want to be able to follow my challenges the same way I'd
-   follow a ticket … get with Noah and design something 10000x more epic." The run card is now the run's live board: what's in play,
-   where the run lands if it cashes (a ghost on the road map), every ticket from the run with its legs live, finals with margins, and
-   its cash chance moving with the scores. ⚡ Quick Pick fills today's order from the desk in one tap. ── */
+/* ── v62 · Nov 23, Chris: follow a challenge "the same way I'd follow a ticket", auto-build its parlay, "10000x more epic". The run card is
+   the run's live board: what's in play, where it lands if it cashes, every ticket with live legs, finals, its cash chance moving with the
+   scores. ⚡ Quick Pick fills today's order in one tap. ── */
 const ddLeg = l => ({ sp: l.sp, game: l.game, pick: l.pick, price: l.price, start: l.t ? new Date(l.t).toISOString() : '', hit: l.res === 'hit' ? true : l.res === 'miss' ? false : null, push: l.res === 'push' });
 const runBets = r => ((AC.me && AC.me.bets) || []).filter(b => b.run === r.rid);
 /* a D$ ticket right now: each leg settled, live or to come, and its cash chance (settled legs count as decided) */
@@ -2023,13 +2023,10 @@ function qpLegOf(g, m, pick) { const mk = m === 'ml' || m === 'spread' || m === 
   if (mk === 'total') side = /^over/i.test(pick) ? 'over' : /^under/i.test(pick) ? 'under' : null; else { const t = ab(g.sp, String(pick).split(/\s+/)[0]); side = t === ab(g.sp, g.a.ab) ? 'away' : t === ab(g.sp, g.h.ab) ? 'home' : null; }
   if (!side) return null; const L = ddLegOf(g, mk, side); return L ? { k: g.k, mk, side, sp: g.sp, t: g.t, game: `${g.a.ab}@${g.h.ab}`, ...L } : null; }
 const qpRuleOk = (c, l) => { if (c.sport !== 'any' && l.sp !== c.sport) return false; switch (c.rule) { case 'chalk': return l.price <= -130; case 'dogs': return l.price > 0; case 'overs': return l.mk === 'total' && l.side === 'over'; case 'unders': return l.mk === 'total' && l.side === 'under'; case 'ml': return l.mk === 'ml'; case 'spreads': return l.mk === 'spread'; case 'totals': return l.mk === 'total'; default: return true; } };
-/* ── v84 · Nov 27, 4:23 PM, Chris: "On the quick pick I should be able to lock picks and still pick other filters and those locked should
-   stay … also give me a list of filters just like the slate so I can come up with different quick pick variables … make it extremely
-   versatile". A locked leg is kept as the leg itself now (QP.held), not as "whichever candidate matches it", so another way to build it,
-   any filter or a new leg count leaves it on the ticket; only the free seats refill. 🎛 Filters, the Slate's and more: the day, leagues,
-   start time, pick strength, bet types, side, odds, how sure, how many characters on it, one character, 👑 #1s, 💰 winning & up, ⭐ my
-   favs, the Forecast, mixing the leagues, skipping games you're already on, and what the free seats go by. Each chip counts the games it
-   leaves, and a build you like saves as a chip of its own. ── */
+/* ── v84 · Nov 27, Chris: lock legs on the quick pick and keep filtering, "make it extremely versatile". A locked leg is kept as the leg
+   itself (QP.held), so any filter or leg count leaves it on; only free seats refill. 🎛 Filters: the Slate's and more (day, leagues, time,
+   strength, bet types, side, odds, how sure, character count, one character, 👑, 💰, ⭐, Forecast, mixing, skipping games you're on, and
+   what free seats go by); each chip counts what it leaves, and a build saves as a chip. ── */
 const QPF0 = { day: 'both', lg: [], win: 'any', tier: 'all', mk: ['ml', 'spread', 'total'], side: [], odds: [], cf: 0, n: 0, ch: 'all', top: false, up: false, fav: false, fc: 'all', mix: false, skip: false, sort: 'best' };
 const qpF0 = () => JSON.parse(JSON.stringify(QPF0)); QP.f = qpF0();
 const QPF_DAY = [['both', 'Today + tomorrow'], ['today', 'Today'], ['tomorrow', 'Tomorrow']];
@@ -2350,13 +2347,9 @@ function viewLeagues() {
   if (LGX.focus) { const lid = LGX.focus, c = $(`[data-lgc="${lid}"]`, el); if (c) { LGX.focus = ''; LGX.lit = { lid, until: Date.now() + 4000 }; c.classList.add('lit');   /* (lit through the re-renders while its standings load) */
     requestAnimationFrame(() => { try { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { c.scrollIntoView(); } });
     setTimeout(() => { LGX.lit = null; const x = $(`[data-lgc="${lid}"]`); if (x) x.classList.remove('lit'); }, 4000); } } }
-/* ── v81 · DRAFT LEAGUES. Nov 26, 7:30 PM, Chris: "a league where the players go against each other .. virtually a mirror of what I have on
-   the machine where they pair up and have a draft… also a head to head league option where you pick 3 characters vs another subscriber who
-   picks 3 characters (draft style) and they each pick 2 picks to build the best parlay that whoever has the most d$ at the end wins…"
-   and: "dumbed down so that a novice could jump right on". A draft room is you and 1–3 others: you take turns drafting the desk's characters
-   (round one in seat order, round two reversed), then play from the room's own bankroll. Head-to-head: build one ticket a day from your
-   characters' calls, up to 2 from each. Team draft: the machine's Team Parlay Challenge — your characters' 2 best calls play themselves every
-   day. Most D$ at the end takes the pot. ── */
+/* ── v81 · DRAFT LEAGUES (Chris, Nov 26: a mirror of the machine's draft, "dumbed down so that a novice could jump right on"). You and
+   1–3 others draft the desk's characters (snake order), then play from the room's bankroll. Head-to-head: one ticket a day from your
+   characters' calls, up to 2 from each. Team draft: your characters' 2 best calls play themselves daily. Most D$ at the end takes the pot. ── */
 const DRX = { list: null, at: 0, form: false, f: { fmt: 'pick', size: 2, days: 7, fee: 0, priv: false, legs: 'per' }, busy: false, focus: '' };
 async function drLoad(force) { if (!force && DRX.list && Date.now() - DRX.at < 30e3) return; try { const r = await fetch(CFG.chat + '/acct/dr', { cache: 'no-store' }); if (r.ok) { DRX.list = await r.json(); DRX.at = Date.now(); if (S.tab === 'leagues') viewLeagues(); } } catch (e) { } }
 const drMine = () => (AC.me && AC.me.drafts) || [];
@@ -2486,7 +2479,7 @@ function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = 
   if (pill) { if (!cur || !bar.offsetParent) { pill.style.opacity = '0'; return; } const B = bar.getBoundingClientRect(), C = cur.getBoundingClientRect();
     pill.style.opacity = '1'; pill.style.width = C.width + 'px'; pill.style.transform = `translateX(${(C.left - B.left).toFixed(1)}px)`; requestAnimationFrame(() => pill.classList.add('ready')); } }
 addEventListener('resize', () => dockPaint());
-let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=2').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
+let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=3').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
 const RMAPI = { S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
 function roomsOpen(f) { roomsLoad().then(m => m.open(f), () => toast('Rooms need a connection: try again in a moment')); }
 function roomsClose() { if (!ROOMS.open) return; ROOMS.open = false; ROOMS.edit = false; const n = $('#roomsLayer'); if (n) n.innerHTML = ''; dockPaint(); fsSettle(); try { const r = $('.tabs .rooms-btn'); r && r.offsetParent && r.focus({ preventScroll: true }); } catch (e) { } }
@@ -2537,7 +2530,7 @@ function adUserPanel() { const D = AD.user; if (!AD.sel) return ''; if (!D) retu
     <form class="adact" data-form="admoney"><input name="amt" inputmode="decimal" placeholder="D$ amount" required><select name="kind"><option value="prize">Give as a prize (earned)</option><option value="bought">Add (counts as bought)</option><option value="take">Take away</option></select><button class="btn sm" type="submit">Apply</button></form>
     <form class="adact" data-form="adxp"><input name="amt" inputmode="numeric" placeholder="XP (use − to remove)" required><button class="btn sm" type="submit">Give XP</button></form>
     <form class="adact" data-form="adnote"><input name="note" maxlength="300" placeholder="Private note (only you see it)" value="${esc(u.note)}"><button class="btn ghost sm" type="submit">Save note</button></form>
-    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>
+    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="advip" data-v="${u.vip > Date.now() ? 0 : 31}">${u.vip > Date.now() ? 'End membership (' + esc(shortDay(deskDay(u.vip))) + ')' : '★ Member for 31 days'}</button>`}${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>
     ${D.runs.length ? `<h3 class="adh">Challenge runs</h3><div class="adlist">${D.runs.slice(0, 8).map(r => `<p><b>${esc(CHN(r.cid))}</b><span>${r.status} · ${dd$(r.bal)} of ${dd$(r.goal)}</span></p>`).join('')}</div>` : ''}
     ${D.leagues.length ? `<h3 class="adh">Leagues</h3><div class="adlist">${D.leagues.map(g => `<p><b>${esc(g.name)}</b><span>${g.status} · ${dd$(g.bal)} · ${g.w}-${g.l}</span></p>`).join('')}</div>` : ''}
     ${D.bets.length ? `<h3 class="adh">Recent bets</h3><div class="adlist">${D.bets.slice(0, 12).map(x => `<p><b>${dd$(x.stake)} · ${x.legs.map(l => esc(l.pick)).join(' + ')}</b><span>${x.status}${x.run ? ' · challenge' : x.lg ? ' · league' : ''}</span></p>`).join('')}</div>` : ''}
@@ -2633,7 +2626,10 @@ async function viewGc() {
   const el = $('#v-gc'), g = S.gc; if (!g) return; const key = g.sp + ':' + g.id; if (GC_ON === key && el.querySelector('.gc-top')) return;
   if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=1'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
   if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g) }); }
-const VIEWS = { today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, receipts: viewReceipts, join: viewJoin, u: viewProfile };
+/* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
+let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=1').catch(e => { BKM = null; throw e; }));
+async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
+const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, receipts: viewReceipts, join: viewJoin, u: viewProfile };
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in
    late behind its sound. The page turn (a view transition) is gone: a tap shows the room at once, and the room fades in over 0.16 s. */
@@ -2665,7 +2661,7 @@ function goNow(tab, push) {
   if (tab === 'slate') { if (!S.slate) loadSlate(); else slateLive(); }
   if (tab === 'props') { if (!S.slate) loadSlate().then(() => { if (S.tab === 'props') whenFree(render); }, () => { }); if (Date.now() - (S.liveAt || 0) > 20e3) liveTick(); }   /* v81 · the cards find their games and follow them */
   if (tab === 'u') profLoad(S.profile);
-  document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
+  document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
 }
 document.addEventListener('click', async e => {
   const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go, true); return; }
@@ -2811,6 +2807,7 @@ document.addEventListener('click', async e => {
   else if (act === 'adrefresh') { AD.inbox = null; AD.chat = null; AD.thread = null; AD.health = null; AD.hErr = ''; await adLoad(true); toast('Refreshed'); }
   else if (act === 'aduser') adOpenUser(a.dataset.name);
   else if (act === 'adclose') { AD.sel = ''; AD.user = null; document.body.classList.remove('sheet-on'); viewAdmin(); }
+  else if (act === 'advip') { try { await adApi('vip', { name: AD.sel, days: +a.dataset.v }); toast(+a.dataset.v ? 'A member for 31 days' : 'Membership ended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adsus') { if (a.dataset.v === '1' && !confirmQuit(a)) return; try { await adApi(a.dataset.v === '1' ? 'suspend' : 'unsuspend', { name: AD.sel }); toast(a.dataset.v === '1' ? 'Suspended, signed out and banned from the chat' : 'Unsuspended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adcap') { try { const j = await adApi('cap', { name: AD.sel, on: a.dataset.v === '1' }); toast(j.cap ? 'Verified: their record is public with the ✔' : 'Verified badge removed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'prof') go('u=' + encodeURIComponent(a.dataset.name || ''), true);
@@ -2867,6 +2864,7 @@ document.addEventListener('click', async e => {
   else if (act === 'gobf') { S.bf = { ...S.bf, ...BF0, tier: a.dataset.tier || 'all', view: 'time' }; store.set('bf', S.bf); S.slateDay = 0; go('slate', true); }
   else if (act === 'ranksp') { S.rankSp = a.dataset.sp; S.rankAll = false; render(); }
   else if (act === 'rankall') { S.rankAll = !S.rankAll; render(); }
+  else if (act.startsWith('cotd')) cotdAct(act, S.feed, CAPI()); else if (act.startsWith('bank')) bankLoad().then(m => m.act(act, a, S.feed, CAPI()), () => toast('Check your connection'));
   else if (act === 'castpick') { S.castPick = a.dataset.v || ''; store.set('castpick', S.castPick); viewCast(); window.scrollTo(0, 0); }
   else if (act === 'phk') { S.phK = a.dataset.v || 'all'; viewCast(); }
   else if (act === 'restart') restartApp();

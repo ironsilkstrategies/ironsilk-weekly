@@ -15,7 +15,10 @@ const MAX_TEXT = 500, KEEP = 400, PAGE = 80, PASS_DAYS = 30;
 const BAD = ['fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'fag', 'retard', 'whore', 'slut', 'dick', 'pussy', 'asshole', 'bastard', 'motherfucker'];
 import { get as chal, inLib, checkpoints, ROUTES, ruleCheck, tierOf, rankOf } from './chal-lib.mjs';
 import { fbHook, Inbox } from './fb-inbox.mjs';
-import { Push } from './push-do.mjs';   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
+import { Push, pushKeyOf } from './push-do.mjs';
+import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
+/* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
+const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
 import { DR_FMT, DR_SINGLE, DR_PARLAY, DR_PICK_MS, DR_OPEN_MS, DR_DAYS, DR_FEES, DR_XP_WIN, DR_XP_PLAY, drSnake, drPool, drAutoPick, drBoardGame, drCallers, drAssign, drAutoLegs, drDay, drStatus, drRank } from './draft-lib.mjs';   /* v3.3.2 · the Facebook inbox: comment FREE 3 → a private reply; the Page's inbox → an automated first reply */
 export { Inbox };
 export class PushBox extends Push { constructor(ctx, env) { super(ctx, env, { cors: req => cors(req, env) }); } }
@@ -212,6 +215,46 @@ export const lgStatus = (g, now) => g.cancelled ? 'cancelled' : g.paid ? 'final'
 export const lgRank = E => E.slice().sort((a, b) => b.bal - a.bal || b.w - a.w || a.joined - b.joined);
 export class Accounts {
   constructor(ctx, env, deps = {}) { this.ctx = ctx; this.env = env; this.now = deps.now || (() => Date.now()); this.fetchFn = deps.fetch || null; }
+  /* v94 · THE CHARACTER OF THE DAY. Chris, Nov 29: "The character of the day's picks are free for subscribers who sign up". The autopilot hands
+     over its picks (signed like the pulse: an HMAC of the owner code, never the code); anyone signed in reads them at /acct/cotd. The public
+     page keeps them sealed until 30 minutes before each game, like every pick. */
+  /* v95 · BACK A CHARACTER (chat/bank-lib.mjs). The autopilot hands over every character's official game picks for the day (signed like the
+     pulse); each character's book stakes them; a paid member puts D$1,000 behind a character and it rides that book from the next day it
+     hasn't started yet. Pulling out pays the book's value back to the wallet, but not while a bet of today's is on the table. */
+  bankDay0() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(this.now() - 5 * 36e5)); }
+  async bankPut(req, b, H) { const code = this.env.ADMIN_CODE, k = String(req.headers.get('x-push-key') || ''); if (!code || !k || !(await keySame(k, await pushKeyOf(code)))) return json({ error: 'owner only' }, 403, H);
+    const d = String(b.d || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !Array.isArray(b.chars)) return json({ error: 'bad' }, 400, H); const S = this.ctx.storage; let n = 0;
+    const t = (x, m) => String(x == null ? '' : x).slice(0, m), f = x => (x == null || x === '' || !isFinite(+x) ? null : +x);
+    for (const c of b.chars.slice(0, 40)) { const v = t(c && c.v, 40); if (!v || !Array.isArray(c.picks)) continue;
+      const picks = c.picks.slice(0, 20).map(x => ({ sp: t(x && x.sp, 8), game: t(x && x.game, 24), pick: t(x && x.pick, 80), price: f(x && x.price), p: f(x && x.p), start: t(x && x.start, 24), hit: x && x.hit === true ? true : x && x.hit === false ? false : null, push: !!(x && x.push) })).filter(x => x.pick);
+      const B = bankDay(await S.get('bank:' + v), v, d, picks); B.name = t(c.name, 40) || B.name || v; await S.put('bank:' + v, B); n++; }
+    return json({ ok: true, n }, 200, H); }
+  async bank(s, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), member = !!u.owner || (u.vip || 0) > now, d = this.bankDay0();
+    const books = [...(await S.list({ prefix: 'bank:' })).values()].filter(B => B && B.v);
+    const mine = (u.bk || []).map(x => { const B = books.find(y => y.v === x.v); const D = B && (B.days || []).find(y => y.d === d); return { ...x, value: B ? valueOf(x, B) : x.amt, started: !!(B && (B.days || []).some(y => y.d >= x.d0)), onTable: !!(D && (D.bets || []).some(y => !y.res && (Date.parse(y.start || '') || Infinity) <= now)) }; });
+    return json({ d, member, amt: BANK_AMT, wallet: ddWallet(u).bal, chars: books.map(B => ({ ...bankView(B, d, now, member), name: B.name || B.v })), mine }, 200, H); }
+  async bankBack(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now();
+    if (!u.owner && !((u.vip || 0) > now)) return json({ error: 'Backing a character is for members' }, 403, H);
+    const v = String(b.v || '').slice(0, 40), B = await S.get('bank:' + v); if (!B) return json({ error: 'That character has no book yet' }, 404, H);
+    const L = u.bk || []; if (L.some(x => x.v === v)) return json({ error: 'You’re already backing it' }, 409, H); if (L.length >= BANK_MAX_BACKS) return json({ error: `You can back ${BANK_MAX_BACKS} characters at once` }, 409, H);
+    const W = ddWallet(u); if (W.bal < BANK_AMT) return json({ error: `You need D$${BANK_AMT.toLocaleString('en-US')} in your wallet` }, 409, H);
+    /* it joins at the open of the first day none of whose bets has started: today if nothing's off yet, otherwise tomorrow */
+    const d = this.bankDay0(), D = (B.days || []).find(y => y.d === d), late = !!(D && (D.bets || []).some(y => y.res || (Date.parse(y.start || '') || Infinity) <= now));
+    const n = new Date(d + 'T12:00:00Z'); n.setUTCDate(n.getUTCDate() + 1); const d0 = late ? n.toISOString().slice(0, 10) : d;
+    W.bal = r2(W.bal - BANK_AMT); W.bk = r2((+W.bk || 0) + BANK_AMT); u.dd = W; u.bk = [...L, { v, amt: BANK_AMT, d0, at: now }]; await S.put('u:' + s.key, u); this._bd = null;
+    return json({ ok: true, v, d0, wallet: W.bal }, 200, H); }
+  async bankPull(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now();
+    const v = String(b.v || '').slice(0, 40), L = u.bk || [], x = L.find(y => y.v === v); if (!x) return json({ error: 'You’re not backing it' }, 404, H);
+    const B = await S.get('bank:' + v), d = this.bankDay0(), D = B && (B.days || []).find(y => y.d === d);
+    if (D && (D.bets || []).some(y => !y.res && (Date.parse(y.start || '') || Infinity) <= now)) return json({ error: 'Its bets are on the table: pull out once today’s games are graded' }, 409, H);
+    const val = B ? valueOf(x, B) : x.amt, W = ddWallet(u); W.bal = r2(W.bal + val); W.bk = r2(Math.max(0, (+W.bk || 0) - x.amt)); u.dd = W; u.bk = L.filter(y => y.v !== v);
+    u.bkh = [{ v, amt: x.amt, value: val, d0: x.d0, out: now }, ...(u.bkh || [])].slice(0, 20); await S.put('u:' + s.key, u); this._bd = null;
+    return json({ ok: true, v, value: val, wallet: W.bal }, 200, H); }
+  async cotdPut(req, b, H) { const code = this.env.ADMIN_CODE, k = String(req.headers.get('x-push-key') || ''); if (!code || !k || !(await keySame(k, await pushKeyOf(code)))) return json({ error: 'owner only' }, 403, H);
+    const d = String(b.d || ''), v = String(b.v || '').slice(0, 40); if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !v || !Array.isArray(b.picks)) return json({ error: 'bad' }, 400, H);
+    const t = (x, n) => String(x == null ? '' : x).slice(0, n), f = x => (x == null || x === '' || !isFinite(+x) ? null : +x);
+    const picks = b.picks.slice(0, 12).map(x => ({ sp: t(x && x.sp, 8), game: t(x && x.game, 24), pick: t(x && x.pick, 80), price: f(x && x.price), p: f(x && x.p), start: t(x && x.start, 24) })).filter(x => x.pick);
+    await this.ctx.storage.put('cotd', { d, v, name: t(b.name, 40), picks, at: this.now() }); return json({ ok: true, n: picks.length }, 200, H); }
   async fetch(req) { const url = new URL(req.url), p = url.pathname, H = cors(req, this.env);
     try { if (req.method === 'GET' && p === '/acct/board') return this.board(H);
       if (req.method === 'GET' && p === '/acct/chal') return this.chalBoard(H);
@@ -225,8 +268,14 @@ export class Accounts {
       if (p === '/acct/board') return this.board(H);
       if (p === '/acct/signup') return this.signup(b, ip, H);
       if (p === '/acct/login') return this.login(b, ip, H);
+      if (p === '/acct/cotd/put') return this.cotdPut(req, b, H);
+      if (p === '/acct/bank/put') return this.bankPut(req, b, H);
       const s = await this.pass(b.token); if (!s) return json({ error: 'sign in first' }, 401, H);
       if (p === '/acct/me') return this.me(s, H);
+      if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); return json(o || { none: true }, 200, H); }
+      if (p === '/acct/bank') return this.bank(s, H);
+      if (p === '/acct/bank/back') return this.bankBack(s, b, H);
+      if (p === '/acct/bank/pull') return this.bankPull(s, b, H);
       if (p === '/acct/pub') { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); u.pub = b.on === true; u.pubOpen = u.pub && b.open === true; await S.put('u:' + s.key, u); return json({ pub: u.pub, open: u.pubOpen }, 200, H); }
       if (p === '/acct/inbox/send') return this.inboxSend(s, b, H);
       if (p === '/acct/inbox/read') { const S = this.ctx.storage, t = await S.get('ib:' + s.key); if (t) { t.uread = 0; await S.put('ib:' + s.key, t); } return json({ ok: true }, 200, H); }
@@ -290,7 +339,7 @@ export class Accounts {
     if (this.now() - (u.seen || 0) > 5 * 60e3) { u.seen = this.now(); u.visits = (u.visits || 0) + 1; await S.put('u:' + s.key, u); }
     const C = await S.list({ prefix: 'c:' + s.key + ':' }), lg = [], ib = await S.get('ib:' + s.key), cfg = (await S.get('cfg')) || {};
     for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + s.key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, this.now()), bal: e.bal, start: e.start, open: e.open || 0, starts: g.starts, ends: g.ends, sports: g.sports || null }); }
-    return json({ name: s.name, owner: !!u.owner, since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
+    return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
       drafts: await this.drMine(s.key, u), runs: [...C.values()].sort((a, b) => b.ts - a.ts).slice(0, 40), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), leagues: lg, pub: !!u.pub, pubOpen: !!u.pubOpen, cap: !!u.cap, lgOpen: this.env.LG_OPEN === 'yes' || !!cfg.lgOpen || !!u.owner, inbox: ib ? { msgs: ib.msgs.slice(-50), unread: ib.uread || 0 } : { msgs: [], unread: 0 } }, 200, H); }
   /* XP and D$ prizes land here: XP on the account (with a short log), prizes in the wallet as earned D$ */
   async award(key, xp, prize, why) { const S = this.ctx.storage, u = await S.get('u:' + key); if (!u) return; u.xp = (u.xp || 0) + (xp || 0); u.xpl = [...(u.xpl || []), { t: this.now(), xp: xp || 0, dd: prize || 0, why }].slice(-40);
@@ -540,6 +589,7 @@ export class Accounts {
     const room = async body => { if (!this.env.ROOM) return null; try { const r = await this.env.ROOM.get(this.env.ROOM.idFromName('lounge')).fetch(new Request('https://x/chat/adm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, admin: this.env.ADMIN_CODE }) })); return await r.json(); } catch (e) { return null; } };
     const need = async () => { const u = await S.get('u:' + key); if (!u) throw Object.assign(new Error('no such member'), { st: 404 }); return u; };
     try { switch (act) {
+      case 'vip': { const u = await need(), n = Math.min(400, Math.max(0, +b.days || 0)); u.vip = n ? now + n * 864e5 : 0; await S.put('u:' + key, u); return json({ ok: true, name: u.name, vip: u.vip }, 200, H); }   /* v95 · a paid member (the owner marks them until checkout is connected) */
       case 'stats': { const U = [...(await S.list({ prefix: 'u:' })).values()], X = new Set([...(await S.list({ prefix: 'X:' })).keys()].map(k => k.slice(2))), O = await S.list({ prefix: 'o:' }), Bt = [...(await S.list({ prefix: 'b:' })).values()];
         const C = [...(await S.list({ prefix: 'c:' })).values()], G = [...(await S.list({ prefix: 'G:' })).values()], IB = [...(await S.list({ prefix: 'ib:' })).values()], cfg = (await S.get('cfg')) || {};
         const d = n => now - n * 864e5, W = u => ddWallet(u), sum = f => Math.round(U.reduce((a, u) => a + (f(u) || 0), 0) * 100) / 100;
@@ -556,7 +606,7 @@ export class Accounts {
       case 'user': { const u = await need(), B = [...(await S.list({ prefix: 'b:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), C = [...(await S.list({ prefix: 'c:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), lg = [];
         for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, now), bal: e.bal, start: e.start, w: e.w, l: e.l }); }
         const ses = [...(await S.list({ prefix: 's:' })).values()].filter(x => x.key === key && x.exp > now).length;
-        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses },
+        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses, vip: u.vip || 0, bk: u.bk || [] },
           bets: B.slice(0, 40), runs: C.slice(0, 20), leagues: lg, inbox: ((await S.get('ib:' + key)) || { msgs: [] }).msgs.slice(-50) }, 200, H); }
       case 'grant': case 'take': { const u = await need(), amt = Math.round(+b.amount * 100) / 100; if (!(amt > 0 && amt <= 1e6)) return json({ error: 'amount' }, 400, H); const w = ddWallet(u);
         if (act === 'grant') { w.bal = Math.round((w.bal + amt) * 100) / 100; if (b.kind === 'prize') w.prize = Math.round(((w.prize || 0) + amt) * 100) / 100; else w.bought = Math.round(((w.bought || 0) + amt) * 100) / 100; }
@@ -584,7 +634,7 @@ export class Accounts {
   async board(H) { if (this._bd && this.now() - this._bd.t < 60e3) return json(this._bd.v, 200, H); const U = await this.ctx.storage.list({ prefix: 'u:' });
     /* (v3.5.14 · a bought run's balance is still the player's money: it counts while the run is live) */
     const inRun = {}; for (const [ck, r] of await this.ctx.storage.list({ prefix: 'c:' })) { if (r && r.status === 'live' && r.buyIn) { const k = ck.split(':')[1]; inRun[k] = r2((inRun[k] || 0) + (+r.bal || 0)); } }
-    const rows = [...U.entries()].map(([uk, u]) => { const W = ddWallet(u), ir = inRun[uk.slice(2)] || 0; return { name: u.name, bal: r2(W.bal + ir), bought: W.bought, earned: Math.round((W.bal + ir - W.bought) * 100) / 100, w: W.w, l: W.l, roi: W.staked ? Math.round(1000 * (W.back - W.staked) / W.staked) / 10 : null, ...(u.pub || u.cap ? { pub: true } : {}), ...(u.cap ? { cap: true } : {}) }; })
+    const rows = [...U.entries()].map(([uk, u]) => { const W = ddWallet(u), ir = (inRun[uk.slice(2)] || 0) + (+W.bk || 0); return { name: u.name, bal: r2(W.bal + ir), bought: W.bought, earned: Math.round((W.bal + ir - W.bought) * 100) / 100, w: W.w, l: W.l, roi: W.staked ? Math.round(1000 * (W.back - W.staked) / W.staked) / 10 : null, ...(u.pub || u.cap ? { pub: true } : {}), ...(u.cap ? { cap: true } : {}) }; })
       .sort((a, b) => b.earned - a.earned).slice(0, 50); const v = { rows, n: U.size }; this._bd = { t: this.now(), v }; return json(v, 200, H); }
   /* v3.3 · the Open Scoreboard (Nov 19, the growth playbook): a member's record, public when they switch it on (or the desk verifies
      them as a capper). Every settled D$ bet with the moment it was placed and when each game started, so anyone can see it was in
