@@ -106,12 +106,12 @@ function deckSave(r,src){const ta=document.getElementById('intakePaste');const k
 function deckReceipt(r){return Object.keys(r||{}).map(sp=>{const b=r[sp];const games=new Set((b.picks||[]).map(p=>p.game)).size;
   return{sp,lines:b.picks.length,games,props:(b.props||[]).length,intel:b.trends.length+b.consensus.length+b.preds.length+(b.xpicks||[]).length,waiting:b.raw.length,unread:(b.unread||[]).length};}).filter(x=>x.lines||x.props||x.intel||x.waiting||x.unread);}
 async function deckFile(jobs){if(DECK.busy)return null;DECK.busy=true;deckSay('Reading…','run');
-  const acc={};const errs=[];try{await deckEnsureEngines();
-    for(const j of jobs){try{deckSay('Reading '+(j.file?j.file.name||'a screenshot':'the paste')+'…','run');
-        const res=j.file?await intakeFile(j.file,null):await intakeText(j.text,null,'auto','');if(res&&res.r)intakeMerge(acc,res.r);}
-      catch(e){errs.push((j.file?(j.file.name||'screenshot'):'paste')+': '+(e&&e.message||e));}}
+  const acc={};const errs=[];const out=[];try{await deckEnsureEngines();
+    for(const j of jobs){const nm=j.label||(j.file?(j.file.name||'screenshot'):'paste');try{deckSay('Reading '+(j.label||(j.file?j.file.name||'a screenshot':'the paste'))+'…','run');
+        const res=j.file?await intakeFile(j.file,null):await intakeText(j.text,null,'auto','');if(res&&res.r)intakeMerge(acc,res.r);out.push({name:nm,ok:true});}
+      catch(e){const m=String(e&&e.message||e);errs.push(nm+': '+m);out.push({name:nm,ok:false,err:m});}}
     const rc=deckReceipt(acc);if(intakeCount(acc))deckSave(acc,'upload');const dr=deckDrainPending();
-    DECK.last={ts:Date.now(),rc,drained:dr.done,errs};deckSay(rc.length||dr.done.length?'Filed.':errs.length?'Nothing filed.':'Nothing recognized in that.',rc.length||dr.done.length?'ok':'bad');
+    DECK.last={ts:Date.now(),rc,drained:dr.done,errs,out};deckSay(rc.length||dr.done.length?'Filed.':errs.length?'Nothing filed.':'Nothing recognized in that.',rc.length||dr.done.length?'ok':'bad');
     try{if(typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}return DECK.last;}
   finally{DECK.busy=false;deckRender();}}
 /* ⚡ one pull, every sport filed here */
@@ -230,7 +230,7 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
     <input type="file" id="deckFiles" accept="image/*,application/pdf,.txt,.csv,.docx" multiple hidden onchange="deckPick(this)">
     <div class="dkBtns"><button class="dkB gold" onclick="deckPasteShots()"${DECK.busy?' disabled':''}>📋 Paste shots</button><button class="dkB" onclick="document.getElementById('deckFiles').click()"${DECK.busy?' disabled':''}>📁 Files</button>
       <button class="dkB" onclick="deckBol()"${DECK.busy?' disabled':''}>⚡ BetOnline lines</button><button class="dkB" onclick="deckFileText()"${DECK.busy?' disabled':''}>File it</button></div>
-    <div class="dkSay ${DECK.say?DECK.say.cls||'':''}">${deckEsc(DECK.say?DECK.say.t:'')}</div>${deckReceiptHtml()}</div>
+    <div class="dkSay ${DECK.say?DECK.say.cls||'':''}">${deckEsc(DECK.say?DECK.say.t:'')}</div>${deckReceiptHtml()}${typeof snapSection==='function'?snapSection():''}</div>
   <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}<button class="dkB" onclick="deckStudio()" title="Teleprompter and 9:16 reel overlay from the day's picks">🎬 Studio</button></div>
   <div class="lasStatus dkSay"></div>
   <div class="dkH">Sports · today</div>${D.lanes.map(deckLaneHtml).join('')||'<div class="dkEmpty">No sport is in season and shown.</div>'}

@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130d`, `DESK_VER='3.5.45'`. Bump:
+- Machine: build stamp `20261130e`, `DESK_VER='3.5.46'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
@@ -449,3 +449,23 @@ playback is no longer `muted`. Tested in `studiodoor1130app_test.js` (real recor
   effects' value back when Studio closes. If the mic still refuses beside a live silent camera, camera and mic are asked for together
   once and the new camera is swapped in. `micWhy('InvalidStateError')` now says to stop a call or screen recording.
 - Don't set the audio session to ambient/playback anywhere Studio can be open. Test: studiodoor1130app_test.js (ios, split).
+
+### Machine 3.5.46 (Nov 30): Snap Intake
+
+Chris: "Build Snap Intake" (item 5 of the Next Level Kit). The screenshot hop, cut to one action; every path lands in the Command Deck's
+drop zone (`desk-deck.js` `deckFile`), so it uses the same reader (`intakeFile`/`intakeText`) and files every sport on the spot.
+New `desk-snap.js` on the 6 sport pages:
+- **📋 Paste** in every sport page's header, after ☀ Deck: opens the deck and reads the clipboard in the same tap (iOS opens the
+  clipboard only inside a tap). Copy the shots in Photos (Share → Copy), open TheDesk, tap 📋 Paste.
+- **iPhone share inbox.** iOS can't make a home-screen web app a share target, so a Shortcut ("Send to TheDesk", on the share sheet)
+  PUTs each shot through the Contents API to `snaps/yyyyMMdd-HHmmss-N.jpg` on a `snaps` branch of the private sync repo. Sync only ever
+  moves `main`, so the branch is never replaced. When a sport page opens or comes back to the front (at most every 30 s, device-local
+  lock `thedesk.snaplock` so two pages never double-file), it lists the inbox, files the shots in the deck and DELETEs each one it
+  filed. Over 36 hours old: cleared, not filed. A shot that fails stays; after 3 tries (`thedesk.snaptries`) it waits for Check now.
+  `syncRepoSafe` runs first (private repo, never the app/site repo). Off until he taps Turn on in the deck's 📥 row; `d4.snapinbox`
+  syncs so every device checks the same inbox. The setup sheet lists the six Shortcut steps, Copy address, and Copy key (writes the
+  sync token to his clipboard, never shows it). The Shortcut holds that key, so it must never be shared.
+- **Android share target.** `brand/thedesk.webmanifest` `share_target` posts to `/snap/in`; new root `snap-sw.js` (scope `/snap/`
+  only) keeps the files in IndexedDB `thedesk-snap` (not Cache Storage, which hardReload clears) and redirects to
+  `TheDesk.html?snap=1`, which now carries `&deck=1&snap=1` to the sport page; `snapShared` files them.
+`deckFile` now returns a per-job `out` (name, ok, err) and takes a `label` per job. Test: `snap1130_test.js` (48).

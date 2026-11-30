@@ -38,6 +38,9 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   honest standard; machine bump past 3.5.45), **the Character of the Day on the books** (desk-core.js `cotdOf`, desk/cotd-pick.js +
   autopilot/cotd-pick.mjs, desk/cotd.js; each character's week gains `br`, its D$ book return), **Whop checkout** (chat/worker.mjs,
   a new chat/whop-lib.mjs, the app's Join and account rooms), **owner numbers** (chat/worker.mjs admin, the app's Admin room).
+- Nov 30 · snap thread: **Snap Intake** (new desk-snap.js + snap-sw.js; desk-deck.js `deckFile` per-shot outcome and the 📥 row in
+  `deckRender`; the 6 sport pages' script tags; TheDesk.html `?snap=1` hand-off; brand/thedesk.webmanifest `share_target`; machine
+  3.5.46 / stamp 20261130e, or past whatever main has when it merges).
 
 ## Decisions
 
