@@ -52,7 +52,7 @@ const tick = (p, ms) => p.clock.runFor(ms);
     const { p: p0, errs: e0 } = await open(b, pw.devices['iPhone 14'], FEED);
     await p0.waitForSelector('#v-today .slip', { timeout: 10000 });
     T('without ?studio=1 nothing opens, and a visitor who isn’t the owner sees no Studio button on Today', !(await p0.$('#studio')) && !(await p0.$('[data-act="studio"]')));
-    const U = await p0.evaluate(async () => { const m = await import('./studio.js?v=1');
+    const U = await p0.evaluate(async () => { const m = await import('./studio.js?v=2');
       return { odds: [-190, -110, -105, -200, 145, 1200, 100, 250].map(m.sayOdds), pick: ['Spurs ML', 'Bruins −1.5', 'Under 217.5', 'Chiefs +3.5', 'Devin Booker 25+ Points'].map(m.sayPick),
         units: [0.53, 1.47, 1, 0.5].map(m.sayUnits), words: [7, 21, 70, 55].map(m.words), spoken: m.spoken('Projected: Vancouver 2.5–Boston 4.6 (out, out) — easy.'),
         mime: m.pickMime(t => /webm/.test(t)), mime2: m.pickMime(t => /mp4/.test(t)) }; });
@@ -135,10 +135,10 @@ const tick = (p, ms) => p.clock.runFor(ms);
     await p.click('[data-st="retake"]'); T('Retake puts the script back at the top', !(await p.evaluate(() => document.querySelector('.st-sheet').classList.contains('on'))));
 
     /* the lower third paints for the video the way it sits on screen */
-    const px = await p.evaluate(async () => { const m = await import('./studio.js?v=1'); const c = document.createElement('canvas'); c.width = 1080; c.height = 400; const g = c.getContext('2d');
+    const px = await p.evaluate(async () => { const m = await import('./studio.js?v=2'); const c = document.createElement('canvas'); c.width = 1080; c.height = 400; const g = c.getContext('2d');
       m.paintLower(g, { x: 40, y: 40, w: 1000, h: 320 }, 2.6, { i: 0, lg: 'NBA', leadName: 'The Grinder', lead: { name: 'The Grinder', color: '#c0b2ab' }, label: 'Phoenix ML', oddsTxt: '−200', matchup: 'Suns at Jazz', w: 7, a: 0, p: 0.702 });
       const at = (x, y) => [...g.getImageData(x, y, 1, 1).data]; return { corner: at(5, 5), body: at(540, 250), gold: (() => { let n = 0; const d = g.getImageData(780, 60, 250, 120).data; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 170 && d[i + 2] < 140) n++; return n; })() }; });
-    const chip = await p.evaluate(async () => { const m = await import('./studio.js?v=1'); const im = m.chipFor({ leadName: 'The Grinder', lead: { name: 'The Grinder', color: '#c0b2ab', chip: '⚙️ GRINDER', kid: { a: 'The Simulator', b: 'The Commissioner', ca: '#FFD75E', cb: '#818cf8' } } });
+    const chip = await p.evaluate(async () => { const m = await import('./studio.js?v=2'); const im = m.chipFor({ leadName: 'The Grinder', lead: { name: 'The Grinder', color: '#c0b2ab', chip: '⚙️ GRINDER', kid: { a: 'The Simulator', b: 'The Commissioner', ca: '#FFD75E', cb: '#818cf8' } } });
       await new Promise(r => { if (im.complete) r(); else { im.onload = im.onerror = r; setTimeout(r, 3000); } }); return [im.naturalWidth, im.naturalHeight]; });
     T('the character’s insignia goes into the video as a picture (its foil gradients travel with it)', chip[0] > 0 && chip[1] > 0, chip);
     T('the burned-in lower third: felt panel, transparent outside it, the confidence in foil gold', px.corner[3] < 10 && px.body[3] > 200 && px.body[1] > px.body[0] && px.gold > 200, JSON.stringify(px));
@@ -153,7 +153,7 @@ const tick = (p, ms) => p.clock.runFor(ms);
     /* the owner's door on Today */
     const src = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('the owner gets a 🎬 Studio button on Today; Studio loads only when opened (lazy import), and the shell caches it under a new version',
-      /AC\.me && AC\.me\.owner \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=1'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=1'/.test(sw) && /thedesk-shell-v101/.test(sw) && /app\.js\?v=98/.test(idx));
+      /isOwner\(\) \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=[12]'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=[12]'/.test(sw) && /thedesk-shell-v10[12]/.test(sw) && /app\.js\?v=9[89]/.test(idx));
     T('the app stays under its 460 KB budget', Buffer.byteLength(src) < 460000, Buffer.byteLength(src));
     /* the machine's Command Deck */
     const dk = fs.readFileSync(path.join(W, 'desk-deck.js'), 'utf8'), mdk = fs.readFileSync(path.join(W, 'min/desk-deck.js'), 'utf8'), sh = fs.readFileSync(path.join(W, 'shared.js'), 'utf8');

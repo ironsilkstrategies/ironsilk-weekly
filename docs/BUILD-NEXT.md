@@ -417,3 +417,14 @@ read as sealed, every line passes the Copy Guard (tidy) first. No "lock" in the 
 (the Command Deck's new 🎬 Studio button opens `desk/?studio=1`) or the owner's 🎬 Studio button on Today; the install guide stays shut
 under ?studio=1. Test: `studio1130app_test.js`.
 
+### App v99 / sw v102 (Nov 30): the Studio button shows for the owner
+
+Chris: "I don't see it" (the 🎬 Studio button on Today). Today drew before `/acct/me` answered and nothing redrew it after, so the
+owner's button only showed if something else repainted Today. Now `isOwner()` reads the account when it has answered and the saved
+sign-in (`tdp.acct`, which now remembers `owner` once the account confirms it) before then, and `acctLoad` redraws Today when the
+button's state is wrong. Test: `studiodoor1130app_test.js` (an account that answers late; fails on v98).
+
+`studio.js` v2 (same day, Chris: the camera "says set them to allow and try again"): Camera tries the camera with the microphone, then the camera
+alone (the take is silent and Studio says so), and the message names what the phone refused (blocked: reload after allowing it; no
+camera; in use by another app). Tested in `studiodoor1130app_test.js`.
+

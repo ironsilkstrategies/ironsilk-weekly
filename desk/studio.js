@@ -332,10 +332,23 @@ function size(d) { const keep = ST.pos / Math.max(1, ($('.st-roll') || {}).scrol
 function speed(d) { ST.o.speed = Math.max(10, Math.min(160, ST.o.speed + d)); save(); readouts(); }
 
 /* ── the camera and the recorder ── */
+/* v2 · Nov 30, Chris: the camera "says set them to allow and try again" even after allowing it. Now: the camera alone is tried when the
+   microphone is what fails (the take is silent and says so), and the message names what the phone refused. */
+export const CAM_TRIES = [
+  { video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: { echoCancellation: true, noiseSuppression: true } },
+  { video: { facingMode: 'user' }, audio: true }, { video: { facingMode: 'user' }, audio: false }, { video: true, audio: false }];
+export function camWhy(name) {
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Your phone blocked the camera for this page. If you just allowed it in Settings, reload the page, then pick Camera again.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera was found on this device. Felt and green screen still record.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'Another app is using the camera. Close it, then pick Camera again.';
+  return 'The camera didn’t open' + (name ? ` (${name})` : '') + '. Felt and green screen still record.';
+}
 async function camOn() {
-  if (ST.cam) return true; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser can’t open the camera. Felt and green screen still record.'); return false; }
-  try { ST.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { try { ST.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true }); } catch (e2) { ST.cam = null; toast('The camera didn’t open. Allow camera and microphone for this site, then try again.', 3600); return false; } }
+  if (ST.cam) return true; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser can’t open the camera. Open the page in Safari or Chrome. Felt and green screen still record.', 4200); return false; }
+  let err = null; ST.mute = false;
+  for (const c of CAM_TRIES) { try { ST.cam = await navigator.mediaDevices.getUserMedia(c); ST.mute = !c.audio; break; } catch (e) { ST.cam = null; err = e; if (e && e.name === 'NotAllowedError' && c.audio === false) break; } }
+  if (!ST.cam) { toast(camWhy(err && err.name), 4600); return false; }
+  if (ST.mute) toast('Camera on. The microphone didn’t open, so takes will have no sound.', 3600);
   const v = $('.st-cam'); if (v) { v.srcObject = ST.cam; try { await v.play(); } catch (e) { } } return true;
 }
 function camOff() { if (ST.cam) ST.cam.getTracks().forEach(t => t.stop()); ST.cam = null; const v = $('.st-cam'); if (v) v.srcObject = null; }

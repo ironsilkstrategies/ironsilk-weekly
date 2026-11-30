@@ -102,7 +102,7 @@ async function open(b, dev, feed) {
     /* the shell */
     const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('card.js ships in the offline shell under a new version; the app imports it once and stays under its budget',
-      /'card\.js\?v=1'/.test(sw) && /thedesk-shell-v10[01]/.test(sw) && (app.match(/from '\.\/card\.js\?v=1'/g) || []).length === 1 && /app\.js\?v=9[78]/.test(idx) && /app\.css\?v=74/.test(idx) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+      /'card\.js\?v=1'/.test(sw) && /thedesk-shell-v10[012]/.test(sw) && (app.match(/from '\.\/card\.js\?v=1'/g) || []).length === 1 && /app\.js\?v=9[789]/.test(idx) && /app\.css\?v=74/.test(idx) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   } finally { await b.close(); }
   console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
