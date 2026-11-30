@@ -14,6 +14,7 @@
      · THE OFFICIAL BOARD, all sports, tier first (SUPREME, STRONG, LEAN, CONFLICT): every official
        character call that has a price (isOfficial, the machine's own floors), labeled sport and game,
        both sides of a split flagged red. New characters show up on their own (CHARS comes from data).
+     · 🎟 TICKET FORGE under the board (desk-forge.js, v3.6.1): Safe, Balanced and Swing tickets from it.
    Nothing on the sport pages is removed; the deck is an overlay over them.
    The pure parts (deckLinesToday, deckLaneFrom, deckBoardFrom) take plain data so Node can test them.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -230,12 +231,13 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
     <div class="dkBtns"><button class="dkB gold" onclick="deckPasteShots()"${DECK.busy?' disabled':''}>📋 Paste shots</button><button class="dkB" onclick="document.getElementById('deckFiles').click()"${DECK.busy?' disabled':''}>📁 Files</button>
       <button class="dkB" onclick="deckBol()"${DECK.busy?' disabled':''}>⚡ BetOnline lines</button><button class="dkB" onclick="deckFileText()"${DECK.busy?' disabled':''}>File it</button></div>
     <div class="dkSay ${DECK.say?DECK.say.cls||'':''}">${deckEsc(DECK.say?DECK.say.t:'')}</div>${deckReceiptHtml()}</div>
-  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button></div>
+  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}</div>
   <div class="lasStatus dkSay"></div>
   <div class="dkH">Sports · today</div>${D.lanes.map(deckLaneHtml).join('')||'<div class="dkEmpty">No sport is in season and shown.</div>'}
   <div class="dkH">Official board · ${D.board.filter(r=>r.tier!=='conflict').length}</div>
   ${D.board.length?D.board.map(deckRowHtml).join(''):'<div class="dkEmpty">No official calls yet. Lines first, then ▶ Run every sport.</div>'}
-  ${floors.length?`<div class="dkFloor">Floor today: ${deckEsc(floors.join(' · '))}</div>`:''}</div>`;
+  ${floors.length?`<div class="dkFloor">Floor today: ${deckEsc(floors.join(' · '))}</div>`:''}
+  ${typeof forgeSection==='function'?forgeSection(D):''}</div>`;
   const ta=box.querySelector('textarea');if(ta&&taVal)ta.value=taVal;deckWire();}
 function deckWire(){const z=document.getElementById('deckDrop');if(!z||z.__wired)return;z.__wired=1;
   z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');});z.addEventListener('dragleave',()=>z.classList.remove('over'));
