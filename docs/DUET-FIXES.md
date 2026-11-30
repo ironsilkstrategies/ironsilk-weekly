@@ -34,11 +34,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Nov 30 · claude-bd: **Whop checkout** (chat/worker.mjs, a new chat/whop-lib.mjs, chat-deploy.yml, a new lazy desk/vip.js, the app's
-  Join, account and Admin rooms; app past v102), **owner numbers** (chat/worker.mjs admin `stats`, the Admin room).
-- Parked, waiting on Chris: **the gut-call cap** shipped in 3.5.46 behind `WB_GUT_FROM = '2099-12-31'` (desk-womb.js). It stays off
-  until he picks the bar: with 70/65 it leaves 31 official picks a week, with a 62% floor 78 (week-one replay). Don't flip it or move
-  the floor without his word.
+- Nov 30 · claude-bd: **Whop checkout + owner numbers** (chat/worker.mjs, chat/whop-lib.mjs, chat-deploy.yml, desk/vip.js, desk/bank.js
+  v2, app v103 / css v75 / sw v106). Tested, merging tonight.
+- Nov 30 · claude-bd: **Chris's 62** (desk-core.js `confFloor` / `confFloorFor` / `confPays` / `ideologyHtml`, desk-deck.js
+  `deckFloorFor`, desk-womb.js `WB_GUT_FROM`, desk/card.js `BAR`; machine 3.5.47). Please don't touch the floor code until it lands.
 
 ## Decisions
 
@@ -46,10 +45,14 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - Nov 29 · The Character of the Day's picks are free with an account; Back a Character (a D$1,000 play-money book per character) is
   for members, marked by the owner in Admin until checkout is connected.
 - Nov 30 · The official floor is 70/65: every market starts at 70%; a sport with no 70% call that day drops to 65% and stops there
-  (v3.5.43). Nothing goes official under 65%.
+  (v3.5.43). Nothing goes official under 65%. Superseded from Dec 1 by Chris's 62 (below).
 - Nov 30 · Yes to: holding the Coach's and the Underdog Spotter's gut numbers to the honest standard; scoring the Character of the
   Day's bankroll side on each character's real D$ book; connecting Whop checkout so buying VIP unlocks the account by itself.
 
+- Nov 30 (3:46 PM) · Chris: **62**. From the Dec 1 card the gut-call cap is on, and the official bar is 62% on the honest number
+  (the confidence after the cap) for every market, with no step-down; a call under 70% still has to be priced −150 or longer and
+  worth its price. This replaces 70/65 from Dec 1; Nov 30 and earlier keep the floors they were graded under. (Week-one replay:
+  70/65 + the cap left 31 official picks; the cap + 62% gave 78, 45–28, +7.72u.)
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)
