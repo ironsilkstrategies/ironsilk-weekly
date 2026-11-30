@@ -1,5 +1,5 @@
-/* TheDesk · who's the Character of the Day (v94, Nov 29). One rule, shared by the app and the autopilot; the phone's desk-core.js keeps the
-   same rule (cotdOf), checked by a parity test. Chris: "pick a character that is hot and the top choice for the day by what kind of week
+/* TheDesk · who's the Character of the Day (v94, Nov 29). One rule, used here and by the desk's own
+   publisher, byte for byte; the phone keeps the same rule, checked by a parity test. Chris: "pick a character that is hot and the top choice for the day by what kind of week
    it's having… valuing his confidence heavy as well as his bankroll.. but it should be the official picks".
    · Only characters with an official game pick today.
    · Hot: in the green over its last 7 days of official picks, with at least 3 graded.
