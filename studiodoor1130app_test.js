@@ -83,6 +83,18 @@ const ME = (owner, name) => ({ name, owner, tickets: [], wallet: { bal: 0 }, inb
     await g4.ctx.close();
     /* v3 mic (Nov 30, Chris: the take "played back with no audio"): every take records the voice, felt included; the playback isn't muted */
     const take = async (mode) => { const x = await open(b, { token: 't1', name: 'Tru', owner: true }, ME(true, 'Tru'), '?studio=1');
+      /* the iPhone (v4, Chris's screenshot: "InvalidStateError"): the effects leave the audio session on 'ambient', and Safari refuses the
+         microphone in that mode; 'split' also refuses a microphone asked for on its own beside a live camera */
+      if (mode === 'ios' || mode === 'split') await x.p.evaluate((md) => { const S = { type: 'ambient', log: [] }; window.__as = S;
+        Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return S.type; }, set type(v) { S.type = v; S.log.push(v); } } });
+        const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.__gum2 = [];
+        navigator.mediaDevices.getUserMedia = c => { window.__gum2.push(`${c.video ? 'v' : ''}${c.audio ? 'a' : ''}:${S.type}`);
+          const camLive = md === 'split' && window.__camLive;
+          if (c.audio && (['ambient', 'playback', 'transient'].includes(S.type) || (camLive && !c.video))) { const e = new Error('bad state'); e.name = 'InvalidStateError'; return Promise.reject(e); }
+          return real(c).then(st => { if (md === 'split' && c.video && !c.audio) window.__camLive = true; return st; }); }; }, mode);
+      if (mode === 'split') { await x.p.waitForSelector('#studio [data-st="bg"]', { timeout: 8000 });
+        await x.p.evaluate(() => { window.__as.type = 'auto'; const real = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = c => c.video && c.audio && !window.__camLive ? Promise.reject(Object.assign(new Error('x'), { name: 'NotReadableError' })) : real(c); });
+        for (let i = 0; i < 3; i++) { const lab = await x.p.$eval('#studio [data-st="bg"]', e => e.textContent); if (/Camera/.test(lab)) break; await x.p.click('#studio [data-st="bg"]'); await x.p.waitForTimeout(400); } }
       if (mode === 'nomic') await x.p.evaluate(() => { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         navigator.mediaDevices.getUserMedia = c => { if (c.audio) { const e = new Error('denied'); e.name = 'NotAllowedError'; return Promise.reject(e); } return real(c); }; });
       await x.p.waitForSelector('#studio [data-st="rec"]', { timeout: 8000 });
@@ -92,13 +104,20 @@ const ME = (owner, name) => ({ name, owner, tickets: [], wallet: { bal: 0 }, inb
       await x.p.waitForSelector('#studio .st-sheet.on video', { timeout: 10000 });
       const r = await x.p.evaluate(async () => { const sh = document.querySelector('#studio .st-sheet'), v = sh.querySelector('video'); v.muted = false;
         try { await v.play(); } catch (e) { } await new Promise(z => setTimeout(z, 1500));
-        return { audio: sh.dataset.audio, mutedAttr: v.hasAttribute('muted'), decoded: v.webkitAudioDecodedByteCount || 0, text: sh.textContent, toast: document.querySelector('#studio .st-toast').textContent }; });
-      await x.ctx.close(); return { mic, ...r }; };
+        return { audio: sh.dataset.audio, mutedAttr: v.hasAttribute('muted'), decoded: v.webkitAudioDecodedByteCount || 0, text: sh.textContent, toast: document.querySelector('#studio .st-toast').textContent,
+          as: window.__as ? window.__as.type : null, gum: window.__gum2 || [], bg: (document.querySelector('#studio [data-st="bg"]') || {}).textContent || '' }; });
+      let after = null; if (mode === 'ios') { await x.p.click('#studio [data-st="close"]'); await x.p.waitForTimeout(300); after = await x.p.evaluate(() => window.__as.type); }
+      await x.ctx.close(); return { mic, after, ...r }; };
     const k1 = await take('felt');
     T('a take on the felt now records the microphone: MIC ON shows while recording, and the saved take has sound', k1.mic.shown && k1.mic.text === 'MIC ON' && k1.audio === '1' && k1.decoded > 0, JSON.stringify(k1));
     T('the take’s playback on the sheet isn’t muted', !k1.mutedAttr);
     const k2 = await take('nomic');
     T('microphone refused: MIC OFF shows, the message says so, and the sheet says the take has no sound', k2.mic.text === 'MIC OFF' && /microphone is blocked/.test(k2.toast + k2.text) && /no sound/.test(k2.text) && k2.audio === '0', JSON.stringify(k2));
+    const k3 = await take('ios');
+    T('iPhone with the effects on (audio session ambient): Studio switches it to auto, the mic opens, and the take has sound', k3.mic.text === 'MIC ON' && k3.audio === '1' && k3.decoded > 0 && k3.as === 'auto' && k3.gum.every(g => !/a:ambient/.test(g)), JSON.stringify(k3));
+    T('closing Studio puts the effects’ audio setting back', k3.after === 'ambient', k3.after);
+    const k4 = await take('split');
+    T('camera already on with no sound, and the mic refused on its own: camera and mic are asked for together and the take has sound', /Camera/.test(k4.bg) && k4.mic.text === 'MIC ON' && k4.audio === '1' && k4.decoded > 0 && k4.gum.includes('va:auto'), JSON.stringify(k4));
     /* signed out: no button */
     const e = await open(b, null, null); await e.p.waitForSelector('#v-today .title', { timeout: 10000 });
     T('signed out: no Studio button', !(await e.p.$('[data-act="studio"]'))); await e.ctx.close();
