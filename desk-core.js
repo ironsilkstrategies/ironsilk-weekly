@@ -25,7 +25,12 @@ const CONF_FLOOR_DEF={ml:0.70,spread:0.70,total:0.60};   /* v2.72 · totals: the
 const CONF_TAGS=new Set(['b2b','oppb2b','restedge','3in4','opp3in4','road3','shortweek','offbye','oppshort','oppoffbye','restplus','hot5','cold5','divgame','westearly','westnight','eastnight',
   'talent+','talent-','mismatch+','mismatch-','qbstar','qbbust','oppqbstar','oppqbbust','qbfading','goaliestar','goaliebust','oppgoaliestar','oppgoaliebust','offedge','defedge',
   'homedog','roadfav','key3','key7','bigline','hitot','lotot','pythlucky','pythunlucky','wind15','cold32','dome','h2hedge','h2hfade','bigfav','longdog']);
-function confFloor(m){m=m==='moneyline'?'ml':m;const F=roGet(CONF_FLOOR_KEY,null)||{};const v=+F[m];return v>=0.5&&v<=0.95?v:(CONF_FLOOR_DEF[m]||0.70);}
+/* v3.5.43 · Nov 30: CHRIS'S 70/65. From Nov 30 on, every market starts at 70% (totals too: the 60% totals bar is gone, and a
+   floor saved in Settings can't sit under 70), a sport with no 70% call that day drops to 65%, and it stops there: the
+   second step down to 60% is retired. Earlier days keep the floors their calls were graded under, so past records don't move. */
+const CONF_7065_FROM='2026-11-30',CONF_7065_MIN=0.70;
+function confFloor(m,d){m=m==='moneyline'?'ml':m;const F=roGet(CONF_FLOOR_KEY,null)||{};const v=+F[m];const f=v>=0.5&&v<=0.95?v:(CONF_FLOOR_DEF[m]||0.70);
+  if(d==null){try{d=today();}catch(e){d='';}}return String(d||'').slice(0,10)>=CONF_7065_FROM?Math.max(f,CONF_7065_MIN):f;}
 function confRole(x){if(x.market==='total')return x.side==='over'?'over':'under';const p=x.price!=null&&isFinite(+x.price)?+x.price:null;if(p!=null)return p<0?'fav':'dog';
   const l=x.line!=null&&isFinite(+x.line)?+x.line:null;return l!=null?(l<0?'fav':'dog'):'na';}
 function confTeam(x){if(x.market==='total')return null;const g=String(x.game||'').split('@');return x.side==='home'?g[1]:x.side==='away'?g[0]:null;}
@@ -100,15 +105,16 @@ const CONF_FALLBACK=0.65,CONF_FALLBACK_FROM='2026-10-17';let CONF_FB_C=null;
 function confHas70(){const V=roGet(VOICES_KEY,[],30e3)||[];const last=V.length?V[V.length-1]:null;const sig=V.length+'|'+(last?last.id+'|'+(last.cf==null?'':last.cf):'');
   if(CONF_FB_C&&CONF_FB_C.sig===sig&&Date.now()-CONF_FB_C.ts<30e3)return CONF_FB_C.S;const S=new Set();
   V.forEach(c=>{if(!c||!CHARS[c.voice]||META_VOICES.has(c.voice))return;const d=String(c.date||'').slice(0,10);if(d<CONF_FALLBACK_FROM)return;const cf=confOf(c);
-    if(cf==null||cf<confFloor(c.market)-1e-9||c.kof||!confPriced(c)||confPre(c)||!confPays(c))return;S.add(c.sp+'|'+d);});
+    if(cf==null||cf<confFloor(c.market,d)-1e-9||c.kof||!confPriced(c)||confPre(c)||!confPays(c))return;S.add(c.sp+'|'+d);});
   CONF_FB_C={sig,ts:Date.now(),S};return S;}
 /* v2.47.2 · a second step down, from Oct 18: a sport with no 65% call either plays its 60% calls that day */
 const CONF_FALLBACK2=0.60,CONF_FALLBACK2_FROM='2026-10-18';let CONF_FB2_C=null;
 function confHas65(){const V=roGet(VOICES_KEY,[],30e3)||[];const sig=V.length+'|'+(V.length?V[V.length-1].id+'|'+V[V.length-1].cf:'');if(CONF_FB2_C&&CONF_FB2_C.sig===sig&&Date.now()-CONF_FB2_C.ts<30e3)return CONF_FB2_C.S;const S=new Set();
   V.forEach(c=>{if(!c||!CHARS[c.voice]||META_VOICES.has(c.voice))return;const d=String(c.date||'').slice(0,10);if(d<CONF_FALLBACK2_FROM)return;const cf=confOf(c);
     if(cf==null||cf<CONF_FALLBACK-1e-9||c.kof||!confPriced(c)||confPre(c)||!confPays(c))return;S.add(c.sp+'|'+d);});CONF_FB2_C={sig,ts:Date.now(),S};return S;}
-function confFloorFor(x){const base=confFloor(x&&x.market);const d=String((x&&x.date)||'').slice(0,10);if(!x||!x.sp||!d||d<CONF_FALLBACK_FROM)return base;
-  if(confHas70().has(x.sp+'|'+d))return base;if(d<CONF_FALLBACK2_FROM||confHas65().has(x.sp+'|'+d))return Math.min(base,CONF_FALLBACK);return Math.min(base,CONF_FALLBACK2);}
+function confFloorFor(x){const d=String((x&&x.date)||'').slice(0,10);const base=confFloor(x&&x.market,d||undefined);if(!x||!x.sp||!d||d<CONF_FALLBACK_FROM)return base;
+  if(confHas70().has(x.sp+'|'+d))return base;if(d>=CONF_7065_FROM)return Math.min(base,CONF_FALLBACK);   /* v3.5.43 · 65% is the last step from Nov 30 */
+  if(d<CONF_FALLBACK2_FROM||confHas65().has(x.sp+'|'+d))return Math.min(base,CONF_FALLBACK);return Math.min(base,CONF_FALLBACK2);}
 /* v2.53 · UNDER 70%, A CALL HAS TO PAY. From Oct 24, an official call below 70% must be priced -150 or longer.
    The graded ledger (Oct 2-21, walk-forward confidences): calls at 60-70% priced -150 or shorter went
    57-47 for -18.3 units — a winning record that loses money, because each win pays half a unit. The
@@ -281,7 +287,7 @@ function ideoCardHtml(v){const C=CHARS[v];const T=IDEO_TXT[v]||{};const K=ideoKn
       <div class="ideo-togs">${['ml','spread','total'].map(m=>tog('mk.'+m,!(K.mk&&K.mk[m]===false),({ml:'Moneyline',spread:'Spreads',total:'Totals'})[m])).join('')}</div>
       <div class="ideo-togs">${['mlb','nfl','ncaaf','nhl','nba','ncaab'].map(s=>tog('sp.'+s,!(K.sp&&K.sp[s]===false),CONF_SP_LAB[s])).join('')}</div>
       ${params}<div class="bar"><button onclick="ideoReset('${v}')">Reset to defaults</button></div></div></details>`;}
-function ideologyHtml(){const fl=['ml','spread','total'].map(m=>`<div class="ideo-p"><span>Confidence floor — ${({ml:'moneyline',spread:'spread',total:'total'})[m]}</span><input type="number" min="0.5" max="0.95" step="0.01" value="${confFloor(m)}" onchange="(()=>{const F=get(CONF_FLOOR_KEY,null)||{};F['${m}']=+this.value;set(CONF_FLOOR_KEY,F);deskToast('Saved',1500);})()"></div>`).join('');
+function ideologyHtml(){const fl=['ml','spread','total'].map(m=>`<div class="ideo-p"><span>Confidence floor — ${({ml:'moneyline',spread:'spread',total:'total'})[m]}</span><input type="number" min="0.70" max="0.95" step="0.01" value="${confFloor(m)}" onchange="(()=>{const F=get(CONF_FLOOR_KEY,null)||{};F['${m}']=+this.value;set(CONF_FLOOR_KEY,F);deskToast('Saved',1500);})()"></div>`).join('');
   return`<div class="tkt"><h3>🧠 Ideology — why each character picks what it picks</h3><div class="sub" style="font-size:10.5px">Tap a character to see its school of thought, its official record by league, what it's best and worst at, why it loses, and the dials that shape its calls. Changes apply to its next calls; nothing already locked moves.</div>
     <details style="margin-top:6px"><summary class="mono" style="font-size:10.5px;color:var(--gold)">The 70% rule (applies to every character)</summary><div class="sub" style="font-size:10px">A call is official only when its calibrated confidence clears the floor. Books price spreads and totals close to 50/50, so most official calls are moneylines and +1.5 lines; the floor can be set per market here. On a day a sport has no call at the floor, that sport drops to ${Math.round(CONF_FALLBACK*100)}% for the day.</div>${fl}</details></div>
     ${CHAR_ORDER.map(ideoCardHtml).join('')}`;}
@@ -540,9 +546,9 @@ function best3Spread(by,top){const out=(top||[]).slice();const have=new Set(out.
    that keeps picks off the Best 3. The picks a rule ALONE kept off are scored at their own prices. A rule loosens only
    when those picks made money — 30+ of them, in profit, winning at least 2 points above their break-even — and only as
    far as each loosened band holds up on its own. Hard limits: never past 20 points off the market, never laying more
-   than −300, never under 60% confidence. Re-judged once a day from graded games only (today never counts). */
+   than −300, never under 65% confidence (60% until Nov 30). Re-judged once a day from graded games only (today never counts). */
 const RULE_KEY='d4.ruletune',RULE_DEF={disagree:0.08,b3lo:-200,floor:0.70};
-const RULE_BANDS={disagree:[0.08,0.10,0.12,0.15,0.20],b3lo:[-200,-250,-300],floor:[0.70,0.65,0.60]};
+const RULE_BANDS={disagree:[0.08,0.10,0.12,0.15,0.20],b3lo:[-200,-250,-300],floor:[0.70,0.65]};   /* v3.5.43 · Nov 30: the audit can loosen the floor to 65%, never 60% (his 70/65) */
 const RULE_LAB={disagree:'Model vs market gap',b3lo:'Best 3 price limit',floor:'Confidence floor'};
 const RULE_MIN_N=30,RULE_BAND_MIN=10,RULE_MIN_EDGE=0.02,RULE_OFF_KEY='d4.ruleoff';
 const RULE_CHK={b3lo:'price',floor:'conf',disagree:'disagree'};
@@ -596,7 +602,7 @@ function ruleToggle(){try{set(RULE_OFF_KEY,ruleOn());}catch(e){}RULE_NOW_C=null;
 /* a pick with no official call still makes the Best 3 when the floor has been loosened by the audit:
    a character at the tuned floor (not switched off), and the price pays — under 70% it has to be -150 or longer, and
    confidence × payout must reach 1. Marked 📏 everywhere it shows. */
-function ruleFloorAdmit(x,s0){try{const f=ruleNow('floor');const mk=mkNorm(x.m||x.market);if(f>=confFloor(mk)-1e-9)return null;
+function ruleFloorAdmit(x,s0){try{let f=ruleNow('floor');if(today()>=CONF_7065_FROM)f=Math.max(f,CONF_FALLBACK);   /* v3.5.43 · never under 65% from Nov 30, even on a card tuned earlier */const mk=mkNorm(x.m||x.market);if(f>=confFloor(mk)-1e-9)return null;
     const I=pickConfIdx().get(pickConfKey(x,s0));if(!I||!(I.mk>=f-1e-9))return null;const p=+x.price,c=I.mk;if(!isFinite(p)||Math.abs(p)<100)return null;
     if(c<0.70-1e-9&&p<CONF_PAY_MIN)return null;if(c*americanToDecimal(p)-1<-1e-9)return null;
     return{cf:c,n:0,who:[I.mkBy],best:I.mkBy,mx:I.mx,tuned:true};}catch(e){return null;}}

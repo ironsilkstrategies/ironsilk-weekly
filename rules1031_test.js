@@ -30,11 +30,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   T('the 8–10 pt band is scored on exactly the picks the gap rule alone blocked',ev[0]&&ev[0].band.n===40&&ev[0].band.w===26&&ev[0].ok===true,JSON.stringify(ev[0]));
   T('…the 10–12 band lost, so the loosening stops there',ev[1]&&ev[1].band.n===20&&ev[1].ok===false&&R.v.disagree===0.10,JSON.stringify({v:R.v.disagree,b:ev[1]&&ev[1].band}));
   T('the -200 price limit holds: the -240s won, but not by enough over their break-even',R.v.b3lo===-200&&R.ev.b3lo[0].band.n===40&&R.ev.b3lo[0].ok===false,JSON.stringify(R.ev.b3lo[0]));
-  T('the confidence floor loosens to 65% (the 65–70% picks paid), and stops at the empty 60–65 band',R.v.floor===0.65&&R.ev.floor[0].ok&&!R.ev.floor[1].ok,JSON.stringify({v:R.v.floor,e:R.ev.floor}));
+  T('the confidence floor loosens to 65% (the 65–70% picks paid), and goes no further (v3.5.43: 65 is the last band, his 70/65)',R.v.floor===0.65&&R.ev.floor[0].ok&&R.ev.floor.length===1,JSON.stringify({v:R.v.floor,e:R.ev.floor}));
   T('the rules in force are today\'s judgment',w.eval("ruleNow('disagree')")===0.10&&w.eval("ruleNow('b3lo')")===-200&&w.eval("ruleNow('floor')")===0.65);
   T('the model-vs-market check uses the tuned gap',w.eval("pickDisagrees({mp:0.60,mkt:0.51,sp:'nfl',m:'ml',sd:'home',price:100},'nfl')")===false&&w.eval("pickDisagrees({mp:0.62,mkt:0.51,sp:'nfl',m:'ml',sd:'home',price:100},'nfl')")===true);
   /* hard limits are the bands themselves: never past 20 pts, -300, 60% */
-  T('hard limits: bands never go past 20 pts, -300 or 60%',Math.max(...w.eval('RULE_BANDS.disagree'))===0.20&&Math.min(...w.eval('RULE_BANDS.b3lo'))===-300&&Math.min(...w.eval('RULE_BANDS.floor'))===0.60);
+  T('hard limits: bands never go past 20 pts, -300 or 65% (60% until v3.5.43)',Math.max(...w.eval('RULE_BANDS.disagree'))===0.20&&Math.min(...w.eval('RULE_BANDS.b3lo'))===-300&&Math.min(...w.eval('RULE_BANDS.floor'))===0.65);
   /* today: a 67% call that isn't official makes the Best 3 through the loosened floor, marked 📏 */
   w.eval(`(()=>{const V=get(VOICES_KEY,[]);const td=today();
     V.push({id:'t1',sp:'nfl',date:td,game:'KC@BUF',voice:'Judge',market:'ml',side:'home',price:-110,cf:0.72});
