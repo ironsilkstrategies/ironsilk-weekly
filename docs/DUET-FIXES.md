@@ -12,7 +12,7 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - Commit as `Christopher Fleming <ironsilkstrategies@gmail.com>`. End messages with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Push to `main` after every change.
 - Versions: bump `app.js?v=` / `app.css?v=` in `desk/index.html`, the matching entries plus `V` in `desk/sw.js`
-  (`thedesk-shell-vNN`), and the `?v=` of any module you touch (`rooms.js`, `fx.js`, `widget.js`). The app now is v99, css v74, sw v102 (voice.js v4, fx.js v3, rooms.js v3, widget.js v1, insignia.js v1, card.js v1, studio.js v2, cotd.js v1, cotd-pick.js v1, bank.js v1).
+  (`thedesk-shell-vNN`), and the `?v=` of any module you touch (`rooms.js`, `fx.js`, `widget.js`). The app now is v100, css v74, sw v103 (voice.js v4, fx.js v3, rooms.js v3, widget.js v1, insignia.js v1, card.js v1, studio.js v3, cotd.js v1, cotd-pick.js v1, bank.js v1).
 - Budget: `desk/app.js` must stay under 460,000 bytes (`pubapp1112_test.js`). New UI goes in a lazy module (`rooms.js`, `fx.js`) when it can.
 - Tests: add a test for every fix. The full suite is `ls *_test.js *_test.mjs | xargs -P 8 -I{} node {}`. Known flaky (rerun alone):
   perf_test, sync1123, slow_test, home1123, sgp_match_test.

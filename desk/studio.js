@@ -174,6 +174,9 @@ function css() {
 .st-recd{display:none;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(0,0,0,.55)}
 .st-recd i{width:10px;height:10px;border-radius:50%;background:#E5484D;animation:stPulse 1s infinite}
 #studio.recording .st-recd{display:inline-flex}
+.st-mic{display:none;padding:6px 9px;border-radius:999px;background:rgba(0,0,0,.55);color:#4ED38E}
+.st-mic.off{color:#FF7A66}
+#studio.recording .st-mic{display:inline-flex}
 .st-tag{font:600 9.5px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.14em;color:rgba(255,255,255,.62);text-transform:uppercase;margin-left:auto}
 .st-x{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font:700 16px/1 system-ui;cursor:pointer}
 .st-pr{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);height:31%;overflow:hidden;border-radius:18px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);z-index:4;cursor:grab;touch-action:none;
@@ -266,7 +269,7 @@ function shell() {
   return `<div class="st-stage" role="dialog" aria-modal="true" aria-label="Studio Mode: teleprompter and 9:16 overlay">
     <div class="st-bg${ST.o.bg === 'green' ? ' green' : ''}"></div><video class="st-cam" playsinline muted autoplay></video>
     <div class="st-safe" aria-hidden="true"><i class="t"></i><i class="b"></i><i class="r"></i></div>
-    <div class="st-top"><span class="st-recd"><i></i><span class="st-clock">REC 00:00</span></span><span class="st-tag">9:16 · ${ST.card && ST.card.last ? 'last card' : 'Studio'}</span><button type="button" class="st-x" data-st="close" aria-label="Close Studio Mode">✕</button></div>
+    <div class="st-top"><span class="st-recd"><i></i><span class="st-clock">REC 00:00</span></span><span class="st-mic off" aria-live="polite" data-on="false">MIC OFF</span><span class="st-tag">9:16 · ${ST.card && ST.card.last ? 'last card' : 'Studio'}</span><button type="button" class="st-x" data-st="close" aria-label="Close Studio Mode">✕</button></div>
     <div class="st-pr" aria-label="Teleprompter. Tap to pause or play, drag to scrub."><div class="st-roll" style="font-size:${ST.o.size}px">${ST.sc ? rollHtml(ST.sc) : ''}</div></div>
     <div class="st-cueln" aria-hidden="true"></div><div class="st-paused" aria-hidden="true">PAUSED</div>
     ${ST.sc ? '' : `<p class="st-msg">${ST.A && ST.A.feed() ? 'There’s no card to read yet. The desk posts the card before the first game.' : 'Getting today’s card…'}</p>`}
@@ -351,7 +354,27 @@ async function camOn() {
   if (ST.mute) toast('Camera on. The microphone didn’t open, so takes will have no sound.', 3600);
   const v = $('.st-cam'); if (v) { v.srcObject = ST.cam; try { await v.play(); } catch (e) { } } return true;
 }
-function camOff() { if (ST.cam) ST.cam.getTracks().forEach(t => t.stop()); ST.cam = null; const v = $('.st-cam'); if (v) v.srcObject = null; }
+function camOff() { if (ST.cam) ST.cam.getTracks().forEach(t => t.stop()); ST.cam = null; const v = $('.st-cam'); if (v) v.srcObject = null; micShow(); }
+/* v3 · Nov 30, Chris: the take "saved and played back with no audio". Every take now asks for the microphone on its own (felt and green
+   included, which had none), records the picture and the voice as one fresh stream, shows MIC ON or MIC OFF while you record, and the
+   playback on the sheet is no longer muted. */
+const live = t => t && t.readyState === 'live';
+async function micOn() {
+  const ca = ST.cam && ST.cam.getAudioTracks().find(live); if (ca) return ca;
+  const ma = ST.mic && ST.mic.getAudioTracks().find(live); if (ma) return ma;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ST.micErr = 'unsupported'; return null; }
+  for (const a of [{ echoCancellation: true, noiseSuppression: true }, true]) {
+    try { ST.mic = await navigator.mediaDevices.getUserMedia({ audio: a, video: false }); ST.micErr = ''; const t = ST.mic.getAudioTracks().find(live); if (t) return t; } catch (e) { ST.micErr = (e && e.name) || 'error'; } }
+  return null;
+}
+function micOff() { if (ST.mic) ST.mic.getTracks().forEach(t => t.stop()); ST.mic = null; }
+function micShow(t) {
+  const el = $('.st-mic'); if (!el) return; const on = !!(t && live(t) && !t.muted);
+  el.textContent = on ? 'MIC ON' : 'MIC OFF'; el.classList.toggle('off', !on); el.dataset.on = String(on);
+}
+export const micWhy = n => n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone is blocked for this page, so this take has no sound. Allow it in Settings, then reload.'
+  : n === 'NotReadableError' || n === 'AbortError' ? 'Another app is using the microphone, so this take has no sound.'
+  : 'The microphone didn’t open' + (n && n !== 'error' ? ` (${n})` : '') + ', so this take has no sound.';
 async function setBg(bg) {
   if (ST.rec) return; if (bg === 'cam' && !(await camOn())) bg = 'felt'; if (bg !== 'cam') camOff();
   ST.o.bg = bg; save(); ST.el.classList.toggle('cam', bg === 'cam'); ST.el.classList.toggle('mir', bg === 'cam');
@@ -418,9 +441,11 @@ async function recStart() {
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const c = cv.getContext('2d'); if (!cv.captureStream) { toast('This browser can’t record video here.'); return; }
   try { await Promise.all(["900 20px 'Big Shoulders'", "600 11px 'IBM Plex Mono'", "800 16px Franklin"].map(f => document.fonts && document.fonts.load(f))); } catch (e) { }
   (ST.sc.picks || []).forEach(chipFor);
+  const mic = await micOn(); ST.noSound = !mic; micShow(mic); if (!mic) toast(micWhy(ST.micErr), 4200);
+  if (mic) { mic.onmute = () => micShow(mic); mic.onunmute = () => micShow(mic); mic.onended = () => micShow(mic); }
   /* 3, 2, 1 */
   const cd = $('.st-count'); setPlay(false); for (const n of ['3', '2', '1']) { cd.textContent = n; cd.classList.add('on'); await new Promise(r => setTimeout(r, 800)); if (!ST.el) return; } cd.classList.remove('on');
-  const stream = cv.captureStream(30); if (ST.cam) ST.cam.getAudioTracks().forEach(t => stream.addTrack(t));
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...(mic && live(mic) ? [mic] : [])]); ST.recAudio = stream.getAudioTracks().length;
   const mime = pickMime(m => MediaRecorder.isTypeSupported(m));
   let R; try { R = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : { videoBitsPerSecond: 8e6 }); } catch (e) { try { R = new MediaRecorder(stream); } catch (e2) { toast('The recorder didn’t start on this browser.'); return; } }
   ST.rec = R; ST.chunks = []; const t0 = Date.now(); ST.recAt = t0;
@@ -441,10 +466,10 @@ function done(blob, type, ms) {
   if (!ST.el) return; const ext = /mp4/.test(type) ? 'mp4' : 'webm', name = `thedesk-${ST.sc ? ST.sc.d : 'take'}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.${ext}`;
   if (ST.url) URL.revokeObjectURL(ST.url); ST.url = URL.createObjectURL(blob); ST.file = typeof File === 'function' ? new File([blob], name, { type }) : null;
   const canShare = ST.file && navigator.canShare && (() => { try { return navigator.canShare({ files: [ST.file] }); } catch (e) { return false; } })();
-  const sh = $('.st-sheet'); sh.innerHTML = `<h3>Your take is ready</h3><p>${Math.max(1, Math.round(ms / 1000))} seconds, 1080×1920, lower third burned in. The prompter and buttons aren’t in it.${ext === 'webm' ? ' Saved as WebM: CapCut and Instagram on a computer take it.' : ''}</p>
-    <video src="${ST.url}" controls playsinline muted></video>
+  const sh = $('.st-sheet'); sh.innerHTML = `<h3>Your take is ready</h3><p>${Math.max(1, Math.round(ms / 1000))} seconds, 1080×1920, lower third burned in. The prompter and buttons aren’t in it.${ST.noSound ? ' This take has no sound: the microphone didn’t open.' : ''}${ext === 'webm' ? ' Saved as WebM: CapCut and Instagram on a computer take it.' : ''}</p>
+    <video src="${ST.url}" controls playsinline></video>
     <div class="st-row">${canShare ? '<button type="button" class="st-b" data-st="share">⤴ Share or save</button>' : ''}<a class="st-b" href="${ST.url}" download="${esc(name)}">⬇ Download</a><button type="button" class="st-b" data-st="retake">↺ Retake</button></div>`;
-  sh.classList.add('on'); sh.dataset.size = String(blob.size); sh.dataset.type = type;
+  sh.classList.add('on'); sh.dataset.size = String(blob.size); sh.dataset.type = type; sh.dataset.audio = String(ST.recAudio || 0);
 }
 
 /* ── open, close, keys ── */
@@ -495,7 +520,7 @@ export function open(A) {
 }
 const onResize = () => { if (ST.el) place(); };
 export function close() {
-  if (!ST.el) return; if (ST.rec) recStop(); setPlay(false); camOff(); clearInterval(ST.poll); removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
+  if (!ST.el) return; if (ST.rec) recStop(); setPlay(false); camOff(); micOff(); clearInterval(ST.poll); removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
   try { ST.wake && ST.wake.release(); } catch (e) { } ST.wake = null; if (ST.url) { URL.revokeObjectURL(ST.url); ST.url = null; }
   ST.el.remove(); ST.el = null; document.body.style.overflow = ST.bodyOv || '';
   try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { }

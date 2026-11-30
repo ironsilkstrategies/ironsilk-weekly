@@ -273,7 +273,10 @@ const CARD_API = { S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whe
   td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) };
 cardApi(CARD_API);
 /* v98 · Studio Mode (teleprompter + 9:16 overlay for reels) loads only when it's opened: ?studio=1 or the owner's button on Today */
-let STM = null; const studioOpen = () => (STM || (STM = import('./studio.js?v=2').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
+/* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
+   owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
+let STM = null, STUDIO_WAIT = false; const stripStudio = () => { try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { } };
+const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=3').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
@@ -460,7 +463,7 @@ const isOwner = () => (AC.me ? !!AC.me.owner : !!(acctPass() || {}).owner);
 async function acctApi(path, body) { const r = await fetch(CFG.chat + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   let j = {}; try { j = await r.json(); } catch { /* empty */ } if (!r.ok) { const e = new Error(j.error || 'the server didn’t answer'); e.status = r.status; throw e; } return j; }
 async function acctLoad() { const P = acctPass(); if (!P) { AC.me = null; return; } try { AC.me = await acctApi('/acct/me', { token: P.token }); AC.err = ''; AC.at = Date.now(); }
-  catch (e) { if (e.status === 401) { store.set('acct', null); AC.me = null; } else AC.err = 'Your tickets can’t be reached right now.'; } if (AC.me && !!P.owner !== !!AC.me.owner) store.set('acct', { ...P, owner: !!AC.me.owner }); acctBadge(); if (S.tab === 'today' && !!$('.stdoor') !== isOwner()) whenFree(render); if (AC.me && (AC.me.tickets || []).some(t => (t.legs || []).some(l => l.src === 'pick' && !l.res))) setTimeout(() => { try { liveTick(); } catch (e) { } }, 50);   /* v80 · tracked picks from past days look up their finals now */ if (S.tab === 'me') viewMe(); else if (S.tab === 'tix') viewTix(); else if (S.tab === 'challenges') viewChallenges(); else if (S.tab === 'leagues') viewLeagues(); else if (S.tab === 'admin') viewAdmin(); }
+  catch (e) { if (e.status === 401) { store.set('acct', null); AC.me = null; } else AC.err = 'Your tickets can’t be reached right now.'; } if (AC.me && !!P.owner !== !!AC.me.owner) store.set('acct', { ...P, owner: !!AC.me.owner }); acctBadge(); if (S.tab === 'today' && !!$('.stdoor') !== isOwner()) whenFree(render); if (STUDIO_WAIT) { STUDIO_WAIT = false; if (isOwner()) studioOpen(); else stripStudio(); } if (AC.me && (AC.me.tickets || []).some(t => (t.legs || []).some(l => l.src === 'pick' && !l.res))) setTimeout(() => { try { liveTick(); } catch (e) { } }, 50);   /* v80 · tracked picks from past days look up their finals now */ if (S.tab === 'me') viewMe(); else if (S.tab === 'tix') viewTix(); else if (S.tab === 'challenges') viewChallenges(); else if (S.tab === 'leagues') viewLeagues(); else if (S.tab === 'admin') viewAdmin(); }
 function acctBadge() { const b = $('#acctBtn'); if (!b) return; const P = acctPass(); b.classList.toggle('dot', !!(AC.me && AC.me.inbox && AC.me.inbox.unread)); document.body.classList.toggle('is-owner', !!(AC.me && AC.me.owner)); b.textContent = P ? P.name.slice(0, 1).toUpperCase() : ''; b.classList.toggle('in', !!P); b.setAttribute('aria-label', P ? `Your account (${P.name})` : 'Sign in'); tixBadge(); }
 const tid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /* v80 · Nov 26, Chris: "Those singles were from last week and just never got graded" — a tracked desk pick only looked itself up on
@@ -2905,6 +2908,6 @@ loadFeed(); liveTick(); /* scores straight away off the saved card: live legs sh
 acctBadge(); acctLoad();
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { loadSlate(); wireLoad(); });
 /* the install guide greets a first visit, comes back once a week later, and after that lives behind "Get the app" */
-const STUDIO = /[?&]studio=1/.test(location.search); if (STUDIO) studioOpen();
+const STUDIO = /[?&]studio=1/.test(location.search); if (STUDIO) { if (isOwner()) studioOpen(); else if (acctPass()) STUDIO_WAIT = true; else stripStudio(); }
 { const g = store.get('guide'); if (!STUDIO && !isStandalone() && (!g || ((g.n || 1) < 2 && Date.now() - g.at > 7 * 864e5))) openGuide(true); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });
