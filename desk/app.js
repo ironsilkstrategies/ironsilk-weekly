@@ -1,4 +1,4 @@
-import { say } from './voice.js?v=3';
+import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=1';
@@ -278,19 +278,19 @@ function stampHtml(x, key) {
   if (x.hit === false) return `<div class="stamp loss${land}">Loss<small>−1.00u</small></div>`;
   return '';
 }
-function readHtml(W, calls) {
-  const ch = callsHtml(calls);
+function readHtml(W, calls, x = {}) {
+  const ch = callsHtml(calls, x), td = t => tidy(t, x, a => nickOf(x.sp, x.game, a));   /* v94 · the Copy Guard on the desk's read too */
   if (!W) return ch ? `<div class="slip-stub"><div class="read">${ch}</div></div>` : '';
-  const R = W.read, B = (W.bullets || []).slice(0, 6);
+  const R = W.read, B = (W.bullets || []).map(td).filter(Boolean).slice(0, 6);
   if (!R && !B.length) return ch ? `<div class="slip-stub"><div class="read">${ch}</div></div>` : '';
-  const paras = R ? String(R.text || '').split(/\n{2,}|\n/).map(t => t.trim()).filter(Boolean) : [];
+  const paras = R ? String(R.text || '').split(/\n{2,}|\n/).map(t => td(t.trim())).filter(Boolean) : [];
   /* the read often opens with its own pull quote: say it once */
-  const tk = R && R.take ? String(R.take).trim() : '';
+  const tk = R && R.take ? td(String(R.take).trim()) : '';
   if (tk && paras[0] && paras[0].startsWith(tk)) { paras[0] = paras[0].slice(tk.length).trim(); if (!paras[0]) paras.shift(); }
   const nums = B.length ? `<ul>${B.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '';
   if (!R) return `<div class="slip-stub"><div class="read"><b>Why the desk likes it</b>${nums}${ch}</div></div>`;
   const first = paras[0] || '', rest = paras.slice(1);
-  return `<div class="slip-stub"><div class="read"><b>${esc(R.who || 'The desk')}</b>${R.take ? `<p class="take">“${esc(R.take)}”</p>` : ''}
+  return `<div class="slip-stub"><div class="read"><b>${esc(R.who || 'The desk')}</b>${tk ? `<p class="take">“${esc(tk)}”</p>` : ''}
     <div class="body">${first ? `<p>${esc(first)}</p>` : ''}${rest.length || nums ? `<details class="rd-more"><summary>Read the whole case</summary>${rest.map(t => `<p>${esc(t)}</p>`).join('')}${nums}</details>` : ''}</div>${ch}</div></div>`;
 }
 function slipHtml(x0, i, key, opt = {}) {
@@ -311,7 +311,7 @@ function slipHtml(x0, i, key, opt = {}) {
   let when = `<div class="when">${esc(whenLabel(x.start))}</div>`, score = '';
   if (L && L.state === 'in') { when = `<div class="when live"><span class="dot"></span>Live${L.detail ? ', ' + esc(L.detail) : ''}</div>`; score = `<p class="score">${esc(teamName(x.sp, ga))} ${L.a}, ${esc(teamName(x.sp, gh))} ${L.h}</p>${qBit(x, true) ? `<p class="score-q">${qBit(x, true)}</p>` : ''}`; }
   else if (graded || (L && L.state === 'post')) { when = `<div class="when">Final</div>`; if (L && L.state === 'post') score = `<p class="score">${esc(teamName(x.sp, ga))} ${L.a}, ${esc(teamName(x.sp, gh))} ${L.h}<small class="score-m">${L.a === L.h ? 'Tied' : `${esc(teamName(x.sp, L.a > L.h ? ga : gh))} by ${Math.abs(L.a - L.h)}`} · total ${+L.a + +L.h}</small></p>`; }   /* v62 · the margin and the total, on every final */
-  const why = opt.noRead ? '' : readHtml(x.why, x.calls);
+  const why = opt.noRead ? '' : readHtml(x.why, x.calls, x);
   /* v82 · Nov 27 audit: "spread" here is the desk's every-sport slot, not a point spread — it read "A spread pick" on totals and moneylines,
      and "below the usual 70% bar" on a 72% pick */
   const fine = x.spread ? `🌐 Every-sport pick: ${LEAGUE[x.sp] ? LEAGUE[x.sp] + '’s' : 'this league’s'} best read today${x.p != null && x.p < 0.7 ? ', under the usual 70% bar,' : ''} on the card so every league gets a play.` : x.tuned ? 'History-tuned: under the 70% bar, in because picks like it have made money.' : '';
@@ -1236,11 +1236,11 @@ const voiceMeta = v => { const F = S.feed; if (!VMETA || VMETA.f !== F) VMETA = 
 const voiceOf = (v, p, idx) => { try { return say(v, p, idx, deskDay(), a => nickOf(p.sp, p.game, a), voiceMeta(v)); } catch (e) { return p.note || ''; } };
 /* ── the open beta: the whole card, and every character's say on each pick ── */
 const vipBadge = () => (S.feed && S.feed.beta ? '<span class="vipbadge">VIP · free in beta</span>' : '<span class="vipbadge">VIP</span>');
-function callsHtml(calls) {
+function callsHtml(calls, x = {}) {
   const L = (calls || []).filter(c => c && c.who); if (!L.length) return '';
   const w = L.filter(c => c.with), a = L.filter(c => !c.with);
   const row = (c, i) => `<li class="${c.with ? 'on' : 'off'}"><span class="who">${esc(c.who)}${c.official ? ' <em>official</em>' : ''}</span><span class="cp">${c.p != null ? pct(c.p) + '%' : ''}</span>
-    <span class="nt">${c.with ? '' : `On ${esc(c.pick || 'the other side')}. `}${esc(voiceOf(vOfName(c.who), { ...c, game: c.game || '' }, i))}</span></li>`;
+    <span class="nt">${c.with ? '' : `On ${esc(c.pick ? bigOf(x.sp, x.game, c.pick) : 'the other side')}. `}${esc(voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i))}</span></li>`;
   return `<details class="calls"><summary><span>Every character on it</span><small>${w.length} with · ${a.length} against</small></summary><ul>${[...w, ...a].map(row).join('')}</ul></details>`;
 }
 /* ── player props live on the phone too (Chris, Nov 15: "Do that!"): the page pulls ESPN's box score for every game with a prop on it,

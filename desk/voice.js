@@ -11,7 +11,8 @@
    · the heirs talk like their parents, with their own kind's attitude on top (steady, prodigy, rebel, prodigal);
    · on one card the same fact is never said the same way twice, no two reads open alike, and the sentence shape keeps turning.
    Deterministic: the same pick on the same day reads the same on every phone. No new claims: every sentence comes from a fact the
-   desk published (a sum or a difference of two published numbers at most). */
+   desk published (a sum or a difference of two published numbers at most).
+   v3.1 · Nov 30, Chris: "Build the Copy Guard". Every read passes guard() below before it shows (see there). */
 const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const deck = (seed, a) => { const r = rng(seed), b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -71,7 +72,8 @@ const READERS = [
     if (X.mk !== 'side' || !X.Tab) return null;
     const me = isT(X, a) ? [af, aa] : [hf, ha], op = isT(X, a) ? [hf, ha] : [af, aa], dm = me[0] - me[1], dop = op[0] - op[1];
     if (dm <= dop) return null;
-    return { k: 'avg', w: 2.4, pol: 1, alts: [`${X.T} outscore people by ${r1(dm)} a game, ${X.O} ${dop >= 0 ? 'by ' + r1(dop) : 'get outscored by ' + r1(-dop)}`, `${X.T} score ${r1(me[0])} and allow ${r1(me[1])}, while ${X.O} score ${r1(op[0])} and allow ${r1(op[1])}`,
+    /* v3.1 · a side that gets outscored is said that way ("Suns get outscored by 1.3 a game, Jazz by 7.8"), never "by -1.3" */
+    return { k: 'avg', w: dm < 0 ? 1.4 : 2.4, pol: 1, alts: [dm >= 0 ? `${X.T} outscore people by ${r1(dm)} a game, ${X.O} ${dop >= 0 ? 'by ' + r1(dop) : 'get outscored by ' + r1(-dop)}` : `${X.T} get outscored by ${r1(-dm)} a game, ${X.O} by ${r1(-dop)}`, `${X.T} score ${r1(me[0])} and allow ${r1(me[1])}, while ${X.O} score ${r1(op[0])} and allow ${r1(op[1])}`,
       `the scoring margins aren't close, ${X.T} at ${dm >= 0 ? '+' : ''}${r1(dm)} a game, ${X.O} at ${dop >= 0 ? '+' : ''}${r1(dop)}`, `${X.T} put up ${r1(me[0])} a night against a ${X.O} defense allowing ${r1(op[1])}`] }; }],
   [/^rec (\S+) (\d+)-(\d+) (\S+) (\d+)-(\d+)$/, (m, X) => { const [, a, aw0, al0, h, hw0, hl0] = m; if (X.mk !== 'side' || !X.Tab) return null;
     const mine = isT(X, a) ? [+aw0, +al0] : [+hw0, +hl0], oth = isT(X, a) ? [+hw0, +hl0] : [+aw0, +al0], pm = mine[0] / Math.max(1, mine[0] + mine[1]), po = oth[0] / Math.max(1, oth[0] + oth[1]);
@@ -285,13 +287,69 @@ const NOFACT = {
   side: ['{X} is the call.', 'I\'m with {X}.', 'Taking {X}.', '{X}, no overthinking.', 'I like {T} in this spot.', '{T} are my side tonight.', 'Give me {T}.', 'I\'ll ride {T} here.', '{X}. I\'ll explain after.', 'My money says {T}.', 'This one is {T}\'s to win.', '{T} for me.'],
   prop: ['{X} feels right.', 'I\'m on {X}.', 'Give me {X}.', '{X}: I\'ll take it.', 'Put me down for {X}.', '{X} sets up well.', 'I like {X} tonight.', '{X}, his kind of game.', 'Count me in on {X}.', '{X}. Easy.'] };
 /* the side we're on and the other side, in words and abbreviations, from the pick and the game ("BUF ML" in "BUF@NYJ" → Bills / Jets) */
-function ctxOf(p, nameOf) { const [a, h] = String(p.game || '').split('@'), pick = String(p.pick || ''), m = pick.match(/^(\S+)\s+(ML|[+-]\d)/), tot = pick.match(/^(over|under)\s+([\d.]+)/i);
+/* v3.1 · the teams' names a feed doesn't carry: MLB (the app's own list covers the NFL, NBA and NHL) */
+const NAMES = { mlb: Object.fromEntries('ARI Diamondbacks,AZ Diamondbacks,ATL Braves,BAL Orioles,BOS Red Sox,CHC Cubs,CWS White Sox,CHW White Sox,CIN Reds,CLE Guardians,COL Rockies,DET Tigers,HOU Astros,KC Royals,LAA Angels,LAD Dodgers,MIA Marlins,MIL Brewers,MIN Twins,NYM Mets,NYY Yankees,ATH Athletics,OAK Athletics,PHI Phillies,PIT Pirates,SD Padres,SF Giants,SEA Mariners,STL Cardinals,TB Rays,TEX Rangers,TOR Blue Jays,WSH Nationals,WAS Nationals'.split(',').map(x => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)])) };
+/* v3.1 · a call that came without its game (the "every character" list) still knows both teams: the game's own numbers name them */
+const gameOf = p => { if (p.game) return String(p.game); const m = String([p.note, p.gf].filter(Boolean).join(' · ')).match(/(?:^|·\s*)(?:avg|rec|last5) (\S+) [\d.]+-[\d.]+ (\S+) [\d.]+-[\d.]+/); return m ? m[1] + '@' + m[2] : ''; };
+function ctxOf(p, nameOf) { const [a, h] = gameOf(p).split('@'), pick = String(p.pick || ''), m = pick.match(/^(\S+)\s+(ML|[+-]\d)/), tot = pick.match(/^(over|under)\s+([\d.]+)/i);
   const kind = p.kind === 'prop' ? 'prop' : tot ? 'total' : m ? 'side' : (/\d\+|under \d|over \d/i.test(pick) ? 'prop' : 'side');
-  const Tab = m ? m[1] : null, Oab = Tab && a ? (Tab === a ? h : a) : null, nm = ab => { try { return nameOf(ab) || ab; } catch (e) { return ab; } };
+  const Tab = m ? m[1] : null, Oab = Tab && a && (p.game || Tab === a || Tab === h) ? (Tab === a ? h : a) : null, nm = ab => { let n = ab; try { n = nameOf(ab) || ab; } catch (e) { } return n === ab ? ((NAMES[p.sp] || {})[ab] || ab) : n; };
   const T = Tab ? nm(Tab) : 'this side', O = Oab ? nm(Oab) : 'the other side', sd = tot ? tot[1].toLowerCase() : null, L = tot ? +tot[2] : null, spr = pick.match(/\s([+-]\d+(?:\.\d+)?)\b/);
   const say = kind === 'total' ? (hash(pick + p.game) % 2 ? `the ${sd}` : pick.replace(/^(over|under)/i, x => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase())) : kind === 'side' && Tab ? (spr ? `${T} ${spr[1]}` : T) : pick;
   return { a, h, A: a ? nm(a) : '', H: h ? nm(h) : '', Tab, Oab, T, O, nm, mk: kind === 'prop' ? 'prop' : kind, sd, L, sp: p.sp || '', say, dog: +p.price > 0, game: a && h ? `${nm(a)} and ${nm(h)}` : 'this game' }; }
 const fill = (s, X) => s.replace(/\{T\}/g, X.T).replace(/\{O\}/g, X.O);
+/* ── the Copy Guard (v3.1 · Nov 30, Chris: "Build the Copy Guard"). Sunday's live card read "PHX outscore people by -1.3 a game, the
+   other side get outscored by 7.8" and "SA put up 116.3 a night against a the other side defense allowing 102.1". Every read now
+   passes this check on its way to the page, for every league: it rewrites what it safely can (a negative margin said as a deficit, a
+   stand-in like "the other side" swapped for the team's name, "a the", a doubled word, a bare abbreviation for a team it can name)
+   and holds a read that still reads wrong, which then goes out as a plain line instead. A read whose numbers argue for the other
+   side is held too; one that leans on a number below even for our side (a team that gets outscored, a losing record) still goes out
+   and is flagged in the log. It only removes or reorders words the read already had, so it never adds a claim or a method. ── */
+const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const STAND = '(?<!\\b(?:on|to|for|of|from|with|take|took|taking|back|backed|backing|fade|fading|faded|wants?|is|are) )(?:the other side|this side)';
+const STAND_AT = new RegExp(`\\b(a |an )?(${STAND})(?=(?:'s|’s)?\\s+(?:get|gets|are|is|have|has|score|scores|put|puts|allow|allows|give|gives|come|comes|defense|offense|by|at|average|averages|won|win|wins|lose|lost|play|played|travel|had)\\b)`, 'gi');
+const SPOT = new RegExp(`\\ba (?:the other side|this side)\\b|\\b${STAND}(?:'s|’s)?\\s+(?:get|gets|are|is|have|has|score|scores|put|puts|allow|allows|give|gives|come|comes|defense|offense|by|at|average|averages|won|win|wins|lose|lost|play|played|travel|had)\\b`, 'i');
+const KEEP2 = new Set(['had', 'that']);
+const BROKEN = [[/\bby -\d/, 'a negative "by"'], [/\b(?:outscore\w*|score\w*|allow\w*|average\w*|put up)\s+(?:people\s+)?-\d/i, 'a negative count'], [/\b(a|an|the) (a|an|the)\b/i, 'two articles'],
+  [/\bundefined\b|\bNaN\b|\bnull\b|Infinity|\{[TOXG]\}|\$\{/, 'a template leak'], [/\(\s*\)|\[\s*\]/, 'an empty bracket'], [/\b([a-z]+) \1\b/i, 'a doubled word']];
+/* the margin and record lines, read back as numbers: whose numbers are they, and which way do they point */
+const marginOf = (s, X) => { const T = esc(X.T), O = esc(X.O), V = '(outscore people|get outscored)';
+  let m = s.match(new RegExp(`\\b${T} ${V} by (\\d+(?:\\.\\d+)?) a game, ${O} (?:${V} )?by (\\d+(?:\\.\\d+)?)`, 'i'));
+  if (m) { const sg = v => (/get/i.test(v) ? -1 : 1); return { me: sg(m[1]) * +m[2], op: sg(m[3] || m[1]) * +m[4] }; }
+  m = s.match(new RegExp(`\\b${T} at ([+-]?\\d+(?:\\.\\d+)?) a game, ${O} at ([+-]?\\d+(?:\\.\\d+)?)`, 'i')); return m ? { me: +m[1], op: +m[2] } : null; };
+const recordOf = (s, X) => { const T = esc(X.T), O = esc(X.O), R = '(\\d+)-(\\d+)', pc = (w, l) => +w / Math.max(1, +w + +l);
+  let m = s.match(new RegExp(`${R} against ${R}: one of these teams wins a lot more`)); if (m) return { me: pc(m[1], m[2]), op: pc(m[3], m[4]), claim: 1, mw: +m[1], ml: +m[2] };
+  m = s.match(new RegExp(`\\b${T} (?:are|come in) ${R},? (?:and )?${O} (?:are )?${R}`, 'i')) || s.match(new RegExp(`records tell part of it, ${T} ${R}, ${O} ${R}`, 'i'));
+  return m ? { me: pc(m[1], m[2]), op: pc(m[3], m[4]), claim: 0, mw: +m[1], ml: +m[2] } : null; };
+export function guard(text, X) {
+  let s = String(text == null ? '' : text); const fixed = [], held = [], flags = [], fix = (re, to, why) => { const t = s.replace(re, to); if (t !== s) { s = t; fixed.push(why); } };
+  const realO = !!(X && X.Oab), realT = !!(X && X.Tab);
+  /* 1 · a stand-in where a team's name belongs */
+  s = s.replace(STAND_AT, (all, art, who) => { const nm = /other/i.test(who) ? (realO ? X.O : null) : (realT ? X.T : null); if (!nm) return all; fixed.push('a team stand-in'); return (art || '') + nm; });
+  /* 2 · a negative margin said as "outscore … by -1.3" (and its double negative) */
+  fix(/\boutscore(s?) (people|opponents|teams|everyone|everybody) by -(\d)/gi, (m, s1, w, d) => `get${s1 ? 's' : ''} outscored by ${d}`, 'a negative margin');
+  fix(/\bget(s?) outscored by -(\d)/gi, (m, s1, d) => `outscore${s1} people by ${d}`, 'a double negative');
+  /* 3 · articles: "a the", "the the", "a Arizona" */
+  fix(/\b(?:an?|the) (the|an?)\b(?!-)/gi, (m, w) => (/^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w), 'two articles');
+  fix(/\ba (?!One\b|Once\b|Eu)([AEIO][a-z])/g, 'an $1', 'a before a vowel');
+  /* 4 · a word said twice */
+  fix(/\b([A-Za-z]+)( \1\b)+/g, (m, w) => (KEEP2.has(w.toLowerCase()) ? m : w), 'a doubled word');
+  /* 5 · a bare abbreviation for a team the read can name (and "Suns's" → "Suns'") */
+  if (X && X.nm) for (const ab of new Set([X.Tab, X.Oab, X.a, X.h].filter(x => x && /^[A-Z][A-Z0-9&]{1,5}$/.test(x)))) { let nm = ab; try { nm = X.nm(ab) || ab; } catch (e) { }
+    if (nm === ab) { if (new RegExp(`\\b${esc(ab)}\\b`).test(s)) flags.push('an abbreviation with no name: ' + ab); continue; }
+    fix(new RegExp(`(?<![\\w-])${esc(ab)}(?![\\w-]|%)`, 'g'), nm, 'an abbreviation'); if (/s$/.test(nm)) s = s.replace(new RegExp(`\\b${esc(nm)}'s\\b`, 'g'), nm + "'"); }
+  s = s.replace(/\s+([,.;:!?])/g, '$1').replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/,\s*\./g, '.').replace(/\s{2,}/g, ' ').trim();
+  /* what still reads wrong is held */
+  for (const [re, why] of BROKEN) if (re.test(s) && !(why === 'a doubled word' && KEEP2.has((s.match(re) || [])[1].toLowerCase()))) held.push(why);
+  if (SPOT.test(s)) held.push('a team stand-in with no name to put in');
+  if (X && X.mk === 'side' && X.Tab) { const M = marginOf(s, X), R = recordOf(s, X);
+    if (M && M.me < M.op) held.push('the margins argue for the other side'); else if (M && M.me < 0) flags.push('our side gets outscored');
+    if (R && R.claim && R.me < R.op) held.push('the records argue for the other side'); else if (R && R.mw < R.ml) flags.push('our side has a losing record'); }
+  return { text: s, ok: !held.length, fixed: [...new Set(fixed)], held, flags }; }
+/* the log: every read the guard touched today, newest last (in the browser: TheDeskCopyGuard.log) */
+export const guardLog = [];
+const logIt = (g, v, p, before) => { if (!g.fixed.length && !g.held.length && !g.flags.length) return; guardLog.push({ v, pick: p.pick, game: p.game || '', before, after: g.ok ? g.text : null, fixed: g.fixed, held: g.held, flags: g.flags }); if (guardLog.length > 300) guardLog.shift(); };
+try { globalThis.TheDeskCopyGuard = { log: guardLog }; } catch (e) { }
 /* the public entry point: one character's call on one pick, in its own words. idx = the pick's place on the card (no repeats on a
    card); meta = an heir's kind and parents ({arch, a, b}) so it talks like its family; p.gf = the game's own numbers (the board). */
 export function say(v, p, idx, day, nameOf = x => x, meta) {
@@ -299,8 +357,11 @@ export function say(v, p, idx, day, nameOf = x => x, meta) {
   const all = [...facts(p.note, X), ...facts(p.gf, X)], seen = new Set(), F = all.filter(f => (f.pol || 0) >= 0 && !seen.has(f.k) && seen.add(f.k));
   const op = deck(hash(v + day + 'o'), V.op)[idx % V.op.length], cl = deck(hash(v + day + 'c'), V.cl)[idx % V.cl.length], and = V.and[(idx + (seed % 3)) % V.and.length];
   const as = V.as && V.as.length && (seed + idx) % 4 === 0 ? deck(hash(v + day + 'a'), V.as)[idx % V.as.length] : '';
-  if (!F.length) { const bank = NOFACT[X.mk] || NOFACT.side, line = fill(deck(hash(v + day + X.mk), bank)[(idx + seed % 5) % bank.length].replace(/\{X\}/g, X.say).replace(/\{G\}/g, X.game), X);
-    return cap((idx % 2 && !/[,:]$/.test(op) ? `${op} ${line}` : `${line}${cl ? ' ' + cl : ''}`).replace(/\s+/g, ' ').trim()); }
+  const plain = () => { const bank = NOFACT[X.mk] || NOFACT.side, line = fill(deck(hash(v + day + X.mk), bank)[(idx + seed % 5) % bank.length].replace(/\{X\}/g, X.say).replace(/\{G\}/g, X.game), X);
+    return cap((idx % 2 && !/[,:]$/.test(op) ? `${op} ${line}` : `${line}${cl ? ' ' + cl : ''}`).replace(/\s+/g, ' ').trim()); };
+  /* v3.1 · the Copy Guard has the last word: a read it can't fix goes out as the plain line, and one that can't be fixed either as the pick */
+  const done = s => { const g = guard(s, X); logIt(g, v, p, s); if (g.ok) return g.text; const q = guard(plain(), X); return q.ok ? q.text : cap(X.say) + '.'; };
+  if (!F.length) return done(plain());
   /* rank: how much the fact says, how much it suits the character, a little seeded luck; then turn the order by the pick's place on
      the card so two picks with the same facts lead with different ones */
   const pref = V.pref || {}, score = f => (f.w || 1) * (pref[f.k] || pref[f.k.replace(/(with|vs)(ml|ats)$/, '')] || 1) + r() * 0.9;
@@ -310,5 +371,8 @@ export function say(v, p, idx, day, nameOf = x => x, meta) {
   /* a fact's k-th appearance on the card takes its k-th wording (a fact is said once a read, so the pick's place decides it) */
   const said = order.slice(0, nTake).map(f => fill(deck(hash(v + day + f.k), f.alts)[idx % f.alts.length], X));
   const shapes = SHAPES.filter((s, i) => (nTake === 3) === THREE.has(i) && (nTake >= 2 || !TWO.has(i))), shape = shapes[(hash(v + p.pick + (p.game || '')) + idx) % shapes.length];
-  return shape({ op, f: said, cl, and, as, X }).replace(/\s+/g, ' ').replace(/\.\./g, '.').replace(/\s+([,.])/g, '$1').replace(/\?\./g, '?').trim(); }
+  return done(shape({ op, f: said, cl, and, as, X }).replace(/\s+/g, ' ').replace(/\.\./g, '.').replace(/\s+([,.])/g, '$1').replace(/\?\./g, '?').trim()); }
 export const voiceFacts = (note, p = {}, nameOf = x => x) => facts(note, ctxOf(p, nameOf));
+/* v3.1 · the desk's own written read (the Best 3's paragraphs and bullets) through the same guard: '' when it still reads wrong */
+export const copyGuard = (text, p = {}, nameOf = x => x) => { const g = guard(text, ctxOf(p, nameOf)); logIt(g, 'read', p, String(text)); return g; };
+export const tidy = (text, p, nameOf) => { const g = copyGuard(text, p, nameOf); return g.ok ? g.text : ''; };
