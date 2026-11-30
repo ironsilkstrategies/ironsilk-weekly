@@ -348,7 +348,7 @@ export function camWhy(name) {
 }
 async function camOn() {
   if (ST.cam) return true; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser can’t open the camera. Open the page in Safari or Chrome. Felt and green screen still record.', 4200); return false; }
-  let err = null; ST.mute = false;
+  let err = null; ST.mute = false; sessionRec();
   for (const c of CAM_TRIES) { try { ST.cam = await navigator.mediaDevices.getUserMedia(c); ST.mute = !c.audio; break; } catch (e) { ST.cam = null; err = e; if (e && e.name === 'NotAllowedError' && c.audio === false) break; } }
   if (!ST.cam) { toast(camWhy(err && err.name), 4600); return false; }
   if (ST.mute) toast('Camera on. The microphone didn’t open, so takes will have no sound.', 3600);
@@ -359,12 +359,26 @@ function camOff() { if (ST.cam) ST.cam.getTracks().forEach(t => t.stop()); ST.ca
    included, which had none), records the picture and the voice as one fresh stream, shows MIC ON or MIC OFF while you record, and the
    playback on the sheet is no longer muted. */
 const live = t => t && t.readyState === 'live';
+/* v4 · Nov 30, Chris's iPhone: "The microphone didn't open (InvalidStateError)". TheDesk's sound effects set the iPhone's audio session to
+   'ambient' (so they mix under music and obey the silent switch), and Safari refuses the microphone in that mode, though the camera still
+   opens. Studio hands the session back to the phone ('auto') before it asks for the camera or the microphone, keeps it there while it
+   records, and restores the effects' setting when Studio closes. If the mic still won't open beside a live camera, the camera and the mic
+   are asked for together once more. */
+export function sessionRec() { try { const s = typeof navigator !== 'undefined' && navigator.audioSession; if (!s) return;
+  if (s.type !== 'auto' && s.type !== 'play-and-record') { if (ST.prevType == null) ST.prevType = s.type; s.type = 'auto'; } } catch (e) { } }
+export function sessionBack() { try { const s = typeof navigator !== 'undefined' && navigator.audioSession; if (s && ST.prevType != null) s.type = ST.prevType; } catch (e) { } ST.prevType = null; }
 async function micOn() {
   const ca = ST.cam && ST.cam.getAudioTracks().find(live); if (ca) return ca;
   const ma = ST.mic && ST.mic.getAudioTracks().find(live); if (ma) return ma;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ST.micErr = 'unsupported'; return null; }
+  sessionRec();
   for (const a of [{ echoCancellation: true, noiseSuppression: true }, true]) {
     try { ST.mic = await navigator.mediaDevices.getUserMedia({ audio: a, video: false }); ST.micErr = ''; const t = ST.mic.getAudioTracks().find(live); if (t) return t; } catch (e) { ST.micErr = (e && e.name) || 'error'; } }
+  /* a live camera with no sound: ask for both together, and swap the new camera in */
+  if (ST.cam && ST.cam.getVideoTracks().some(live)) {
+    try { const both = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true }); const t = both.getAudioTracks().find(live);
+      if (t) { const old = ST.cam; ST.cam = both; ST.mute = false; const v = $('.st-cam'); if (v) { v.srcObject = both; try { await v.play(); } catch (e) { } } old.getTracks().forEach(x => x.stop()); ST.micErr = ''; return t; }
+      both.getTracks().forEach(x => x.stop()); } catch (e) { ST.micErr = ST.micErr || (e && e.name) || 'error'; } }
   return null;
 }
 function micOff() { if (ST.mic) ST.mic.getTracks().forEach(t => t.stop()); ST.mic = null; }
@@ -374,6 +388,7 @@ function micShow(t) {
 }
 export const micWhy = n => n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone is blocked for this page, so this take has no sound. Allow it in Settings, then reload.'
   : n === 'NotReadableError' || n === 'AbortError' ? 'Another app is using the microphone, so this take has no sound.'
+  : n === 'InvalidStateError' ? 'The microphone didn’t open (InvalidStateError), so this take has no sound. If a call or a screen recording is running, stop it and try again.'
   : 'The microphone didn’t open' + (n && n !== 'error' ? ` (${n})` : '') + ', so this take has no sound.';
 async function setBg(bg) {
   if (ST.rec) return; if (bg === 'cam' && !(await camOn())) bg = 'felt'; if (bg !== 'cam') camOff();
@@ -441,7 +456,7 @@ async function recStart() {
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const c = cv.getContext('2d'); if (!cv.captureStream) { toast('This browser can’t record video here.'); return; }
   try { await Promise.all(["900 20px 'Big Shoulders'", "600 11px 'IBM Plex Mono'", "800 16px Franklin"].map(f => document.fonts && document.fonts.load(f))); } catch (e) { }
   (ST.sc.picks || []).forEach(chipFor);
-  const mic = await micOn(); ST.noSound = !mic; micShow(mic); if (!mic) toast(micWhy(ST.micErr), 4200);
+  sessionRec(); const mic = await micOn(); ST.noSound = !mic; micShow(mic); if (!mic) toast(micWhy(ST.micErr), 4200);
   if (mic) { mic.onmute = () => micShow(mic); mic.onunmute = () => micShow(mic); mic.onended = () => micShow(mic); }
   /* 3, 2, 1 */
   const cd = $('.st-count'); setPlay(false); for (const n of ['3', '2', '1']) { cd.textContent = n; cd.classList.add('on'); await new Promise(r => setTimeout(r, 800)); if (!ST.el) return; } cd.classList.remove('on');
@@ -520,7 +535,7 @@ export function open(A) {
 }
 const onResize = () => { if (ST.el) place(); };
 export function close() {
-  if (!ST.el) return; if (ST.rec) recStop(); setPlay(false); camOff(); micOff(); clearInterval(ST.poll); removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
+  if (!ST.el) return; if (ST.rec) recStop(); setPlay(false); camOff(); micOff(); sessionBack(); clearInterval(ST.poll); removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
   try { ST.wake && ST.wake.release(); } catch (e) { } ST.wake = null; if (ST.url) { URL.revokeObjectURL(ST.url); ST.url = null; }
   ST.el.remove(); ST.el = null; document.body.style.overflow = ST.bodyOv || '';
   try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { }

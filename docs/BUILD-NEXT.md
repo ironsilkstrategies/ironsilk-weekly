@@ -440,3 +440,12 @@ had no mic at all before), the recorder gets one fresh `MediaStream` of the canv
 while recording (follows the track's mute/end), a refused mic says so and the sheet says the take has no sound, and the sheet's
 playback is no longer `muted`. Tested in `studiodoor1130app_test.js` (real recording, decoded audio > 0).
 
+
+### App v101 / sw v104 / studio.js v4 (Nov 30): the microphone opens on iPhone
+- Chris's iPhone (home-screen app): "The microphone didn't open (InvalidStateError)". Cause: fx.js sets
+  `navigator.audioSession.type = 'ambient'` on the first tap (so effects mix under music and obey the silent switch), and Safari
+  rejects any getUserMedia that asks for audio while the session is ambient/playback/transient. The camera alone still opens.
+- studio.js `sessionRec()` sets the session to `'auto'` before every camera or mic request and at record start; `sessionBack()` puts the
+  effects' value back when Studio closes. If the mic still refuses beside a live silent camera, camera and mic are asked for together
+  once and the new camera is swapped in. `micWhy('InvalidStateError')` now says to stop a call or screen recording.
+- Don't set the audio session to ambient/playback anywhere Studio can be open. Test: studiodoor1130app_test.js (ios, split).
