@@ -106,10 +106,13 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
 
   /* ── an opened slip ── */
   v = await visit(FEEDS.morning); t = await v.text();
-  T('30 minutes out the slip is face up: the pick big, the price, plain words, the matchup, confidence', /PISTONS −9\.5/i.test(t) && /−110/.test(t) && /Pistons to win by 10 or more/.test(t) && /Pistons at Wizards/.test(t) && /72%/.test(t), t.slice(0, 500));
-  T('…with the character\'s read on the stub', /THE COACH/i.test(t) && /Washington has lost five straight/.test(t) && /Detroit defends/.test(t));
+  T('30 minutes out the slip is face up: the pick big, the price, plain words, the matchup, confidence', /PISTONS −9\.5/i.test(t) && /−110/.test(t) && /Pistons to win by 10 or more/.test(t) && /Pistons at Wizards/i.test(t) && /72%/.test(t), t.slice(0, 500));
+  /* v97 Pick Card 2.0 (the duet, Nov 30): the lead read stays on the card, the whole case folds behind "Read the whole case" */
+  T('…with the character\'s lead read on the card', /THE COACH/i.test(t) && /Washington has lost five straight/.test(t));
   T('…the pull quote is said once, not repeated as the first line of the read', (t.match(/Washington has lost five straight/g) || []).length === 1, (t.match(/Washington has lost five straight/g) || []).length);
-  T('…and the slip shows what one unit wins at the price (−110 → 0.91u)', /To win, 1u/i.test(t) && /0\.91u/.test(t), t.slice(0, 400));
+  T('…and the slip shows what one unit wins at the price (−110 → 0.91u)', /To win,? 1u/i.test(t) && /0\.91u/.test(t), t.slice(0, 400));
+  await v.p.click('#v-today .slip:not(.locked) details.pc-more > summary'); await v.p.waitForTimeout(300); const tc = await v.text();
+  T('…and "Read the whole case" opens the rest of the read', /Detroit defends/.test(tc), tc.slice(0, 300));
   T('…and the other two stay sealed', (await v.p.locator('.slip.locked').count()) === 2 && !/Under 40\.5|Sharks/.test(t));
   T('the record line reads from the feed', /38–27/.test(t) && /\+1\.2 units/.test(t));
   await v.p.click('.tabs [data-go="slate"]'); await v.p.waitForTimeout(500); t = await v.text();
@@ -617,5 +620,5 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
   const pk = fs.readFileSync(path.join(W, 'picks.html'), 'utf8'), td = fs.readFileSync(path.join(W, 'TheDesk.html'), 'utf8');
   T('the old picks page hands visitors to the app, and the private launcher links to it', /location\.replace\("desk\/"/.test(pk) && /href="desk\/"/.test(td));
   T('the private app\'s pages ask search engines to stay out', ['TheDesk.html', 'nfl.html', 'nba.html', 'nhl.html', 'cfb.html', 'ncaab.html', 'mlb.html', 'odds-loader.html'].every(f => /name="robots" content="noindex/.test(fs.readFileSync(path.join(W, f), 'utf8'))));
-  console.log(pass + ' pass / ' + fail + ' fail');
+  console.log(pass + ' pass / ' + fail + ' fail'); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL crashed — ' + (e && e.stack || e)); process.exit(1); });

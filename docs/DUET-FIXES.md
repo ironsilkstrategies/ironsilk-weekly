@@ -14,8 +14,9 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - Versions: bump `app.js?v=` / `app.css?v=` in `desk/index.html`, the matching entries plus `V` in `desk/sw.js`
   (`thedesk-shell-vNN`), and the `?v=` of any module you touch (`rooms.js`, `fx.js`, `widget.js`). The app now is v101, css v74, sw v104 (voice.js v4, fx.js v3, rooms.js v3, widget.js v1, insignia.js v1, card.js v1, studio.js v4, cotd.js v1, cotd-pick.js v1, bank.js v1).
 - Budget: `desk/app.js` must stay under 460,000 bytes (`pubapp1112_test.js`). New UI goes in a lazy module (`rooms.js`, `fx.js`) when it can.
-- Tests: add a test for every fix. The full suite is `ls *_test.js *_test.mjs | xargs -P 8 -I{} node {}`. Known flaky (rerun alone):
-  perf_test, sync1123, slow_test, home1123, sgp_match_test.
+- Tests: add a test for every fix. Run the whole suite with `sh run-suite.sh`: it flags a test that exits non-zero **or** prints a
+  line starting with FAIL, because many older tests always exit 0 (pubapp1112 hid three broken checks that way on Nov 30). Known
+  flaky under load (rerun alone): perf_test, slow_test, home1123, missions3, sync1123, sgp_match_test.
 - The worker deploys itself when `chat/**` changes (`.github/workflows/chat-deploy.yml`). Check it with the Cloudflare connector
   (`workers_list` modified time) and the public routes: `GET /push/key`, `GET /pulse`.
 - Never print or commit secrets (CHAT_ADMIN_CODE, Cloudflare and Meta tokens, SITE_TOKEN, AUTOPILOT_KEY, the Telegram token). The pulse
@@ -23,7 +24,25 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - The public site must never show a sealed pick before its unlock (30 minutes before its game). The pulse and the widgets read only
   what the public page shows.
 - Words: no "guaranteed", "lock of the day", "risk-free"; keep 21+ and 1-800-MY-RESET where they are. D$ is play money, never cash.
-  Don't flip the beta switch, turn on FREE3 or Messenger replies, or open the D$ store.
+  Don't flip the beta switch by hand (the beta ends by itself at the start of the Dec 1 card, 5 AM Central), turn on FREE3 or Messenger replies, or open the D$ store.
+- **Two sessions at once.** Both Claude sessions push to the same `main`. Before every push: `git fetch`, merge or rebase on
+  `origin/main`, run the full suite on the merged result, and push fast-forward only (never force). If `origin/main` moved while the
+  suite ran, fetch and run it again. Bump versions past whatever `main` has when you merge (two sessions can't both ship v96).
+- Before starting a change, add a line under **In flight** (files and versions you'll touch) and take it out when it's merged. Check it
+  first, so two sessions never rewrite the same function at the same time.
+- A decision Chris makes in one session goes under **Decisions** with its date, so the other session doesn't undo or contradict it.
+
+## In flight
+
+- (nothing right now)
+
+## Decisions
+
+- Nov 29 · The open beta closes at the start of the Dec 1 card (5 AM Central), by date, on the phone and in the autopilot.
+- Nov 29 · The Character of the Day's picks are free with an account; Back a Character (a D$1,000 play-money book per character) is
+  for members, marked by the owner in Admin until checkout is connected.
+- Nov 30 · The official floor is 70/65: every market starts at 70%; a sport with no 70% call that day drops to 65% and stops there
+  (v3.5.43). Nothing goes official under 65%.
 
 ---
 
