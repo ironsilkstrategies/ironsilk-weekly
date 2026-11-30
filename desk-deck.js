@@ -66,8 +66,9 @@ function deckBoardFrom(o){const d=o.d,V=o.V||[],meta=o.meta||new Set(),isOff=o.i
 function deckPickText(mk,side,c){if(c&&c.pick)return String(c.pick);const s=String(side||'');
   if(mk==='total')return(/^o/i.test(s)?'Over ':'Under ')+(c&&c.line!=null?c.line:'');
   if(mk==='spread')return s+' '+deckSgn(c&&c.line);return s+' ML';}
-/* the floor this sport stands at today (the machine's own rule: 70, then 65 if none hit 70, then 60) */
+/* the floor this sport stands at today (the machine's own rule: 70, then 65 if none hit 70; before Nov 30 a third step to 60) */
 function deckFloorFor(sp,d){try{if(typeof confHas70!=='function')return null;if(confHas70().has(sp+'|'+d))return 70;
+    if(typeof CONF_7065_FROM!=='undefined'&&d>=CONF_7065_FROM)return 65;
     if(typeof confHas65==='function'&&confHas65().has(sp+'|'+d))return 65;return typeof CONF_FALLBACK2_FROM!=='undefined'&&d>=CONF_FALLBACK2_FROM?60:65;}catch(e){return null;}}
 
 /* ── the sports this deck runs, and the engines they need ── */
