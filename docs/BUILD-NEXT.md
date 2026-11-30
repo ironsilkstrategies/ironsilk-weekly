@@ -428,3 +428,15 @@ button's state is wrong. Test: `studiodoor1130app_test.js` (an account that answ
 alone (the take is silent and Studio says so), and the message names what the phone refused (blocked: reload after allowing it; no
 camera; in use by another app). Tested in `studiodoor1130app_test.js`.
 
+### App v100 / sw v103 / studio.js v3 (Nov 30): Studio is the owner's only; takes carry the voice
+
+Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". `studioOpen()` does nothing unless
+`isOwner()`; `?studio=1` waits for the account when there's a saved sign-in, opens for the owner and quietly drops the param for anyone
+else (signed out: dropped at once). The Today button was already owner-only. Studio only reads the public feed, so the gate is about who
+sees the tool, not about hiding data.
+
+Chris: the take "saved and played back with no audio". `studio.js` v3: every take asks for the microphone on its own (felt and green
+had no mic at all before), the recorder gets one fresh `MediaStream` of the canvas picture plus the mic, a MIC ON / MIC OFF pill shows
+while recording (follows the track's mute/end), a refused mic says so and the sheet says the take has no sound, and the sheet's
+playback is no longer `muted`. Tested in `studiodoor1130app_test.js` (real recording, decoded audio > 0).
+
