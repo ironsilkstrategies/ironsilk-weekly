@@ -29,8 +29,17 @@ const CONF_TAGS=new Set(['b2b','oppb2b','restedge','3in4','opp3in4','road3','sho
    floor saved in Settings can't sit under 70), a sport with no 70% call that day drops to 65%, and it stops there: the
    second step down to 60% is retired. Earlier days keep the floors their calls were graded under, so past records don't move. */
 const CONF_7065_FROM='2026-11-30',CONF_7065_MIN=0.70;
-function confFloor(m,d){m=m==='moneyline'?'ml':m;const F=roGet(CONF_FLOOR_KEY,null)||{};const v=+F[m];const f=v>=0.5&&v<=0.95?v:(CONF_FLOOR_DEF[m]||0.70);
-  if(d==null){try{d=today();}catch(e){d='';}}return String(d||'').slice(0,10)>=CONF_7065_FROM?Math.max(f,CONF_7065_MIN):f;}
+/* v3.5.48 · Nov 30, 3:46 PM, CHRIS: "62". From the Dec 1 card the official bar is 62% on the honest number (the confidence after the
+   honest standard and the gut-call cap) in every market, with no step-down: 70/65 plus the cap left 31 official picks in week one's
+   replay; this rule, replayed on the same week as shipped, 71 (41-23, +5.17u, claimed 65.8%, hit 64.1%). Under 70% a call still has to be priced -150 or longer
+   and worth its price (confPays, on the same honest number). Nov 30 and earlier keep the floors they were graded under. A floor dialed
+   in Settings from Dec 1 on counts at 62% or higher (each market remembers the day it was set); one saved before Dec 1 doesn't. */
+const CONF_62_FROM='2026-12-01',CONF_62=0.62;
+const conf62From=()=>(typeof window!=='undefined'&&window.__F62_FROM__)||CONF_62_FROM;
+function confFloor(m,d){m=m==='moneyline'?'ml':m;const F=roGet(CONF_FLOOR_KEY,null)||{};const v=+F[m];
+  if(d==null){try{d=today();}catch(e){d='';}}const dd=String(d||'').slice(0,10);
+  if(dd>=conf62From())return v>=CONF_62-1e-9&&v<=0.95&&String(F[m+'_d']||'')>=conf62From()?v:CONF_62;
+  const f=v>=0.5&&v<=0.95?v:(CONF_FLOOR_DEF[m]||0.70);return dd>=CONF_7065_FROM?Math.max(f,CONF_7065_MIN):f;}
 function confRole(x){if(x.market==='total')return x.side==='over'?'over':'under';const p=x.price!=null&&isFinite(+x.price)?+x.price:null;if(p!=null)return p<0?'fav':'dog';
   const l=x.line!=null&&isFinite(+x.line)?+x.line:null;return l!=null?(l<0?'fav':'dog'):'na';}
 function confTeam(x){if(x.market==='total')return null;const g=String(x.game||'').split('@');return x.side==='home'?g[1]:x.side==='away'?g[0]:null;}
@@ -113,6 +122,7 @@ function confHas65(){const V=roGet(VOICES_KEY,[],30e3)||[];const sig=V.length+'|
   V.forEach(c=>{if(!c||!CHARS[c.voice]||META_VOICES.has(c.voice))return;const d=String(c.date||'').slice(0,10);if(d<CONF_FALLBACK2_FROM)return;const cf=confOf(c);
     if(cf==null||cf<CONF_FALLBACK-1e-9||c.kof||!confPriced(c)||confPre(c)||!confPays(c))return;S.add(c.sp+'|'+d);});CONF_FB2_C={sig,ts:Date.now(),S};return S;}
 function confFloorFor(x){const d=String((x&&x.date)||'').slice(0,10);const base=confFloor(x&&x.market,d||undefined);if(!x||!x.sp||!d||d<CONF_FALLBACK_FROM)return base;
+  if(d>=conf62From())return base;   /* v3.5.48 · 62% everywhere from Dec 1: no sport has to find a 70% call first */
   if(confHas70().has(x.sp+'|'+d))return base;if(d>=CONF_7065_FROM)return Math.min(base,CONF_FALLBACK);   /* v3.5.43 · 65% is the last step from Nov 30 */
   if(d<CONF_FALLBACK2_FROM||confHas65().has(x.sp+'|'+d))return Math.min(base,CONF_FALLBACK);return Math.min(base,CONF_FALLBACK2);}
 /* v2.53 · UNDER 70%, A CALL HAS TO PAY. From Oct 24, an official call below 70% must be priced -150 or longer.
@@ -125,7 +135,7 @@ const CONF_PAY_FROM='2026-10-24',CONF_PAY_MIN=-150;
    went 85-20 — an 81% record — for -4.8 units. Without them: 256-109, +5.2u instead of +0.4u. */
 const CONF_EV_FROM='2026-10-25';
 const confEvOk=(x,c,d)=>{const p=+x.price;if(!d||d<CONF_EV_FROM||!isFinite(p)||Math.abs(p)<100)return true;return c*americanToDecimal(p)-1>=-1e-9;};
-function confPays(x){const d=String((x&&x.date)||'').slice(0,10);if(!d||d<CONF_PAY_FROM)return true;const c=confOf(x);if(c==null)return true;
+function confPays(x,c0){const d=String((x&&x.date)||'').slice(0,10);if(!d||d<CONF_PAY_FROM)return true;const c=c0!=null&&isFinite(+c0)&&d>=conf62From()?+c0:confOf(x);if(c==null)return true;   /* v3.5.48 · from Dec 1 the caller's honest number */
   if(!confEvOk(x,c,d))return false;if(c>=0.70-1e-9)return true;
   const p=+x.price;return isFinite(p)&&p>=CONF_PAY_MIN;}
 /* v2.95 · THE HEAVY LANE (Nov 8: "anyone can call a -10000 bet"): a moneyline priced -500 or shorter. From Nov 8 it is never a
@@ -139,11 +149,11 @@ const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
 function isOfficial(x){if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
   if(x&&String(x.date||'').slice(0,10)>=HV_FROM){if(isHeavyML(x)&&x.voice!=='Sim')return false;
     if(x.voice==='Brain'&&x.bG!=null)return typeof brainOfficial==='function'?brainOfficial(x):false;
-    if(x.voice==='Sim'&&!isHeavyML(x)){const c=coachOk(x);return c!=null&&c>=0.80-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x);}}
+    if(x.voice==='Sim'&&!isHeavyML(x)){const c=coachOk(x);return c!=null&&c>=0.80-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x,c);}}
   if(x&&(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null))return coachOk(x)*100>=(x.market==='ml'?75:70)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);   /* v2.91/v2.93 · the Historian's and the Coach's gut */
   if(x&&x.voice==='Dog'){if(x.dG!=null)return coachOk(x)*100>=(x.market==='ml'?78:70)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);   /* v2.90 · his gut, not the price */
     return!!(typeof PROB_OK!=='undefined'&&PROB_OK.Dog)&&+x.dEdge>=DOG_ML_EDGE-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}
-  const c=coachOk(x);if(c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x))return true;
+  const c=coachOk(x);if(c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x,c))return true;
   return isCounterPunch(x);}
 /* ══ v2.73 · 🥊 THE COUNTER-PUNCH — conservative by default, aggressive when everything lines up ══════════
    A call under the bar still goes official when ALL of these hit (judged pre-game, then remembered):
@@ -287,9 +297,9 @@ function ideoCardHtml(v){const C=CHARS[v];const T=IDEO_TXT[v]||{};const K=ideoKn
       <div class="ideo-togs">${['ml','spread','total'].map(m=>tog('mk.'+m,!(K.mk&&K.mk[m]===false),({ml:'Moneyline',spread:'Spreads',total:'Totals'})[m])).join('')}</div>
       <div class="ideo-togs">${['mlb','nfl','ncaaf','nhl','nba','ncaab'].map(s=>tog('sp.'+s,!(K.sp&&K.sp[s]===false),CONF_SP_LAB[s])).join('')}</div>
       ${params}<div class="bar"><button onclick="ideoReset('${v}')">Reset to defaults</button></div></div></details>`;}
-function ideologyHtml(){const fl=['ml','spread','total'].map(m=>`<div class="ideo-p"><span>Confidence floor — ${({ml:'moneyline',spread:'spread',total:'total'})[m]}</span><input type="number" min="0.70" max="0.95" step="0.01" value="${confFloor(m)}" onchange="(()=>{const F=get(CONF_FLOOR_KEY,null)||{};F['${m}']=+this.value;set(CONF_FLOOR_KEY,F);deskToast('Saved',1500);})()"></div>`).join('');
+function ideologyHtml(){const n62=today()>=conf62From();const fl=['ml','spread','total'].map(m=>`<div class="ideo-p"><span>Confidence floor — ${({ml:'moneyline',spread:'spread',total:'total'})[m]}</span><input type="number" min="${n62?'0.62':'0.70'}" max="0.95" step="0.01" value="${confFloor(m)}" onchange="(()=>{const F=get(CONF_FLOOR_KEY,null)||{};F['${m}']=+this.value;F['${m}_d']=today();set(CONF_FLOOR_KEY,F);deskToast('Saved',1500);})()"></div>`).join('');
   return`<div class="tkt"><h3>🧠 Ideology — why each character picks what it picks</h3><div class="sub" style="font-size:10.5px">Tap a character to see its school of thought, its official record by league, what it's best and worst at, why it loses, and the dials that shape its calls. Changes apply to its next calls; nothing already locked moves.</div>
-    <details style="margin-top:6px"><summary class="mono" style="font-size:10.5px;color:var(--gold)">The 70% rule (applies to every character)</summary><div class="sub" style="font-size:10px">A call is official only when its calibrated confidence clears the floor. Books price spreads and totals close to 50/50, so most official calls are moneylines and +1.5 lines; the floor can be set per market here. On a day a sport has no call at the floor, that sport drops to ${Math.round(CONF_FALLBACK*100)}% for the day.</div>${fl}</details></div>
+    <details style="margin-top:6px"><summary class="mono" style="font-size:10.5px;color:var(--gold)">${n62?'The 62% rule':'The 70% rule'} (applies to every character)</summary><div class="sub" style="font-size:10px">${n62?`A call is official only when its honest number (its confidence after the honest standard and the gut-call cap) clears 62%, in every market and every sport (Chris, Nov 30). Under 70% it also has to be priced ${CONF_PAY_MIN} or longer and worth its price. A floor set here from Dec 1 on can raise a market's bar, never lower it under 62%.`:`A call is official only when its calibrated confidence clears the floor. Books price spreads and totals close to 50/50, so most official calls are moneylines and +1.5 lines; the floor can be set per market here. On a day a sport has no call at the floor, that sport drops to ${Math.round(CONF_FALLBACK*100)}% for the day.`}</div>${fl}</details></div>
     ${CHAR_ORDER.map(ideoCardHtml).join('')}`;}
 
 /* ── 4 · THE BANKER'S ALLOCATION — no pick on more than 3 tickets ─────────────
@@ -1105,7 +1115,7 @@ function subTelegramText(C,mk){mk=mk||(()=>'');const pm=P=>{if(mk.tpl)return`⟦
   const sp=x=>e((SP_LAB[x.sp]||'').split(' ')[0]);const pc=x=>subPct(x.p!=null?x.p:best5Prob(x));
   const head=`<b>🏆 TheDesk — ${e(day)}</b>${C.record&&(C.record.w+C.record.l)?`\nBest 3 record: <b>${C.record.w}-${C.record.l}${C.record.pu?'-'+C.record.pu:''}</b> (${C.record.u>=0?'+':''}${C.record.u.toFixed(1)}u)`:''}\n<i>The Best 3 and Top 10 are official: a character is 70%+ sure. No pick rides more than ${EXPO_CAP} tickets.</i>`;
   const blocks=[head];
-  if(C.best.length)blocks.push(`<b>⭐ TODAY'S BEST ${C.best.length}</b>${C.locked?' 🔒':''}\n`+C.best.map((x,i)=>`${i+1}. ${mk(x)}${x.spread?'🌐 ':''}${x.tuned?'📏 ':''}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${pc(x)}`).join('\n')+(C.best.some(x=>x.spread)?`\n<i>🌐 = spread pick: below the 70% bar, on the card so every sport gets a play</i>`:'')+(C.best.some(x=>x.tuned)?`\n<i>📏 = history-tuned: under the 70% bar, in because picks like it have made money</i>`:''));
+  if(C.best.length)blocks.push(`<b>⭐ TODAY'S BEST ${C.best.length}</b>${C.locked?' 🔒':''}\n`+C.best.map((x,i)=>`${i+1}. ${mk(x)}${x.spread?'🌐 ':''}${x.tuned?'📏 ':''}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${pc(x)}`).join('\n')+(C.best.some(x=>x.spread)?`\n<i>🌐 = spread pick: below the official bar, on the card so every sport gets a play</i>`:'')+(C.best.some(x=>x.tuned)?`\n<i>📏 = history-tuned: under the 70% bar, in because picks like it have made money</i>`:''));
   if(C.top10.length)blocks.push(`<b>🔟 THE REST OF THE TOP 10</b>\n`+C.top10.map((x,i)=>`${i+1+C.best.length}. ${mk(x)}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${subPct(x.p)}`).join('\n'));
   if(C.banker)blocks.push(`${pm(C.banker)}<b>🏦 THE BANKER'S PARLAY</b> ${e(decimalToAmerican(C.banker.dec))} · ${subPct(C.banker.p)} to cash\n`+C.banker.legs.map(l=>mb(l)+e(subLeg(l))).join('\n'));
   const pl=l=>mb(l)+e(l.player?`${cpropLine(l)}${propWhere(l)}`:subLeg(l))+e(subStrength(l));

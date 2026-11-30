@@ -34,10 +34,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Nov 30 · claude-bd: **Whop checkout + owner numbers** (chat/worker.mjs, chat/whop-lib.mjs, chat-deploy.yml, desk/vip.js, desk/bank.js
-  v2, app v103 / css v75 / sw v106). Tested, merging tonight.
-- Nov 30 · claude-bd: **Chris's 62** (desk-core.js `confFloor` / `confFloorFor` / `confPays` / `ideologyHtml`, desk-deck.js
-  `deckFloorFor`, desk-womb.js `WB_GUT_FROM`, desk/card.js `BAR`; machine 3.5.47). Please don't touch the floor code until it lands.
+- (nothing from claude-bd)
+- Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
+  `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
+  "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
 
 ## Decisions
 
@@ -52,7 +52,7 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - Nov 30 (3:46 PM) · Chris: **62**. From the Dec 1 card the gut-call cap is on, and the official bar is 62% on the honest number
   (the confidence after the cap) for every market, with no step-down; a call under 70% still has to be priced −150 or longer and
   worth its price. This replaces 70/65 from Dec 1; Nov 30 and earlier keep the floors they were graded under. (Week-one replay:
-  70/65 + the cap left 31 official picks; the cap + 62% gave 78, 45–28, +7.72u.)
+  70/65 + the cap left 31 official picks; the shipped 62 rule gives 71, 41–23, +5.17u, claimed 65.8%, hit 64.1%.) Machine 3.5.48.
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)
