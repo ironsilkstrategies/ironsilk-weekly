@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130b`, `DESK_VER='3.5.43'`. Bump:
+- Machine: build stamp `20261130c`, `DESK_VER='3.5.44'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
