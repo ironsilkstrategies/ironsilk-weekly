@@ -3,6 +3,7 @@
    turns what changed into alerts and serves it at /pulse (the iPhone widget, the pop-out, the overlay read that, not the 1.5 MB page).
    The key is an HMAC of the owner code (the code itself never leaves GitHub's secrets); no code set, no pulse. */
 import { createHmac } from 'node:crypto';
+import { cotdPick } from './cotd-pick.mjs';   /* (a copy of desk/cotd-pick.js, byte for byte: cotd1129_test checks) */
 export const pushKey = code => createHmac('sha256', String(code)).update('thedesk-push-v1').digest('hex');
 const amOf = dec => { const d = +dec; if (!isFinite(d) || d <= 1) return ''; const a = d >= 2 ? Math.round((d - 1) * 100) : Math.round(-100 / (d - 1)); return (a > 0 ? '+' : '−') + Math.abs(a).toLocaleString('en-US'); };
 const res = x => x.push ? 'push' : x.hit === true ? 'win' : x.hit === false ? 'loss' : null;
@@ -21,3 +22,26 @@ export async function pulseSend(V, sig, now, deps, env) { const code = deps && '
   const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/push/pulse', F = (deps && deps.fetch) || fetch;
   try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body: JSON.stringify({ sig, pulse: pulseOf(V, now) }) });
     if (r.ok) { LAST = sig; return 1; } console.log('[autopilot] pulse: HTTP', r.status); } catch (e) { console.log('[autopilot] pulse:', String((e && e.message) || e).slice(0, 60)); } return 0; }
+/* v3.5.42 · THE CHARACTER OF THE DAY's picks, for anyone with an account (Chris, Nov 29: "free for subscribers who sign up"). Who it is comes
+   from what the public page shows, by the same rule the app runs (desk/cotd-pick.js); its picks come from the full page the phone handed over
+   and go only to the chat worker, signed like the pulse. Never to the site: there they stay sealed until 30 minutes before each game. */
+export function cotdOf(V, full) { const K = V && V.today ? cotdPick(V) : null; if (!K) return null; const c = ((full && full.characters) || []).find(x => x && x.v === K.c.v); if (!c) return null;
+  const picks = (c.picks || []).filter(p => p && p.kind !== 'prop' && !p.hidden && p.pick).slice(0, 12).map(p => ({ sp: p.sp, game: String(p.game || '').slice(0, 24), pick: String(p.pick).slice(0, 80), price: isFinite(+p.price) && +p.price ? +p.price : null, p: isFinite(+p.p) ? +p.p : null, start: String(p.start || '').slice(0, 24) }));
+  return picks.length ? { d: V.today.d, v: c.v, name: String(c.name || c.v).slice(0, 40), picks } : null; }
+let LASTC = '';
+export async function cotdSend(V, full, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code) return 0;
+  const o = cotdOf(V, full); if (!o) return 0; const body = JSON.stringify(o); if (LASTC === body) return 0;
+  const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/cotd/put', F = (deps && deps.fetch) || fetch;
+  try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body });
+    if (r.ok) { LASTC = body; return 1; } console.log('[autopilot] character of the day: HTTP', r.status); } catch (e) { console.log('[autopilot] character of the day:', String((e && e.message) || e).slice(0, 60)); } return 0; }
+/* v3.5.42 · BACK A CHARACTER: every character's official game picks for the day (from the full page the phone handed over, with their grades)
+   go to the chat worker, which stakes them in each character's book (chat/bank-lib.mjs). Signed like the pulse; never to the site. */
+export function bankOf(full) { const d = full && full.today && full.today.d; if (!d) return null;
+  const chars = ((full && full.characters) || []).map(c => ({ v: c.v, name: c.name, picks: (c.picks || []).filter(p => p && p.kind !== 'prop' && !p.hidden && p.pick).slice(0, 20).map(p => ({ sp: p.sp, game: String(p.game || '').slice(0, 24), pick: String(p.pick).slice(0, 80), price: isFinite(+p.price) && +p.price ? +p.price : null, p: isFinite(+p.p) ? +p.p : null, start: String(p.start || '').slice(0, 24), hit: p.hit === true ? true : p.hit === false ? false : null, push: !!p.push })) })).filter(c => c.v && c.picks.length);
+  return chars.length ? { d, chars } : null; }
+const LASTB = {};
+export async function bankSend(full, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code) return 0;
+  const o = bankOf(full); if (!o) return 0; const body = JSON.stringify(o); if (LASTB[o.d] === body) return 0;
+  const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/bank/put', F = (deps && deps.fetch) || fetch;
+  try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body });
+    if (r.ok) { LASTB[o.d] = body; return 1; } console.log('[autopilot] character books: HTTP', r.status); } catch (e) { console.log('[autopilot] character books:', String((e && e.message) || e).slice(0, 60)); } return 0; }

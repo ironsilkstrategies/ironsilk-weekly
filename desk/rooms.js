@@ -2,14 +2,14 @@
    a Jump search across rooms, today's games and the characters, and the dock editor. Loaded the first time Rooms is tapped. */
 let A = null, S, ROOMS, store, esc, toast, $, acctPass, cTitle, deskDay, teamName, LEAGUE, fin, clock, dockPaint, settle;
 const ROOM_LIST = [['today', 'Today', 'The Best 3, locked before the games'], ['slate', 'Slate', 'Every game and the desk’s colored picks'], ['props', 'Props', 'Player props the characters like'],
-  ['longshots', 'LongShots', 'The founder’s big-odds tickets'], ['challenges', 'Compete', 'Challenges and leagues for D$'], ['cast', 'Characters', 'Who makes the picks, and their records'],
+  ['longshots', 'LongShots', 'The founder’s big-odds tickets'], ['challenges', 'Compete', 'Challenges and leagues for D$'], ['cast', 'Characters', 'Who makes the picks, and their records'], ['bank', 'Back a Character', 'Give one D$1,000 and watch its bankroll'],
   ['chat', 'Chat', 'The members’ lounge'], ['receipts', 'Receipts', 'Every result on the record'], ['tix', 'My tickets', 'Tickets you’re tracking'], ['me', 'Account', 'Your wallet, record and sign-in'], ['join', 'Join', 'What members get']];
 const DOCK_OK = ['today', 'slate', 'props', 'longshots', 'challenges', 'cast', 'chat', 'receipts'];
 export function init(api) { if (A) return; A = api; ({ S, ROOMS, store, esc, toast, $, acctPass, cTitle, deskDay, teamName, LEAGUE, fin, clock, dockPaint, settle } = api);
   document.addEventListener('input', e => { if (e.target.id !== 'jumpQ') return; ROOMS.q = e.target.value; const h = $('#jumpHits'); if (h) h.innerHTML = jumpHtml(ROOMS.q); });
   document.addEventListener('keydown', e => { if (e.target.id === 'jumpQ' && e.key === 'Enter') { const f = $('#jumpHits .jh'); if (f) { e.preventDefault(); f.click(); } } }); }
 const roomIc = k => { const s = document.querySelector(`.tabs [data-go="${k}"] svg`) || (k === 'tix' ? document.querySelector('#tixBtn svg') : null);
-  return s ? s.outerHTML : k === 'me' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4" stroke-linecap="round"/></svg>'
+  return s ? s.outerHTML : k === 'bank' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="6.5" ry="2.6"/><path d="M5.5 6.5v4.2c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V6.5M5.5 10.7v4.2c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6v-4.2M5.5 14.9v2.6c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6v-2.6"/></svg>' : k === 'me' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z" stroke-linejoin="round"/></svg>'; };
 const roomBadge = k => { const b = document.querySelector(`.tabs [data-go="${k}"]`); if (b && b.classList.contains('live')) return '<b class="rm-live">● Live</b>';
   if (k === 'tix') { const n = ($('#tixBtn .tx-n') || {}).textContent; return n && +n ? `<b class="rm-n">${esc(n)}</b>` : ''; } return ''; };

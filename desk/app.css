@@ -395,7 +395,16 @@ button.cd{cursor:pointer}
 .ins-call{font:900 18px/1 var(--display);letter-spacing:.06em;color:var(--foil);white-space:nowrap}.ins.big .ins-call{font-size:24px}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){.ins-call{background:linear-gradient(180deg,#FFF3C4,#F2D067 45%,#B8862B 82%,#F2D067);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){button.castcard:hover .ins-chip{transform:rotate(-14deg) scale(1.04)}}
-html.calm .ins-chip{transition:none;transform:none}@media (forced-colors:active){.ins-call{background:none;-webkit-text-fill-color:CanvasText}}
+html.calm .ins-chip{transition:none;transform:none}
+/* v94 · the Character of the Day (desk/cotd.js): its own felt, lit in its color */
+.chd{position:relative;margin:4px 0 8px;padding:18px 18px 16px;border-radius:22px;background:#0b2a1d;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 24%,#0b2a1d),#06190f 72%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 55%,transparent),0 18px 40px -24px rgba(0,0,0,.8)}
+.chd-h{display:flex;align-items:center;gap:14px}.chd-h>div{flex:1;min-width:0}.chd-h .ins-call{display:none}
+.chd h3{margin:0;font:900 30px/1 var(--display);letter-spacing:.01em;text-transform:uppercase;color:var(--cream)}
+.chd-t{margin:5px 0 0;font:800 13px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--cream-2)}
+.chd-see{align-self:flex-start;font-weight:800;color:var(--foil)}
+.chd-why{margin:12px 0 10px;color:var(--cream-2);font-size:14.5px;line-height:1.45}.chd-why b{color:var(--cream)}
+.chd-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.chd-cta p{margin:0;flex:1 1 220px;color:var(--cream-2);font-size:14px}
+.chd-tag{font:800 11.5px/1 var(--text);padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--foil) 18%,transparent);color:var(--foil);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--foil) 45%,transparent);white-space:nowrap}@media (forced-colors:active){.ins-call{background:none;-webkit-text-fill-color:CanvasText}}
 .castcard h3{margin:12px 0 0;font:900 34px/.92 var(--display);text-transform:uppercase;letter-spacing:.01em}
 .cc-bio{margin:8px 0 0;color:var(--cream-2);font-size:15px;line-height:1.5}
 .cc-sub{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px;font:800 16px/1 var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--cream)}
@@ -1701,3 +1710,24 @@ html[data-vt=back]::view-transition-old(page){animation:vtOutR .16s cubic-bezier
 html.calm .view:not([hidden]){animation:none}@media (prefers-reduced-motion:reduce){.view:not([hidden]){animation:none}}
 @media (max-width:919.98px){.tabs{background-color:#0a2417}}
 .joinpill,.acctbtn.in,.fs-btn.on{background-color:#ddb04a}
+/* v95 · Back a Character (desk/bank.js): every character's book is a rail on the felt; its bankroll in the display face, its line in its own color */
+.bk-list,.bk-mine{display:grid;gap:8px;margin:8px 0 14px}
+.bk-row{border-radius:16px;background:rgba(6,25,15,.42);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 30%,transparent)}
+.bk-row.on,.bk-card{background:#0b2a1d;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 18%,#0b2a1d),#06190f 80%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 55%,transparent)}
+.bk-top{position:relative;appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:left;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;cursor:pointer;border-radius:16px}.bk-top.sp{padding-bottom:36px}
+.bk-top .ins-call,.bk-card .ins-call{display:none}
+.bk-n,.bk-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bk-n b,.bk-m b{font:900 19px/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-n small,.bk-m small,.bk-b small,.bk-v small{font:600 12.5px/1.3 var(--text);color:var(--cream-3)}
+.bk-sp{position:absolute;left:14px;bottom:9px;width:calc(100% - 28px);height:22px;color:var(--cc,var(--foil));pointer-events:none}
+.bk-b,.bk-v{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.bk-b b,.bk-v b{font:900 23px/1 var(--display);letter-spacing:.01em;color:var(--foil);font-variant-numeric:tabular-nums}
+.bk-b small.up,.bk-v small.up{color:#7BE0A8}.bk-b small.dn,.bk-v small.dn{color:#FF9A8F}
+.bk-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px}
+.bk-in{padding:0 14px 14px}.bk-in>.note{margin:10px 0}.bk-in .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bk-in .tix{padding:6px 14px 12px}.bk-in .li .u{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bk-in .li .u b{color:var(--ink);font-weight:800}
+.bk-in .li .u small.up{color:var(--win);font-weight:700}.bk-in .li .u small.dn{color:var(--loss);font-weight:700}
+.bk-gate{padding:16px;margin:12px 0}.bk-gate p{margin:0 0 12px}
+.bk-fine{color:var(--cream-3);margin-top:18px}
+.profile .bk-go{margin:14px 0 2px}
+.bk-card .btn:disabled{opacity:.42;cursor:default}

@@ -348,3 +348,47 @@ compass (Covers), hourglass (Historian), crowd (Crowd), bolt (Commissioner), dog
 (Closer), columns (Banker), knight (Brain). Marks are matched on name, call sign and id, so a new heir still finds one; anyone undrawn gets a
 monogram. An heir's chip is split in its parents' colors, like its crest. Cards wear it at 44 px, profiles at 76 px; the call sign stays real
 text in foil. Test: `insignia1129app_test.js` (12).
+
+### Machine 3.5.42 + app v94 / css v72 / sw v97 (Nov 29): live character records, the beta closes Dec 1, the Character of the Day
+
+**Live records.** Chris, on the Grinder's profile: "Why isn't these records being updated live?" `liveCRec(c)` and `liveCPar(c, F)` in
+`desk/app.js` add today's finals (graded on the phone from the final score, `liveGrade`) to a character's game record and its parlay
+record, never counting a pick the desk already graded. The Cast cards, the lane leaderboard and the profile read them; the scores loop
+repaints them. Test: `livecast1129app_test.js` (9).
+
+**The beta closes on Dec 1.** Chris: "the app needs to close off beta on December 1st". The phone (`desk-core.js`: `PUB_BETA_END =
+'2026-12-01'`) and the autopilot (`autopilot/worker.mjs`: `BETA_END`, `betaOn(F, now)`, desk day = Central time minus 5 hours) both stop
+treating the page as open beta from the start of the Dec 1 card day (5 AM Central), even if the switch is still on. After that the public
+page drops the beta-only pieces (the board, VIP, founder, props, bloodlines), and every character's picks are sealed like the Best 3
+(`charSealed`, which mirrors the phone's `pubCharSealed`: a game pick opens 30 minutes before its start, a prop once graded). This also
+closes a leak: before, a character's picks rode the public page unsealed after the beta. Test: `betaend1129_test.mjs` (11).
+
+**The Character of the Day.** Chris: "create the character of the day to tail for the public page… its picks are free for subscribers who
+sign up… pick a character that is hot and the top choice for the day by what kind of week it's having… valuing his confidence heavy as well
+as his bankroll… but it should be the official picks". The rule (`desk/cotd-pick.js`, copied byte for byte to `autopilot/cotd-pick.mjs`;
+the phone keeps the same rule in `desk-core.js`): a character with an official game pick today and a winning week (3+ graded official
+picks this week, units above zero) scores 20 × (its confidence on today's picks − 0.5) + its week's units; the best score is the
+Character of the Day, frozen once the card locks (`d4.cotd`). Every character now carries its `week` on the page. The card on Today
+(`desk/cotd.js`): its insignia, its week, its confidence, its picks as locked rows "Free with an account"; signed in, the picks open (from
+the page in the beta, otherwise from the chat worker's `/acct/cotd`, which the autopilot fills with a signed hand-over) and it can be
+tracked as a ticket or copied. The Cast marks it. Tests: `cotd1129_test.mjs` (20), `cotd1129app_test.js` (14).
+
+**Official picks have thinned since Nov 23.** Counts per day: about 16–65 from Nov 13–22, about 6–8 most days since (33 on Nov 24, 34 on
+Nov 28), mostly from the heirs. The cause is the Nov 23 standard in `desk-womb.js` (`LEG_BASE_FROM = '2026-11-23'`): `wbLegCap` caps each
+call's confidence at what its record backs, while `isOfficial` still asks for 70%+ (75% ML, 80% Sim, Dog 78% ML). Options are with Chris;
+nothing is changed yet.
+
+### App v95 / css v73 / sw v98 (Nov 29): Back a Character
+
+Chris: "create a feature for paid subscriptions that let you give a character D$1000 and you get to watch his bankroll and how he spends it
+per day so you can tail characters that way as well". Every character runs one standard book (`chat/bank-lib.mjs`, pure functions):
+D$1,000 from its first day, staked on its official game picks only, a quarter of the Kelly stake on its own confidence (1% to 5% of the
+day's open a bet, 15% a day in all; a big slate scales every stake down alike, so each official pick still gets one), set when the bet is first seen and never moved, graded at the final; a late grade carries every later
+day forward. Bets are kept for the latest 14 days, day summaries for two years (about 50 KB a book). The autopilot hands each day's picks
+over (`pulse.mjs` `bankOf`/`bankSend`, signed like the pulse; yesterday's book is re-sent for late grades). The chat worker:
+`/acct/bank/put` (signed), `/acct/bank` (anyone signed in watches every book; today's picks are sealed to non-members until their games
+start), `/acct/bank/back` (members only: D$1,000 from the wallet, joins today if none of that book's bets has started, else tomorrow; five
+at once), `/acct/bank/pull` (pays the value back, not while a bet of today's is on the table). A member is `u.vip > now`: the owner marks
+one from Admin ("★ Member for 31 days") until checkout is connected. The room (`desk/bank.js`, lazy; Rooms → Back a Character; a profile's
+"Back it with D$1,000"): every book as a rail with its bankroll, return and its line in its color, today's bets as a ticket, your backing
+with its value and Pull out. Play money: D$ never cash out. Tests: `bank1129_test.mjs` (36), `bank1129app_test.js` (17).
