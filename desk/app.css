@@ -1731,3 +1731,61 @@ html.calm .view:not([hidden]){animation:none}@media (prefers-reduced-motion:redu
 .bk-fine{color:var(--cream-3);margin-top:18px}
 .profile .bk-go{margin:14px 0 2px}
 .bk-card .btn:disabled{opacity:.42;cursor:default}
+
+/* v97 · Pick Card 2.0 (Nov 30, the Next Level Kit, item 3): the pick first, the ring with its 70% notch, the consensus rail of insignia
+   chips, one lead read, the stamp across the ring. Card text sizes follow the card's own width (container units), so the three-up
+   desktop row and a phone read the same. */
+.slip.pc2{container-type:inline-size}
+.pc2 .slip-head{gap:12px}
+.pc-sp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.pc-sp i{font-style:normal;color:var(--slip);opacity:.82}
+.pc-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center;margin-top:4px}
+.pc2 .pick{margin:2px 0 0;font-size:clamp(34px,14cqi,62px);font-size:clamp(30px,calc(120cqi / var(--n,7)),64px);line-height:.84;gap:6px 9px}
+.pc2 .pick .price{font-size:max(.42em,19px)}
+.pc2 .plain{margin-top:8px;font-size:15px}
+.pc-gauge{display:grid;justify-items:center;gap:5px}
+.pc-ring{position:relative;width:96px;height:96px}
+.pc-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.pc-ring .tr{fill:none;stroke:#E2D9C2;stroke-width:8}
+.pc-ring .fl{fill:none;stroke:#8E877A;stroke-width:8;stroke-linecap:round}
+.pc-ring.on .fl{stroke:var(--brass);filter:drop-shadow(0 0 3px rgba(196,147,42,.45))}
+.pc-ring .nt{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.pc-ring .v{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.pc-ring .v b{font:900 31px/.84 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.pc-ring .v small{display:block;margin-top:3px;font:800 7px/1 var(--text);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.pc-bar{font:800 10px/1 var(--text);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.pc-bar.on{color:var(--win)}
+.pc2 .stamp{top:auto;bottom:-16px;right:-8px;transform:rotate(-10deg);font-size:28px;padding:6px 11px 4px}
+.pc2 .stamped .pc-bar{visibility:hidden}
+.pc-rail{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.pc-lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:9px;font:800 11px/1 var(--text);letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+.pc-lab b{letter-spacing:.06em;color:var(--ink-2)}.pc-lab b.up{color:var(--win)}.pc-lab b.dn{color:var(--loss)}
+.pc-chips{display:flex;flex-wrap:wrap;gap:4px}
+.pc-chip{display:block;width:32px;height:32px;border-radius:50%;line-height:0}
+.pc-chip .ins-chip{width:32px;height:32px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.32))}
+.pc-chip.off{filter:grayscale(1) brightness(.9);opacity:.5}
+.pc-meter{display:flex;height:7px;margin-top:10px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--loss) 55%,var(--slip-2))}
+.pc-meter i{display:block;height:100%;background:linear-gradient(90deg,#16734A,#2FA36B);border-radius:4px 0 0 4px}
+.pc-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font:600 12.5px/1.2 var(--text);color:var(--ink-3)}
+.pc-foot b{color:var(--ink);font-weight:800}
+.pc-track{appearance:none;border:0;background:var(--ink);color:var(--foil);font:800 13px/1 var(--text);padding:9px 13px;border-radius:99px;cursor:pointer}
+.pc-track:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pc-stub .read{display:grid;gap:4px}
+.pc-lead{padding:11px 13px 12px;border-radius:12px;background:var(--slip-2)}
+.pc-lead b{display:block;font:800 12px/1.1 var(--text);letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+.pc-lead b i{font-style:normal;font-weight:600;letter-spacing:.06em}
+.pc-lead .take{margin:5px 0 0;font-size:15.5px}
+.pc-lead .pc-first{margin:5px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.read .pc-more summary,.read .pc-more[open] summary{list-style:none;cursor:pointer;display:flex;text-decoration:none;justify-content:space-between;align-items:center;margin-top:8px;padding:4px 2px;font:800 14px/1.2 var(--text);color:var(--ink)}
+.pc-more summary::-webkit-details-marker{display:none}
+.pc-more summary em{font-style:normal;font-size:20px;line-height:1;transition:transform .25s}
+.pc-more[open] summary em{transform:rotate(90deg)}
+.pc-more summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:6px}
+.pc-more .body{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.pc-more .body p{margin:0 0 8px}
+.pc-calls{margin:10px 0 2px}
+.pc-ch{margin:0;font-weight:800;font-size:13.5px}.pc-ch small{margin-left:6px;font-weight:500;color:var(--ink-2)}
+.slip.mini.pc2 .pick{font-size:clamp(26px,calc(110cqi / var(--n,7)),44px)}
+.slip.mini .pc-ring{width:76px;height:76px}.slip.mini .pc-ring .v b{font-size:24px}
+html.calm .pc-more summary em{transition:none}
+@media (forced-colors:active){.pc-ring .fl,.pc-ring.on .fl{stroke:CanvasText}.pc-meter i{background:CanvasText}}

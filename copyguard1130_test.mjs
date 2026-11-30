@@ -6,7 +6,7 @@
 import fs from 'fs';
 const { say, guard, copyGuard, tidy, guardLog } = await import('./desk/voice.js');
 let pass = 0, fail = 0; const T = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  — ' + String(x ?? '').slice(0, 1200))); };
-const app = fs.readFileSync('./desk/app.js', 'utf8'), sw = fs.readFileSync('./desk/sw.js', 'utf8');
+const app = fs.readFileSync('./desk/app.js', 'utf8'), sw = fs.readFileSync('./desk/sw.js', 'utf8'), card = fs.readFileSync('./desk/card.js', 'utf8');
 /* the app's own team names (desk/app.js NICK + ALIAS), so the test names teams exactly the way the phone does */
 const NAMES = {}, ALIAS = Function('return ' + app.match(/const ALIAS = (\{[\s\S]*?\n\});/)[1])();
 for (const [sp, list] of Object.entries(Function('return ' + app.match(/const NICK = (\{[\s\S]*?\n\});/)[1])())) NAMES[sp] = Object.fromEntries(list.split(',').map(x => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]));
@@ -94,9 +94,9 @@ T('nothing the guard writes names a method', guarded.every(g => !METHOD.test(g.t
 T('…the guard adds no new number to a read (numbers out ⊆ numbers in)', [['PHX outscore people by -1.3 a game, the other side get outscored by 7.8.', l1], ['SA put up 116.3 a night against a the other side defense allowing 102.1.', l2]].every(([a, g]) => (g.text.match(/\d+(\.\d+)?/g) || []).every(n => a.includes(n))));
 
 /* ── 6 · the app wiring ── */
-T('the "every character on it" list hands each call its pick\'s league and game', /function callsHtml\(calls, x = \{\}\)/.test(app) && /\{ sp: x\.sp, \.\.\.c, game: c\.game \|\| x\.game \|\| '' \}/.test(app) && /readHtml\(x\.why, x\.calls, x\)/.test(app));
+T('the "every character on it" list hands each call its pick\'s league and game (legs in app.js, the Pick Card in card.js)', /function callsHtml\(calls, x = \{\}\)/.test(app) && /\{ sp: x\.sp, \.\.\.c, game: c\.game \|\| x\.game \|\| '' \}/.test(app) && /voice: \(c, i, x\) => voiceOf\(vOfName\(c\.who\), \{ sp: x\.sp, \.\.\.c, game: c\.game \|\| x\.game \|\| '' \}, i\)/.test(app) && /A\.voice\(c, i, x\)/.test(card));
 T('…an against call names its pick in words ("On Jazz ML."), not "On UTAH ML."', /On \$\{esc\(c\.pick \? bigOf\(x\.sp, x\.game, c\.pick\) : 'the other side'\)\}/.test(app));
-T('the desk\'s own read (Best 3 paragraphs, take and bullets) goes through the guard too', /td = t => tidy\(t, x,/.test(app) && /map\(t => td\(t\.trim\(\)\)\)/.test(app) && /map\(td\)\.filter\(Boolean\)/.test(app));
-T('the new voice ships: voice.js?v=4 in the app and the shell cache, under a new shell version', /voice\.js\?v=4/.test(app) && /voice\.js\?v=4/.test(sw) && /thedesk-shell-v99/.test(sw));
+T('the desk\'s own read (Best 3 paragraphs, take and bullets) goes through the guard too (Pick Card 2.0 in card.js)', /td: \(t, x\) => tidy\(t, x,/.test(app) && /td = t => A\.td\(t, x\)/.test(card) && /map\(t => td\(t\.trim\(\)\)\)/.test(card) && /map\(td\)\.filter\(Boolean\)/.test(card) && /R\.take \? td\(/.test(card));
+T('the new voice ships: voice.js?v=4 in the app and the shell cache, under a new shell version', /voice\.js\?v=4/.test(app) && /voice\.js\?v=4/.test(sw) && /thedesk-shell-v100/.test(sw));
 T('desk/app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

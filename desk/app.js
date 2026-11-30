@@ -1,6 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
+import { pickCard, cardApi } from './card.js?v=1';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -267,65 +268,10 @@ function tally(picks) {
 }
 
 /* ── pieces ── */
-const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
-const punches = p => { const n = Math.max(0, Math.min(10, Math.round((+p || 0) * 10))); return `<div class="punch" role="img" aria-label="${pct(p)} percent">${Array.from({ length: 10 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}<b>${pct(p)}%</b></div>`; };
-
-function stampHtml(x, key) {
-  const now = stateOf(x), was = S.seen[key];
-  const land = !S.first && was && was !== now && was !== 'h' ? ' land' : '';
-  if (x.push) return `<div class="stamp push${land}">Push<small>stake back</small></div>`;
-  if (x.hit === true) return `<div class="stamp${land}">Win<small>${signed(unitsWon(x.price))}u</small></div>`;
-  if (x.hit === false) return `<div class="stamp loss${land}">Loss<small>−1.00u</small></div>`;
-  return '';
-}
-function readHtml(W, calls, x = {}) {
-  const ch = callsHtml(calls, x), td = t => tidy(t, x, a => nickOf(x.sp, x.game, a));   /* v94 · the Copy Guard on the desk's read too */
-  if (!W) return ch ? `<div class="slip-stub"><div class="read">${ch}</div></div>` : '';
-  const R = W.read, B = (W.bullets || []).map(td).filter(Boolean).slice(0, 6);
-  if (!R && !B.length) return ch ? `<div class="slip-stub"><div class="read">${ch}</div></div>` : '';
-  const paras = R ? String(R.text || '').split(/\n{2,}|\n/).map(t => td(t.trim())).filter(Boolean) : [];
-  /* the read often opens with its own pull quote: say it once */
-  const tk = R && R.take ? td(String(R.take).trim()) : '';
-  if (tk && paras[0] && paras[0].startsWith(tk)) { paras[0] = paras[0].slice(tk.length).trim(); if (!paras[0]) paras.shift(); }
-  const nums = B.length ? `<ul>${B.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '';
-  if (!R) return `<div class="slip-stub"><div class="read"><b>Why the desk likes it</b>${nums}${ch}</div></div>`;
-  const first = paras[0] || '', rest = paras.slice(1);
-  return `<div class="slip-stub"><div class="read"><b>${esc(R.who || 'The desk')}</b>${tk ? `<p class="take">“${esc(tk)}”</p>` : ''}
-    <div class="body">${first ? `<p>${esc(first)}</p>` : ''}${rest.length || nums ? `<details class="rd-more"><summary>Read the whole case</summary>${rest.map(t => `<p>${esc(t)}</p>`).join('')}${nums}</details>` : ''}</div>${ch}</div></div>`;
-}
-function slipHtml(x0, i, key, opt = {}) {
-  const no = opt.no || `No. ${i + 1}`;
-  if (x0.hidden) {
-    const u = x0.unlockAt || (fin(ms(x0.start)) ? ms(x0.start) - 30 * 60e3 : null), lg = LEAGUE[x0.sp] || String(x0.sp || '').toUpperCase();
-    return `<article class="slip locked${opt.mini ? ' mini' : ''}" data-key="${esc(key)}"><div class="slip-back">
-      <span class="corner l">${esc(no)}</span><span class="corner r">${esc(lg)}</span>
-      <div class="plate">${LOCK}${u ? 'Opens ' + esc(clock(u)) : 'Opens 30 min before'}</div>
-      ${u ? `<div class="count" data-until="${u}">${esc(left(u - Date.now()))}</div>` : ''}
-      <p>${fin(ms(x0.start)) ? `The game starts <b>${esc(whenLabel(x0.start).replace(/^(Today|Tonight) /, 'at '))}</b>. ` : ''}${opt.vip || ''}</p>
-      ${opt.cta ? `<button type="button" class="btn foil sm getnow" data-go="join">Get it now</button>` : ''}
-    </div></article>`;
-  }
-  const x = liveGrade(x0), L = liveOf(x), R = readPick(x), graded = x.hit != null || x.push, was = S.seen[key];
-  const turn = !S.first && was === 'h' ? ' turn' : '';
-  const [ga, gh] = String(x.game || '').split('@');
-  let when = `<div class="when">${esc(whenLabel(x.start))}</div>`, score = '';
-  if (L && L.state === 'in') { when = `<div class="when live"><span class="dot"></span>Live${L.detail ? ', ' + esc(L.detail) : ''}</div>`; score = `<p class="score">${esc(teamName(x.sp, ga))} ${L.a}, ${esc(teamName(x.sp, gh))} ${L.h}</p>${qBit(x, true) ? `<p class="score-q">${qBit(x, true)}</p>` : ''}`; }
-  else if (graded || (L && L.state === 'post')) { when = `<div class="when">Final</div>`; if (L && L.state === 'post') score = `<p class="score">${esc(teamName(x.sp, ga))} ${L.a}, ${esc(teamName(x.sp, gh))} ${L.h}<small class="score-m">${L.a === L.h ? 'Tied' : `${esc(teamName(x.sp, L.a > L.h ? ga : gh))} by ${Math.abs(L.a - L.h)}`} · total ${+L.a + +L.h}</small></p>`; }   /* v62 · the margin and the total, on every final */
-  const why = opt.noRead ? '' : readHtml(x.why, x.calls, x);
-  /* v82 · Nov 27 audit: "spread" here is the desk's every-sport slot, not a point spread — it read "A spread pick" on totals and moneylines,
-     and "below the usual 70% bar" on a 72% pick */
-  const fine = x.spread ? `🌐 Every-sport pick: ${LEAGUE[x.sp] ? LEAGUE[x.sp] + '’s' : 'this league’s'} best read today${x.p != null && x.p < 0.7 ? ', under the usual 70% bar,' : ''} on the card so every league gets a play.` : x.tuned ? 'History-tuned: under the 70% bar, in because picks like it have made money.' : '';
-  const label = opt.label || R.big, long = label.length > 10 ? ' long' : '';
-  return `<article class="slip${why ? '' : ' nostub'}${opt.mini ? ' mini' : ''}${turn}" data-key="${esc(key)}"><div class="ghost"></div>
-    <div class="slip-head"><span>${esc(no)}</span><span>${esc(LEAGUE[x.sp] || String(x.sp || '').toUpperCase())}</span></div>
-    <div class="slip-main${graded ? ' stamped' : ''}">${when}
-      <h3 class="pick${long}">${esc(label)}${x.price != null ? ` <span class="price">${esc(odds(x.price))}</span>` : ''}</h3>
-      ${opt.plain || R.plain ? `<p class="plain">${esc(opt.plain || R.plain)}</p>` : ''}${opt.sub || matchup(x) ? `<p class="match">${esc(opt.sub || matchup(x))}</p>` : ''}${score}
-      <div class="fields"><div class="f"><small>Confidence</small>${punches(x.p)}</div>${graded || x.price == null || x.price === '' ? '' : `<div class="f"><small>To win, 1u</small><b>${unitsWon(+x.price).toFixed(2)}u</b></div>`}</div>
-      ${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}
-      ${stampHtml(x, key)}
-    </div>${why}</article>`;
-}
+/* v97 · Pick Card 2.0 lives in card.js (pick first, the 70% ring, the consensus rail, one lead read); it gets the app's helpers here */
+cardApi({ S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whenLabel, liveGrade, liveOf, readPick, stateOf, teamName, matchup, qBit, odds, unitsWon, signed,
+  td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) });
+const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
 /* ── Today ── */

@@ -392,3 +392,14 @@ at once), `/acct/bank/pull` (pays the value back, not while a bet of today's is 
 one from Admin ("★ Member for 31 days") until checkout is connected. The room (`desk/bank.js`, lazy; Rooms → Back a Character; a profile's
 "Back it with D$1,000"): every book as a rail with its bankroll, return and its line in its color, today's bets as a ticket, your backing
 with its value and Pull out. Play money: D$ never cash out. Tests: `bank1129_test.mjs` (36), `bank1129app_test.js` (17).
+
+### App v97 / css v74 / sw v100 (Nov 30): Pick Card 2.0
+
+Chris: "Build Pick Card 2.0" (item 3 of the Next Level Kit). `desk/card.js` (v1, in the shell, imported once by app.js) now draws the public
+pick card: the pick is the biggest thing on it (sized to its length with container units, so "Trail Blazers +13.5" still fits a 320 px
+phone); a confidence ring beside it, gold at or over the desk's 70% bar and slate under it, with a notch at 70; a consensus rail of the
+characters' insignia chips, lit when with the pick and greyed when against, plus a with/against meter; one lead read on the card, and the
+whole case and every character's say behind one "All N reads" tap; the grade stamp lands on the card by the ring; "Track it" uses the
+existing tracker. Methods stay hidden: the card shows who agrees, never how. Every line of the read still goes through the Copy Guard.
+The history-tuned note now shows only under the bar (it was printing on a 70.2% pick). Locked picks keep their plate and countdown.
+Cards are about a third shorter (iPhone 14, Nov 29 feed: ~700 px to ~460-520 px). Test: `pickcard1130app_test.js` (27).
