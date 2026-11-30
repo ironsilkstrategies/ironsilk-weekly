@@ -449,3 +449,16 @@ playback is no longer `muted`. Tested in `studiodoor1130app_test.js` (real recor
   effects' value back when Studio closes. If the mic still refuses beside a live silent camera, camera and mic are asked for together
   once and the new camera is swapped in. `micWhy('InvalidStateError')` now says to stop a call or screen recording.
 - Don't set the audio session to ambient/playback anywhere Studio can be open. Test: studiodoor1130app_test.js (ios, split).
+
+### Machine 3.5.46 + app v102 / sw v105 / cotd.js v2 / cotd-pick.js v2 (Nov 30): the Character of the Day on the books
+- Chris said yes to "scoring the Character of the Day's bankroll side on each character's real D$ book". Each character's `week` in the
+  feed gains `br`: its D$ book's return over the last 7 days, staked exactly like chat/bank-lib.mjs (quarter Kelly on its own confidence,
+  1–5% a pick, 15% a day, fresh picks scaled alike, surest first). desk-core.js `pubBookWeek` mirrors bank-lib; the test proves they agree.
+- The pick (desk/cotd-pick.js, byte for byte autopilot/cotd-pick.mjs, and the phone's `cotdScore`): 20 × (confidence − 0.5) + 0.5 × br
+  when `br` is there, the old units otherwise; a book that's down this week can't be the Character of the Day. The card says "its D$ book
+  +4.2%" instead of units. Chris needs to reload the machine to 3.5.46 for `br` to reach the feed.
+- The gut-call cap (desk-womb.js `wbLegCap`, the Coach's, Historian's, Oracle's, Scorekeeper's and Underdog Spotter's gut numbers held
+  to what their records back, never below their own read) ships parked: `WB_GUT_FROM = '2099-12-31'`. Tests: cotdbook1130_test.mjs,
+  gutcap1130_test.mjs (`window.__GUT_FROM__` turns it on in a test).
+- Tests that pinned a narrow shell/app/machine version range now check "at least" that version, so the next bump by either session
+  doesn't break them (copyguard1130, pickcard1130app, studio1130app, swpush1127).

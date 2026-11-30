@@ -511,7 +511,16 @@ function wbLegTable(v,d){const V=roGet(VOICES_KEY,[],30e3)||[];const sig=typeof 
    which leans on what it said where that's thin too */
 /* (no record at that number is no proof of it: a 72% claim never borrows its 85% calls' record) */
 const wbBin=(T,s)=>T&&T.length?T.find(o=>s>=o.lo&&s<o.hi)||null:null;
-function wbBacked(Tm,Tl,s){const K=WB_LEGCFG.K,bm=wbBin(Tm,s),tm=bm?(bm.w+K*s)/(bm.n+K):s,bl=wbBin(Tl,s),t=bl?(bl.w+K*tm)/(bl.n+K):tm;return{t,n:(bl?bl.n:bm?bm.n:0)+K};}
+function wbBacked(Tm,Tl,s,p0){const K=WB_LEGCFG.K,pr=p0!=null?p0:s,bm=wbBin(Tm,s),tm=bm?(bm.w+K*pr)/(bm.n+K):pr,bl=wbBin(Tl,s),t=bl?(bl.w+K*tm)/(bl.n+K):tm;return{t,n:(bl?bl.n:bm?bm.n:0)+K};}
+/* Nov 30 · Chris, yes: hold the gut calls to the same proof. A gut call (the Coach's, the Historian's, the Oracle's, the Scorekeeper's
+   or the Underdog Spotter's) says a number of its own above what its pick's read gives it (the week of Nov 23: public 80–88% on calls
+   whose own read was 51–64%; 13 of 23 hit). Where its record at that number is thin, the record it leans on starts from the call's own
+   read, not from the number it said; a gut number keeps whatever its own record at that number proves, and nothing more. From Dec 1;
+   every earlier day keeps the numbers it was graded under. Held off (2099) until Chris picks the bar that goes with it: replayed on
+   the week of Nov 23, the cap under 70/65 leaves 31 official picks; under a 62% bar on honest numbers, 78 (45-28, +7.72u). */
+const WB_GUT_FROM='2099-12-31';
+const wbGut=x=>!!x&&(x.voice==='Coach'&&x.cG!=null||x.voice==='Trends'&&x.hG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null||x.voice==='Dog'&&x.dG!=null);
+const wbGutFrom=()=>(typeof window!=='undefined'&&window.__GUT_FROM__)||WB_GUT_FROM;
 /* the cap on one call (c: the number it would carry otherwise) */
 /* the standard a character plays to on a given day: the first one for everyone from LEG_BASE_FROM, Legacy N from the day after
    it evolved (each step of its history on its own day, so a later evolution never reaches back), nothing before */
@@ -526,8 +535,10 @@ function wbLegCap(x,c){if(c==null||!x||!x.voice)return c;const d=String(x.date||
       pav=WB_KCAL.get(sig);if(pav===undefined){pav=K&&K.cal&&K.cal.length?confPav(K.cal.map(o=>({...o}))):null;if(WB_KCAL.size>50)WB_KCAL.clear();WB_KCAL.set(sig,pav);}}catch(e){}
     const r=x.kr!=null?+x.kr:t,bb=pav&&pav.length?pav.find(o=>r>=o.lo&&r<o.hi):null,n=(bb?bb.n:0)+WOMB_CAL;
     const cap=Math.max(0.02,t-C.step*L-C.z*L*Math.sqrt(t*(1-t)/n));return cap<c?+cap.toFixed(4):c;}
-  const s=wbSaid0(x);if(s==null)return c;const T=wbLegTable(x.voice,d),B=wbBacked(T.M[m],T.L[wbLegLane(x)],s);
-  const cap=Math.max(0.02,B.t-C.step*L-C.z*L*Math.sqrt(B.t*(1-B.t)/B.n));return cap<c?+cap.toFixed(4):c;}
+  const s=wbSaid0(x);if(s==null)return c;let g=null;if(d>=wbGutFrom()&&wbGut(x)){const r=+confOf(x);if(isFinite(r)&&r<s)g=r;}
+  const T=wbLegTable(x.voice,d),B=wbBacked(T.M[m],T.L[wbLegLane(x)],s,g);
+  let cap=Math.max(0.02,B.t-C.step*L-C.z*L*Math.sqrt(B.t*(1-B.t)/B.n));if(g!=null&&cap<g)cap=g;   /* (a gut number never reads below the call's own read) */
+  return cap<c?+cap.toFixed(4):c;}
 /* an embryo's official gates play to the same first standard (its chance is its calibration; the calls behind it are its proof) */
 function wbStdP(p,raw,pav,d){if(!d||d<LEG_BASE_FROM)return p;const C=WB_LEGCFG,bb=pav&&pav.length?pav.find(o=>raw>=o.lo&&raw<o.hi):null,n=(bb?bb.n:0)+WOMB_CAL;
   return Math.max(0.02,p-C.step-C.z*Math.sqrt(p*(1-p)/n));}
