@@ -269,8 +269,11 @@ function tally(picks) {
 
 /* ── pieces ── */
 /* v97 · Pick Card 2.0 lives in card.js (pick first, the 70% ring, the consensus rail, one lead read); it gets the app's helpers here */
-cardApi({ S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whenLabel, liveGrade, liveOf, readPick, stateOf, teamName, matchup, qBit, odds, unitsWon, signed,
-  td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) });
+const CARD_API = { S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whenLabel, liveGrade, liveOf, readPick, stateOf, teamName, matchup, qBit, odds, unitsWon, signed,
+  td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) };
+cardApi(CARD_API);
+/* v98 · Studio Mode (teleprompter + 9:16 overlay for reels) loads only when it's opened: ?studio=1 or the owner's button on Today */
+let STM = null; const studioOpen = () => (STM || (STM = import('./studio.js?v=1').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
@@ -345,7 +348,7 @@ function viewToday() {
       <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, in a private Telegram.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
-  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
+  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${AC.me && AC.me.owner ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
     <div id="seal"></div>${vip}
     ${T && picks.length ? `<div class="row" style="margin-top:22px"><button type="button" class="btn line" data-act="share">Share today’s card</button></div>` : ''}${footHtml()}`;
   if (T) { remember(picks.map((x, i) => [keys[i], x])); remember(props.map((x, i) => [`${T.d}|p${i}`, x])); seal(T); }
@@ -2775,6 +2778,7 @@ document.addEventListener('click', async e => {
   else if (act === 'adlgopen') { try { const on = a.getAttribute('aria-pressed') !== 'true'; await adApi('cfg', { lgOpen: on }); toast(on ? 'Members can now open leagues' : 'Only the desk opens leagues'); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'calmo') { S.calM = ymAdd(S.calM || ymOf(deskDay()), +a.dataset.v || 0); S.calD = ''; calPaint(true, `.calnv[data-v="${a.dataset.v}"]`); }
   else if (act === 'calday') { S.calD = a.dataset.d; calPaint('day', `.cd[data-d="${a.dataset.d}"]`); }
+  else if (act === 'studio') studioOpen();
   else if (act === 'introok') { store.set('intro', 1); viewToday(); const t = $('#v-today .title'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (act === 'introopen') { store.set('intro', 0); viewToday(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   else if (act === 'pwshow') { const i = a.parentElement.querySelector('input'); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; a.textContent = on ? 'Hide' : 'Show'; }
@@ -2898,5 +2902,6 @@ loadFeed(); liveTick(); /* scores straight away off the saved card: live legs sh
 acctBadge(); acctLoad();
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { loadSlate(); wireLoad(); });
 /* the install guide greets a first visit, comes back once a week later, and after that lives behind "Get the app" */
-{ const g = store.get('guide'); if (!isStandalone() && (!g || ((g.n || 1) < 2 && Date.now() - g.at > 7 * 864e5))) openGuide(true); }
+const STUDIO = /[?&]studio=1/.test(location.search); if (STUDIO) studioOpen();
+{ const g = store.get('guide'); if (!STUDIO && !isStandalone() && (!g || ((g.n || 1) < 2 && Date.now() - g.at > 7 * 864e5))) openGuide(true); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });

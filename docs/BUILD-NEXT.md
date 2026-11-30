@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130c`, `DESK_VER='3.5.44'`. Bump:
+- Machine: build stamp `20261130d`, `DESK_VER='3.5.45'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
@@ -403,3 +403,17 @@ whole case and every character's say behind one "All N reads" tap; the grade sta
 existing tracker. Methods stay hidden: the card shows who agrees, never how. Every line of the read still goes through the Copy Guard.
 The history-tuned note now shows only under the bar (it was printing on a 70.2% pick). Locked picks keep their plate and countdown.
 Cards are about a third shorter (iPhone 14, Nov 29 feed: ~700 px to ~460-520 px). Test: `pickcard1130app_test.js` (27).
+
+### App v98 / sw v101 + machine 3.5.45 (Nov 30): Studio Mode
+
+Chris: "Build Studio Mode" (item 4 of the Next Level Kit). `desk/studio.js` (v1, in the shell, loaded by app.js only when opened) is a
+reel studio framed 9:16: a teleprompter that scrolls a script written from the day's card (the pick said aloud, "Spurs moneyline, minus
+one-ninety", how many characters are with it, the lead take and up to two lines of the read, the worry, the confidence and the 70% bar,
+the grade once it's in, the beta line and the 21+ line), with cues; speed and text size controls (saved), tap or Space to pause, drag to
+scrub, arrows to jump pick to pick, mirror for a teleprompter glass, safe-zone guides. A felt-and-foil lower third follows the pick at
+the cue line. Record: felt, green screen or the front camera, lower third burned in at 1080x1920 (MediaRecorder, mp4 where the browser
+makes it, else WebM), then Share/Download/Retake; the prompter and buttons never go in the video. Uses only the public feed: sealed picks
+read as sealed, every line passes the Copy Guard (tidy) first. No "lock" in the copy ("posted before the games"). Opened by `?studio=1`
+(the Command Deck's new 🎬 Studio button opens `desk/?studio=1`) or the owner's 🎬 Studio button on Today; the install guide stays shut
+under ?studio=1. Test: `studio1130app_test.js`.
+
