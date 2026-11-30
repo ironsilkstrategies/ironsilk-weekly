@@ -2,7 +2,7 @@ import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { pickCard, cardApi } from './card.js?v=1';
-import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=1';
+import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in

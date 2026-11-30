@@ -34,13 +34,11 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Nov 30 · claude-bd: **the gut-call cap** (desk-core.js / desk-womb.js: the Coach's and the Underdog Spotter's gut numbers held to the
-  honest standard; machine bump past 3.5.45), **the Character of the Day on the books** (desk-core.js `cotdOf`, desk/cotd-pick.js +
-  autopilot/cotd-pick.mjs, desk/cotd.js; each character's week gains `br`, its D$ book return), **Whop checkout** (chat/worker.mjs,
-  a new chat/whop-lib.mjs, the app's Join and account rooms), **owner numbers** (chat/worker.mjs admin, the app's Admin room).
-- Nov 30 · snap thread: **Snap Intake** (new desk-snap.js + snap-sw.js; desk-deck.js `deckFile` per-shot outcome and the 📥 row in
-  `deckRender`; the 6 sport pages' script tags; TheDesk.html `?snap=1` hand-off; brand/thedesk.webmanifest `share_target`; machine
-  3.5.46 / stamp 20261130e, or past whatever main has when it merges).
+- Nov 30 · claude-bd: **Whop checkout** (chat/worker.mjs, a new chat/whop-lib.mjs, chat-deploy.yml, a new lazy desk/vip.js, the app's
+  Join, account and Admin rooms; app past v102), **owner numbers** (chat/worker.mjs admin `stats`, the Admin room).
+- Parked, waiting on Chris: **the gut-call cap** shipped in 3.5.46 behind `WB_GUT_FROM = '2099-12-31'` (desk-womb.js). It stays off
+  until he picks the bar: with 70/65 it leaves 31 official picks a week, with a 62% floor 78 (week-one replay). Don't flip it or move
+  the floor without his word.
 
 ## Decisions
 

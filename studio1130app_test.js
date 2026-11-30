@@ -153,11 +153,11 @@ const tick = (p, ms) => p.clock.runFor(ms);
     /* the owner's door on Today */
     const src = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('the owner gets a 🎬 Studio button on Today; Studio loads only when opened (lazy import), and the shell caches it under a new version',
-      /isOwner\(\) \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=[1-4]'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=[1-4]'/.test(sw) && /thedesk-shell-v10[1-4]/.test(sw) && /app\.js\?v=(9[89]|10[01])/.test(idx));
+      /isOwner\(\) \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=[1-4]'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=[1-4]'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 101 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 98);
     T('the app stays under its 460 KB budget', Buffer.byteLength(src) < 460000, Buffer.byteLength(src));
     /* the machine's Command Deck */
     const dk = fs.readFileSync(path.join(W, 'desk-deck.js'), 'utf8'), mdk = fs.readFileSync(path.join(W, 'min/desk-deck.js'), 'utf8'), sh = fs.readFileSync(path.join(W, 'shared.js'), 'utf8');
-    T('the Command Deck has a 🎬 Studio button that opens desk/?studio=1 (and the built copy has it too), under a new build', /onclick="deckStudio\(\)"[^>]*>🎬 Studio</.test(dk) && /desk\/\?studio=1/.test(dk) && /deckStudio/.test(mdk) && /DESK_VER='3\.5\.45'/.test(sh));
+    T('the Command Deck has a 🎬 Studio button that opens desk/?studio=1 (and the built copy has it too), under a new build', /onclick="deckStudio\(\)"[^>]*>🎬 Studio</.test(dk) && /desk\/\?studio=1/.test(dk) && /deckStudio/.test(mdk) && (v => v[0] === 3 && v[1] === 5 && v[2] >= 45)((sh.match(/DESK_VER='(\d+)\.(\d+)\.(\d+)'/) || []).slice(1).map(Number)));
   } catch (e) { T('harness', false, e.stack); }
   finally { await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
 })();

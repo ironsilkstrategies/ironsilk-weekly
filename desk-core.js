@@ -1464,13 +1464,14 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
     const CPA=(typeof CPAR_KEY!=='undefined'?roGet(CPAR_KEY,{},30e3):null)||{},CPXA=(typeof CPX_KEY!=='undefined'?roGet(CPX_KEY,{},30e3):null)||{};
     const CP=(roGet(CPROP_KEY,[],30e3)||[]).filter(x=>x&&x.d>=from);let todayProps=[];try{todayProps=typeof cpropToday==='function'?cpropToday():[];}catch(e){}
     const res=x=>x.push?'push':x.hit===true?'win':x.hit===false?'loss':null;
-    return CHAR_ORDER.filter(v=>(by[v]||CP.some(x=>x.voice===v))&&v!=='Blend').map(v=>{const C=CHARS[v],L=by[v]||[],B=PUB_BIOS[v]||{};let w=0,l=0,pu=0,u=0,ww=0,wl=0,wu=0;const picks=[],recent=[],teams={},wk0=dayShift(d,-7);
+    return CHAR_ORDER.filter(v=>(by[v]||CP.some(x=>x.voice===v))&&v!=='Blend').map(v=>{const C=CHARS[v],L=by[v]||[],B=PUB_BIOS[v]||{};let w=0,l=0,pu=0,u=0,ww=0,wl=0,wu=0;const picks=[],recent=[],teams={},wk0=dayShift(d,-7),wkB={};
       L.forEach(c=>{const day=String(c.date).slice(0,10);if(day<from||day>d)return;if(day<d&&c.hit==null&&!c.push)return;if(!pubOff(c))return;
         /* v3.5.14 · Nov 23, Chris (the Grinder's profile read "Official game picks —" under "Today 3–0"): a pick from today counts in
            the record the moment it's graded, not the next morning. It stays in today's list; the recent results start with yesterday. */
         if(day===d){if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))picks.push({kind:'game',sp:c.sp,game:c.game,gl:gameLabel(c.sp,c.game),pick:c.pick,price:c.price,p:pubConf(c),start:(()=>{try{return deskGameStart(c.sp,c.game)||'';}catch(e){return'';}})(),hit:c.hit==null?null:c.hit,push:!!c.push,note:pubCallNote(c,{max:320,gf:pubGameFacts(c.sp,c.game,c.market==='total'?pubLineOf(c):null)})});if(c.hit==null&&!c.push)return;}
         if(c.push)pu++;else if(c.hit===true){w++;u+=pubUnits(c.price,true);}else if(c.hit===false){l++;u-=1;}
-        if(day<d&&day>=wk0){if(c.hit===true){ww++;wu+=pubUnits(c.price,true);}else if(c.hit===false){wl++;wu-=1;}}   /* v3.5.42 · its week, for the Character of the Day */
+        if(day<d&&day>=wk0){if(c.hit===true){ww++;wu+=pubUnits(c.price,true);}else if(c.hit===false){wl++;wu-=1;}   /* v3.5.42 · its week, for the Character of the Day */
+          if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))(wkB[day]||(wkB[day]=[])).push({p:pubConf(c),price:c.price,hit:c.hit,push:!!c.push});}
         if(day<d)recent.push({d:day,kind:'game',sp:c.sp,pick:c.pick,price:c.price,gl:gameLabel(c.sp,c.game),r:res(c)});
         });
       /* props: its record, the players it backs (overs) and goes against (unders), today's calls */
@@ -1492,7 +1493,7 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
          and judge for nhl overs and the grinder for underdog ml picks in NCAAB". Every lane it's ranked in (12+ graded): [key, W, L, units, rank, of] */
       let lanes=[];try{Object.entries(prTable()).forEach(([k,L])=>{if(k.split('|').length!==3)return;const i=L.findIndex(x=>x.v===v);if(i<0)return;const x=L[i];lanes.push([k,x.w,x.n-x.w,+(+x.u).toFixed(1),i+1,L.length]);});lanes.sort((a,b)=>b[3]-a[3]);}catch(e){}
       return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,
-        record:{w,l,pu,u:+u.toFixed(2)},week:{w:ww,l:wl,u:+wu.toFixed(2)},props:pr,par:(()=>{try{return pubParRec(v,from,d,CPA,CPXA);}catch(e){return null;}})(),picks:picks.sort((a,b)=>(a.kind===b.kind?0:a.kind==='game'?-1:1)||(b.p||0)-(a.p||0)).slice(0,16),
+        record:{w,l,pu,u:+u.toFixed(2)},week:{w:ww,l:wl,u:+wu.toFixed(2),br:pubBookWeek(wkB)},props:pr,par:(()=>{try{return pubParRec(v,from,d,CPA,CPXA);}catch(e){return null;}})(),picks:picks.sort((a,b)=>(a.kind===b.kind?0:a.kind==='game'?-1:1)||(b.p||0)-(a.p||0)).slice(0,16),
         recent:recent.sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),teams:pubTeamRows(v,new Set(picks.filter(x=>x.kind==='game'&&x.game).flatMap(x=>String(x.game).split('@').map(t=>x.sp+'|'+t))),10),players:top(players,8)};});}catch(e){console.warn('pub characters',e);return[];}}
 /* v3.5.19 · the teams it backs and fades, now every sport and three ways (Nov 24, Chris: "who they hit over unders with or against… who
    they hit spreads with or against… all sports for all characters"): its team book (every call it has made, official or not; the
@@ -1748,9 +1749,22 @@ function publicFeed(){return publicFeedCore(false);}
    pick today, in the green over the last 7 days of official picks (3+ graded): today's confidence weighted heavy (each 0.05 counts like a unit)
    plus the week's units. Named once the card locks and kept all day (d4.cotd). The app and the autopilot use the same rule (desk/cotd-pick.js).
    Its picks stay sealed on the page like everyone's; with an account they're free (the chat worker hands them over). */
-const COTD_KEY='d4.cotd',COTD_W=20,COTD_MIN=3,COTD_CF0=0.6;
-function cotdScore(c){const G=(c&&c.picks||[]).filter(p=>p&&p.kind!=='prop'),wk=c&&c.week;if(!G.length||!wk||(+wk.w||0)+(+wk.l||0)<COTD_MIN||!(+wk.u>0))return null;
-  const P=G.map(p=>+p.p).filter(x=>isFinite(x)&&x>0),cf=P.length?P.reduce((a,b)=>a+b,0)/P.length:null;return{s:COTD_W*((cf==null?COTD_CF0:cf)-0.5)+(+wk.u),cf,n:G.length};}
+/* v3.5.46 · Nov 30, Chris (yes): the Character of the Day's bankroll side is the character's own D$ book, not flat units. A character's
+   week replayed on the books' rule (chat/bank-lib.mjs: D$1,000, a quarter of the Kelly stake on its confidence, 1-5% a bet, 15% of the
+   day's open in all, spread surest-first when a slate wants more, graded at the price): the return in %, published as week.br. */
+const BK_FRAC=0.25,BK_MIN=0.01,BK_MAX=0.05,BK_DAY=0.15;
+const bkDec=p=>(+p>0?1+ +p/100:1+100/Math.abs(+p||110));
+function bkFrac(p,price){const b=bkDec(price)-1,q=+p;if(!(b>0)||!(q>0&&q<1))return BK_MIN;const k=(q*b-(1-q))/b;return Math.min(BK_MAX,Math.max(BK_MIN,BK_FRAC*k));}
+function pubBookWeek(byDay){let bal=1000;const r2=x=>Math.round(x*100)/100;
+  for(const day of Object.keys(byDay||{}).sort()){const open=bal;let room=Math.round(open*BK_DAY);const W=byDay[day].map(x=>({x,w:open*bkFrac(x.p,x.price)})).sort((a,b)=>(+b.x.p||0)-(+a.x.p||0));
+    const sum=W.reduce((a,o)=>a+o.w,0),sc=sum>room?room/sum:1;let pnl=0;
+    for(const o of W){const st=Math.min(room,sc<1?Math.floor(o.w*sc+1e-9):Math.round(o.w));if(!(st>=1))continue;room-=st;if(o.x.push)continue;pnl+=o.x.hit?r2(st*(bkDec(o.x.price)-1)):-st;}
+    bal=r2(open+pnl);}
+  return+((bal/1000-1)*100).toFixed(2);}
+const COTD_KEY='d4.cotd',COTD_W=20,COTD_MIN=3,COTD_CF0=0.6,COTD_BW=0.5;
+function cotdScore(c){const G=(c&&c.picks||[]).filter(p=>p&&p.kind!=='prop'),wk=c&&c.week;if(!G.length||!wk||(+wk.w||0)+(+wk.l||0)<COTD_MIN)return null;
+  const bank=wk.br!=null&&isFinite(+wk.br)?COTD_BW*(+wk.br):+wk.u;if(!(bank>0))return null;   /* (each 2% of its book's week counts like a unit; an older page without one reads its units) */
+  const P=G.map(p=>+p.p).filter(x=>isFinite(x)&&x>0),cf=P.length?P.reduce((a,b)=>a+b,0)/P.length:null;return{s:COTD_W*((cf==null?COTD_CF0:cf)-0.5)+bank,cf,n:G.length};}
 function cotdOf(C,d,locked){try{if(!Array.isArray(C)||!C.length)return null;const out=c=>{const s=cotdScore(c)||{cf:null,n:(c.picks||[]).filter(p=>p&&p.kind!=='prop').length};return{d,v:c.v,name:c.name,cf:s.cf!=null?+s.cf.toFixed(3):null,week:c.week||null,n:s.n};};
     const prev=get(COTD_KEY,null);if(prev&&prev.d===d&&prev.v){const c=C.find(x=>x.v===prev.v);if(c&&(c.picks||[]).some(p=>p&&p.kind!=='prop'))return out(c);}
     let best=null,bs=null;C.forEach(c=>{const s=cotdScore(c);if(!s)return;if(!best||s.s>bs.s+1e-9||(Math.abs(s.s-bs.s)<1e-9&&(+c.week.u>+best.week.u||(+c.week.u===+best.week.u&&String(c.name)<String(best.name)))))best=c,bs=s;});

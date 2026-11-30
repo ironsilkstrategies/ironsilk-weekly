@@ -65,6 +65,6 @@ try {
   T('the phone names the same one (The Bravo), with its confidence, its week and today\'s count', k1 && k1.v === 'B' && k1.cf === 0.8 && k1.week.u === 0.4 && k1.n === 1 && w.eval(`get('d4.cotd',null)`) === null, JSON.stringify(k1));
   const k2 = w.eval(`cotdOf(window.__C,'${D}',true)`); w.__C2 = [{ ...C[0], week: { w: 9, l: 0, u: 8 } }, C[1]]; const k3 = w.eval(`cotdOf(window.__C2,'${D}',true)`);
   T('…once the card locks it keeps it all day, even if another character heats up', k2.v === 'B' && JSON.stringify(w.eval(`get('d4.cotd',null)`)) === JSON.stringify({ d: D, v: 'B' }) && k3.v === 'B', JSON.stringify([k2, k3]));
-  T('every character carries its week on the page (the desk counts it from its official picks)', /week:\{w:ww,l:wl,u:\+wu\.toFixed\(2\)\}/.test(fs.readFileSync(path.join(W, 'desk-core.js'), 'utf8')));
+  T('every character carries its week on the page (the desk counts it from its official picks)', /week:\{w:ww,l:wl,u:\+wu\.toFixed\(2\)(,br:pubBookWeek\(wkB\))?\}/.test(fs.readFileSync(path.join(W, 'desk-core.js'), 'utf8')));
 } catch (e) { T('no crash', false, String(e && e.stack || e).slice(0, 700)); }
 console.log(out.join('\n')); const f = out.filter(x => x.startsWith('FAIL')).length; console.log(`\n${out.length - f} pass / ${f} fail`); process.exit(f ? 1 : 0);
