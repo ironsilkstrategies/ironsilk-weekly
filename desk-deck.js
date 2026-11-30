@@ -231,7 +231,7 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
     <div class="dkBtns"><button class="dkB gold" onclick="deckPasteShots()"${DECK.busy?' disabled':''}>📋 Paste shots</button><button class="dkB" onclick="document.getElementById('deckFiles').click()"${DECK.busy?' disabled':''}>📁 Files</button>
       <button class="dkB" onclick="deckBol()"${DECK.busy?' disabled':''}>⚡ BetOnline lines</button><button class="dkB" onclick="deckFileText()"${DECK.busy?' disabled':''}>File it</button></div>
     <div class="dkSay ${DECK.say?DECK.say.cls||'':''}">${deckEsc(DECK.say?DECK.say.t:'')}</div>${deckReceiptHtml()}</div>
-  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}</div>
+  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}<button class="dkB" onclick="deckStudio()" title="Teleprompter and 9:16 reel overlay from the day's picks">🎬 Studio</button></div>
   <div class="lasStatus dkSay"></div>
   <div class="dkH">Sports · today</div>${D.lanes.map(deckLaneHtml).join('')||'<div class="dkEmpty">No sport is in season and shown.</div>'}
   <div class="dkH">Official board · ${D.board.filter(r=>r.tier!=='conflict').length}</div>
@@ -269,3 +269,7 @@ function deckBoot(){if(typeof document==='undefined'||(typeof BG_MODE!=='undefin
   if(/[?&]deck=1/.test(location.search||'')||location.hash==='#deck'||back)deckOpen();}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',deckBoot);else setTimeout(deckBoot,0);}
 if(typeof module!=='undefined'&&module.exports)module.exports={deckLinesToday,deckLaneFrom,deckBoardFrom,deckPickText,deckMk,DECK_STORE,DECK_ENG};
+
+/* v3.5.45 · Studio Mode (Nov 30): the reel studio lives in the public app (desk/studio.js) so it only ever reads what the public card shows,
+   sealed picks stay sealed and every line passes the Copy Guard. The Deck opens it in a new tab. */
+function deckStudio(){try{window.open('desk/?studio=1','_blank','noopener')}catch(e){location.href='desk/?studio=1'}}
