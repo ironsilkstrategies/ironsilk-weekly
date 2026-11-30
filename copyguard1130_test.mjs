@@ -97,6 +97,6 @@ T('…the guard adds no new number to a read (numbers out ⊆ numbers in)', [['P
 T('the "every character on it" list hands each call its pick\'s league and game', /function callsHtml\(calls, x = \{\}\)/.test(app) && /\{ sp: x\.sp, \.\.\.c, game: c\.game \|\| x\.game \|\| '' \}/.test(app) && /readHtml\(x\.why, x\.calls, x\)/.test(app));
 T('…an against call names its pick in words ("On Jazz ML."), not "On UTAH ML."', /On \$\{esc\(c\.pick \? bigOf\(x\.sp, x\.game, c\.pick\) : 'the other side'\)\}/.test(app));
 T('the desk\'s own read (Best 3 paragraphs, take and bullets) goes through the guard too', /td = t => tidy\(t, x,/.test(app) && /map\(t => td\(t\.trim\(\)\)\)/.test(app) && /map\(td\)\.filter\(Boolean\)/.test(app));
-T('the new voice ships: voice.js?v=4 in the app and the shell cache, under a new shell version', /voice\.js\?v=4/.test(app) && /voice\.js\?v=4/.test(sw) && /thedesk-shell-v99/.test(sw));
+T('the new voice ships: voice.js?v=4 in the app and the shell cache, under a new shell version', /voice\.js\?v=4/.test(app) && /voice\.js\?v=4/.test(sw) && /thedesk-shell-v100/.test(sw));
 T('desk/app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
