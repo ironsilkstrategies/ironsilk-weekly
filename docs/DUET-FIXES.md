@@ -34,7 +34,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- (nothing right now)
+- Nov 30 · claude-bd: **the gut-call cap** (desk-core.js / desk-womb.js: the Coach's and the Underdog Spotter's gut numbers held to the
+  honest standard; machine bump past 3.5.45), **the Character of the Day on the books** (desk-core.js `cotdOf`, desk/cotd-pick.js +
+  autopilot/cotd-pick.mjs, desk/cotd.js; each character's week gains `br`, its D$ book return), **Whop checkout** (chat/worker.mjs,
+  a new chat/whop-lib.mjs, the app's Join and account rooms), **owner numbers** (chat/worker.mjs admin, the app's Admin room).
 
 ## Decisions
 
@@ -43,6 +46,8 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   for members, marked by the owner in Admin until checkout is connected.
 - Nov 30 · The official floor is 70/65: every market starts at 70%; a sport with no 70% call that day drops to 65% and stops there
   (v3.5.43). Nothing goes official under 65%.
+- Nov 30 · Yes to: holding the Coach's and the Underdog Spotter's gut numbers to the honest standard; scoring the Character of the
+  Day's bankroll side on each character's real D$ book; connecting Whop checkout so buying VIP unlocks the account by itself.
 
 ---
 
