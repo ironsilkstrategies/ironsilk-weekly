@@ -126,7 +126,7 @@ function snapSection(){const on=snapOn();const sync=typeof syncOn==='function'&&
   if(!SNAP.setup)return`<div class="snWrap">${row}${say}</div>`;
   const steps=snapSteps(repo?snapAddress(repo):'your sync repo').map((s,i)=>`<li><span>${i+1}</span><div>${s}</div></li>`).join('');
   return`<div class="snWrap">${row}<div class="snSheet">
-    <p><b>Fastest, no setup:</b> select the shots in Photos → Share → <b>Copy</b>, open TheDesk, tap <b>📋 Paste</b> at the top.</p>
+    <p><b>Fastest, no setup:</b> select the shots in Photos → Share → <b>Copy</b>, open TheDesk, tap <b>📋 Paste shots</b> (under Refresh everything on a phone).</p>
     <p><b>One share, nothing to open:</b> an iPhone Shortcut sends the shots to an inbox in your private sync repo (its own <b>snaps</b> branch; sync never touches it). Next time TheDesk opens, it files them for every sport and empties the inbox.</p>
     ${sync?'':'<p class="snWarn">Sync is off on this phone. Turn it on in Settings → Sync first; the inbox lives in that repo.</p>'}
     <div class="dkBtns">${on?'<button class="dkB" onclick="snapTurnOff()">Turn off</button>':`<button class="dkB gold" onclick="snapTurnOn()"${sync?'':' disabled'}>Turn on the inbox</button>`}
@@ -146,6 +146,8 @@ function snapCss(){if(typeof document==='undefined'||document.getElementById('sn
 #deckLayer .snSteps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 #deckLayer .snSteps li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;overflow-wrap:anywhere}
 #deckLayer .snSteps li span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#FFC93C,#F0A01E);color:#1a1205;font:800 12px Inter,sans-serif}
+#snapQuick{display:none;gap:6px;margin:0 0 6px}body.bnav #snapQuick{display:flex}
+#snapQuick button{flex:1;padding:10px 8px;border-radius:12px;font:800 12.5px Inter,sans-serif;background:#16130a;color:#F2D067;border:1px solid rgba(255,197,0,.4)}
 .snapTabBtn{background:#16130a!important;color:#F2D067!important;border:1px solid rgba(255,197,0,.4)!important;font-weight:800!important}`;document.head.appendChild(s);}
 
 /* ── boot: the 📋 button, Android's share hand-off, the inbox check on open and on coming back ── */
@@ -155,6 +157,12 @@ function snapBoot(){if(typeof document==='undefined'||(typeof BG_MODE!=='undefin
   try{const nav=document.querySelector('header nav');if(nav&&!nav.querySelector('.snapTabBtn')){const b=document.createElement('button');b.className='snapTabBtn';b.type='button';b.textContent='📋 Paste';
       b.title='Open the Command Deck and file whatever is on the clipboard: screenshots or copied lines, any sport';b.onclick=()=>snapPasteNow();
       const deckB=nav.querySelector('.deckTabBtn');if(deckB&&deckB.nextSibling)nav.insertBefore(b,deckB.nextSibling);else if(deckB)nav.appendChild(b);else nav.insertBefore(b,nav.firstChild);}}catch(e){}
+  /* v3.5.48 · on a phone the header's tabs become the bottom bar, which keeps only its five tabs, so ☀ Deck and 📋 Paste were hidden
+     there. A row under Refresh everything carries both on phones (body.bnav); the header buttons stay for wider screens. */
+  try{const refresh=document.querySelector('#v-games button[onclick^="refreshEverything"]');const bar=refresh&&refresh.closest('.bar');
+    if(bar&&!document.getElementById('snapQuick')){const q=document.createElement('div');q.id='snapQuick';
+      q.innerHTML='<button type="button" class="snapQDeck">☀ Command Deck</button><button type="button" class="snapQPaste">📋 Paste shots</button>';
+      q.querySelector('.snapQDeck').onclick=()=>deckOpen();q.querySelector('.snapQPaste').onclick=()=>snapPasteNow();bar.parentNode.insertBefore(q,bar.nextSibling);}}catch(e){}
   try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/snap-sw.js',{scope:'/snap/'}).catch(()=>{});}catch(e){}
   const check=()=>{snapShared().catch(e=>console.warn('snap shared',e)).then(()=>snapPull(false)).catch(e=>console.warn('snap inbox',e));};
   setTimeout(check,/[?&]snap=1/.test(location.search||'')?0:2500);

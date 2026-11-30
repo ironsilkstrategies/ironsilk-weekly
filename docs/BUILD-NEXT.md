@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130f`, `DESK_VER='3.5.47'`. Bump:
+- Machine: build stamp `20261130g`, `DESK_VER='3.5.48'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
@@ -482,3 +482,10 @@ New `desk-snap.js` on the 6 sport pages:
   only) keeps the files in IndexedDB `thedesk-snap` (not Cache Storage, which hardReload clears) and redirects to
   `TheDesk.html?snap=1`, which now carries `&deck=1&snap=1` to the sport page; `snapShared` files them.
 `deckFile` now returns a per-job `out` (name, ok, err) and takes a `label` per job. Test: `snap1130_test.js` (48).
+
+### Machine 3.5.48 (Nov 30): ☀ Deck and 📋 Paste on the phone
+Chris's screenshot of the CBB page showed neither button. On a phone `skinSetup` (shared.js) turns the header's tabs into the bottom
+bar and keeps only `BN_PRIMARY` (games, today, banker, mine, tickets); any other button gets `bn-hide`, and the More sheet lists only
+`tab(...)` buttons, so ☀ Deck (since 3.6's Command Deck) and 📋 Paste were hidden on every phone. `desk-snap.js` now puts a row under
+Refresh everything (`#snapQuick`: ☀ Command Deck, 📋 Paste shots), shown only under `body.bnav`; wide screens keep the header buttons.
+Test: `snap1130_test.js` (54).

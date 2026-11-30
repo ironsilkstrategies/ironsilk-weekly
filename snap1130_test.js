@@ -110,6 +110,20 @@ const nm=(hhmmss,i)=>`20261130-${hhmmss}-${i}.jpg`;
     T('with the inbox off, nothing calls GitHub',w.__GH.calls.filter(c=>/snaps/.test(c)).length===0,w.__GH.calls.join(' | '));
     w.close();}
 
+  /* on a phone the bottom bar keeps only its five tabs: ☀ Deck and 📋 Paste get a row under Refresh everything */
+  {const w=page('ncaab.html',w=>{w.matchMedia=q=>({matches:/max-width/.test(q),addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}});});await sleep(2600);
+    w.skinSetup();const deckB=w.document.querySelector('.deckTabBtn'),pasteB=w.document.querySelector('.snapTabBtn');
+    T('root cause: on a phone the bottom bar hides the header\'s ☀ Deck and 📋 Paste',w.document.body.classList.contains('bnav')&&deckB.classList.contains('bn-hide')&&pasteB.classList.contains('bn-hide'));
+    const q=w.document.getElementById('snapQuick');const cs=q&&w.getComputedStyle(q).display;
+    T('phone: a row under Refresh everything shows ☀ Command Deck and 📋 Paste shots',!!q&&cs==='flex'&&/Command Deck/.test(q.textContent)&&/Paste shots/.test(q.textContent)&&q.previousElementSibling&&!!q.previousElementSibling.querySelector('[onclick^="refreshEverything"]'),cs);
+    let read=0;Object.defineProperty(w.navigator,'clipboard',{value:{read:async()=>{read++;return[{types:['text/plain'],getType:async()=>new w.Blob([NHL],{type:'text/plain'})}];}},configurable:true});
+    q.querySelector('.snapQPaste').click();T('phone: 📋 Paste shots opens the deck and reads the clipboard in the same tap',!!w.document.getElementById('deckLayer')&&read===1);await sleep(2500);
+    T('…and files it (NHL from the college basketball page)',linesFor(w,'d4.nhlshots').some(r=>r.game==='MIN@CHI'));
+    w.deckClose();q.querySelector('.snapQDeck').click();T('phone: ☀ Command Deck opens the deck',!!w.document.getElementById('deckLayer'));
+    w.close();}
+  {const w=page('nhl.html');await sleep(2600);const q=w.document.getElementById('snapQuick');
+    T('wide screen: the row stays hidden (the header has both buttons)',!!q&&w.getComputedStyle(q).display==='none'&&!w.document.body.classList.contains('bnav'));w.close();}
+
   /* turning the inbox on makes the snaps branch, never touching main */
   {const w=page('nhl.html',w=>sync(w));await sleep(2600);const G=w.__GH;w.deckOpen();await sleep(1200);w.eval(`SNAP.setup=true;deckRender()`);
     const ok=await w.eval('snapTurnOn()');
