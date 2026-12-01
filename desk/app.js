@@ -18,6 +18,11 @@ const CFG = {
   plans: [{ id: 'month', name: 'Monthly', price: 50, per: 'month', note: 'Everything, every day' }, { id: 'year', name: 'Yearly', price: 300, per: 'year', note: 'Everything, plus the VIP lounge on Telegram and in the app', best: true },
     { id: 'league', name: 'League pass', price: 100, per: 'league, per season', note: 'Everything for one league, all season' }, { id: 'pass', name: '2-day pass', price: 20, per: '2 days', note: 'Everything for 48 hours' }, { id: 'single', name: 'Single pick', price: 2, per: 'pick', note: 'One pick from a game the characters are on' }],
   deskTz: 'America/Chicago',
+  /* v104 · Dec 1, Chris: a Whop checkout per plan and pass (new tab; Telegram's browser in the Mini App). Monthly is "Join VIP". */
+  whop: { month: 'https://whop.com/thedesk-app/thedesk-vip-monthly/', year: 'https://whop.com/thedesk-app/thedesk-vip-yearly/', pass: 'https://whop.com/thedesk-app/thedesk-2-day-pass/',
+    single: 'https://whop.com/thedesk-app/thedesk-single-pick/',
+    league: [['nfl', 'NFL', 'https://whop.com/thedesk-app/thedesk-league-pass-nfl/'], ['ncaaf', 'College football', 'https://whop.com/thedesk-app/thedesk-league-pass-ncaa-football/'],
+      ['ncaab', 'College hoops', 'https://whop.com/thedesk-app/thedesk-league-pass-ncaa-basketball/'], ['nba', 'NBA', 'https://whop.com/thedesk-app/thedesk-league-pass-nba/'], ['nhl', 'NHL', 'https://whop.com/thedesk-app/thedesk-league-pass-nhl/']] },
 };
 
 /* ── small tools ── */
@@ -25,6 +30,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const okUrl = u => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
+const joinUrl = F => okUrl(CFG.whop.month) || okUrl((F || {}).subscribe);   /* v104 · "Join VIP" = the monthly checkout */
+const planUrl = id => (id === 'league' ? '' : okUrl(CFG.whop[id]));
+const NEWTAB = 'target="_blank" rel="noopener"';
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('tdp.' + k)); } catch { return null; } },
   /* v82 audit · the saved card is most of what the app keeps (1.5 MB on a full board). When storage fills, a sign-in or a setting must never
@@ -305,7 +313,7 @@ function viewToday() {
     return;
   }
   const T0 = F.today, today = deskDay(), T = T0 && T0.d === today ? T0 : null, R = liveRec(F);
-  const picks = (T && T.picks) || [], graded = picks.map(liveGrade), sub = okUrl(F.subscribe);
+  const picks = (T && T.picks) || [], graded = picks.map(liveGrade), sub = joinUrl(F);
   const anyHidden = picks.some(x => x.hidden), done = picks.length && graded.every(x => !x.hidden && (x.hit != null || x.push));
   let title, lede;
   if (T && picks.length) {
@@ -390,7 +398,7 @@ const lsHits = R => { const n = R && fin(+R.hits) ? +R.hits : R && fin(+R.cashed
 /* v76 · the founder's LongShot tickets, one card each (the LongShots tab, Today, and his own profile and My tickets) */
 /* v87 · after the beta a members-only room says so, and how to get in, instead of an empty page that reads like it's broken */
 function vipGate(title, body, alt) {
-  const sub = okUrl((S.feed || {}).subscribe);
+  const sub = joinUrl(S.feed);
   return `<div class="vipstrip vipgate"><div><h3>${esc(title)}</h3><p>${esc(body)}</p></div>
     <div class="row">${sub ? `<a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP</a>` : ''}<button type="button" class="btn line" data-go="join">What you get</button>${alt === 'today' ? '<button type="button" class="btn line" data-go="today">Today’s card</button>' : ''}</div></div>`;
 }
@@ -513,7 +521,7 @@ function viewMe() {
     ${AC.me && !AC.me.owner ? pubRecHtml(P) : ''}${lbHtml()}
     <p class="chat-err" role="alert">${esc(AC.err)}</p>
     ${AC.me && AC.me.owner ? '' : `<details class="closeacct"><summary>Delete my account</summary><form data-form="acclose"><p class="note">This deletes your account and every ticket on it, for good.</p><label>Your password<input name="pass" type="password" required autocomplete="current-password"></label><button class="btn ghost sm" type="submit">Delete it</button></form></details>`}${footHtml()}`;
-  if (AC.me && !AC.me.owner) vipLoad().then(m => m.slot($('#vipSlot'), AC.me, CAPI(), (S.feed || {}).beta === false ? okUrl((S.feed || {}).subscribe) : ''), () => { });
+  if (AC.me && !AC.me.owner) vipLoad().then(m => m.slot($('#vipSlot'), AC.me, CAPI(), (S.feed || {}).beta === false ? joinUrl(S.feed) : ''), () => { });
   if (!LB) lbLoad();
 }
 /* ── v76 · Nov 26, 12:46 PM, Chris: "a tab or easier spot … (maybe at the top by profile and join..) we can have a “my tickets” section.
@@ -1614,8 +1622,14 @@ function headStart(T) {
 const hm = d => { const m = Math.round(d / 60e3), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
 const YES = '<svg class="y" viewBox="0 0 24 24" role="img" aria-label="Included"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const NO = '<svg class="n" viewBox="0 0 24 24" role="img" aria-label="Not included"><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+/* v104 · after the beta every plan card carries its own Whop checkout; the league pass opens per league */
+function planBuy(x) {
+  if (x.id === 'league') return `<div class="pl-lg" role="group" aria-label="League pass by league">${CFG.whop.league.map(([k, n, u]) => okUrl(u) ? `<a class="btn paper sm" href="${esc(okUrl(u))}" ${NEWTAB} data-plan="league" data-lg="${esc(k)}">${esc(n)}</a>` : '').join('')}</div>`;
+  const u = planUrl(x.id), verb = { month: 'Go monthly', year: 'Go yearly', pass: 'Get 2 days', single: 'Buy a pick' }[x.id] || 'Get it';
+  return u ? `<a class="btn ${x.best ? 'foil' : 'line'} sm block pl-go" href="${esc(u)}" ${NEWTAB} data-plan="${esc(x.id)}">${esc(verb)}</a>` : '';
+}
 function viewJoin() {
-  const el = $('#v-join'), F = S.feed || {}, beta = F.beta !== false, sub = beta ? '' : okUrl(F.subscribe), soc = { ...CFG.social, ...(F.social || {}) }, tg = okUrl(soc.tg), fb = okUrl(soc.fb), ig = okUrl(soc.ig), xx = okUrl(soc.x);
+  const el = $('#v-join'), F = S.feed || {}, beta = F.beta !== false, sub = beta ? '' : joinUrl(F), yr = beta ? '' : planUrl('year'), soc = { ...CFG.social, ...(F.social || {}) }, tg = okUrl(soc.tg), fb = okUrl(soc.fb), ig = okUrl(soc.ig), xx = okUrl(soc.x);
   const price = '$50/mo or $300/yr', R = liveRec(F), n = (R.w || 0) + (R.l || 0);
   const T = F.today, H = beta ? null : headStart(T), isToday = T && T.d === deskDay(), when = isToday ? 'today' : T ? 'on ' + weekday(T.d) : '';
   const lead = H ? `<div class="headstart"><div class="hs-n">${esc(hm(H.lead))}</div><b class="hs-l">Head start ${esc(when)}</b><span class="hs-s">${isToday && Date.now() < H.first
@@ -1627,14 +1641,15 @@ function viewJoin() {
   const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ''}>${v === 1 ? YES : v === 0 ? NO : esc(v)}</td>`;
   const plans = ((F.plans || []).length ? F.plans : CFG.plans).filter(x => x && x.name && isFinite(+x.price));
   const plansHtml = plans.length ? `<h2 class="h2">${beta ? 'Plans after the beta' : 'Plans'}</h2>${beta ? '<p class="note">Nothing to buy yet. These open when the beta ends.</p>' : ''}
-    <div class="plans">${plans.map(x => `<div class="plan${x.best ? ' best' : ''}">${x.best ? '<span class="pl-tag">Best value</span>' : ''}<b>${esc(x.name)}</b><div class="pl-p">$${esc(String(+x.price))}<small>/ ${esc(x.per || '')}</small></div><span>${esc(x.note || '')}</span></div>`).join('')}</div>` : '';
+    <div class="plans">${plans.map(x => `<div class="plan${x.best ? ' best' : ''}${x.id === 'league' ? ' wide' : ''}">${x.best ? '<span class="pl-tag">Best value</span>' : ''}<b>${esc(x.name)}</b><div class="pl-p">$${esc(String(+x.price))}<small>/ ${esc(x.per || '')}</small></div><span>${esc(x.note || '')}</span>${beta ? '' : planBuy(x)}</div>`).join('')}</div>
+    ${beta ? '' : '<p class="note">Checkout runs on Whop and opens in a new window. Bought VIP? Your account unlocks with the key from your Whop orders.</p>'}` : '';
   const pass = beta ? `<div class="pass"><div class="vip" aria-hidden="true">VIP</div><h3>All access</h3>
       <ul><li>The Best 3 the minute the card locks</li><li>The Top 10 plays of the day</li><li>Every character’s official picks, with each one’s breakdown</li><li>Every character’s parlay, plus the Banker’s</li><li>The members’ chatroom, and on the yearly plan the VIP lounge</li></ul>
       <div class="cost">Free during the beta</div><button type="button" class="btn foil block" data-go="today">See today’s full card</button>
       ${proof}<p class="small">Memberships open when the beta ends. Free stays free.</p></div>`
     : sub ? `<div class="pass"><div class="vip" aria-hidden="true">VIP</div><h3>All access</h3>${lead}
       <ul><li>The Best 3 at lock time, hours before the public</li><li>The Top 10 plays of the day</li><li>Every character’s official picks, with each one’s breakdown</li><li>Every character’s parlay, plus the Banker’s</li><li>The members’ chatroom, and on the yearly plan the VIP lounge</li></ul>
-      ${price ? `<div class="cost">${esc(price)}</div>` : ''}<a class="btn foil block" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP</a>
+      ${price ? `<div class="cost">${esc(price)}</div>` : ''}<a class="btn foil block" href="${esc(sub)}" ${NEWTAB} data-plan="month">Join VIP, $50 a month</a>${yr ? `<a class="btn line block pl-yr" href="${esc(yr)}" ${NEWTAB} data-plan="year">Go yearly, $300, with the VIP lounge</a>` : ''}
       ${proof}<p class="small">Checkout runs on Whop. Cancel there any time. Bought it already? <button type="button" class="link" data-act="vipkey">Unlock it with your key</button></p></div>` : '';
   const faq = beta ? [['Where do the picks show up?', 'Right here, the minute the card locks, free for everyone during the beta.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'],
       ['What happens after the beta?', 'Memberships open: $50 a month, $300 a year, $100 per league for a season, a $20 two-day pass, or $2 for a single pick. Free stays free.']]
