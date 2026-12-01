@@ -4,6 +4,7 @@ import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, joinForm } from './member.js?v=1';
 import { pickCard, cardApi } from './card.js?v=2';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
+import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -283,6 +284,8 @@ function tally(picks) {
 const CARD_API = { S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whenLabel, liveGrade, liveOf, readPick, stateOf, teamName, matchup, qBit, odds, unitsWon, signed,
   td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) };
 cardApi(CARD_API);
+/* v107 · the card-first front door (welcome strip, How it works, the install pill) lives in door.js */
+doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () => viewToday() });
 /* v98 · Studio Mode (teleprompter + 9:16 overlay for reels) loads only when it's opened: ?studio=1 or the owner's button on Today */
 /* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
    owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
@@ -292,21 +295,6 @@ const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
 /* ── Today ── */
-/* ── the welcome (v3.1.4, Chris, Nov 15: "it just jumps right in to the 3 picks and doesn't explain the site or what we do … make sure
-   it's public friendly and tries to think for them"). Full on a first visit; a slim "New here?" bar after "Got it". */
-function introHtml() { const seen = store.get('intro') === 1, F = S.feed || {}, nC = (F.characters || []).length || 13;
-  if (seen) return `<button type="button" class="introbar" data-act="introopen"><span>👋</span> New here? <b>What TheDesk does, in 30 seconds</b><em>›</em></button>`;
-  return `<section class="intro" aria-label="Welcome to TheDesk"><div class="in-glow"></div>
-    <small class="in-k">Welcome to TheDesk</small><h1>${nC} sharp minds read every game,<br><span>so you don’t have to.</span></h1>
-    <p class="in-l">TheDesk is a betting desk you can carry in your pocket. ${nC} characters study tonight’s NFL, college football, NBA, college hoops, NHL and MLB games, each its own way: one simulates, one follows the money, one watches the players, one remembers history. When they agree, you see it here. Every pick shows its chance of winning, why it was made, and how it’s doing live. Every result stays on the record, wins and losses.</p>
-    <div class="in-steps">
-      <div><i>1</i><b>Start with the Best 3</b><span>Right below: the desk’s three strongest calls today, with the odds and how likely each one is to win.</span></div>
-      <div><i>2</i><b>Follow it live</b><span>Once games start, scores and each pick’s live chance update on their own. A ✓ or ✗ lands the second it’s decided.</span></div>
-      <div><i>3</i><b>Go deeper when you want</b><span><b>Slate</b> for every game, <b>Props</b> for players, <b>LongShots</b> for the founder’s big tickets, <b>Cast</b> to meet the characters.</span></div>
-      <div><i>4</i><b>Play for free</b><span>Sign up for D$1,000 in play money. Bet the slate, take on challenges, and join the desk’s leagues for D$ prizes.</span></div></div>
-    <div class="in-trust"><span>📊 Every pick graded in public</span><span>🔴 Live tracking, no app needed</span><span>🆓 Free during the open beta</span></div>
-    <div class="row"><button type="button" class="btn foil" data-act="introok">Got it, show me today’s picks</button><button type="button" class="btn line" data-go="cast">Meet the characters</button></div>
-    <p class="in-fine">For entertainment and information, 21+. TheDesk doesn’t take bets; Desk Dollars are play money and never cash. Bet responsibly · call or text 1-800-MY-RESET.</p></section>`; }
 function viewToday() {
   const el = $('#v-today'), F = S.feed;
   if (!F) {
@@ -494,7 +482,7 @@ function tkState(t) { const R = t.legs.map(l => l.res || legAuto(l, t)); const m
 const tkDec = t => { if (t.odds) return t.odds > 0 ? 1 + t.odds / 100 : 1 + 100 / -t.odds; const P = t.legs.map(l => l.price); return P.every(x => x != null) ? P.reduce((a, x) => a * (x > 0 ? 1 + x / 100 : 1 + 100 / -x), 1) : null; };
 async function tkSave(t, msg) { const P = acctPass(); if (!P) { AC.open = true; go('me', true); toast('Sign in to track tickets'); return false; }
   try { const j = await acctApi('/acct/save', { token: P.token, ticket: t }); const L = (AC.me && AC.me.tickets) || []; const i = L.findIndex(x => x.id === t.id);
-    if (i >= 0) L[i] = j.ticket; else L.unshift(j.ticket); if (AC.me) AC.me.tickets = L; if (msg) toast(msg); return true; } catch (e) { toast(e.message); return false; } }
+    if (i >= 0) L[i] = j.ticket; else L.unshift(j.ticket); if (AC.me) AC.me.tickets = L; if (msg) toast(msg); doorTracked(); return true; } catch (e) { toast(e.message); return false; } }
 function slipTicket() { const all = propsAll(); const L = S.slip.map(id => all.find(x => x.id === id)).filter(Boolean); if (!L.length) return null;
   return { id: tid(), ts: Date.now(), title: `${L.length}-leg prop slip`, legs: L.map(x => ({ src: 'prop', ref: x.id, sp: x.sp, game: x.opp ? (x.home ? x.opp + '@' + x.team : x.team + '@' + x.opp) : '', pick: `${x.player} (${x.team}) ${pLine(x)}`, price: null, start: x.start || '' })) }; }
 function myTicketHtml(t) { const st = tkState(t), dec = tkDec(t), chip = { cashed: '✓ Cashed', lost: '✗ Lost', live: `● Live · ${st.hit} of ${t.legs.length}`, open: 'Open' }[st.res];
@@ -702,7 +690,7 @@ async function seal(T) {
 }
 function footHtml() {
   return `<footer class="foot"><p>For entertainment. 21 and over. Bet only what you can afford to lose. If betting stops being fun, call or text 1-800-MY-RESET.</p>
-    <p>TheDesk is published by IronSilk Strategies. <a href="privacy.html">Privacy</a></p>
+    <p>TheDesk is published by IronSilk Strategies. ${footHow()} · <a href="privacy.html">Privacy</a></p>
     <p><button type="button" class="btn line restart" data-act="restart">↻ Restart the app</button> <span class="small-note">Not seeing the latest? This loads the newest version.</span></p></footer>`;
 }
 
@@ -1717,7 +1705,7 @@ function guideHtml() {
     <div class="row">${main}<button type="button" class="btn paper" data-act="guide-done">${G.first ? 'Go to today’s card' : 'Done'}</button></div></div></div>`;
 }
 function openGuide(first) {
-  S.guide = { tab: device().kind, first: !!first }; $('#guideRoot').innerHTML = guideHtml();
+  pillHide(); S.guide = { tab: device().kind, first: !!first }; $('#guideRoot').innerHTML = guideHtml();
   const g = $('.guide'); if (g && !first) g.focus();
 }
 function closeGuide() { const g = store.get('guide') || {}; S.guide = null; $('#guideRoot').innerHTML = ''; store.set('guide', { at: Date.now(), n: (g.n || 0) + 1 }); }
@@ -2644,7 +2632,7 @@ function goNow(tab, push) {
   document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
 }
 document.addEventListener('click', async e => {
-  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go, true); return; }
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if (g.closest('#howRoot')) howClose(true); go(g.dataset.go, true); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act; qpAnchor(a);
   if (S.fs && a.closest('.fsheet')) FS_FOCUS = fsKey(a);
@@ -2667,6 +2655,7 @@ document.addEventListener('click', async e => {
   if (act === 'jumpgame') { S.slateDay = 0; S.slateSp = 'all'; S.openGame = a.dataset.v; go('slate', true); setTimeout(() => { const n = document.querySelector(`#v-slate [data-act="game"][data-k="${CSS.escape(a.dataset.v)}"]`); if (n) n.scrollIntoView({ block: 'center' }); }, 420); return; }
   if (act === 'qpjump') { roomsClose(); const q = document.createElement('button'); q.type = 'button'; q.hidden = true; q.dataset.act = 'qpopen'; q.dataset.ctx = 'wal'; document.body.appendChild(q); q.click(); q.remove(); return; }
   if (act === 'cc' || act === 'ccwidget') { roomsClose(); fxLoad().then(m => m.openCC && m.openCC(act === 'ccwidget' ? 'widget' : ''), () => toast('Settings need a connection: try again in a moment')); return; }
+  if (doorAct(act, a, e)) return;
   if (act === 'guide-close') { if (e.target === a) closeGuide(); return; }
   if (act === 'guide') openGuide(false);
   else if (act === 'guide-done') closeGuide();
@@ -2811,8 +2800,6 @@ document.addEventListener('click', async e => {
   else if (act === 'calmo') { S.calM = ymAdd(S.calM || ymOf(deskDay()), +a.dataset.v || 0); S.calD = ''; calPaint(true, `.calnv[data-v="${a.dataset.v}"]`); }
   else if (act === 'calday') { S.calD = a.dataset.d; calPaint('day', `.cd[data-d="${a.dataset.d}"]`); }
   else if (act === 'studio') studioOpen();
-  else if (act === 'introok') { store.set('intro', 1); viewToday(); const t = $('#v-today .title'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  else if (act === 'introopen') { store.set('intro', 0); viewToday(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   else if (act === 'pwshow') { const i = a.parentElement.querySelector('input'); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; a.textContent = on ? 'Hide' : 'Show'; }
   else if (act === 'ddmode') { S.ddMode = a.dataset.v; store.set('ddmode', S.ddMode); render(); }
   else if (act === 'ddclear') { S.dd = []; store.set('ddslip', S.dd); render(); }
@@ -2856,7 +2843,7 @@ document.addEventListener('click', async e => {
   else if (act === 'chat-ban') chatMod({ act: 'ban', name: a.dataset.name }, () => toast(`${a.dataset.name} is banned`));
   else if (act === 'chat-invite') chatMod({ act: 'invite', uses: 25 }, j => { CH.invite = j.code; const n = $('#chatInv'); if (n) n.innerHTML = `New code: <code>${esc(j.code)}</code> (25 uses)`; });
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.guide) closeGuide(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#howRoot')) { howClose(); return; } if (e.key === 'Escape' && S.guide) closeGuide(); });
 /* v67 · the stake keeps every keystroke: a repaint (a leg added, the score refresh after you leave the box) shows what you typed */
 document.addEventListener('input', e => { if (e.target.id === 'ddStake') { const v = +e.target.value || 0, dec = ddTicketDec(S.dd, S.ddMode), n = $('#ddPays'); if (n) n.textContent = dd$(v * dec); if (v > 0) store.set('ddstake', v); } });
 /* v62 · Quick Pick: the stake moves what it pays and where the run lands */
@@ -2933,7 +2920,8 @@ go((() => { try { const sp = TG && TG.initDataUnsafe && TG.initDataUnsafe.start_
 loadFeed(); liveTick(); /* scores straight away off the saved card: live legs shouldn't wait for a new publish or the minute loop */
 acctBadge(); acctLoad();
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { loadSlate(); wireLoad(); });
-/* the install guide greets a first visit, comes back once a week later, and after that lives behind "Get the app" */
+/* v107 · card-first: a first visit opens on the Best 3, never under the install sheet. From the second visit (or right after the first
+   tracked pick) a slim pill offers the app; "Not now" twice and it lives behind "Get the app" for good, as the sheet did before. */
 const STUDIO = /[?&]studio=1/.test(location.search); if (STUDIO) { if (isOwner()) studioOpen(); else if (acctPass()) STUDIO_WAIT = true; else stripStudio(); }
-{ const g = store.get('guide'); if (!STUDIO && !isStandalone() && (!g || ((g.n || 1) < 2 && Date.now() - g.at > 7 * 864e5))) openGuide(true); }
+if (!STUDIO && !document.body.classList.contains('embed')) setTimeout(pillShow, 2600);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });
