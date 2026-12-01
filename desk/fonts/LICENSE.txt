@@ -2,3 +2,7 @@ Big Shoulders Display - Copyright 2019 The Big Shoulders Project Authors (https:
 Libre Franklin - Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin)
 
 Both typefaces are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Archivo Black - Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+IBM Plex Mono - Copyright 2017 IBM Corp. (https://github.com/IBM/plex)
+
+Archivo Black and IBM Plex Mono (archivo-black.woff2, plex-mono-500.woff2, plex-mono-600.woff2; Latin subsets, used by the Social Kit) are also licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

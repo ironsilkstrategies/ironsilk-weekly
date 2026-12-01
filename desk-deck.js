@@ -232,7 +232,7 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
     <div class="dkBtns"><button class="dkB gold" onclick="deckPasteShots()"${DECK.busy?' disabled':''}>📋 Paste shots</button><button class="dkB" onclick="document.getElementById('deckFiles').click()"${DECK.busy?' disabled':''}>📁 Files</button>
       <button class="dkB" onclick="deckBol()"${DECK.busy?' disabled':''}>⚡ BetOnline lines</button><button class="dkB" onclick="deckFileText()"${DECK.busy?' disabled':''}>File it</button></div>
     <div class="dkSay ${DECK.say?DECK.say.cls||'':''}">${deckEsc(DECK.say?DECK.say.t:'')}</div>${deckReceiptHtml()}${typeof snapSection==='function'?snapSection():''}</div>
-  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}${typeof sweatOpen==='function'?'<button class="dkB" onclick="sweatOpen()" title="Every open ticket, live, with the hedge check up front">📡 Sweat</button>':''}<button class="dkB" onclick="deckStudio()" title="Teleprompter and 9:16 reel overlay from the day's picks">🎬 Studio</button></div>
+  <div class="dkBtns"><button class="dkB gold" onclick="deckRunAll()">▶ Run every sport</button><button class="dkB" onclick="deckClose();if(typeof masterEvalAll==='function')masterEvalAll()">Evaluate all</button>${typeof forgeSection==='function'?'<button class="dkB" onclick="forgeJump()">🎟 Forge</button>':''}${typeof sweatOpen==='function'?'<button class="dkB" onclick="sweatOpen()" title="Every open ticket, live, with the hedge check up front">📡 Sweat</button>':''}<button class="dkB" onclick="deckStudio()" title="Teleprompter and 9:16 reel overlay from the day's picks">🎬 Studio</button><button class="dkB" onclick="deckKit()" title="Story, feed post and Telegram square from the day's card, sealed picks kept sealed">📸 Social Kit</button></div>
   <div class="lasStatus dkSay"></div>
   <div class="dkH">Sports · today</div>${D.lanes.map(deckLaneHtml).join('')||'<div class="dkEmpty">No sport is in season and shown.</div>'}
   <div class="dkH">Official board · ${D.board.filter(r=>r.tier!=='conflict').length}</div>
@@ -274,3 +274,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports={deckLinesToday,de
 /* v3.5.45 · Studio Mode (Nov 30): the reel studio lives in the public app (desk/studio.js) so it only ever reads what the public card shows,
    sealed picks stay sealed and every line passes the Copy Guard. The Deck opens it in a new tab. */
 function deckStudio(){try{window.open('desk/?studio=1','_blank','noopener')}catch(e){location.href='desk/?studio=1'}}
+/* the Social Kit (Dec 1): the day's story, feed post and Telegram square from the public card, in the Status Report's look
+   (kit.html + desk/kit.js). It reads only the public page, so sealed picks stay sealed; it makes pictures and words and posts nothing. */
+function deckKit(){try{window.open('kit.html','_blank','noopener')}catch(e){location.href='kit.html'}}
