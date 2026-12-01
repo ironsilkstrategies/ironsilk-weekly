@@ -94,11 +94,12 @@ export function mergeState(a, b) { const out = { v: 1, posts: {}, lastRun: Math.
   ds.forEach(d => { const x = a?.posts?.[d], y = b?.posts?.[d]; if (!x || !y) { out.posts[d] = x || y; return; }
     const base = (x.postedTs || 0) >= (y.postedTs || 0) ? x : y;
     const fx = (x.feedTs || 0) >= (y.feedTs || 0) ? x : y;   /* the newest public card the app handed over wins */
+    const fo = fx === x ? y : x;   /* v3.5.51 · a card-only hand-off (no VIP post that day) carries no unlock legs: the real post's stay */
     /* v3.2 · whoever actually posted the card keeps its message ids: a later hand-off from a phone that couldn't post (ids: [])
        must never make the worker post the same card twice */
     const ids = (base.ids || []).length ? base.ids : ((base === x ? y : x).ids || []);
-    out.posts[d] = { ...base, ids, needPost: !ids.length && !!(x.needPost || y.needPost), ...(x.postedBy || y.postedBy ? { postedBy: x.postedBy || y.postedBy } : {}), st: { ...(y.st || {}), ...(x.st || {}) }, sent: { ...(y.sent || {}), ...(x.sent || {}) }, recap: !!(x.recap || y.recap), worker: x.worker !== false && y.worker !== false,
-      ...(fx.feedTs ? { feed: fx.feed, pub: fx.pub, bc: fx.bc, site: fx.site, feedTs: fx.feedTs, ...(fx.cmd ? { cmd: fx.cmd } : {}) } : {}) }; });
+    const { feedOnly: _fo, ...b0 } = base; out.posts[d] = { ...b0, ...(x.feedOnly && y.feedOnly ? { feedOnly: true } : {}), ids, needPost: !ids.length && !!(x.needPost || y.needPost), ...(x.postedBy || y.postedBy ? { postedBy: x.postedBy || y.postedBy } : {}), st: { ...(y.st || {}), ...(x.st || {}) }, sent: { ...(y.sent || {}), ...(x.sent || {}) }, recap: !!(x.recap || y.recap), worker: x.worker !== false && y.worker !== false,
+      ...(fx.feedTs ? { feed: fx.feed, pub: fx.pub || (fx.feedOnly ? fo.pub : undefined), bc: fx.bc || (fx.feedOnly ? fo.bc : undefined), site: fx.site, feedTs: fx.feedTs, ...(fx.cmd || (fx.feedOnly && fo.cmd) ? { cmd: fx.cmd || fo.cmd } : {}) } : {}) }; });
   const keep = Object.keys(out.posts).sort().slice(-5); Object.keys(out.posts).forEach(d => { if (!keep.includes(d)) delete out.posts[d]; });
   return out; }
 
@@ -464,7 +465,7 @@ export async function runOnce(state, today, deps) { const T = deps?.tg || tg; le
         if (p.bc && p.bc.vipLounge) await T('sendMessage', { chat_id: p.bc.vipLounge, text: recapText(p, p.st), parse_mode: 'HTML', disable_web_page_preview: 'true' }); } }
     state.posts[d] = p; }
   /* v2.31 · the public side: unlocks 30 min before each game, results, the public recap */
-  for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.worker === false || quiet(p) || d < shift(today, -2)) continue;
+  for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.worker === false || p.feedOnly || quiet(p) || d < shift(today, -2)) continue;   /* v3.5.51 · a card-only day posts nothing here */
     if (p.pub) try { acted += await runPublic(p, deps); } catch (e) { log('public side', e.message || e); }
     try { acted += await runSpotlights(state, p, today, deps); } catch (e) { log('spotlights', e.message || e); } state.posts[d] = p; }
   /* cashed tickets — also for days already recapped (the last 4), each announced once */
@@ -523,7 +524,7 @@ export function eggDue(day, now, deps) { const salt = deps?.eggSalt ?? createHas
 const eggCard = (deps, left) => ({ kicker: 'You found something', title: 'There’s a room', sub: 'The full card the second it locks. 100 seats.',
   big: { value: left != null ? String(left) : '100', label: left != null ? 'seats left' : 'seats' }, rows: [{ label: 'First 100 keep their seat', meta: 'free, for good' }, { label: 'After that', meta: 'VIP only', lock: true }],
   foot: loungeUrl(deps).replace(/^https?:\/\//, '') });
-export async function fbInvite(state, deps) { const now = deps?.now || Date.now(); const d = chicagoDay(now); const p = state && state.posts && state.posts[d]; if (!p) return 0;
+export async function fbInvite(state, deps) { const now = deps?.now || Date.now(); const d = chicagoDay(now); const p = state && state.posts && state.posts[d]; if (!p || p.feedOnly) return 0;   /* v3.5.51 · no VIP post today: no invite either, as before */
   if (state.lounge && state.lounge.locked) return 0; if (!p.bc || !p.bc.pubLounge) return 0;   /* no lounge, or it's full: no egg */
   const T = deps?.tg || tg; const chan = p.bc.pub; if (!Soc.anyOn(deps) && !chan) return 0; if (!(deps?.eggDue ? deps.eggDue(d, now) : eggDue(d, now, deps))) return 0; p.sent = p.sent || {};
   const done = { fb: !!p.sent.fbinv, ig: !!p.sent.iginv, th: !!p.sent.thinv, x: !!p.sent.xinv };
@@ -1028,7 +1029,7 @@ export function watchPlan(state, now) { now = now || Date.now(); const today = c
   const fresh = !!(ph && ph.ts && now - ph.ts < 24 * 36e5);
   if (ph && ph.ts && !fresh) out.push({ k: 'silent', text: `📵 <b>TheDesk hasn't checked in for ${ago(now - ph.ts)}</b> (last seen ${ctTime(ph.ts)} CT).\nI'm still grading and posting what I have, but backups and new cards wait until the app is opened. Open TheDesk on your phone.` });
   const p = state.posts && state.posts[today];
-  if (!p && ctHour(now) >= 15) out.push({ k: 'nocard', text: `🗂 <b>No card has been handed to me today.</b>\nIf today's a day off, ignore this. Otherwise open TheDesk → Today → 🛰️ Re-send today's card.${ph && ph.keys && ph.keys.tg === false ? '\nThe phone has no Telegram token, and that\'s fine: I post the VIP card myself now.' : ''}` });
+  if ((!p || p.feedOnly) && ctHour(now) >= 15) out.push({ k: 'nocard', text: `🗂 <b>No card has been handed to me today.</b>\nIf today's a day off, ignore this. Otherwise open TheDesk → Today → 🛰️ Re-send today's card.${ph && ph.keys && ph.keys.tg === false ? '\nThe phone has no Telegram token, and that\'s fine: I post the VIP card myself now.' : ''}` });
   const S = ph && ph.sync;
   if (S && S.on && fresh && (S.auth || !S.last || now - S.last > 24 * 36e5)) out.push({ k: 'backup', text: `☁️ <b>${S.auth ? 'The cloud backup is OFF: GitHub refused the sync token' : S.last ? 'The cloud backup hasn\'t saved for ' + ago(now - S.last) : 'The cloud backup has never saved on this phone'}</b>${S.err ? ' (' + esc(String(S.err).slice(0, 90)) + ')' : ''}.\nFix: TheDesk → Settings → ☁️ Sync → paste a new token for thedesk-data.${ph.vault && ph.vault.ts ? `\nYour encrypted vault copy is from ${ctTime(ph.vault.ts)} CT, so nothing older is at risk.` : ''}` });
   if (S && !S.on && fresh) out.push({ k: 'nosync', text: '☁️ <b>Cloud sync isn\'t connected on the phone.</b> If iOS wipes the app, everything since the last backup is gone. TheDesk → Settings → ☁️ Sync.' });

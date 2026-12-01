@@ -1887,10 +1887,11 @@ if(typeof tgwPayload==='function'){const TGW_PAYLOAD0=tgwPayload;tgwPayload=func
     (T.picks||[]).forEach((x,i)=>pubLegs.push({k:tgLegKey(x),kind:'Best 3',n:i+1,label:`${x.pick} (${tcSgn(x.price)})`,sp:x.sp,game:x.game,pick:x.pick,price:x.price,start:x.start,unlockAt:x.unlockAt}));
     (T.props||[]).forEach((x,i)=>pubLegs.push({k:'pprop|'+x.sp+'|'+x.player+'|'+x.stat+'|'+x.thr,kind:'Prop',n:i+1,label:x.label,sp:x.sp,player:x.player,team:x.team,stat:x.k||'',thr:x.thr,side:x.side,start:x.start,unlockAt:x.unlockAt,prop:true}));
     ((F.parlay||{}).legs||[]).forEach((l,i)=>pubLegs.push({k:tgLegKey(l),kind:"Banker's parlay",n:i+1,label:`${l.pick} (${tcSgn(l.price)})`,sp:l.sp,game:l.game,pick:l.pick,price:l.price,start:l.start,unlockAt:l.unlockAt}));
-    o.pub={legs:pubLegs,parlay:F.parlay?{price:F.parlay.price,keys:F.parlay.legs.map(l=>tgLegKey(l))}:null,day:o.recapPlan&&o.recapPlan.day};
+    if(!p.feedOnly)o.pub={legs:pubLegs,parlay:F.parlay?{price:F.parlay.price,keys:F.parlay.legs.map(l=>tgLegKey(l))}:null,day:o.recapPlan&&o.recapPlan.day};
     const tok=B.siteByWorker?(get(LS.ghtoken,'')||get(SYNC.token,'')):'';o.site={repo:pubRepo(),path:'public/picks.json',tok:tok||''};o.feedTs=Date.now();}catch(e){console.warn('worker public payload',e);}return o;};}
 /* keep the worker's copy of the page current whenever the app publishes */
-async function deskWorkerSync(){try{if(!tgwOn())return;const P=tgPosts();const d=today();const p=P[d];if(!p||!p.worker)return;const R=await tgwHandOff(p);
+async function deskWorkerSync(){try{if(!tgwOn())return;const P=tgPosts();const d=today();const p=P[d];   /* v3.5.51 · Chris, Dec 1 ("Yes"): no VIP post today still hands the published card over, so the members' card reaches the chat */
+  const R=await tgwHandOff(p&&p.worker?p:{d,feedOnly:true});
     /* v2.33 · wake the worker now — GitHub's schedule can sit for hours; the worker then relays itself through the slate */
     if(R&&R.ok&&typeof tgwRunNow==='function'){try{tgwRunNow().catch(()=>{});}catch(e){}}return R;}catch(e){}}
 /* auto-publish: as each pick unlocks (30 min before its game) and as each one grades */
