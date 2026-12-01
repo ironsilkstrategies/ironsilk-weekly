@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130h`, `DESK_VER='3.5.49'`. Bump:
+- Machine: build stamp `20261201s`, `DESK_VER='3.5.50'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
@@ -521,3 +521,23 @@ bar and keeps only `BN_PRIMARY` (games, today, banker, mine, tickets); any other
 `tab(...)` buttons, so ☀ Deck (since 3.6's Command Deck) and 📋 Paste were hidden on every phone. `desk-snap.js` now puts a row under
 Refresh everything (`#snapQuick`: ☀ Command Deck, 📋 Paste shots), shown only under `body.bnav`; wide screens keep the header buttons.
 Test: `snap1130_test.js` (54).
+
+### Machine 3.5.50 (Dec 1): 📡 Sweat Board
+Chris: "Yeah start all 6" (item 9 of the Next Level Kit). One full-screen view of every open ticket while the games run. New file
+`desk-sweat.js`, loaded on all six sport pages after `desk-forge.js`. Open it from 📡 Sweat in the header (after ☀ Deck and 📋 Paste),
+from the phone row under Refresh everything (`#snapQuick`, between ☀ Command Deck and 📋 Paste shots), from the Command Deck's button
+row, or with `?sweat=1` / `#sweat`. It reads what the machine already has: `LS.locked`, `mgRefresh` (ESPN, every 30 s while open),
+`gradeLeg`, `liveLegProb`, `liveTicketChance`, `ticketMoney` and `hedgeInfo`. Nothing new is stored.
+- Each open ticket (yours, still alive, a leg dated today or yesterday or live) gets a card: one lane per leg (WON / LOST / PUSH / LIVE with
+  score, clock and live % to hit / PREGAME with start time), stake → pays, and a cash-chance dial that sweeps between repaints and shows
+  its move from the pre-game number.
+- Hedge check banners sit above the cards for any ticket with one leg left. Last leg live: red, loud, three tiles from `hedgeInfo`
+  (lock profit, protect the stake, ride it with its expected value), and the phone buzzes once. Last leg not started: a compact row
+  (tap for the bet sizes). Protect is dropped when covering the stake would lose money even if it hits. No stake → it asks for one.
+  It informs only: no bet buttons or links, and every banner says TheDesk places nothing.
+- Order: live hedge window, waiting hedge window, live tickets by chance, then by next start. Settled in the last day (including
+  tickets the grader already archived) show under the open ones, stamped CASHED or BUSTED. Tracked system tickets are one tap away;
+  open tickets 3–14 days old with no grade are counted, not shown.
+- Screen wake lock while open; timers, wake lock and `?sweat=1` cleared on close.
+Test: `sweat1201_test.js` (58).
+
