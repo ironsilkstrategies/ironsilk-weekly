@@ -3606,7 +3606,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261201s',DESK_VER='3.5.50';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261201t',DESK_VER='3.5.51';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -24059,7 +24059,8 @@ async function tgwAes(){return crypto.subtle.importKey('raw',tgwUnb64(tgwKey()),
 async function tgwEncrypt(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await tgwAes(),new TextEncoder().encode(JSON.stringify(obj)));return'v1.'+tgwB64(iv)+'.'+tgwB64(ct);}
 async function tgwDecrypt(str0){const [v,iv,ct]=String(str0).trim().split('.');if(v!=='v1')throw new Error('unknown format');const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:tgwUnb64(iv)},await tgwAes(),tgwUnb64(ct));return JSON.parse(new TextDecoder().decode(pt));}
 /* the post as the worker needs it: template + one row per pick + the recap plan */
-function tgwPayload(p){const C=p.card;const tplMk=x=>`⟦m:${tgLegKey(x)}⟧`;tplMk.tpl=true;const parts=subTelegramText(C,tplMk);
+function tgwPayload(p){if(p&&p.feedOnly)return{d:p.d,st:{},sent:{},recap:false,worker:true,feedOnly:true,postedTs:0};   /* v3.5.51 · no VIP post today: the published card alone, for the members' card (no chat, no ids, nothing to post) */
+  const C=p.card;const tplMk=x=>`⟦m:${tgLegKey(x)}⟧`;tplMk.tpl=true;const parts=subTelegramText(C,tplMk);
   const seen=new Set();const legs=[];tgAllLegs(C).forEach(({x,kind})=>{const k=tgLegKey(x);if(seen.has(k))return;seen.add(k);
     /* k = the result slot; a prop's stat type travels as "stat" */
     legs.push({k,kind,sp:x.sp,game:x.game||null,pick:x.pick||null,price:x.price!=null?+x.price:null,player:x.player||null,team:x.team||null,thr:x.thr!=null?+x.thr:null,
@@ -24079,8 +24080,9 @@ function tgwMerge(a,b){const keep=o=>o&&typeof o==='object'?o:{};const out={...k
   const ds=new Set([...Object.keys((a&&a.posts)||{}),...Object.keys((b&&b.posts)||{})]);
   ds.forEach(d=>{const x=a&&a.posts&&a.posts[d],y=b&&b.posts&&b.posts[d];if(!x||!y){out.posts[d]=x||y;return;}const base=(x.postedTs||0)>=(y.postedTs||0)?x:y;
     const fx=(x.feedTs||0)>=(y.feedTs||0)?x:y;   /* v2.31 · the newest public card wins */
+    const fo=fx===x?y:x;   /* v3.5.51 · a card-only hand-off carries no unlock legs: the real post's stay */
     const ids=(base.ids||[]).length?base.ids:((base===x?y:x).ids||[]);   /* v3.2 · whoever posted keeps the message ids — never a second post */
-    out.posts[d]={...base,ids,needPost:!ids.length&&!!(x.needPost||y.needPost),...(x.postedBy||y.postedBy?{postedBy:x.postedBy||y.postedBy}:{}),st:{...(y.st||{}),...(x.st||{})},sent:{...(y.sent||{}),...(x.sent||{})},recap:!!(x.recap||y.recap),worker:x.worker!==false&&y.worker!==false,...(fx.feedTs?{feed:fx.feed,pub:fx.pub,bc:fx.bc,site:fx.site,feedTs:fx.feedTs,...(fx.cmd?{cmd:fx.cmd}:{})}:{})};});
+    const{feedOnly:_fo,...b0}=base;out.posts[d]={...b0,...(x.feedOnly&&y.feedOnly?{feedOnly:true}:{}),ids,needPost:!ids.length&&!!(x.needPost||y.needPost),...(x.postedBy||y.postedBy?{postedBy:x.postedBy||y.postedBy}:{}),st:{...(y.st||{}),...(x.st||{})},sent:{...(y.sent||{}),...(x.sent||{})},recap:!!(x.recap||y.recap),worker:x.worker!==false&&y.worker!==false,...(fx.feedTs?{feed:fx.feed,pub:fx.pub||(fx.feedOnly?fo.pub:undefined),bc:fx.bc||(fx.feedOnly?fo.bc:undefined),site:fx.site,feedTs:fx.feedTs,...(fx.cmd||(fx.feedOnly&&fo.cmd)?{cmd:fx.cmd||fo.cmd}:{})}:{})};});
   Object.keys(out.posts).sort().slice(0,-5).forEach(d=>delete out.posts[d]);
   /* v3.0.11 · only the two newest days carry the full public card (~300 KB each); older days keep what the recap and results need */
   Object.keys(out.posts).sort().slice(0,-2).forEach(d=>{if(out.posts[d]&&out.posts[d].feed){const{feed,...rest}=out.posts[d];out.posts[d]=rest;}});return out;}
