@@ -1,0 +1,50 @@
+/* v3.5.50 · THE MEMBERS' CARD. Chris, Dec 1 ("Build it"): each Whop plan opens only what it pays for. From Dec 1 the public page
+   (picks.json) seals the Best 3 and every character's calls until 30 minutes before their games and drops the VIP blocks: the Top 10,
+   the character parlays and the Banker, the LongShots, the prop board, the board of every call. The autopilot hands this worker the same
+   page members get (its open-beta form: nothing sealed, nothing more), signed like the pulse, and a signed-in member reads it here:
+     · Monthly, Yearly, a 2-Day Pass, the owner, a hand grant: all of it.
+     · a League Pass: its own league's picks, parlays, props and LongShots; every other league stays exactly as the public sees it.
+   Nothing here carries the machine or how a character gets to a pick beyond what the open beta showed. */
+import { LEAGUES } from './whop-lib.mjs';
+
+export const CARD_KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'];
+export const CARD_MAX = 1800000;   /* the page runs ~600 KB; a section over this is refused rather than stored half */
+
+/* what the autopilot hands over → what's kept: only the card's own sections, for one card day */
+export function cardClean(b) {
+  const c = b && b.card; if (!c || typeof c !== 'object' || !c.today || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.today.d || ''))) return null;
+  const o = { d: c.today.d }; for (const k of CARD_KEYS) if (c[k] != null) { if (JSON.stringify(c[k]).length > CARD_MAX) return null; o[k] = c[k]; }
+  return o;
+}
+
+/* open = graded, or past its unlock (30 minutes before the start when only the start is known), the same rule as the public page */
+const unlockOf = x => (x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3));
+const shut = (x, now) => !(x.hit != null || x.push) && !(isFinite(unlockOf(x)) && now >= unlockOf(x));
+const seal = x => ({ hidden: true, sp: x.sp, start: x.start || '', unlockAt: x.unlockAt || null });
+const sealChar = x => { const at = x.kind !== 'prop' ? unlockOf(x) : null;
+  return { hidden: true, kind: x.kind || 'game', sp: x.sp, start: x.kind !== 'prop' ? (x.start || '') : '', unlockAt: at != null && isFinite(at) ? at : null }; };
+
+/* the card for one account. acc from whop-lib's accessOf. null = nothing to show (not a member). */
+export function cardFor(card, acc, now) {
+  if (!card || !acc || !(acc.all || (acc.sp || []).length)) return null;
+  const C = JSON.parse(JSON.stringify(card));
+  if (acc.all) { C.member = { all: true, sp: LEAGUES.slice() }; return C; }
+  const ok = sp => acc.sp.includes(sp), legsOk = L => Array.isArray(L) && L.length > 0 && L.every(l => l && ok(l.sp));
+  /* another league's pick: what the public page shows (sealed until its time, then open without the characters' calls) */
+  const other = x => { if (!x || x.hidden || ok(x.sp)) return x; if (shut(x, now)) return seal(x); const y = { ...x }; delete y.calls; return y; };
+  if (C.today) { C.today.picks = (C.today.picks || []).map(other); C.today.props = (C.today.props || []).map(other); C.today.allStarted = C.today.picks.every(x => !x.hidden); }
+  if (C.parlay && Array.isArray(C.parlay.legs)) C.parlay.legs = C.parlay.legs.map(other);
+  if (Array.isArray(C.characters)) C.characters = C.characters.map(c => ({ ...c,
+    picks: (c.picks || []).map(p => { if (!p || p.hidden || ok(p.sp) || p.hit != null || p.push) return p; if (p.kind !== 'prop' && !shut(p, now)) return { ...p, unlockAt: unlockOf(p) }; return sealChar(p); }),
+    teams: (c.teams || []).map(t => { const o = { ...t }; delete o.now; return o; }) }));
+  if (C.vip) { const V = C.vip;
+    if (Array.isArray(V.parlays)) V.parlays = V.parlays.filter(P => P && legsOk(P.legs));
+    if (Array.isArray(V.props)) V.props = V.props.filter(x => x && ok(x.sp));
+    if (Array.isArray(V.top10)) V.top10 = V.top10.filter(x => x && ok(x.sp));
+    if (V.banker) V.banker = Array.isArray(V.banker.legs) ? (legsOk(V.banker.legs) ? V.banker : null) : ok(V.banker.sp) ? V.banker : null; }
+  if (C.board && Array.isArray(C.board.games)) C.board.games = C.board.games.filter(g => g && ok(g.sp));
+  if (C.props && Array.isArray(C.props.props)) C.props.props = C.props.props.filter(x => x && ok(x.sp));
+  if (C.founder && Array.isArray(C.founder.tix)) C.founder.tix = C.founder.tix.filter(t => t && legsOk(t.legs));
+  C.member = { all: false, sp: acc.sp.slice() };
+  return C;
+}

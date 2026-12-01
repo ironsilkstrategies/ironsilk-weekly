@@ -6,10 +6,20 @@ const D = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'n
 const N = n => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 
+/* v3.5.50 · each plan on the account, one line: "NFL League Pass · through Feb 25" (an account can hold a monthly and league passes) */
+const LIVE = new Set(['active', 'trialing', 'past_due', 'completed']);
+export function plans(me, A) {
+  const L = ((me && me.whops) || []).filter(w => w && LIVE.has(w.st) && (w.until || 0) > Date.now()); if (!L.length) return '';
+  return `<ul class="vc-plans">${L.map(w => `<li><b>${A.esc(w.label || 'VIP')}</b> · ${w.plan === 'pass' ? 'until ' + D(w.until) : w.plan === 'league' ? 'through ' + D(w.end || w.until) : w.cancel && w.end ? 'ends ' + D(w.end) : w.end ? 'renews ' + D(w.end) : 'on'}</li>`).join('')}</ul>`;
+}
+/* the box that takes a key (a free account, or a League Pass holder adding a plan) */
+const box = (me, A, sub, more) => `<form data-form="vipclaim" autocomplete="off" novalidate><label>Whop license key<input name="key" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="WHOP-XXXX-XXXX-XXXX"></label><button class="btn" type="submit">${more ? 'Add this plan' : 'Unlock VIP'}</button></form>
+    <p class="chat-err" id="vipErr" role="alert"></p>`;
+
 /* the account room: how long VIP runs, or the box that unlocks it */
 export function slot(el, me, A, sub) {
   if (!el) return; if (!me || me.owner) { el.innerHTML = ''; return; }
-  const w = me.whop;
+  const w = me.whop, lg = me.access && !me.access.all && (me.access.sp || []).length;
   if (me.member) {
     const viaWhop = w && w.st && w.until >= (me.vip || 0) - 1000;
     const why = !viaWhop ? 'The desk switched it on for you.'
@@ -19,13 +29,15 @@ export function slot(el, me, A, sub) {
       : `Your Whop plan renews${w.end ? ' on ' + D(w.end) : ''}, and this account keeps up with it.`;
     const head = !viaWhop ? `You’re a member${me.vip ? ' through ' + D(me.vip) : ''}` : w.cancel && w.end ? `You’re a member through ${D(w.end)}` : 'You’re a member';
     el.innerHTML = `<div class="paper vipcard on"><span class="vc-tag" aria-hidden="true">VIP</span><div class="vc-b"><b>${head}</b><p>${why}</p>
-      <div class="row"><button type="button" class="btn sm" data-go="bank">Back a Character</button></div></div></div>`;
+      ${plans(me, A)}<div class="row"><button type="button" class="btn sm" data-go="bank">Back a Character</button></div></div></div>`;
     return; }
+  if (lg) { el.innerHTML = `<div class="paper vipcard on" id="vipClaim"><span class="vc-tag" aria-hidden="true">PASS</span><div class="vc-b"><b>Your League Pass is on</b>
+    <p>Your league’s picks, parlays and props open the minute the card locks, and you can post in the members’ chat. Every other league opens 30 minutes before its games, like the free card.</p>${plans(me, A)}
+    ${me.checkout ? `<p class="note">Bought another plan on Whop? Paste its license key to add it.</p>${box(me, A, sub, true)}` : ''}</div></div>`; return; }
   if (!me.checkout) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="paper vipcard" id="vipClaim"><span class="vc-tag" aria-hidden="true">VIP</span><div class="vc-b"><b>Bought VIP on Whop?</b>
-    <p>Paste the license key from your orders on Whop (it starts with WHOP-). This account unlocks right away, VIP and Back a Character, for as long as your plan runs.</p>
-    <form data-form="vipclaim" autocomplete="off" novalidate><label>Whop license key<input name="key" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="WHOP-XXXX-XXXX-XXXX"></label><button class="btn" type="submit">Unlock VIP</button></form>
-    <p class="chat-err" id="vipErr" role="alert"></p>
+    <p>Paste the license key from your orders on Whop (it starts with WHOP-). This account unlocks right away, for as long as your plan runs: VIP and Back a Character on Monthly, Yearly or a 2-Day Pass, your league on a League Pass.</p>
+    ${box(me, A, sub, false)}
     ${w && w.st ? `<p class="note">Your last plan (key ending ${A.esc(w.k4 || '')}) is ${A.esc(w.st.replace('_', ' '))} on Whop. A new key unlocks it again.</p>` : ''}
     ${sub ? `<p class="note">Not a member yet? <a href="${A.esc(sub)}" target="_blank" rel="noopener">Join on Whop</a>, then paste your key here.</p>` : ''}</div></div>`;
 }
@@ -35,9 +47,9 @@ export async function claim(f, A) {
   const P = A.acctPass(), n = document.getElementById('vipErr'), key = String((f.key && f.key.value) || '').trim(), say = t => { if (n) n.textContent = t; };
   say(''); if (!P) { A.go('me', true); return; }
   if (!KEY.test(key)) { say(key ? 'That doesn’t look like a Whop key. Copy it from your orders on Whop: it starts with WHOP-.' : 'Paste your Whop license key first.'); return; }
-  const b = f.querySelector('button[type="submit"]'); if (b) { b.disabled = true; b.textContent = 'Checking with Whop…'; }
-  try { const j = await A.acctApi('/acct/vip/claim', { token: P.token, key }); A.toast(`VIP is on${j.until ? ' through ' + D(j.until) : ''}`); await A.reload(); }
-  catch (e) { say(/fetch|network|load failed/i.test(e.message) ? 'Couldn’t reach TheDesk. Check your connection and try again.' : e.message); if (b) { b.disabled = false; b.textContent = 'Unlock VIP'; } }
+  const b = f.querySelector('button[type="submit"]'); if (b) { b.dataset.was = b.textContent; b.disabled = true; b.textContent = 'Checking with Whop…'; }
+  try { const j = await A.acctApi('/acct/vip/claim', { token: P.token, key }); A.toast(`${j.plan === 'league' || j.plan === 'pass' ? (j.label || 'Your pass') : 'VIP'} is on${j.until ? ' through ' + D(j.until) : ''}`); await A.reload(); }
+  catch (e) { say(/fetch|network|load failed/i.test(e.message) ? 'Couldn’t reach TheDesk. Check your connection and try again.' : e.message); if (b) { b.disabled = false; b.textContent = /Add/.test(b.dataset.was || '') ? 'Add this plan' : 'Unlock VIP'; } }
 }
 
 /* "Unlock it with your key" on Join and in Back a Character: to the box, ready to paste */

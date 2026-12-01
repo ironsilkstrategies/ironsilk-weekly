@@ -17,8 +17,9 @@ try {
     && (x => x.ok && x.until === now + WHOP_GRACE)(whopRead(mem({ status: 'past_due', current_period_end: '2026-11-29T00:00:00Z' }), now, P))
     && (x => x.ok && x.until === now + WHOP_FOREVER)(whopRead(mem({ status: 'completed', current_period_end: null }), now, P)));
   T('canceled, expired, unresolved and scheduled don\'t unlock', ['canceled', 'expired', 'unresolved', 'scheduled'].every(s => (x => !x.ok && x.why === 'status' && x.until === 0)(whopRead(mem({ status: s }), now, P))));
-  T('a membership in another Whop product doesn\'t unlock (WHOP_PRODUCT_ID), a list of products is fine, and no setting takes any product', (x => !x.ok && x.why === 'product')(whopRead(mem({ product_id: 'prod_Other' }), now, P))
-    && whopRead(mem(), now, 'prod_A, ' + P).ok && whopRead(mem({ product_id: 'prod_Other' }), now, '').ok);
+  /* v3.5.50 · Dec 1 ("Build it"): TheDesk's own plans are built in, so with no setting a product outside them is refused, not taken */
+  T('a membership in another Whop product doesn\'t unlock (WHOP_PRODUCT_ID), a list of products is fine, and with no setting an outside product is refused', (x => !x.ok && x.why === 'product')(whopRead(mem({ product_id: 'prod_Other' }), now, P))
+    && whopRead(mem(), now, 'prod_A, ' + P).ok && (x => !x.ok && x.why === 'product')(whopRead(mem({ product_id: 'prod_Other' }), now, '')));
   T('set to cancel at the period end: still on until then, marked as ending', (x => x.ok && x.cancel === true)(whopRead(mem({ cancel_at_period_end: true }), now, P)));
   T('a period that ended long ago doesn\'t unlock', (x => !x.ok && x.why === 'ended')(whopRead(mem({ current_period_end: '2026-10-01T00:00:00Z' }), now, P)));
   T('junk is refused', !whopRead(null, now, P).ok && !whopRead({ id: 'x' }, now, P).ok && whopRead({ id: 'x' }, now, P).why === 'bad');

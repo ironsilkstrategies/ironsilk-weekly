@@ -899,8 +899,10 @@ function charSealed(C, now) { if (!Array.isArray(C)) return C; const n = t => [t
   return C.map(c => ({ ...c, picks: (c.picks || []).map(p => { if (!p || p.hidden || p.hit != null || p.push) return p; const at = p.kind !== 'prop' ? (p.unlockAt || (Date.parse(p.start || '') - 30 * 60e3)) : null;
       if (at != null && isFinite(at) && now >= at) return { ...p, unlockAt: at }; return { hidden: true, kind: p.kind || 'game', sp: p.sp, start: p.kind !== 'prop' ? (p.start || '') : '', unlockAt: at != null && isFinite(at) ? at : null }; }),
     teams: (c.teams || []).map(t => { const o = { ...t }; delete o.now; return o; }).sort((a, b) => n(b) - n(a) || String(a.team).localeCompare(String(b.team))) })); }
-export function publicView(feed, st, now) { const F = JSON.parse(JSON.stringify(feed || {})); st = st || {}; const T0 = F.today; if (!T0) { F.generated = now; return F; }
-  const beta = betaOn(F, now); if (!beta) { if (F.beta === true) { for (const k of ['vip', 'board', 'founder', 'props', 'bloodlines', 'betaSig']) delete F[k]; (T0.picks || []).forEach(x => { delete x.calls; }); } F.beta = false; F.characters = charSealed(F.characters, now); }
+/* v3.5.50 · member: the page members get (the members' card): the open-beta form, graded the same way, with nothing sealed. The chat worker
+   gives each signed-in member their plan's part of it; it never goes to the site. */
+export function publicView(feed, st, now, member) { const F = JSON.parse(JSON.stringify(feed || {})); st = st || {}; const T0 = F.today; if (!T0) { F.generated = now; return F; }
+  const beta = !!member || betaOn(F, now); if (member) { delete F.betaSig; F.beta = false; F.member = true; } else if (!beta) { if (F.beta === true) { for (const k of ['vip', 'board', 'founder', 'props', 'bloodlines', 'betaSig']) delete F[k]; (T0.picks || []).forEach(x => { delete x.calls; }); } F.beta = false; F.characters = charSealed(F.characters, now); }
   const key = x => [x.sp, x.game || x.team || '', x.pick || ''].join('|');
   const hide = x => ({ hidden: true, sp: x.sp, start: x.start || '', unlockAt: x.unlockAt || null });
   /* v2.35 · open = graded, or past its unlock (T-30 from the start when only the start is known). No time at all → stays hidden. */
@@ -929,7 +931,8 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
   if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) { await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
     await Pu.cotdSend(V, p.feed, deps, env);   /* v3.5.42 · the Character of the Day's picks, for members' accounts only */
     const d1 = ds.find(x => x < d && state.posts[x] && state.posts[x].feed); if (d1) await Pu.bankSend(state.posts[d1].feed, deps, env);   /* (yesterday's late grades first) */
-    await Pu.bankSend(p.feed, deps, env); }   /* v3.5.42 · every character's book: Back a Character */
+    await Pu.bankSend(p.feed, deps, env);   /* v3.5.42 · every character's book: Back a Character */
+    { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); } }   /* v3.5.50 · the members' card */
   state.pubSig = state.pubSig || {}; const prev = state.pubSig[d];
   if (prev === sig || (typeof prev === 'string' && prev.length > 64 && sigOf(prev) === sig)) { state.pubSig[d] = sig; return 0; }
   /* v3.5.9 · a day before today this worker holds no fingerprint for: the site may already show a newer page; never put an older one over it */

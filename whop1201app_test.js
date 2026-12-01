@@ -76,8 +76,9 @@ const joinLinks = p => p.evaluate(() => [...document.querySelectorAll('#v-join a
 
     /* 5 · the pieces ship together */
     const sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
-    T('a new shell with app.js v104 and app.css v76, both pinned in index.html and the offline shell; app.js under its budget', +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 107 && /app\.js\?v=104/.test(idx) && /app\.css\?v=76/.test(idx)
-      && sw.includes("'app.js?v=104'") && sw.includes("'app.css?v=76'") && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+    /* v105 · the next build moves the versions on: what index.html pins must be what the offline shell caches */
+    T('a new shell with app.js and app.css pinned the same in index.html and the offline shell; app.js under its budget', +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 107 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 104
+      && sw.includes(`'app.js?v=${(idx.match(/app\.js\?v=(\d+)/) || [])[1]}'`) && sw.includes(`'app.css?v=${(idx.match(/app\.css\?v=(\d+)/) || [])[1]}'`) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
     T('the public app still shows no machine: no keys, models or settings came along with the links', !/sk_live|WHOP_API_KEY|api\.whop\.com/.test(app), '');
   } catch (e) { T('ran without crashing', false, e && e.stack || e); }
   await b.close(); console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
