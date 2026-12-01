@@ -45,3 +45,12 @@ export async function bankSend(full, deps, env) { const code = deps && 'pushCode
   const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/bank/put', F = (deps && deps.fetch) || fetch;
   try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body });
     if (r.ok) { LASTB[o.d] = body; return 1; } console.log('[autopilot] character books: HTTP', r.status); } catch (e) { console.log('[autopilot] character books:', String((e && e.message) || e).slice(0, 60)); } return 0; }
+/* v3.5.50 · THE MEMBERS' CARD (chat/card-lib.mjs): the page members get, from the full page the phone handed over (memberView in the worker:
+   its open-beta form, nothing sealed, nothing more), to the chat worker, which gives each signed-in member their plan's part. Signed like the
+   pulse; never to the site. Sent when it changes. */
+let LASTK = '';
+export async function cardSend(M, sig, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code || !M || !M.today || !M.today.d) return 0;
+  if (LASTK === sig) return 0; const keep = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'], card = {}; for (const k of keep) if (M[k] != null) card[k] = M[k];
+  const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/card/put', F = (deps && deps.fetch) || fetch;
+  try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body: JSON.stringify({ sig, card }) });
+    if (r.ok) { LASTK = sig; return 1; } console.log('[autopilot] members card: HTTP', r.status); } catch (e) { console.log('[autopilot] members card:', String((e && e.message) || e).slice(0, 60)); } return 0; }

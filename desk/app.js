@@ -1,6 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
+import { CARD, withCard, cardLoad as memberCard, joinForm } from './member.js?v=1';
 import { pickCard, cardApi } from './card.js?v=2';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 /* TheDesk — the public app.
@@ -138,9 +139,11 @@ async function loadFeed(force, one) {
   if (!got.length) { S.feedErr = !S.feed; if (S.tab === 'today' || S.tab === 'receipts') whenFree(render); return; }
   const F = got.sort((a, b) => b.generated - a.generated)[0];
   if (S.feed && S.feed.generated >= F.generated) { if (force) whenFree(render); if (!S.liveAt) liveTick(); return; }
-  S.feed = noHeavy(F); S.feedErr = false; (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => store.set('feed', S.feed));
-  whenFree(render); liveTick();
+  S.pub = F; S.feed = noHeavy(withCard(F)); S.feedErr = false; (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => store.set('feed', noHeavy(F)));
+  whenFree(render); liveTick(); if (CARD.on && Date.now() - CARD.at > 60e3) cardLoad();
 }
+const cardRefeed = () => { if (!S.pub) return; S.feed = noHeavy(withCard(S.pub)); whenFree(render); };
+const cardLoad = () => memberCard({ pass: acctPass(), me: AC.me, api: acctApi, refeed: cardRefeed });   /* v3.5.50 · the members' card (member.js) */
 async function loadSlate() {
   const got = (await Promise.all(CFG.slates.map(u => getJSON(u)))).filter(j => j && j.v === 1 && Array.isArray(j.days));
   if (!got.length) { S.slateErr = !S.slate; if (S.tab === 'slate') whenFree(render); return; }
@@ -355,7 +358,7 @@ function viewToday() {
   const price = '$50/mo';
   const vip = F.beta ? `<div class="vipstrip beta"><div><h3>Open beta: the whole card is free</h3>
       <p>Every pick, every character’s breakdown, the Top 10, the Banker and every parlay, free while the desk is in beta.</p></div>
-      <div class="row"><button type="button" class="btn foil" data-go="cast">Meet the characters</button><button type="button" class="btn line" data-go="join">See the plans</button></div></div>` : sub && F.beta === false ? `<div class="vipstrip"><div><h3>${anyHidden ? 'VIP already has all ' + (picks.length === 3 ? 'three' : 'of them') : 'Get the card the minute it locks'}</h3>
+      <div class="row"><button type="button" class="btn foil" data-go="cast">Meet the characters</button><button type="button" class="btn line" data-go="join">See the plans</button></div></div>` : F.member && F.member.all ? '' : sub && F.beta === false ? `<div class="vipstrip"><div><h3>${anyHidden ? 'VIP already has all ' + (picks.length === 3 ? 'three' : 'of them') : 'Get the card the minute it locks'}</h3>
       <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, in a private Telegram.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
@@ -470,7 +473,7 @@ const acctPass = () => store.get('acct');
 const isOwner = () => (AC.me ? !!AC.me.owner : !!(acctPass() || {}).owner);
 async function acctApi(path, body) { const r = await fetch(CFG.chat + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   let j = {}; try { j = await r.json(); } catch { /* empty */ } if (!r.ok) { const e = new Error(j.error || 'the server didn’t answer'); e.status = r.status; throw e; } return j; }
-async function acctLoad() { const P = acctPass(); if (!P) { AC.me = null; return; } try { AC.me = await acctApi('/acct/me', { token: P.token }); AC.err = ''; AC.at = Date.now(); }
+async function acctLoad() { const P = acctPass(); if (!P) { AC.me = null; cardLoad(); return; } try { AC.me = await acctApi('/acct/me', { token: P.token }); AC.err = ''; AC.at = Date.now(); cardLoad(); }
   catch (e) { if (e.status === 401) { store.set('acct', null); AC.me = null; } else AC.err = 'Your tickets can’t be reached right now.'; } if (AC.me && !!P.owner !== !!AC.me.owner) store.set('acct', { ...P, owner: !!AC.me.owner }); acctBadge(); if (S.tab === 'today' && !!$('.stdoor') !== isOwner()) whenFree(render); if (STUDIO_WAIT) { STUDIO_WAIT = false; if (isOwner()) studioOpen(); else stripStudio(); } if (AC.me && (AC.me.tickets || []).some(t => (t.legs || []).some(l => l.src === 'pick' && !l.res))) setTimeout(() => { try { liveTick(); } catch (e) { } }, 50);   /* v80 · tracked picks from past days look up their finals now */ if (S.tab === 'me') viewMe(); else if (S.tab === 'tix') viewTix(); else if (S.tab === 'challenges') viewChallenges(); else if (S.tab === 'leagues') viewLeagues(); else if (S.tab === 'admin') viewAdmin(); }
 function acctBadge() { const b = $('#acctBtn'); if (!b) return; const P = acctPass(); b.classList.toggle('dot', !!(AC.me && AC.me.inbox && AC.me.inbox.unread)); document.body.classList.toggle('is-owner', !!(AC.me && AC.me.owner)); b.textContent = P ? P.name.slice(0, 1).toUpperCase() : ''; b.classList.toggle('in', !!P); b.setAttribute('aria-label', P ? `Your account (${P.name})` : 'Sign in'); tixBadge(); }
 const tid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1564,7 +1567,8 @@ function viewChat() {
     el.dataset.who = key;
     const form = P ? `<form class="compose" data-form="chat-send"><label class="sr" for="chatText">Message</label><textarea id="chatText" maxlength="500" rows="2" placeholder="Talk sports, ${esc(P.name)}…"></textarea><button type="submit" class="btn foil">Send</button></form>
         <p class="chat-me">Posting as <b>${esc(P.name)}</b>${P.owner ? ' (owner)' : ''}. <button type="button" class="link" data-act="chat-leave">Sign out</button></p>`
-      : `<form class="joinchat" data-form="chat-join"><p><b>Want to post?</b> During the beta, posting takes an invite code from the desk.</p>
+      : AC.me && AC.me.access && AC.me.access.paid ? joinForm(AC.me.name, esc)
+      : `<form class="joinchat" data-form="chat-join"><p><b>Want to post?</b> Posting is for members on any plan, or with an invite code from the desk.</p>
         <div class="jc-row"><label><span>Your name</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="Hoops Fan"></label><label><span>Invite code</span><input name="code" autocomplete="off" autocapitalize="characters" placeholder="DESK-XXXXX"></label></div>
         <button type="submit" class="btn foil">Join the chat</button><p class="chat-err" id="joinErr" role="alert"></p></form>`;
     const tools = P && P.owner ? `<div class="owner"><b>Owner tools</b><div class="row"><button type="button" class="btn line" data-act="chat-invite">Make an invite code (25 uses)</button></div><p class="chat-inv" id="chatInv">${CH.invite ? `New code: <code>${esc(CH.invite)}</code>` : ''}</p></div>` : '';
@@ -1602,7 +1606,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'chat-join') { const n = $('#joinErr'); n.textContent = '';
     /* v3.2 · the name's key stays on this phone (kept apart from the chat pass, so leaving the chat never loses the name) */
     const nm = f.name.value.trim(), K = store.get('chatnk', {}) || {};
-    try { const j = await chatApi('/chat/join', { name: nm, code: f.code.value.trim(), nameKey: K[nm.toLowerCase()] || '' }); if (j.nameKey) { K[String(j.name).toLowerCase()] = j.nameKey; store.set('chatnk', K); } const { nameKey: _nk, ...pass } = j; store.set('chat', pass); viewChat(); toast(`You’re in, ${j.name}`); } catch (err) { n.textContent = err.message; } }
+    try { const AP = acctPass(), j = await chatApi('/chat/join', { name: nm, code: f.code.value.trim(), nameKey: K[nm.toLowerCase()] || '', ...(AP && !f.code.value.trim() ? { acct: AP.token } : {}) }); if (j.nameKey) { K[String(j.name).toLowerCase()] = j.nameKey; store.set('chatnk', K); } const { nameKey: _nk, ...pass } = j; store.set('chat', pass); viewChat(); toast(`You’re in, ${j.name}`); } catch (err) { n.textContent = err.message; } }
   if (f.dataset.form === 'chat-send') { const t = $('#chatText'), P = chatPass(); if (!t || !t.value.trim() || !P) return;
     try { const j = await chatApi('/chat/send', { token: P.token, text: t.value }); t.value = ''; if (!CH.list.some(m => m.id === j.message.id)) { CH.list.push(j.message); paintChat(true); } }
     catch (err) { toast(err.message); if (/join the chat/.test(err.message)) { store.set('chat', null); viewChat(); } } }
@@ -2502,7 +2506,7 @@ function adUserPanel() { const D = AD.user; if (!AD.sel) return ''; if (!D) retu
     <form class="adact" data-form="admoney"><input name="amt" inputmode="decimal" placeholder="D$ amount" required><select name="kind"><option value="prize">Give as a prize (earned)</option><option value="bought">Add (counts as bought)</option><option value="take">Take away</option></select><button class="btn sm" type="submit">Apply</button></form>
     <form class="adact" data-form="adxp"><input name="amt" inputmode="numeric" placeholder="XP (use − to remove)" required><button class="btn sm" type="submit">Give XP</button></form>
     <form class="adact" data-form="adnote"><input name="note" maxlength="300" placeholder="Private note (only you see it)" value="${esc(u.note)}"><button class="btn ghost sm" type="submit">Save note</button></form>
-    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="advip" data-v="${u.vip > Date.now() ? 0 : 31}">${u.vip > Date.now() ? 'End membership (' + esc(shortDay(deskDay(u.vip))) + ')' : '★ Member for 31 days'}</button>`}${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>${u.whop ? `<p class="note">Whop: ${esc(u.whop.st)}${u.whop.until ? ' · paid through ' + esc(shortDay(deskDay(u.whop.until))) : ''}${u.whop.cancel ? ' · set to cancel' : ''} · key ending ${esc(u.whop.k4 || '')} <button type="button" class="link" data-act="adwhopfree">Free it from this account</button></p>` : ''}
+    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="advip" data-v="${u.vip > Date.now() ? 0 : 31}">${u.vip > Date.now() ? 'End membership (' + esc(shortDay(deskDay(u.vip))) + ')' : '★ Member for 31 days'}</button>`}${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>${(u.whops && u.whops.length ? u.whops : u.whop ? [u.whop] : []).map(w => `<p class="note">Whop${w.label ? ' ' + esc(w.label) : ''}: ${esc(w.st)}${w.until ? ' · paid through ' + esc(shortDay(deskDay(w.until))) : ''}${w.cancel ? ' · set to cancel' : ''} · key ending ${esc(w.k4 || '')} <button type="button" class="link" data-act="adwhopfree" data-id="${esc(w.id || '')}">Free it from this account</button></p>`).join('')}
     ${D.runs.length ? `<h3 class="adh">Challenge runs</h3><div class="adlist">${D.runs.slice(0, 8).map(r => `<p><b>${esc(CHN(r.cid))}</b><span>${r.status} · ${dd$(r.bal)} of ${dd$(r.goal)}</span></p>`).join('')}</div>` : ''}
     ${D.leagues.length ? `<h3 class="adh">Leagues</h3><div class="adlist">${D.leagues.map(g => `<p><b>${esc(g.name)}</b><span>${g.status} · ${dd$(g.bal)} · ${g.w}-${g.l}</span></p>`).join('')}</div>` : ''}
     ${D.bets.length ? `<h3 class="adh">Recent bets</h3><div class="adlist">${D.bets.slice(0, 12).map(x => `<p><b>${dd$(x.stake)} · ${x.legs.map(l => esc(l.pick)).join(' + ')}</b><span>${x.status}${x.run ? ' · challenge' : x.lg ? ' · league' : ''}</span></p>`).join('')}</div>` : ''}
@@ -2601,7 +2605,7 @@ async function viewGc() {
   if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g) }); }
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
-let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=1').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
+let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=2').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, receipts: viewReceipts, join: viewJoin, u: viewProfile };
 function render() { VIEWS[S.tab](); }
@@ -2782,7 +2786,7 @@ document.addEventListener('click', async e => {
   else if (act === 'aduser') adOpenUser(a.dataset.name);
   else if (act === 'adclose') { AD.sel = ''; AD.user = null; document.body.classList.remove('sheet-on'); viewAdmin(); }
   else if (act === 'advip') { try { const j = await adApi('vip', { name: AD.sel, days: +a.dataset.v }); toast(+a.dataset.v ? 'A member for 31 days' : j.whop ? 'Hand grant ended. Their Whop plan still runs' : 'Membership ended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
-  else if (act === 'adwhopfree') { if (!confirm('Free this Whop membership from the account? Its owner can then claim it on their own account.')) return; try { await adApi('whopfree', { name: AD.sel }); toast('Freed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
+  else if (act === 'adwhopfree') { if (!confirm('Free this Whop membership from the account? Its owner can then claim it on their own account.')) return; try { await adApi('whopfree', { name: AD.sel, ...(a.dataset.id ? { id: a.dataset.id } : {}) }); toast('Freed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adsus') { if (a.dataset.v === '1' && !confirmQuit(a)) return; try { await adApi(a.dataset.v === '1' ? 'suspend' : 'unsuspend', { name: AD.sel }); toast(a.dataset.v === '1' ? 'Suspended, signed out and banned from the chat' : 'Unsuspended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adcap') { try { const j = await adApi('cap', { name: AD.sel, on: a.dataset.v === '1' }); toast(j.cap ? 'Verified: their record is public with the ✔' : 'Verified badge removed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'prof') go('u=' + encodeURIComponent(a.dataset.name || ''), true);
@@ -2820,7 +2824,7 @@ document.addEventListener('click', async e => {
       if (AC.me) { AC.me.wallet = j.wallet; AC.me.bets = [j.bet, ...(AC.me.bets || [])]; if (j.run) AC.me.runs = (AC.me.runs || []).map(r => (r.rid === j.run.rid ? j.run : r)); if (j.entry) AC.me.leagues = (AC.me.leagues || []).map(g => (g.lid === j.entry.lid ? { ...g, bal: j.entry.bal, open: j.entry.open } : g)); } CX.at = 0; LGX.at = 0; LGX.one = {}; S.dd = []; store.set('ddslip', S.dd); store.set('ddstake', st); render(); toast(`Placed${j.bet.mode === 'sgp' ? ' (SGP)' : ''} from ${src}: ${dd$(j.bet.stake)} to win ${dd$(j.bet.toWin)}${run ? ' · follow it on the run card' : ''}`); LB = null; liveTick(); } catch (e) { toast(e.message); } }
   else if (act === 'acmode') { AC.mode = a.dataset.v; viewMe(); }
   else if (act === 'tixtab') { S.tixTab = a.dataset.v === 'graded' ? 'graded' : 'active'; store.set('tixtab', S.tixTab); viewTix(); }
-  else if (act === 'aclogout') { const P = acctPass(); store.set('acct', null); AC.me = null; acctBadge(); viewMe(); if (P) acctApi('/acct/logout', { token: P.token }).catch(() => { }); }
+  else if (act === 'aclogout') { const P = acctPass(); store.set('acct', null); AC.me = null; cardLoad(); acctBadge(); viewMe(); if (P) acctApi('/acct/logout', { token: P.token }).catch(() => { }); }
   else if (act === 'tkmark') { const t = ((AC.me && AC.me.tickets) || []).find(x => x.id === a.dataset.id); if (t) { const l = t.legs[+a.dataset.i]; l.res = l.res === a.dataset.v ? null : a.dataset.v; render(); tkSave(t); } }
   else if (act === 'tkdel') { const P = acctPass(); if (P && AC.me) { AC.me.tickets = AC.me.tickets.filter(x => x.id !== a.dataset.id); render(); acctApi('/acct/del', { token: P.token, id: a.dataset.id }).catch(e => toast(e.message)); } }
   else if (act === 'trackpick') { const d = a.dataset; tkSave({ id: tid(), ts: Date.now(), title: '', legs: [{ src: 'pick', sp: d.sp, game: d.game, pick: d.pick, price: d.price ? +d.price : null, start: d.start || '' }] }, 'Tracking it — see Your tickets'); }
@@ -2912,7 +2916,7 @@ setInterval(() => { if (!document.hidden && S.tab === 'slate') loadSlate(); }, 6
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadFeed(); liveTick(); if (S.tab === 'slate') { loadSlate(); slateLive(); } } });
 
 /* start: last good copy first (instant, works offline), then the live feed */
-S.feed = noHeavy(store.get('feed')); S.slate = store.get('slate');
+S.pub = store.get('feed'); S.feed = noHeavy(S.pub); S.slate = store.get('slate');
 if (S.slate && !(S.slate.v === 1 && Array.isArray(S.slate.days))) S.slate = null;
 chip();
 /* v3.3 · where a visitor came from: ?src=x on a bio link (or utm_source), kept from the first tagged visit for 30 days and sent with
