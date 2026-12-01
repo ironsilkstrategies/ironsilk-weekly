@@ -591,14 +591,18 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
   await v.ctx.close();
 
   /* ── the install guide ── */
-  v = await visit(FEEDS.locked, { guide: true }); t = await v.p.locator('.guide').innerText();
-  T('first visit on an iPhone: the guide opens with Safari\'s steps (Share → Add to Home Screen → Add)', /HOME SCREEN/i.test(t) && /Share/.test(t) && /Add to Home Screen/.test(t) && (await v.p.locator('.dev [aria-pressed="true"]').innerText()) === 'iPhone');
-  await v.p.click('[data-act="guide-done"]'); await v.p.reload(); await v.p.waitForTimeout(700);
-  T('…dismissed, it doesn\'t nag on the next visit; "Get the app" brings it back', (await v.p.locator('.guide').count()) === 0 && (await v.p.locator('#installChip').isVisible()));
+  /* v106 · card-first front door (kit #6): the first visit opens on the card; the guide waits for the second visit's pill or "Get the app" */
+  v = await visit(FEEDS.locked, { guide: true }); await v.p.waitForTimeout(3000);
+  T('first visit: no install guide and no pill over the card', (await v.p.locator('.guide').count()) === 0 && (await v.p.locator('#installPill').count()) === 0);
+  await v.p.evaluate(() => localStorage.setItem('tdp.vis', JSON.stringify({ n: 1, at: Date.now() - 36e5 }))); await v.p.reload(); await v.p.waitForTimeout(3200);
+  await v.p.click('#installPill [data-act="pillgo"]'); t = await v.p.locator('.guide').innerText();
+  T('second visit on an iPhone: the pill opens the guide with Safari\'s steps (Share → Add to Home Screen → Add)', /HOME SCREEN/i.test(t) && /Share/.test(t) && /Add to Home Screen/.test(t) && (await v.p.locator('.dev [aria-pressed="true"]').innerText()) === 'iPhone');
+  await v.p.click('[data-act="guide-done"]'); await v.p.reload(); await v.p.waitForTimeout(3200);
+  T('…dismissed, it doesn\'t nag on the next visit; "Get the app" brings it back', (await v.p.locator('.guide').count()) === 0 && (await v.p.locator('#installPill').count()) === 0 && (await v.p.locator('#installChip').isVisible()));
   await v.p.click('#installChip'); await v.p.click('[data-act="guide-tab"][data-tab="android"]'); t = await v.p.locator('.guide').innerText();
   T('…Android steps on its tab (Chrome menu → Add to Home screen → Install), and computer steps on theirs', /Chrome/.test(t) && /Add to Home screen/.test(t) && (await (async () => { await v.p.click('[data-act="guide-tab"][data-tab="computer"]'); return /address bar|Add to Dock/.test(await v.p.locator('.guide').innerText()); })()));
   await v.ctx.close();
-  v = await visit(FEEDS.locked, { guide: true, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/470.0;FBDV/iPhone15,2]' }); t = await v.p.locator('.guide').innerText();
+  v = await visit(FEEDS.locked, { guide: true, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/470.0;FBDV/iPhone15,2]' }); await v.p.click('#installChip'); t = await v.p.locator('.guide').innerText();
   T('inside Facebook\'s browser: it says so and how to open in Safari, with a copy-the-link button', /Facebook/.test(t) && /Open in Safari/.test(t) && (await v.p.locator('[data-act="copylink"]').count()) === 1, t.slice(0, 300));
   await v.ctx.close();
   v = await visit(FEEDS.morning, { width: 1280 });
