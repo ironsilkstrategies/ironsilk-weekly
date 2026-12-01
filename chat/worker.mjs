@@ -11,13 +11,13 @@
    v3.3.2 · /fb/* is the Facebook inbox (fb-inbox.mjs): Meta's signed webhooks, answered by its own Inbox object, reading only the
    public card (the same picks.json anyone can open).
    Nothing here touches the app's private data: the chat is the one thing that flows back to the desk, and it's only words. */
-const MAX_TEXT = 500, KEEP = 400, PAGE = 80, PASS_DAYS = 30;
+const MAX_TEXT = 500, KEEP = 400, PAGE = 80, PASS_DAYS = 30, VIP_PINS = 5;
 const BAD = ['fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'fag', 'retard', 'whore', 'slut', 'dick', 'pussy', 'asshole', 'bastard', 'motherfucker'];
 import { get as chal, inLib, checkpoints, ROUTES, ruleCheck, tierOf, rankOf } from './chal-lib.mjs';
 import { fbHook, Inbox } from './fb-inbox.mjs';
 import { Push, pushKeyOf } from './push-do.mjs';
 import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';
-import { keyOk, whopFetch, whopRead, whopKeep, vipOf, whopDue, whopDueOne, whList, whopSync, accessOf, paidOf, WHOP_OK } from './whop-lib.mjs';
+import { keyOk, whopFetch, whopRead, whopKeep, vipOf, whopDue, whopDueOne, whList, whopSync, accessOf, paidOf, yearOf, WHOP_OK } from './whop-lib.mjs';
 import { cardClean, cardFor, CARD_KEYS } from './card-lib.mjs';   /* v3.5.50 · each Whop plan opens its own part of the members' card */   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
 /* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
 const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
@@ -43,12 +43,14 @@ export default { async fetch(req, env, ctx) { const url = new URL(req.url);
   if ((url.pathname.startsWith('/push/') || url.pathname === '/pulse') && env.PUSH) return env.PUSH.get(env.PUSH.idFromName('push')).fetch(req);   /* v88 */
   if (url.pathname.startsWith('/acct/') && env.ACCT) return env.ACCT.get(env.ACCT.idFromName('members')).fetch(req);
   if (!url.pathname.startsWith('/chat/')) return json({ error: 'not found' }, 404, cors(req, env));
+  if (url.pathname.startsWith('/chat/vip/')) return env.ROOM.get(env.ROOM.idFromName('vip')).fetch(req);   /* v3.5.51 · the Yearly VIP lounge: its own room */
   const room = env.ROOM.get(env.ROOM.idFromName('lounge')); return room.fetch(req); } };
 
 export class Room {
   constructor(ctx, env, deps = {}) { this.ctx = ctx; this.env = env; this.now = deps.now || (() => Date.now()); this.rate = new Map(); }
   async fetch(req) { const url = new URL(req.url), p = url.pathname, H = cors(req, this.env);
     try {
+      if (p.startsWith('/chat/vip/')) return this.vip(req, url, p.slice(9), H);
       if (req.method === 'GET' && p === '/chat/live') { if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'websocket only' }, 426, H);
         const pair = new WebSocketPair(); this.ctx.acceptWebSocket(pair[1]); return new Response(null, { status: 101, webSocket: pair[0] }); }
       if (req.method === 'GET' && p === '/chat/history') return json({ messages: await this.recent() }, 200, H);
@@ -95,13 +97,13 @@ export class Room {
       nameKey = taken && taken.kh ? nk : rid(24);
       await S.put('n:' + name.toLowerCase(), { code: inv ? code.toUpperCase() : '', at: this.now(), kh: taken && taken.kh ? taken.kh : await keyHash(nameKey) }); }
     await S.delete(k);
-    const token = rid(32), exp = Math.min(this.now() + PASS_DAYS * 864e5, paid && +paid.until > this.now() ? +paid.until : Infinity); await S.put('s:' + token, { name, owner: !!owner, exp, ...(paid ? { paid: true } : {}) });
+    const token = rid(32), exp = Math.min(this.now() + PASS_DAYS * 864e5, paid && +paid.until > this.now() ? +paid.until : Infinity); await S.put('s:' + token, { name, owner: !!owner, exp, ...(paid ? { paid: true } : {}), ...(paid && paid.year ? { yr: true } : {}) });
     return json({ token, name, owner: !!owner, exp, ...(nameKey ? { nameKey } : {}) }, 200, H); }
   async send(b, H) { const s = await this.pass(b.token); if (!s) return json({ error: 'join the chat first' }, 401, H);
     const mute = await this.ctx.storage.get('u:' + s.name.toLowerCase()); if (!s.owner && mute && mute.until > this.now()) return json({ error: 'you’re muted for now' }, 403, H);
     const text = clean(String(b.text || '').replace(/\s+/g, ' ').trim()).slice(0, MAX_TEXT); if (!text) return json({ error: 'say something' }, 400, H);
     if (!s.owner) { const r = (this.rate.get(s.name) || []).filter(t => this.now() - t < 60e3); if (r.length >= 12 || (r.length && this.now() - r[r.length - 1] < 2500)) return json({ error: 'slow down a little' }, 429, H); r.push(this.now()); this.rate.set(s.name, r); }
-    const t = this.now(), id = t.toString(36).padStart(9, '0') + rid(4), m = { id, name: s.name, owner: s.owner, text, ts: t };
+    const t = this.now(), id = t.toString(36).padStart(9, '0') + rid(4), m = { id, name: s.name, owner: s.owner, text, ts: t, ...(s.yr ? { yr: true } : {}) };
     await this.ctx.storage.put('m:' + id, m); this.cast({ type: 'msg', m }); await this.trim(); return json({ message: m }, 200, H); }
   async trim() { const all = await this.ctx.storage.list({ prefix: 'm:' }); if (all.size <= KEEP) return; const old = [...all.keys()].slice(0, all.size - KEEP); await this.ctx.storage.delete(old); }
   async mod(b, H) { const s = await this.pass(b.token); if (!s || !s.owner) return json({ error: 'owner only' }, 403, H); return this.modDo(b, H); }
@@ -118,6 +120,40 @@ export class Room {
       case 'invites': { const L = await S.list({ prefix: 'i:' }); return json({ invites: [...L].map(([k, v]) => ({ code: k.slice(2), ...v })) }, 200, H); }
       default: return json({ error: 'unknown action' }, 400, H);
     } }
+  /* ═══ v3.5.51 · THE VIP LOUNGE (Chris, Dec 1: "Yeah start all 6"; the Yearly plan already sells "the VIP lounge on Telegram and in the
+     app"). Its own room (the ROOM object named "vip"), read and written only by Yearly accounts and the owner: no invite codes, no
+     public history. A sign-in asks the accounts object whether it carries a live Yearly plan (/acct/year) and gets a lounge pass that
+     runs no longer than the plan. The owner's posts can be pinned as Desk Drops (the five newest stay on top). Words only, never picks
+     for sale. Routes under /chat/vip/: POST join { acct } · history { token } · send { token, text, pin } · pin/unpin/del { token, id } ·
+     GET live?t=<pass> (a websocket that only listens). */
+  async vipPass(token) { if (typeof token !== 'string' || token.length < 20) return null; const s = await this.ctx.storage.get('vs:' + token); return s && s.exp > this.now() ? s : null; }
+  async vipPins() { const P = await this.ctx.storage.list({ prefix: 'p:', reverse: true, limit: VIP_PINS }); return [...P.values()]; }
+  async vip(req, url, sub, H) { const S = this.ctx.storage;
+    if (req.method === 'GET' && sub === '/live') { if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'websocket only' }, 426, H);
+      if (!(await this.vipPass(String(url.searchParams.get('t') || '')))) return json({ error: 'the lounge is for Yearly members' }, 403, H);
+      const pair = new WebSocketPair(); this.ctx.acceptWebSocket(pair[1]); return new Response(null, { status: 101, webSocket: pair[0] }); }
+    if (req.method !== 'POST') return json({ error: 'not found' }, 404, H);
+    let b; try { b = await req.json(); } catch (e) { return json({ error: 'body' }, 400, H); }
+    if (sub === '/join') { if (!b.acct || !this.env.ACCT) return json({ error: 'sign in first' }, 401, H);
+      let y = null; try { const r = await this.env.ACCT.get(this.env.ACCT.idFromName('members')).fetch(new Request('https://x/acct/year', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: String(b.acct) }) }));
+        const j = await r.json(); if (r.ok && j) y = j; } catch (e) { return json({ error: 'the lounge can’t check your plan right now' }, 503, H); }
+      if (!y || y.year !== true) return json({ error: 'the lounge is for Yearly members', year: false }, 403, H);
+      const now = this.now(), token = rid(32), exp = Math.min(now + PASS_DAYS * 864e5, y.owner ? Infinity : +y.until || 0), name = y.owner ? 'TheDesk' : String(y.name || 'Member').slice(0, 20);
+      if (!(exp > now)) return json({ error: 'the lounge is for Yearly members', year: false }, 403, H);
+      await S.put('vs:' + token, { name, owner: !!y.owner, exp }); return json({ token, name, owner: !!y.owner, exp }, 200, H); }
+    const s = await this.vipPass(b.token); if (!s) return json({ error: 'open the lounge again' }, 401, H);
+    if (sub === '/history') return json({ messages: await this.recent(), pins: await this.vipPins(), me: { name: s.name, owner: s.owner } }, 200, H);
+    if (sub === '/send') { const text = clean(String(b.text || '').replace(/\s+/g, ' ').trim()).slice(0, MAX_TEXT); if (!text) return json({ error: 'say something' }, 400, H);
+      if (!s.owner) { const r = (this.rate.get(s.name) || []).filter(t => this.now() - t < 60e3); if (r.length >= 12 || (r.length && this.now() - r[r.length - 1] < 2500)) return json({ error: 'slow down a little' }, 429, H); r.push(this.now()); this.rate.set(s.name, r); }
+      const t = this.now(), id = t.toString(36).padStart(9, '0') + rid(4), pin = !!(s.owner && b.pin), m = { id, name: s.name, owner: s.owner, yr: !s.owner, text, ts: t, ...(pin ? { pin: true } : {}) };
+      await S.put('m:' + id, m); if (pin) { await S.put('p:' + id, m); const P = await S.list({ prefix: 'p:' }); if (P.size > VIP_PINS) await S.delete([...P.keys()].slice(0, P.size - VIP_PINS)); }
+      this.cast({ type: 'msg', m }); if (pin) this.cast({ type: 'pins', pins: await this.vipPins() }); await this.trim(); return json({ message: m }, 200, H); }
+    if (sub === '/unpin' || sub === '/del' || sub === '/pin') { if (!s.owner) return json({ error: 'owner only' }, 403, H); const id = String(b.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 30); if (!id) return json({ error: 'which one?' }, 400, H);
+      if (sub === '/pin') { const m = await S.get('m:' + id); if (!m || !m.owner) return json({ error: 'only the desk’s own posts become Desk Drops' }, 400, H); m.pin = true; await S.put('m:' + id, m); await S.put('p:' + id, m);
+        const P = await S.list({ prefix: 'p:' }); if (P.size > VIP_PINS) await S.delete([...P.keys()].slice(0, P.size - VIP_PINS)); this.cast({ type: 'pins', pins: await this.vipPins() }); return json({ ok: true, pins: await this.vipPins() }, 200, H); }
+      await S.delete('p:' + id); if (sub === '/del') { await S.delete('m:' + id); this.cast({ type: 'del', id }); } else { const m = await S.get('m:' + id); if (m) { delete m.pin; await S.put('m:' + id, m); } }
+      this.cast({ type: 'pins', pins: await this.vipPins() }); return json({ ok: true, pins: await this.vipPins() }, 200, H); }
+    return json({ error: 'not found' }, 404, H); }
   cast(o) { const s = JSON.stringify(o); for (const ws of this.ctx.getWebSockets()) { try { ws.send(s); } catch (e) { } } }
   webSocketMessage(ws, msg) { if (msg === 'ping') try { ws.send('pong'); } catch (e) { } }   /* read-only: posting goes through /chat/send */
   webSocketClose(ws) { try { ws.close(); } catch (e) { } }
@@ -282,7 +318,9 @@ export class Accounts {
       if (p === '/acct/me') return this.me(s, H);
       if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
       if (p === '/acct/card') return this.card(s, H);
-      if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, until: u.owner ? 0 : paidOf(u), name: u.name }, 200, H); }
+      if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name }, 200, H); }
+      if (p === '/acct/year') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ year: A.year, owner: !!u.owner, until: u.owner ? 0 : yearOf(u), name: u.name }, 200, H); }   /* v3.5.51 · the VIP lounge's door */
+      if (p === '/acct/vip/seat') return this.vipSeat(s, H);
       if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); await this.cotdSeen(s.key); return json(o || { none: true }, 200, H); }
       if (p === '/acct/bank') return this.bank(s, H);
       if (p === '/acct/bank/back') return this.bankBack(s, b, H);
@@ -353,7 +391,7 @@ export class Accounts {
     for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + s.key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, this.now()), bal: e.bal, start: e.start, open: e.open || 0, starts: g.starts, ends: g.ends, sports: g.sports || null }); }
     const wv = w => ({ st: w.st, until: w.until, end: w.end, cancel: !!w.cancel, k4: w.k4, plan: w.plan || 'month', sp: w.sp || null, label: w.label || 'VIP' });
     return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), vip: u.vip || 0, whop: u.whop ? wv(u.whop) : null, whops: whList(u).map(wv), access: accessOf(u, this.now()), checkout: !!this.env.WHOP_API_KEY, since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
-      drafts: await this.drMine(s.key, u), runs: [...C.values()].sort((a, b) => b.ts - a.ts).slice(0, 40), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), leagues: lg, pub: !!u.pub, pubOpen: !!u.pubOpen, cap: !!u.cap, lgOpen: this.env.LG_OPEN === 'yes' || !!cfg.lgOpen || !!u.owner, inbox: ib ? { msgs: ib.msgs.slice(-50), unread: ib.uread || 0 } : { msgs: [], unread: 0 } }, 200, H); }
+      drafts: await this.drMine(s.key, u), runs: [...C.values()].sort((a, b) => b.ts - a.ts).slice(0, 40), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), leagues: lg, pub: !!u.pub, pubOpen: !!u.pubOpen, cap: !!u.cap, lgOpen: this.env.LG_OPEN === 'yes' || !!cfg.lgOpen || !!u.owner, inbox: ib ? { msgs: ib.msgs.slice(-50), unread: ib.uread || 0 } : { msgs: [], unread: 0 }, seat: u.seat && u.seat.exp > this.now() ? { link: u.seat.link, exp: u.seat.exp } : null, seatAsk: u.seatAsk || 0 }, 200, H); }
   /* v3.5.47 · WHOP CHECKOUT (chat/whop-lib.mjs). Chris, Nov 30: "Buying on Whop should unlock VIP and Back a Character in the app
      automatically, until renewal, with the purchase checked against Whop on our side." The member pastes the license key from their orders on
      Whop; Whop's API answers for it (never the app); one membership unlocks one account; 8 misses an hour and it waits. u.vip stays the
@@ -642,7 +680,25 @@ export class Accounts {
     const text = clean(String(b.text || '').replace(/[<>]/g, '').trim()).slice(0, 1000); if (text.length < 2) return json({ error: 'write a message' }, 400, H);
     const t = (await S.get('ib:' + s.key)) || { name: u.name, msgs: [], unread: 0, uread: 0 }, today = t.msgs.filter(m => m.from === 'me' && this.now() - m.t < 864e5).length;
     if (today >= 20) return json({ error: 'that’s 20 messages today — the desk will get back to you' }, 429, H);
-    t.msgs.push({ from: 'me', text, t: this.now() }); t.msgs = t.msgs.slice(-200); t.unread = (t.unread || 0) + 1; t.last = this.now(); t.name = u.name; await S.put('ib:' + s.key, t); return json({ inbox: { msgs: t.msgs.slice(-50), unread: t.uread || 0 } }, 200, H); }
+    t.msgs.push({ from: 'me', text, t: this.now() }); t.msgs = t.msgs.slice(-200); t.unread = (t.unread || 0) + 1; t.last = this.now(); t.name = u.name; t.vip = accessOf(u, this.now()).year; await S.put('ib:' + s.key, t); return json({ inbox: { msgs: t.msgs.slice(-50), unread: t.uread || 0 } }, 200, H); }
+  /* v3.5.51 · the VIP lounge's Telegram seat. A Yearly member taps once. With the bot's token and the VIP lounge's chat on this worker
+     (TG_BOT_TOKEN, TG_VIP_CHAT), Telegram makes a one-person link good for 7 days, the same kind the owner's /vipinvite makes, and the same
+     link comes back until it runs out. Without them the ask lands at the top of the owner's inbox, marked Yearly, and the owner answers
+     with /vipinvite. One ask a day. */
+  async vipSeat(s, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key), now = this.now(); if (!u) return json({ error: 'sign in first' }, 401, H);
+    if (u.owner) return json({ error: 'the owner makes seats with /vipinvite' }, 400, H);
+    if (!accessOf(u, now).year) return json({ error: 'the VIP lounge is on the Yearly plan', year: false }, 403, H);
+    if (u.seat && u.seat.link && u.seat.exp > now + 36e5) return json({ link: u.seat.link, exp: u.seat.exp }, 200, H);
+    const tok = this.env.TG_BOT_TOKEN, chat = this.env.TG_VIP_CHAT;
+    if (tok && chat) { const exp = now + 7 * 864e5, f = this.fetchFn || fetch;
+      try { const r = await f(`https://api.telegram.org/bot${tok}/createChatInviteLink`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, member_limit: 1, expire_date: Math.floor(exp / 1000), name: ('VIP ' + u.name).slice(0, 32) }) });
+        const j = await r.json(), link = j && j.ok && j.result && String(j.result.invite_link || '');
+        if (/^https:\/\/t\.me\/\+?[A-Za-z0-9_-]+$/.test(link || '')) { u.seat = { link, exp, at: now }; await S.put('u:' + s.key, u); return json({ link, exp }, 200, H); } } catch (e) { /* Telegram didn't answer: ask the desk instead */ } }
+    if (u.seatAsk && now - u.seatAsk < 864e5) return json({ asked: true, at: u.seatAsk }, 200, H);
+    const t = (await S.get('ib:' + s.key)) || { name: u.name, msgs: [], unread: 0, uread: 0 };
+    t.msgs.push({ from: 'me', text: '🎟 Asked for a seat in the Telegram VIP lounge', t: now, seat: true }); t.msgs = t.msgs.slice(-200); t.unread = (t.unread || 0) + 1; t.last = now; t.name = u.name; t.vip = true; t.seat = now;
+    u.seatAsk = now; await S.put('ib:' + s.key, t); await S.put('u:' + s.key, u); return json({ asked: true, at: now }, 200, H); }
+
   /* ── the owner's dashboard ── */
   async admin(s, b, H) { const S = this.ctx.storage, now = this.now(), key = String(b.name || '').trim().toLowerCase(), act = String(b.act || '');
     const room = async body => { if (!this.env.ROOM) return null; try { const r = await this.env.ROOM.get(this.env.ROOM.idFromName('lounge')).fetch(new Request('https://x/chat/adm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, admin: this.env.ADMIN_CODE }) })); return await r.json(); } catch (e) { return null; } };
@@ -685,7 +741,8 @@ export class Accounts {
         for (const pre of ['t:', 'b:', 'o:', 'c:', 'r:']) { const L = await S.list({ prefix: pre + key + ':' }); if (L.size) await S.delete([...L.keys()]); }
         { const E = await S.list({ prefix: 'e:' }); const mine = [...E.keys()].filter(k => k.endsWith(':' + key)); if (mine.length) await S.delete(mine); }
         const ses = [...(await S.list({ prefix: 's:' }))].filter(([, v]) => v.key === key).map(([k]) => k); if (ses.length) await S.delete(ses); await S.delete(['u:' + key, 'ib:' + key, 'X:' + key]); this._bd = null; return json({ ok: true }, 200, H); }
-      case 'inbox': { const T = [...(await S.list({ prefix: 'ib:' }))].map(([k, t]) => ({ key: k.slice(3), name: t.name, last: t.last || 0, unread: t.unread || 0, n: t.msgs.length, preview: (t.msgs[t.msgs.length - 1] || {}).text || '', from: (t.msgs[t.msgs.length - 1] || {}).from })).sort((a, b) => b.unread - a.unread || b.last - a.last); return json({ threads: T }, 200, H); }
+      case 'inbox': { const T = [...(await S.list({ prefix: 'ib:' }))].map(([k, t]) => ({ key: k.slice(3), name: t.name, last: t.last || 0, unread: t.unread || 0, n: t.msgs.length, preview: (t.msgs[t.msgs.length - 1] || {}).text || '', from: (t.msgs[t.msgs.length - 1] || {}).from, vip: !!t.vip, seat: !!(t.seat && (t.msgs[t.msgs.length - 1] || {}).seat) }))
+        .sort((a, b) => (+(b.vip && b.unread > 0) - +(a.vip && a.unread > 0)) || b.unread - a.unread || b.last - a.last); return json({ threads: T }, 200, H); }   /* v3.5.51 · Yearly members' unread first: the priority line */
       case 'thread': { const t = await S.get('ib:' + key); if (!t) return json({ thread: { name: b.name, msgs: [] } }, 200, H); t.unread = 0; await S.put('ib:' + key, t); return json({ thread: { name: t.name, msgs: t.msgs.slice(-100) } }, 200, H); }
       case 'reply': { const u = await need(), text = String(b.text || '').replace(/[<>]/g, '').trim().slice(0, 2000); if (!text) return json({ error: 'write a reply' }, 400, H);
         const t = (await S.get('ib:' + key)) || { name: u.name, msgs: [], unread: 0, uread: 0 }; t.msgs.push({ from: 'desk', text, t: now }); t.msgs = t.msgs.slice(-200); t.uread = (t.uread || 0) + 1; t.unread = 0; t.last = now; await S.put('ib:' + key, t); return json({ thread: { name: t.name, msgs: t.msgs.slice(-100) } }, 200, H); }

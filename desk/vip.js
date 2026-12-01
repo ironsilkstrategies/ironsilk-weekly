@@ -29,7 +29,7 @@ export function slot(el, me, A, sub) {
       : `Your Whop plan renews${w.end ? ' on ' + D(w.end) : ''}, and this account keeps up with it.`;
     const head = !viaWhop ? `You’re a member${me.vip ? ' through ' + D(me.vip) : ''}` : w.cancel && w.end ? `You’re a member through ${D(w.end)}` : 'You’re a member';
     el.innerHTML = `<div class="paper vipcard on"><span class="vc-tag" aria-hidden="true">VIP</span><div class="vc-b"><b>${head}</b><p>${why}</p>
-      ${plans(me, A)}<div class="row"><button type="button" class="btn sm" data-go="bank">Back a Character</button></div></div></div>`;
+      ${plans(me, A)}<div class="row"><button type="button" class="btn sm" data-go="bank">Back a Character</button>${me.access && me.access.year ? '<button type="button" class="btn sm vl-open" data-go="lounge">👑 The VIP Lounge</button>' : ''}</div></div></div>`;
     return; }
   if (lg) { el.innerHTML = `<div class="paper vipcard on" id="vipClaim"><span class="vc-tag" aria-hidden="true">PASS</span><div class="vc-b"><b>Your League Pass is on</b>
     <p>Your league’s picks, parlays and props open the minute the card locks, and you can post in the members’ chat. Every other league opens 30 minutes before its games, like the free card.</p>${plans(me, A)}
