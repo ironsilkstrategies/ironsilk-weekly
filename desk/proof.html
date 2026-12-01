@@ -273,7 +273,7 @@ const byD = {};
 async function getJSON(u) { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
 
 function countUp(el, to, ms) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; } const t0 = performance.now();
-  const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  const f = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 function totals() { const T = { cards: 0, sealed: 0, late: 0, pass: 0, pending: 0, w: 0, l: 0, p: 0 }, L = [];
   for (const e of V.days) { if (e.st === 'pass') { T.pass++; continue; } T.cards++; T[e.st] = (T[e.st] || 0) + 1; if (e.st === 'sealed' && e.first && e.at) L.push(e.first - e.at);
@@ -281,13 +281,13 @@ function totals() { const T = { cards: 0, sealed: 0, late: 0, pass: 0, pending: 
   L.sort((a, b) => a - b); T.median = L.length ? L[Math.floor(L.length / 2)] : null; return T; }
 function drawStats() { const T = V.totals = totals(); const cards = T.cards || 0;
   countUp($('#dialN'), T.sealed || 0, 1600); $('#dialL').textContent = `of ${cards} cards sealed before the first game`;
-  const R = FEED && FEED.record; const first = V.days.length ? V.days[V.days.length - 1].d : '';
+  const first = V.days.length ? V.days[V.days.length - 1].d : '';
   $('#stats').innerHTML = [
     `<div class="stat"><b>${T.sealed || 0}<em>/${cards}</em></b><span>cards sealed before their first game, by GitHub's clock</span></div>`,
     `<div class="stat"><b>${T.median ? dur(T.median) : '—'}</b><span>median head start from GitHub's stamp to the first game</span></div>`,
     `<div class="stat"><b>${T.w || 0}<em>–</em>${T.l || 0}</b><span>graded on file since ${first ? fmtD(first) : 'the archive began'}${T.p ? ' · ' + T.p + ' push' : ''}</span></div>`,
     `<div class="stat"><b>${T.pass || 0}</b><span>pass days: nothing cleared the bar, so no card was posted</span></div>`].join('');
-  if (R && R.w != null) $('#ledgerSub').textContent = `Newest first. The desk's running record is ${R.w}–${R.l}${R.first ? ' since ' + fmtD(R.first) : ''}; the public archive starts ${first ? fmtD(first) : ''}, so the days before it aren't on file here.`; }
+  $('#ledgerSub').textContent = `Newest first. The public archive starts ${first ? fmtD(first) : ''}; the days before it aren't on file here.`; }
 
 /* today, straight from the public page: sealed picks stay sealed until their own unlock */
 function drawToday() { const T = FEED && FEED.today; if (!T || !T.d || !T.lockedAt) return; const E = byD[T.d];
