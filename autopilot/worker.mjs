@@ -11,6 +11,7 @@ import * as Mega from './megaphone.mjs';
 import * as F3 from './free3.mjs';   /* v3.3.2 · the daily Free 3 promo post (free3.mjs) */
 import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widgets read the public card from the chat worker */
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
+import * as PV from './proof.mjs';   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
 const env = process.env;
 const REPO = env.GITHUB_REPOSITORY, GH = env.GITHUB_TOKEN, TG = (env.TG_BOT_TOKEN || '').trim(), KEY = (env.AUTOPILOT_KEY || '').trim();
 const BRANCH = 'autopilot-state', FILE = 'tg.enc';
@@ -849,6 +850,14 @@ async function gamesOnSite(tok, deps) { const F = deps?.fetch || fetch, H = { Au
   const t = await F(`https://api.github.com/repos/${SITE}/git/trees/${g.sha}?recursive=1`, { headers: H }); if (!t.ok) return { status: t.status };
   const T = await t.json().catch(() => ({})); return { paths: (T.tree || []).filter(x => x && x.type === 'blob').map(x => `${Gr.GP_DIR}/${x.path}`) }; }
 async function siteText(tok, path, deps) { try { const r = await (deps?.fetch || fetch)(`https://api.github.com/repos/${SITE}/contents/${path}?ref=main`, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw', 'User-Agent': 'thedesk-autopilot' } }); return r.ok ? await r.text() : null; } catch (e) { return null; } }
+/* Dec 1 · the Proof Vault: every 10 minutes, rebuild the days whose archive changed (or whose picks just opened) into public/proof.json.
+   It reads only the site's own archives, GitHub's commit times and the public page; PROOF=off stops it. */
+let PV_AT = 0;
+export async function runProofPass(deps) { if (String(deps?.proof ?? env.PROOF ?? '').trim().toLowerCase() === 'off') return null;
+  const now = deps?.now || Date.now(); if (!deps && now - PV_AT < 10 * 60e3) return null; PV_AT = now;
+  const tok = deps && 'siteTok' in deps ? deps.siteTok : ((env.SITE_TOKEN || '').trim() || SITE_TOK); if (!tok) return null;
+  return PV.runProof({ fetch: deps?.fetch, tok, repo: deps?.repo || SITE, now, feed: await pubFeedNow(deps),
+    commit: (files, msg) => siteCommit(deps?.repo || SITE, tok, files, [], msg, deps) }); }
 export async function runGamePages(state, S, today, deps) { if (String(deps?.gamePages ?? env.GAME_PAGES ?? '').trim().toLowerCase() === 'off') return 0;
   const now = deps?.now || Date.now(), G = S.gp = S.gp || {}, run = deps?.gpRun || GP_RUN; if (run.d !== today) { run.d = today; run.chk = 0; run.res = {}; run.fin = {}; }
   const tok = deps && 'siteTok' in deps ? deps.siteTok : ((env.SITE_TOKEN || '').trim() || SITE_TOK); if (!tok) return 0;
@@ -1143,6 +1152,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       /* v3.3 · the growth desk: the debate (and its settle), Receipts Sunday, the recruiters' shout-out */
       if (SOCMEM) try { const a = (await runDebate(state, SOCMEM.S, today)) + (await runWeekly(state, SOCMEM.S, today)) + (await runFree3(state, SOCMEM.S, today)) + (await runFamily(state, SOCMEM.S, today)); if (a) { acted += a; await socialSave(); } } catch (e) { log('growth', e.message || e); }
       if (SOCMEM) try { if (await runGamePages(state, SOCMEM.S, today)) await socialSave(); } catch (e) { log('game pages', e.message || e); }
+      try { const r = await runProofPass(); if (r && r.built) log('proof vault', r.built + ' day(s)' + (r.same ? ', no change' : r.ok ? ', written' : ', write failed ' + (r.status || ''))); } catch (e) { log('proof vault', e.message || e); }
       try { acted += await runRecruitShout(state); } catch (e) { log('recruiting', e.message || e); }
       /* v3.2 · the safeguards: what the site said about its token, the watchdog, once a run the vault copy and the history squash */
       /* v3.5.9 · once: a state still carrying whole-page fingerprints is saved now (the write trims it), not at the next hourly beat */

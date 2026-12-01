@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TheDesk · The Proof Vault</title>
+<meta name="description" content="Every TheDesk card, sealed before its first game. Stamped by GitHub's clock, re-checkable in your own browser.">
+<meta name="theme-color" content="#050807">
+<meta property="og:title" content="TheDesk · The Proof Vault">
+<meta property="og:description" content="Every card sealed before the first game, stamped by GitHub's clock. Check any fingerprint yourself.">
+<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og.jpg">
+<meta property="og:url" content="https://ironsilkweekly.com/desk/proof.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="canonical" href="https://ironsilkweekly.com/desk/proof.html">
+<style>
+@font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#050807;--bg2:#0a1210;--felt:#0E3B2C;--shade:#06190F;--panel:#0d1714;--line:rgba(242,208,103,.16);--line2:rgba(255,255,255,.07);
+  --foil:#F2D067;--foil-hi:#FFF2BD;--brass:#C4932A;--slip:#F6F1E4;--slip2:#EBE4D0;--ink:#15130F;
+  --win:#33c27f;--win-ink:#16734A;--loss:#ff6b5b;--loss-ink:#C23A2B;--ember:#ff9a3d;--mute:#8d988f;--txt:#eef1ea;--txt2:#b9c2b8;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Franklin,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 70% at 50% -10%,rgba(14,59,44,.85),transparent 60%),radial-gradient(60% 40% at 100% 30%,rgba(196,147,42,.10),transparent 70%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+a{color:var(--foil)}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 16px calc(48px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 0 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--txt);font:800 15px/1 "Big Shoulders",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.brand img{width:28px;height:28px;border-radius:7px}
+.btn{appearance:none;border:1px solid var(--line);background:rgba(242,208,103,.06);color:var(--foil);font:700 12px/1 Franklin,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  padding:10px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:background .2s,transform .15s}
+.btn:hover{background:rgba(242,208,103,.14)}.btn:active{transform:scale(.97)}
+.btn.solid{background:linear-gradient(180deg,var(--foil-hi),var(--foil) 45%,var(--brass));color:#1b1406;border-color:transparent;box-shadow:0 6px 24px rgba(242,208,103,.25),inset 0 1px 0 rgba(255,255,255,.7)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:center;padding:34px 0 18px}
+.eyebrow{font:700 11px/1 Franklin,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--foil);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--foil)}
+h1{margin:14px 0 12px;font:900 clamp(52px,9vw,104px)/.86 "Big Shoulders",sans-serif;letter-spacing:.01em;text-transform:uppercase}
+h1 .foil{background:linear-gradient(100deg,#9c7420 0%,var(--foil) 22%,var(--foil-hi) 34%,var(--foil) 46%,#b8871f 70%,var(--foil) 100%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.lede{font-size:clamp(16px,2.1vw,19px);color:var(--txt2);max-width:34em;margin:0}
+.lede b{color:var(--txt)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.dial{position:relative;aspect-ratio:1;max-width:400px;width:100%;justify-self:center}
+.dial svg{width:100%;height:100%;display:block;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}
+.dial .spin{transform-origin:200px 200px;animation:dialin 2.2s cubic-bezier(.2,.9,.2,1) both}
+@keyframes dialin{from{transform:rotate(-140deg)}to{transform:rotate(0)}}
+.dial .count{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.dial .count b{font:900 clamp(56px,10vw,86px)/.9 "Big Shoulders",sans-serif;color:var(--foil-hi);text-shadow:0 2px 0 #6b4f12,0 0 30px rgba(242,208,103,.35)}
+.dial .count span{font:700 10px/1.3 Franklin,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--foil);max-width:11em;margin-top:6px}
+
+/* stat rail */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:10px 0 26px}
+.stat{background:linear-gradient(180deg,rgba(13,23,20,.96),rgba(7,12,10,.96));padding:18px 16px 16px}
+.stat b{display:block;font:900 clamp(30px,4.6vw,44px)/1 "Big Shoulders",sans-serif;color:var(--txt);letter-spacing:.01em}
+.stat b em{font-style:normal;color:var(--foil)}
+.stat span{display:block;margin-top:6px;font-size:12.5px;color:var(--txt2);line-height:1.35}
+
+/* section heads */
+.sh{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:34px 0 14px;flex-wrap:wrap}
+.sh h2{margin:0;font:900 30px/1 "Big Shoulders",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.sh p{margin:4px 0 0;color:var(--txt2);font-size:13.5px}
+
+/* today */
+.today{position:relative;border-radius:22px;padding:20px;border:1px solid rgba(242,208,103,.35);
+  background:linear-gradient(135deg,rgba(14,59,44,.9),rgba(6,25,15,.95) 60%),#06190F;box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,242,189,.12);overflow:hidden}
+.today::after{content:"";position:absolute;inset:-1px;border-radius:22px;pointer-events:none;background:linear-gradient(120deg,transparent 30%,rgba(255,242,189,.18) 50%,transparent 70%);background-size:250% 100%;animation:sheen 6s linear infinite}
+.today-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:8px;font:800 11px/1 Franklin,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--foil)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--foil);box-shadow:0 0 0 0 rgba(242,208,103,.6);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(242,208,103,0)}100%{box-shadow:0 0 0 0 rgba(242,208,103,0)}}
+.today h3{margin:8px 0 2px;font:900 26px/1.05 "Big Shoulders",sans-serif;text-transform:uppercase}
+.today .meta{color:var(--txt2);font-size:13px}
+.slabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px}
+.slab{position:relative;border-radius:14px;padding:14px;min-height:96px;background:rgba(0,0,0,.28);border:1px solid var(--line2)}
+.slab.sealed{background:repeating-linear-gradient(135deg,rgba(242,208,103,.07) 0 10px,rgba(242,208,103,.02) 10px 20px),rgba(0,0,0,.35);border-color:rgba(242,208,103,.25)}
+.slab .lk{display:flex;align-items:center;gap:8px;font:800 12px/1 Franklin,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--foil)}
+.slab .cd{font:900 30px/1 "Big Shoulders",sans-serif;margin-top:10px;font-variant-numeric:tabular-nums;color:var(--foil-hi)}
+.slab .sub{font-size:12px;color:var(--txt2);margin-top:4px}
+.slab .pk{font:900 22px/1.1 "Big Shoulders",sans-serif;text-transform:uppercase;margin-top:6px}
+.fp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px dashed rgba(242,208,103,.22)}
+.fp code{font:600 12px/1.4 var(--mono);color:var(--foil-hi);word-break:break-all;background:rgba(0,0,0,.3);padding:6px 9px;border-radius:8px;border:1px solid var(--line)}
+.fp small{color:var(--txt2);font-size:12px}
+
+/* calendar */
+.cal{border:1px solid var(--line2);border-radius:18px;padding:16px;background:rgba(10,18,16,.7);overflow-x:auto}
+.cal-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:5px;width:max-content}
+.cell{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.04);cursor:pointer;padding:0;position:relative}
+.cell.sealed{background:linear-gradient(160deg,var(--foil-hi),var(--foil) 40%,var(--brass));border-color:rgba(255,242,189,.5);box-shadow:0 0 10px rgba(242,208,103,.22)}
+.cell.late{background:linear-gradient(160deg,#ffc27a,var(--ember));border-color:#ffc27a}
+.cell.pass{background:transparent;border:1px dashed rgba(242,208,103,.45)}
+.cell.pending{background:rgba(242,208,103,.25);animation:ping 1.8s infinite}
+.cell.none{cursor:default}
+.cell:focus-visible{outline:2px solid var(--foil-hi);outline-offset:2px}
+.cell.pad{visibility:hidden}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--txt2)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.mon{display:flex;gap:0;margin:0 0 6px;font:700 10px/1 Franklin,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);width:max-content;position:relative;height:12px}
+.mon span{position:absolute}
+
+/* filters */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:rgba(0,0,0,.25)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--txt2);font:700 12px/1 Franklin,sans-serif;letter-spacing:.06em;padding:9px 13px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--foil);color:#1b1406}
+
+/* the receipts */
+.ledger{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.rc{position:relative;background:var(--slip);color:var(--ink);border-radius:6px 6px 0 0;padding:18px 18px 22px;box-shadow:0 18px 40px rgba(0,0,0,.45);
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:4px 4px;scroll-margin-top:20px;transition:transform .25s,box-shadow .25s}
+.rc::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:linear-gradient(-45deg,transparent 6px,var(--slip) 6px) 0 0/12px 10px repeat-x,linear-gradient(45deg,transparent 6px,var(--slip) 6px) 0 0/12px 10px repeat-x}
+.rc.fold .rows,.rc.fold .picks,.rc.fold .note,.rc.fold .vf{display:none}
+.rc.fold{padding-bottom:16px;cursor:pointer}.rc.fold .stamp{margin-bottom:0}
+.rc .more{display:none;margin-top:10px;font:800 10.5px/1 Franklin,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#7a5a0e}
+.rc.fold .more{display:block}
+.rc.hl{box-shadow:0 0 0 3px var(--foil),0 18px 50px rgba(242,208,103,.25);transform:translateY(-3px)}
+.rc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rc-d{font:900 26px/1 "Big Shoulders",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.rc-d small{display:block;font:700 10.5px/1.3 Franklin,sans-serif;letter-spacing:.2em;color:#6d6656;margin-top:4px}
+.rc-rec{font:900 22px/1 "Big Shoulders",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stamp{display:inline-block;margin:12px 0 4px;transform:rotate(-2.5deg);padding:6px 10px 5px;border:2.5px solid currentColor;border-radius:6px;font:900 14px/1.05 "Big Shoulders",sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  mix-blend-mode:multiply;opacity:.9;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.stamp.sealed{color:#1d6b46}.stamp.late{color:#b4501a}.stamp.pass{color:#6b6252}.stamp.pending{color:#8a6a12}
+.rows{margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+.rows li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dotted rgba(21,19,15,.22)}
+.rows li span:first-child{color:#5d574a;font-weight:600}
+.rows li span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rows a{color:#7a5a0e;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(122,90,14,.35)}
+.picks{margin:12px 0 0;padding:0;list-style:none}
+.picks li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(21,19,15,.1)}
+.sp{font:800 9.5px/1 Franklin,sans-serif;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--slip);padding:5px 6px;border-radius:4px;min-width:34px;text-align:center}
+.pk2 b{display:block;font:900 17px/1.1 "Big Shoulders",sans-serif;text-transform:uppercase}
+.pk2 small{color:#6d6656;font-size:11.5px}
+.res{font:900 13px/1 "Big Shoulders",sans-serif;letter-spacing:.06em;padding:6px 8px;border-radius:5px;min-width:28px;text-align:center}
+.res.W{background:var(--win-ink);color:#eafff3}.res.L{background:var(--loss-ink);color:#fff0ee}.res.P{background:#6C7068;color:#fff}.res.O{background:transparent;color:#6d6656;border:1px dashed #a39b88}
+.note{margin:12px 0 0;font-size:12px;color:#5d574a;line-height:1.45}
+.vf{margin-top:14px;padding-top:12px;border-top:2px dashed rgba(21,19,15,.18)}
+.vf code{display:block;font:600 11px/1.45 var(--mono);color:#3b352b;word-break:break-all}
+.vf-a{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.vbtn{appearance:none;border:0;background:var(--ink);color:var(--slip);font:800 11px/1 Franklin,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.vbtn[disabled]{opacity:.55;cursor:default}
+.vres{font:800 12px/1.2 Franklin,sans-serif;letter-spacing:.06em}
+.vres.ok{color:#16734A}.vres.bad{color:#C23A2B}
+.match{position:absolute;right:14px;top:56px;transform:rotate(-12deg) scale(1.8);opacity:0;border:3px solid #16734A;color:#16734A;font:900 20px/1 "Big Shoulders",sans-serif;letter-spacing:.12em;padding:6px 10px;border-radius:8px;pointer-events:none;mix-blend-mode:multiply}
+.match.on{animation:thunk .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes thunk{to{opacity:.85;transform:rotate(-12deg) scale(1)}}
+
+/* how it works */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.step{border:1px solid var(--line2);border-radius:18px;padding:18px;background:rgba(10,18,16,.72)}
+.step b{font:900 44px/1 "Big Shoulders",sans-serif;color:var(--foil)}
+.step h4{margin:8px 0 6px;font:900 19px/1.1 "Big Shoulders",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.step p{margin:0;color:var(--txt2);font-size:13.5px}
+.fine{margin-top:16px;color:var(--txt2);font-size:12.5px;border-left:2px solid var(--brass);padding:4px 0 4px 12px}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line2);color:var(--mute);font-size:12px}
+.empty{color:var(--txt2);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:16px}
+.skel{height:220px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.07),rgba(255,255,255,.03));background-size:200% 100%;animation:sheen 1.4s linear infinite}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:var(--foil);color:#1b1406;font:800 13px/1 Franklin,sans-serif;padding:12px 16px;border-radius:999px;transition:.25s;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr;padding-top:18px;gap:6px}
+  .dial{max-width:280px;order:-1;margin-top:6px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .how{grid-template-columns:1fr}
+  .ledger{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="../brand/icon-192.png" alt="">TheDesk</a>
+    <button class="btn" id="share" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share</button>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Receipts, not promises</div>
+      <h1>The Proof<br><span class="foil">Vault</span></h1>
+      <p class="lede" id="lede">Every card TheDesk posts is <b>sealed before its first game</b>. GitHub stamps each one with its own clock, not ours, and a fingerprint lets you check that not one pick moved.</p>
+      <div class="cta"><button class="btn solid" id="verifyAll" type="button">Check every fingerprint</button><a class="btn" href="#how">How it works</a></div>
+    </div>
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="g1" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF2BD"/><stop offset=".35" stop-color="#F2D067"/><stop offset=".75" stop-color="#9c7420"/><stop offset="1" stop-color="#5a420f"/></radialGradient>
+          <radialGradient id="g2" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#123d2f"/><stop offset="1" stop-color="#030806"/></radialGradient>
+          <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF2BD"/><stop offset=".5" stop-color="#C4932A"/><stop offset="1" stop-color="#6b4f12"/></linearGradient>
+        </defs>
+        <circle cx="200" cy="200" r="196" fill="#0b0f0d" stroke="#1d2a24" stroke-width="2"/>
+        <g class="spin">
+          <circle cx="200" cy="200" r="184" fill="url(#g1)"/>
+          <g id="teeth"></g>
+          <circle cx="200" cy="200" r="160" fill="url(#g2)" stroke="url(#g3)" stroke-width="3"/>
+          <g id="ticks"></g>
+          <circle cx="200" cy="200" r="118" fill="none" stroke="rgba(242,208,103,.35)" stroke-width="1" stroke-dasharray="2 6"/>
+        </g>
+        <path d="M200 26 l9 16 h-18z" fill="#FFF2BD"/>
+      </svg>
+      <div class="count"><b id="dialN">—</b><span id="dialL">cards sealed before the first game</span></div>
+    </div>
+  </section>
+
+  <section class="stats" id="stats">
+    <div class="stat"><b>—</b><span>Loading the vault…</span></div><div class="stat"><b>—</b><span>&nbsp;</span></div><div class="stat"><b>—</b><span>&nbsp;</span></div><div class="stat"><b>—</b><span>&nbsp;</span></div>
+  </section>
+
+  <section id="todayWrap" hidden>
+    <div class="sh"><div><h2>Today's card</h2><p>Sealed now. Each pick opens 30 minutes before its game.</p></div></div>
+    <div class="today" id="today"></div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>Every day on file</h2><p>Tap a day to jump to its receipt.</p></div></div>
+    <div class="cal"><div class="mon" id="mon"></div><div class="cal-grid" id="cal"></div>
+      <div class="legend"><span><i style="background:linear-gradient(160deg,#FFF2BD,#F2D067 40%,#C4932A)"></i>Sealed before the first game</span><span><i style="background:#ff9a3d"></i>Late filing</span><span><i style="border:1px dashed rgba(242,208,103,.6)"></i>Pass day, no card</span><span><i style="background:rgba(255,255,255,.06)"></i>Nothing on file</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>The receipts</h2><p id="ledgerSub">Newest first.</p></div>
+      <div class="seg" role="group" aria-label="Filter receipts"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="sealed" aria-pressed="false">Sealed</button><button type="button" data-f="late" aria-pressed="false">Late</button><button type="button" data-f="pass" aria-pressed="false">Pass</button></div>
+    </div>
+    <div class="ledger" id="ledger"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </section>
+
+  <section id="how">
+    <div class="sh"><div><h2>Check it yourself</h2><p>No account, no trust required.</p></div></div>
+    <div class="how">
+      <div class="step"><b>01</b><h4>Sealed at lock</h4><p>When the desk locks a card, it publishes a SHA-256 fingerprint of the exact picks and prices, mixed with a secret key. The picks stay hidden; the fingerprint goes public.</p></div>
+      <div class="step"><b>02</b><h4>GitHub's clock</h4><p>Every card is written to a public GitHub repository. GitHub stamps each write itself, so nobody at TheDesk can backdate one. Each receipt links to that stamp.</p></div>
+      <div class="step"><b>03</b><h4>The key opens it</h4><p>Once every game has started, the key is published. Your browser mixes the picks with the key and gets the same fingerprint, or it doesn't. Tap Check on any receipt.</p></div>
+    </div>
+    <p class="fine" id="fine">Grades are the public page's own. A character's pick counts as official at 70% on a side and 65% on a total through Nov 30, and at 62% with the gut-call cap from Dec 1; records from before each change stay as they were graded.</p>
+  </section>
+
+  <footer class="foot">For entertainment. 21 and over. TheDesk doesn't take bets. Bet only what you can afford to lose. If betting stops being fun, call or text 1-800-MY-RESET.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TZ = 'America/Chicago', OPEN = 30 * 60e3, SITE = 'https://github.com/ironsilkstrategies/', DAY_MS = 864e5;
+const fmtT = t => new Date(t).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) + ' CT';
+const fmtDT = t => new Date(t).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';
+const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+const dur = m => { m = Math.max(0, Math.round(m / 6e4)); const h = Math.floor(m / 60), mm = m % 60; return h ? h + 'h ' + String(mm).padStart(2, '0') + 'm' : mm + 'm'; };
+const price = p => p == null || p === '' ? '' : (+p > 0 ? '+' : '') + p;
+const SP = { nfl: 'NFL', ncaaf: 'NCAAF', cfb: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', cbb: 'NCAAB', mlb: 'MLB', nhl: 'NHL' };
+const spL = s => SP[String(s || '').toLowerCase()] || String(s || '').toUpperCase();
+const res = p => p.push ? 'P' : p.hit === true ? 'W' : p.hit === false ? 'L' : 'O';
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); };
+/* the fingerprint, byte for byte the desk's: SHA-256 of JSON [[sport, game, pick, price], …] + '|' + key */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const fingerprint = async (picks, salt) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(picks.map(x => [x.sp, x.game, x.pick, x.price])) + '|' + salt)));
+window.TheDeskProof = { fingerprint };
+
+/* the dial's milled edge and ticks */
+(() => { let t = '', k = ''; for (let i = 0; i < 72; i++) { const a = i * 5; t += `<rect x="197" y="12" width="6" height="14" rx="1.5" fill="${i % 2 ? '#7a5a14' : '#FFE9A0'}" opacity=".85" transform="rotate(${a} 200 200)"/>`; }
+  for (let i = 0; i < 60; i++) { const L = i % 5 ? 8 : 18; k += `<rect x="199" y="${46}" width="${i % 5 ? 1.5 : 3}" height="${L}" fill="${i % 5 ? 'rgba(242,208,103,.45)' : '#F2D067'}" transform="rotate(${i * 6} 200 200)"/>`; }
+  $('#teeth').innerHTML = t; $('#ticks').innerHTML = k; })();
+
+let V = null, FEED = null, FILTER = 'all';
+const byD = {};
+async function getJSON(u) { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+
+function countUp(el, to, ms) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; } const t0 = performance.now();
+  const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+function totals() { const T = { cards: 0, sealed: 0, late: 0, pass: 0, pending: 0, w: 0, l: 0, p: 0 }, L = [];
+  for (const e of V.days) { if (e.st === 'pass') { T.pass++; continue; } T.cards++; T[e.st] = (T[e.st] || 0) + 1; if (e.st === 'sealed' && e.first && e.at) L.push(e.first - e.at);
+    for (const p of e.picks || []) { const r = res(p); if (r === 'W') T.w++; else if (r === 'L') T.l++; else if (r === 'P') T.p++; } }
+  L.sort((a, b) => a - b); T.median = L.length ? L[Math.floor(L.length / 2)] : null; return T; }
+function drawStats() { const T = V.totals = totals(); const cards = T.cards || 0;
+  countUp($('#dialN'), T.sealed || 0, 1600); $('#dialL').textContent = `of ${cards} cards sealed before the first game`;
+  const R = FEED && FEED.record; const first = V.days.length ? V.days[V.days.length - 1].d : '';
+  $('#stats').innerHTML = [
+    `<div class="stat"><b>${T.sealed || 0}<em>/${cards}</em></b><span>cards sealed before their first game, by GitHub's clock</span></div>`,
+    `<div class="stat"><b>${T.median ? dur(T.median) : '—'}</b><span>median head start from GitHub's stamp to the first game</span></div>`,
+    `<div class="stat"><b>${T.w || 0}<em>–</em>${T.l || 0}</b><span>graded on file since ${first ? fmtD(first) : 'the archive began'}${T.p ? ' · ' + T.p + ' push' : ''}</span></div>`,
+    `<div class="stat"><b>${T.pass || 0}</b><span>pass days: nothing cleared the bar, so no card was posted</span></div>`].join('');
+  if (R && R.w != null) $('#ledgerSub').textContent = `Newest first. The desk's running record is ${R.w}–${R.l}${R.first ? ' since ' + fmtD(R.first) : ''}; the public archive starts ${first ? fmtD(first) : ''}, so the days before it aren't on file here.`; }
+
+/* today, straight from the public page: sealed picks stay sealed until their own unlock */
+function drawToday() { const T = FEED && FEED.today; if (!T || !T.d || !T.lockedAt) return; const E = byD[T.d];
+  if (E && E.picks && E.picks.length && E.picks.every(p => p.hit != null || p.push)) return;   /* fully graded: the receipt below says it all */
+  const C = T.commit || {}; const pk = T.picks || []; const now = Date.now();
+  const slab = (p, i) => { if (p.hidden) { const at = p.unlockAt || (Date.parse(p.start) - OPEN);
+      return `<div class="slab sealed"><div class="lk"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9h-2zm-8 0V7a3 3 0 0 1 6 0v2H9z"/></svg>Pick ${i + 1} · ${esc(spL(p.sp))}</div>
+        <div class="cd" data-at="${isFinite(at) ? at : ''}">${isFinite(at) ? dur(at - now) : 'Sealed'}</div><div class="sub">${isFinite(at) ? 'opens ' + fmtT(at) : 'opens before its game'}</div></div>`; }
+    return `<div class="slab"><div class="lk" style="color:var(--txt2)">Pick ${i + 1} · ${esc(spL(p.sp))}${p.start ? ' · ' + fmtT(Date.parse(p.start)) : ''}</div><div class="pk">${esc(p.pick)} <span style="color:var(--foil)">${esc(price(p.price))}</span></div><div class="sub">${esc(p.gl || p.game || '')}${res(p) !== 'O' ? ' · <b style="color:' + (res(p) === 'W' ? 'var(--win)' : res(p) === 'L' ? 'var(--loss)' : 'var(--txt)') + '">' + res(p) + '</b>' : ''}</div></div>`; };
+  const gh = E && E.at ? `<a href="${SITE}ironsilk-weekly-site/commit/${esc(E.sha)}" target="_blank" rel="noopener">GitHub stamp ${fmtT(E.at)}</a>` : `<a href="${SITE}ironsilk-weekly-site/commits/main/public/picks-${esc(T.d)}.json" target="_blank" rel="noopener">GitHub history</a>`;
+  $('#today').innerHTML = `<div class="today-h"><div><span class="live"><i></i>Live · ${esc(fmtD(T.d))}</span><h3>${pk.length} pick${pk.length === 1 ? '' : 's'} sealed at ${fmtT(T.lockedAt)}</h3><div class="meta">${gh}</div></div></div>
+    <div class="slabs">${pk.map(slab).join('')}</div>
+    ${C.hash ? `<div class="fp"><small>Fingerprint</small><code>${esc(C.hash)}</code><small>${C.salt ? 'Key published' : 'Key opens once every game has started'}</small></div>` : ''}`;
+  $('#todayWrap').hidden = false; tick(); }
+function tick() { const now = Date.now(); let open = false; document.querySelectorAll('.cd[data-at]').forEach(e => { const at = +e.dataset.at; if (!at) return; if (at <= now) { e.textContent = 'Opening…'; open = true; } else e.textContent = dur(at - now); });
+  if (open && !tick.re) { tick.re = 1; setTimeout(() => location.reload(), 45e3); } }
+
+function drawCal() { const days = V.days; if (!days.length) return; const first = days[days.length - 1].d, last = FEED && FEED.today && FEED.today.d > days[0].d ? FEED.today.d : days[0].d;
+  const t0 = Date.parse(first + 'T12:00:00Z'), t1 = Date.parse(last + 'T12:00:00Z'); const dow = (new Date(t0).getUTCDay() + 6) % 7; let h = '', mon = '';
+  for (let i = 0; i < dow; i++) h += '<span class="cell pad"></span>';
+  let col = 0, lastM = ''; for (let t = t0, i = dow; t <= t1; t += DAY_MS, i++) { const d = new Date(t).toISOString().slice(0, 10); const E = byD[d];
+    if (i % 7 === 0) col = i / 7; const m = d.slice(0, 7); if (m !== lastM) { lastM = m; mon += `<span style="left:${Math.floor(i / 7) * 27}px">${new Date(t).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' })}</span>`; }
+    const st = E ? E.st : (FEED && FEED.today && FEED.today.d === d ? 'pending' : 'none');
+    const rec = E && E.picks ? E.picks.reduce((a, p) => (res(p) === 'W' ? a.w++ : res(p) === 'L' ? a.l++ : 0, a), { w: 0, l: 0 }) : null;
+    const lab = `${fmtD(d)}: ${st === 'sealed' ? 'sealed before the first game' : st === 'late' ? 'late filing' : st === 'pass' ? 'pass day' : st === 'pending' ? "today's card" : 'nothing on file'}${rec && (rec.w || rec.l) ? ` · ${rec.w}–${rec.l}` : ''}`;
+    h += `<button type="button" class="cell ${st}" data-d="${d}" title="${esc(lab)}" aria-label="${esc(lab)}"${st === 'none' ? ' tabindex="-1"' : ''}></button>`; }
+  $('#cal').innerHTML = h; $('#mon').innerHTML = mon; $('#mon').style.width = (Math.ceil((dow + (t1 - t0) / DAY_MS + 1) / 7) * 27) + 'px';
+  $('#cal').onclick = e => { const b = e.target.closest('.cell'); if (!b || b.classList.contains('none')) return; const d = b.dataset.d; if (!byD[d]) { $('#todayWrap').scrollIntoView({ behavior: 'smooth' }); return; } setFilter('all'); jump(d); }; }
+
+function receipt(e, i) { const pk = e.picks || []; const rec = pk.reduce((a, p) => (a[res(p)]++, a), { W: 0, L: 0, P: 0, O: 0 });
+  const lead = e.first && e.at ? e.first - e.at : null;
+  const stamp = e.st === 'sealed' ? `<span class="stamp sealed">Sealed ${dur(lead)} before first game</span>`
+    : e.st === 'late' ? `<span class="stamp late">Late filing</span>` : e.st === 'pass' ? `<span class="stamp pass">Pass day · no card</span>` : `<span class="stamp pending">Awaiting GitHub's stamp</span>`;
+  const repo = e.repo === 'legacy' ? 'ironsilk-weekly' : 'ironsilk-weekly-site';
+  const rows = e.st === 'pass' ? `<li><span>Desk checked</span><span>${e.lockedAt ? fmtT(e.lockedAt) : '—'}</span></li>` : [
+    `<li><span>Locked (desk clock)</span><span>${e.lockedAt ? fmtDT(e.lockedAt) : '—'}</span></li>`,
+    `<li><span>GitHub stamp</span><span>${e.at ? `<a href="${SITE}${repo}/commit/${esc(e.sha)}" target="_blank" rel="noopener">${fmtDT(e.at)} ↗</a>` : '—'}</span></li>`,
+    `<li><span>First game</span><span>${e.first ? fmtDT(e.first) : '—'}</span></li>`].join('');
+  const plist = pk.length ? `<ul class="picks">${pk.map(p => `<li><span class="sp">${esc(spL(p.sp))}</span><span class="pk2"><b>${esc(p.pick)} ${esc(price(p.price))}</b><small>${esc(p.gl || p.game)}${p.start ? ' · ' + fmtT(Date.parse(p.start)) : ''}</small></span><span class="res ${res(p)}">${res(p) === 'O' ? '—' : res(p)}</span></li>`).join('')}</ul>`
+    : e.n ? `<p class="note">${e.n} pick${e.n === 1 ? '' : 's'} sealed. They weren't opened in this day's public archive, so they aren't shown here.</p>` : `<p class="note">No pick cleared the bar, so the desk posted nothing. Passing is part of the record.</p>`;
+  const notes = [];
+  if (e.st === 'late') notes.push(`Locked at ${fmtT(e.lockedAt)} on the desk's clock, but GitHub's first copy of this final card came ${dur(e.at - e.first)} after the first game, so it doesn't count as sealed here.`);
+  if (e.src === 'page') notes.push(`The archive was last written while this card was still sealed; its picks are shown from the public page's own history.`);
+  if (e.changes) notes.push(`The card was re-locked ${e.changes === 1 ? 'once' : e.changes + ' times'} before this version; the stamp is the first copy of the final card.`);
+  const vf = e.hash ? `<div class="vf"><small style="font:700 10px/1 Franklin,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#6d6656">Fingerprint</small><code>${esc(e.hash)}</code>
+    <div class="vf-a">${e.salt && pk.length && !e.src ? `<button class="vbtn" type="button" data-v="${e.d}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>Check it</button><span class="vres" id="vr-${e.d}"></span>`
+      : `<span class="vres" style="color:#6d6656;font-weight:600">${e.st === 'pass' ? 'Fingerprint of an empty card.' : "The key for this card was never published, so its fingerprint can't be re-checked. GitHub's stamp still dates the sealed card."}</span>`}</div></div>` : '';
+  return `<article class="rc${i >= 6 ? ' fold' : ''}" id="d-${e.d}" data-st="${e.st}" data-d="${e.d}"><span class="match" id="m-${e.d}">Match</span><div class="rc-h"><div class="rc-d">${esc(fmtD(e.d))}<small>${e.n ? e.n + ' pick' + (e.n === 1 ? '' : 's') + ' · ' + [...new Set(e.sp.map(spL))].join(' · ') : 'Pass'}</small></div>
+    ${rec.W + rec.L + rec.P ? `<div class="rc-rec"><span style="color:var(--win-ink)">${rec.W}</span>–<span style="color:var(--loss-ink)">${rec.L}</span>${rec.P ? `–${rec.P}` : ''}</div>` : ''}</div>
+    ${stamp}<ul class="rows">${rows}</ul>${plist}${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}${vf}<span class="more">Open receipt</span></article>`; }
+
+function drawLedger() { const L = V.days.filter(e => FILTER === 'all' || e.st === FILTER); $('#ledger').innerHTML = L.length ? L.map(receipt).join('') : '<div class="empty">Nothing here.</div>'; }
+function setFilter(f) { FILTER = f; document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f)); drawLedger(); }
+function jump(d) { const el = document.getElementById('d-' + d); if (!el) return; el.classList.remove('fold'); el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  document.querySelectorAll('.rc.hl').forEach(x => x.classList.remove('hl')); el.classList.add('hl'); history.replaceState(null, '', '?d=' + d); }
+
+async function verify(d, quiet) { const e = byD[d]; const out = document.getElementById('vr-' + d), btn = document.querySelector(`[data-v="${d}"]`); if (!e || !e.salt) return null;
+  if (btn) btn.disabled = true; let ok = false; try { ok = (await fingerprint(e.picks, e.salt)) === e.hash; } catch (er) { if (out) { out.textContent = "This browser can't run the check."; out.className = 'vres bad'; } return null; }
+  if (out) { out.textContent = ok ? 'Fingerprint matches. Not one pick or price moved.' : 'Mismatch: these picks do not produce this fingerprint.'; out.className = 'vres ' + (ok ? 'ok' : 'bad'); }
+  const m = document.getElementById('m-' + d); if (m && ok) { m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); }
+  if (!quiet && ok && navigator.vibrate) try { navigator.vibrate(12); } catch (er) { }
+  return ok; }
+
+document.addEventListener('click', e => { const f = e.target.closest('.rc.fold'); if (f) { f.classList.remove('fold'); return; } const b = e.target.closest('[data-v]'); if (b) verify(b.dataset.v); const s = e.target.closest('.seg button'); if (s) setFilter(s.dataset.f); });
+$('#verifyAll').onclick = async () => { if (!V) return; setFilter('all'); const L = V.days.filter(e => e.salt && e.picks.length && !e.src); let ok = 0;
+  for (const e of L) { const el = document.getElementById('d-' + e.d); if (el) el.classList.remove('fold'); if (await verify(e.d, true)) ok++; } toast(`${ok} of ${L.length} published keys reproduce their fingerprints`); };
+$('#share').onclick = async () => { const url = location.href.split('#')[0]; const T = V && V.totals; const text = T ? `${T.sealed} of ${T.cards} TheDesk cards sealed before the first game, stamped by GitHub. Check any of them yourself.` : 'TheDesk · The Proof Vault';
+  try { if (navigator.share) { await navigator.share({ title: 'TheDesk · The Proof Vault', text, url }); return; } await navigator.clipboard.writeText(url); toast('Link copied'); } catch (er) { } };
+
+(async () => {
+  try { V = await getJSON('../public/proof.json'); } catch (er) { $('#ledger').innerHTML = '<div class="empty">The vault couldn\'t be read just now. Try again in a minute.</div>'; return; }
+  try { FEED = await getJSON('../public/picks.json'); } catch (er) { FEED = null; }
+  V.days = (V.days || []).sort((a, b) => a.d < b.d ? 1 : -1); V.days.forEach(e => { byD[e.d] = e; });
+  /* the page's newest grades on top of the vault's (the vault is rebuilt by the desk's worker; the page can be a few minutes newer) */
+  if (FEED) { const S = {}; [...(FEED.history || []), FEED.today].filter(Boolean).forEach(h => (h.picks || []).forEach(p => { if (!p.hidden && p.game) S[h.d + '|' + p.game + '|' + p.pick] = p; }));
+    V.days.forEach(e => (e.picks || []).forEach(p => { const g = S[e.d + '|' + p.game + '|' + p.pick]; if (g && (g.hit != null || g.push)) { p.hit = g.push ? null : g.hit; p.push = !!g.push; } })); }
+  drawStats(); drawToday(); drawCal(); drawLedger(); setInterval(tick, 1000);
+  const q = new URLSearchParams(location.search).get('d'); if (q && byD[q]) setTimeout(() => jump(q), 300);
+})();
+})();
+</script>
+</body></html>
