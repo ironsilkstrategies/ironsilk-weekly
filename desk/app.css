@@ -1499,6 +1499,10 @@ em.own,em.sus{font:800 9.5px/1 var(--text);font-style:normal;letter-spacing:.06e
 .pcard .pstamp.w{color:#16734A}.pcard .pstamp.l{color:#B3261E}.pcard .pstamp.p{color:#5b6a60}.pcard .pstamp.live{color:#B3261E;background:#fff4f2}
 /* "Best value" was cream on gold (the plan's own span rule won) */
 .plan>.pl-tag{color:var(--ink);font-size:12px;line-height:1.1}
+/* v104 · every plan card opens its own Whop checkout; the league pass spans the row with a button per league */
+.plan{display:flex;flex-direction:column}.plan>.pl-go{margin-top:auto;padding-top:0}.plan>span+.pl-go{margin-top:12px}
+.plan.wide{grid-column:1/-1}.pl-lg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pl-lg .btn{flex:1 1 120px}
+.pass .pl-yr{margin-top:10px}
 .rc-odds small{color:#e9c25a}
 .blank .f-rec{margin-top:12px;font-size:14px;color:var(--ink-2)}.blank .f-rec strong{color:var(--ink)}
 .pmore{display:flex;justify-content:center;margin:18px 0 6px}.pmore .btn small{opacity:.75;font-weight:600;margin-left:6px}
