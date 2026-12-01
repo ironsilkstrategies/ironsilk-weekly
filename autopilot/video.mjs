@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as Soc from './social.mjs';
 import * as Gr from './growth.mjs';
+import * as Mo from './motion.mjs';   /* Dec 1 · the SRO look in motion; the still cards below stay as the fallback */
 const env = process.env, log = (...a) => console.log('[video]', ...a);
 const TOKEN = () => (env.TG_BOT_TOKEN || '').trim();
 if (TOKEN() && env.GITHUB_ACTIONS === 'true') console.log('::add-mask::' + TOKEN());
@@ -71,8 +72,10 @@ export async function main(deps = {}) { const now = deps.now || Date.now(), toda
   const feed = deps.feed || await getJSON(`https://raw.githubusercontent.com/${SITE}/main/public/picks.json?t=${Math.floor(now / 6e5)}`, F); if (!feed) { log('couldn\'t read the public page'); return 0; }
   const coach = 'coach' in deps ? deps.coach : await getJSON(FEEDS + 'coach.json', F);
   const spec = Gr.videoSpec(feed, now, today, { app: env.APP_URL || feed.home || '', coach }); if (!spec) { log('nothing to show today (no debate on the board, under two graded calls yesterday)'); return 0; }
-  const pngs = await renderFrames(spec, deps); if (!pngs) { log('no picture renderer installed'); return 0; }
-  const mp4 = (deps.encode || encode)(pngs); if (!mp4) return 0; log('video ·', spec.kind, '·', spec.title, '·', (mp4.length / 1e6).toFixed(2), 'MB ·', spec.frames.length, 'frames');
+  /* Dec 1 · the motion video first (motion.mjs, the SRO look); if it can't be drawn, the old crossfaded still cards */
+  let mp4 = deps.encode ? null : await (deps.motion || Mo.renderVideo)(spec), how = 'motion';
+  if (!mp4) { const pngs = await renderFrames(spec, deps); if (!pngs) { log('no picture renderer installed'); return 0; } mp4 = (deps.encode || encode)(pngs); how = 'stills'; }
+  if (!mp4) return 0; log('video ·', how, '·', spec.kind, '·', spec.title, '·', (mp4.length / 1e6).toFixed(2), 'MB ·', spec.frames.length, 'parts');
   const chan = ((feed.social && feed.social.tg) || '').match(/t\.me\/([A-Za-z0-9_]{4,})/); const chanAt = chan ? '@' + chan[1] : null;
   const ids = String(env.VIDEO_OWNER_ID || '').split(/[\s,]+/).filter(x => /^\d{3,20}$/.test(x)); const who = ids.length ? ids : await owners([chanAt].filter(Boolean), F);
   const cap = `🎬 Today's video: ${spec.kind === 'debate' ? 'the debate' : 'yesterday\'s receipts'} (${spec.title}). Save it, then post it to TikTok, Reels and Shorts.\n\nCaption:\n${spec.caption}`;

@@ -13,17 +13,20 @@ concurrency:
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20   # Dec 1 · the motion video draws ~620 frames on 4 threads (about 2 minutes; the stills fallback is seconds)
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: autopilot
+          sparse-checkout: |
+            autopilot
+            desk
+            brand
       - uses: actions/setup-node@v5
         with:
           node-version: '20'
           cache: npm
           cache-dependency-path: autopilot/package-lock.json
-      - run: npm ci --prefix autopilot --no-audit --no-fund   # the frame renderer (satori + resvg) and its fonts
+      - run: npm ci --prefix autopilot --no-audit --no-fund   # the frame renderer (satori + resvg) and its fonts (Plex Mono + Barlow Condensed for the SRO look)
       - name: ffmpeg (a pinned static build from npm, seconds; apt only if that fails — its mirrors took 7 minutes on Nov 19)
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/ff" ffmpeg-static@5.2.0 || true
