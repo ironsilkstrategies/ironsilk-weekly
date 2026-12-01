@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A0D12">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<title>Social Kit · TheDesk</title>
+<!-- The Social Kit (Dec 1): one tap makes the day's story, feed post and Telegram square from the public card, in the
+     Status Report's look. Sealed picks stay sealed. It makes pictures and words only; it posts nothing. -->
+<style>
+  :root{--bg:#0A0D12;--card:#10151D;--rule:#243042;--ink:#F2F4F8;--soft:#C9D2DE;--mute:#8D9AAE;--gold:#F2C94C;--green:#3DDC84}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+    background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px}
+  .bar{height:6px;margin:-16px -16px 16px;background:linear-gradient(90deg,#C9A227,#F2C94C 55%,#FFE8A3 80%,#F2C94C)}
+  header{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto 14px}
+  header img{width:44px;height:44px;border-radius:50%}
+  header h1{margin:0;font-size:20px;letter-spacing:.02em}
+  header h1 span{color:var(--gold)}
+  header a{margin-left:auto;color:var(--mute);text-decoration:none;font-size:13px;border:1px solid var(--rule);border-radius:999px;padding:6px 12px}
+  .state{max-width:1100px;margin:0 auto 14px;color:var(--soft);font-size:14px;min-height:20px}
+  .acts{max-width:1100px;margin:0 auto 18px;display:flex;flex-wrap:wrap;gap:8px}
+  button{font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px;cursor:pointer}
+  button.gold{background:linear-gradient(90deg,#C9A227,#F2C94C);color:#1A1406;border:0}
+  button:active{transform:translateY(1px)}
+  .grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+  figure{margin:0;background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:10px}
+  figure canvas{display:block;width:100%;height:auto;border-radius:10px;background:#000}
+  figcaption{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  figcaption b{color:var(--ink);font-weight:600;letter-spacing:.04em}
+  figcaption button{margin-left:auto;padding:8px 10px;font-size:12px;border-radius:10px}
+  figcaption button+button{margin-left:0}
+  .words{max-width:1100px;margin:18px auto 0}
+  .words label{display:block;color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+  textarea{width:100%;min-height:210px;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  .note{max-width:1100px;margin:12px auto 0;color:var(--mute);font-size:12px}
+  #kitToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);font-weight:600;padding:10px 16px;border-radius:999px;transition:.2s;pointer-events:none}
+  #kitToast.on{opacity:1;transform:translateX(-50%)}
+  @media (max-width:820px){.grid{grid-template-columns:1fr 1fr}.grid figure:first-child{grid-row:span 2}}
+  @media (max-width:520px){.grid{grid-template-columns:1fr}.grid figure:first-child{grid-row:auto}}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<header><img src="brand/badge-112.png" alt=""><h1>Social <span>Kit</span></h1><a href="nfl.html?deck=1">☀ Deck</a></header>
+<div class="state" id="kitState" role="status" aria-live="polite">Loading…</div>
+<div class="acts">
+  <button class="gold" data-kit="all">📤 Share all three</button>
+  <button data-kit="words">📋 Copy the words</button>
+  <button data-kit="refresh">↻ Refresh</button>
+</div>
+<div class="grid">
+  <figure><canvas id="kit-story" width="1080" height="1920" aria-label="Story, 9:16"></canvas>
+    <figcaption><b>Story</b> 9:16<button data-kit="one:story">Share</button><button data-kit="save:story">Save</button></figcaption></figure>
+  <figure><canvas id="kit-feed" width="1080" height="1350" aria-label="Feed post, 4:5"></canvas>
+    <figcaption><b>Feed</b> 4:5<button data-kit="one:feed">Share</button><button data-kit="save:feed">Save</button></figcaption></figure>
+  <figure><canvas id="kit-square" width="1080" height="1080" aria-label="Telegram square, 1:1"></canvas>
+    <figcaption><b>Telegram</b> 1:1<button data-kit="one:square">Share</button><button data-kit="save:square">Save</button></figcaption></figure>
+</div>
+<div class="words"><label for="kitWords">Words for Telegram and Facebook</label><textarea id="kitWords" spellcheck="false"></textarea></div>
+<p class="note">Made from the public card only. A sealed pick stays sealed in every picture and in the words, and opens on its own at unlock. Nothing here posts anywhere: Share hands the pictures to your phone's share sheet.</p>
+<div id="kitToast"></div>
+<script type="module">import { open } from './desk/kit.js?v=1'; open();</script>
+</body>
+</html>
