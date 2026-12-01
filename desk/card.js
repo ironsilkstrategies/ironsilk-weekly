@@ -7,7 +7,8 @@
    It shows who agrees, never how they got there. The app hands its helpers over once with cardApi(). */
 import { chipSvg } from './insignia.js?v=1';
 
-export const BAR = 0.70;   /* the desk's bar for an official pick (70/65 floor, v3.5.43: the public line is 70) */
+export const BAR = 0.62;   /* the desk's bar for an official pick: 62% on the honest number from the Dec 1 card (Chris, Nov 30: "62") */
+const BARP = Math.round(BAR * 100);
 let A = null;
 export const cardApi = a => { A = a; };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,13 +16,13 @@ const pct = p => Math.round((+p || 0) * 100);
 const RC = 2 * Math.PI * 39;   /* the ring's length (r 39 on a 92 grid) */
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
 
-/* the ring: fills to the pick's confidence; the notch marks the 70% bar. Gold over the bar, slate under it. */
+/* the ring: fills to the pick's confidence; the notch marks the desk's bar. Gold over the bar, slate under it. */
 export function ringHtml(p) {
   if (p == null || p === '' || !Number.isFinite(+p)) return '';
   const v = Math.max(0, Math.min(1, +p)), on = v >= BAR;
-  return `<div class="pc-gauge"><div class="pc-ring${on ? ' on' : ''}" role="img" aria-label="${pct(v)}% confidence, ${on ? 'over' : 'under'} the desk’s 70% bar">
+  return `<div class="pc-gauge"><div class="pc-ring${on ? ' on' : ''}" role="img" aria-label="${pct(v)}% confidence, ${on ? 'over' : 'under'} the desk’s ${BARP}% bar">
     <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false"><circle class="tr" cx="46" cy="46" r="39"/><circle class="fl" cx="46" cy="46" r="39" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - v)).toFixed(1)}"/><line class="nt" x1="90" y1="46" x2="77" y2="46" transform="rotate(${Math.round(BAR * 360)} 46 46)"/></svg>
-    <div class="v"><b>${pct(v)}%</b><small>Confidence</small></div></div><small class="pc-bar${on ? ' on' : ''}" aria-hidden="true">${on ? '✓ Over 70%' : 'Under 70%'}</small></div>`;
+    <div class="v"><b>${pct(v)}%</b><small>Confidence</small></div></div><small class="pc-bar${on ? ' on' : ''}" aria-hidden="true">${on ? `✓ Over ${BARP}%` : `Under ${BARP}%`}</small></div>`;
 }
 
 /* the consensus rail: who's with it and who's against, as chips */
@@ -83,7 +84,7 @@ export function pickCard(x0, i, key, opt = {}) {
   /* v82 · "spread" is the desk's every-sport slot, not a point spread. v97 · the history-tuned line only when the pick really is under the bar
      (a 70.2% pick read "under the 70% bar" on Nov 29) */
   const under = x.p != null && x.p < BAR;
-  const fine = x.spread ? `🌐 Every-sport pick: ${A.LEAGUE[x.sp] ? A.LEAGUE[x.sp] + '’s' : 'this league’s'} best read today${under ? ', under the usual 70% bar,' : ''} on the card so every league gets a play.` : x.tuned && under ? 'History-tuned: under the 70% bar, in because picks like it have made money.' : '';
+  const fine = x.spread ? `🌐 Every-sport pick: ${A.LEAGUE[x.sp] ? A.LEAGUE[x.sp] + '’s' : 'this league’s'} best read today${under ? `, under the desk’s ${BARP}% bar,` : ''} on the card so every league gets a play.` : x.tuned && under ? `History-tuned: under the ${BARP}% bar, in because picks like it have made money.` : '';
   const stub = opt.noRead ? '' : stubHtml(x), priced = x.price != null && x.price !== '';
   const track = !graded && x.pick && x.game ? `<button type="button" class="pc-track" data-act="trackpick" data-sp="${esc(x.sp)}" data-game="${esc(x.game)}" data-pick="${esc(x.pick)}" data-price="${priced ? esc(String(x.price)) : ''}" data-start="${esc(x.start || '')}" aria-label="Track ${esc(label)}">Track it ›</button>` : '';
   const foot = !graded && (priced || track) ? `<div class="pc-foot">${priced ? `<span>To win 1u <b>${A.unitsWon(+x.price).toFixed(2)}u</b></span>` : '<span></span>'}${track}</div>` : '';

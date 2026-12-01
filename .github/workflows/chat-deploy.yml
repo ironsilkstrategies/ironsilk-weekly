@@ -1,6 +1,8 @@
 name: Chat server
 # Deploys the members' chatroom (chat/) to Cloudflare Workers. Keys come only from repository secrets and are never printed:
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (Cloudflare) · CHAT_ADMIN_CODE (the owner's code, 24+ characters).
+# v3.5.47 · Whop checkout: WHOP_API_KEY (a Whop API key with member:basic:read) and WHOP_PRODUCT_ID (TheDesk VIP's prod_…, a secret
+#   or a repository variable) become the worker's secrets, so buying VIP on Whop unlocks the account. Without the key it skips.
 # v3.3.2 · the Facebook inbox (chat/fb-inbox.mjs) rides on the same worker: with FB_APP_ID + FB_APP_SECRET added next to the
 #   FB_PAGE_ID + FB_PAGE_TOKEN the posting already uses, this sets the worker's keys, points the app's Page webhooks (feed +
 #   messages) at /fb/hook with a verify token made from the app secret, and subscribes the Page. Without them it skips.
@@ -26,6 +28,8 @@ jobs:
       FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
       FB_APP_ID: ${{ secrets.FB_APP_ID }}
       FB_APP_SECRET: ${{ secrets.FB_APP_SECRET }}
+      WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}
+      WHOP_PRODUCT_ID: ${{ secrets.WHOP_PRODUCT_ID || vars.WHOP_PRODUCT_ID }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,6 +44,12 @@ jobs:
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; echo "No account ID secret: Wrangler finds the account from the token."; fi
           npx --yes wrangler@3 deploy
           if [ -n "$CHAT_ADMIN_CODE" ]; then printf '%s' "$CHAT_ADMIN_CODE" | npx --yes wrangler@3 secret put ADMIN_CODE >/dev/null && echo "Owner code set."; else echo "CHAT_ADMIN_CODE isn't set: the room works, but nobody can be owner yet."; fi
+      - name: Whop checkout (buying VIP on Whop unlocks the account)
+        working-directory: chat
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then exit 0; fi
+          if [ -n "$WHOP_API_KEY" ]; then printf '%s' "$WHOP_API_KEY" | npx --yes wrangler@3 secret put WHOP_API_KEY >/dev/null && echo "Whop key set."; else echo "Whop checkout: add the WHOP_API_KEY secret (a Whop API key with member:basic:read) to switch it on."; fi
+          if [ -n "$WHOP_PRODUCT_ID" ]; then printf '%s' "$WHOP_PRODUCT_ID" | npx --yes wrangler@3 secret put WHOP_PRODUCT_ID >/dev/null && echo "Whop product set."; else echo "Whop checkout: no WHOP_PRODUCT_ID, so a membership in any of the account's Whop products unlocks VIP."; fi
       - name: Facebook inbox (comment FREE 3 → a private reply · the Page's inbox → an automated first reply)
         working-directory: chat
         run: |

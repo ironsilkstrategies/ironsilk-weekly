@@ -16,7 +16,8 @@ const BAD = ['fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'fag'
 import { get as chal, inLib, checkpoints, ROUTES, ruleCheck, tierOf, rankOf } from './chal-lib.mjs';
 import { fbHook, Inbox } from './fb-inbox.mjs';
 import { Push, pushKeyOf } from './push-do.mjs';
-import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
+import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';
+import { keyOk, whopFetch, whopRead, whopKeep, vipOf, whopDue, WHOP_OK } from './whop-lib.mjs';   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
 /* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
 const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
 import { DR_FMT, DR_SINGLE, DR_PARLAY, DR_PICK_MS, DR_OPEN_MS, DR_DAYS, DR_FEES, DR_XP_WIN, DR_XP_PLAY, drSnake, drPool, drAutoPick, drBoardGame, drCallers, drAssign, drAutoLegs, drDay, drStatus, drRank } from './draft-lib.mjs';   /* v3.3.2 · the Facebook inbox: comment FREE 3 → a private reply; the Page's inbox → an automated first reply */
@@ -272,7 +273,8 @@ export class Accounts {
       if (p === '/acct/bank/put') return this.bankPut(req, b, H);
       const s = await this.pass(b.token); if (!s) return json({ error: 'sign in first' }, 401, H);
       if (p === '/acct/me') return this.me(s, H);
-      if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); return json(o || { none: true }, 200, H); }
+      if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
+      if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); await this.cotdSeen(s.key); return json(o || { none: true }, 200, H); }
       if (p === '/acct/bank') return this.bank(s, H);
       if (p === '/acct/bank/back') return this.bankBack(s, b, H);
       if (p === '/acct/bank/pull') return this.bankPull(s, b, H);
@@ -337,10 +339,45 @@ export class Accounts {
     if (!u.dd) { u.dd = ddWallet(u); u.dd.at = this.now(); await S.put('u:' + s.key, u); }
     const L = await S.list({ prefix: 't:' + s.key + ':' }); const B = await S.list({ prefix: 'b:' + s.key + ':' });
     if (this.now() - (u.seen || 0) > 5 * 60e3) { u.seen = this.now(); u.visits = (u.visits || 0) + 1; await S.put('u:' + s.key, u); }
+    if (this.env.WHOP_API_KEY && whopDue(u, this.now())) await this.whopLook(s.key, u);
     const C = await S.list({ prefix: 'c:' + s.key + ':' }), lg = [], ib = await S.get('ib:' + s.key), cfg = (await S.get('cfg')) || {};
     for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + s.key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, this.now()), bal: e.bal, start: e.start, open: e.open || 0, starts: g.starts, ends: g.ends, sports: g.sports || null }); }
-    return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
+    return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), vip: u.vip || 0, whop: u.whop ? { st: u.whop.st, until: u.whop.until, end: u.whop.end, cancel: !!u.whop.cancel, k4: u.whop.k4 } : null, checkout: !!this.env.WHOP_API_KEY, since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
       drafts: await this.drMine(s.key, u), runs: [...C.values()].sort((a, b) => b.ts - a.ts).slice(0, 40), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), leagues: lg, pub: !!u.pub, pubOpen: !!u.pubOpen, cap: !!u.cap, lgOpen: this.env.LG_OPEN === 'yes' || !!cfg.lgOpen || !!u.owner, inbox: ib ? { msgs: ib.msgs.slice(-50), unread: ib.uread || 0 } : { msgs: [], unread: 0 } }, 200, H); }
+  /* v3.5.47 · WHOP CHECKOUT (chat/whop-lib.mjs). Chris, Nov 30: "Buying on Whop should unlock VIP and Back a Character in the app
+     automatically, until renewal, with the purchase checked against Whop on our side." The member pastes the license key from their orders on
+     Whop; Whop's API answers for it (never the app); one membership unlocks one account; 8 misses an hour and it waits. u.vip stays the
+     one date everything reads: the larger of the desk's own grant (u.vipHand) and what Whop says was paid for. */
+  async vipClaim(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key), now = this.now(); if (!u) return json({ error: 'sign in first' }, 401, H);
+    if (!this.env.WHOP_API_KEY) return json({ error: 'Checkout isn’t connected yet. Message the desk and we’ll switch you on by hand.' }, 503, H);
+    const key = String(b.key || '').trim(); if (!keyOk(key)) return json({ error: 'That doesn’t look like a Whop key. Copy the license key from your orders on Whop: it starts with WHOP-.' }, 400, H);
+    const tk = 'wt:' + s.key, T = (await S.get(tk)) || { n: 0, t: now }; if (now - T.t > 36e5) { T.n = 0; T.t = now; }
+    if (T.n >= 8) return json({ error: 'Too many tries. Wait an hour, or message the desk.' }, 429, H);
+    const miss = async (st, error) => { T.n++; await S.put(tk, T); return json({ error }, st, H); };
+    const r = await whopFetch(key, this.env, this.fetchFn);
+    if (r.status === 404) return miss(404, 'Whop doesn’t know that key. Copy it again from your orders on Whop (it starts with WHOP-).');
+    if (!r.ok) return json({ error: 'Couldn’t check it with Whop just now. Try again in a minute.' }, 502, H);
+    const M = whopRead(r.m, now, this.env.WHOP_PRODUCT_ID);
+    if (M.why === 'product') return miss(403, 'That key is for a different product on Whop, not TheDesk VIP.');
+    if (M.why === 'bad') return json({ error: 'Couldn’t check it with Whop just now. Try again in a minute.' }, 502, H);
+    if (!M.ok) return json({ error: M.why === 'ended' ? 'That membership has ended on Whop.' : `That membership is ${M.st || 'not active'} on Whop.` }, 402, H);
+    const bk = 'whop:' + M.id, held = await S.get(bk); if (held && held !== s.key) return json({ error: 'That membership already unlocked another account. Message the desk if that’s wrong.' }, 409, H);
+    if (u.whop && u.whop.id && u.whop.id !== M.id && (await S.get('whop:' + u.whop.id)) === s.key) await S.delete('whop:' + u.whop.id);
+    if (u.vipHand == null) u.vipHand = u.vip || 0;   /* time the desk gave by hand is kept */
+    u.whop = whopKeep(M, key, u.whop, now); u.vip = vipOf(u); if (!u.vipAt) u.vipAt = now;
+    await S.put(bk, s.key); await S.put('u:' + s.key, u); await S.delete(tk); this._bd = null;
+    return json({ ok: true, until: u.vip, st: M.st, cancel: M.cancel }, 200, H); }
+  async whopLook(key, u) { const now = this.now(), r = await whopFetch(u.whop.id, this.env, this.fetchFn); u.whop.chk = now;
+    if (r.ok) { const M = whopRead(r.m, now, this.env.WHOP_PRODUCT_ID); if (M.id === u.whop.id) u.whop = whopKeep(M, '', u.whop, now); }
+    else if (r.status === 404) u.whop = { ...u.whop, st: 'expired', until: 0 };
+    u.vip = vipOf(u); await this.ctx.storage.put('u:' + key, u); }
+  /* the owner's numbers: who opened the Character of the Day, per day (UTC, like the 14-day chart); a month and a half kept */
+  async cotdSeen(key) { const S = this.ctx.storage, d = new Date(this.now()).toISOString().slice(0, 10), k = 'cv:' + d, L = (await S.get(k)) || [];
+    if (L.includes(key) || L.length >= 4000) return;
+    if (!L.length) { const old = [...(await S.list({ prefix: 'cv:' })).keys()].filter(x => x.slice(3) < new Date(this.now() - 45 * 864e5).toISOString().slice(0, 10)); if (old.length) await S.delete(old); }
+    L.push(key); await S.put(k, L); }
+  async pushStats() { if (!this.env.PUSH || !this.env.ADMIN_CODE) return null;
+    try { const r = await this.env.PUSH.get(this.env.PUSH.idFromName('push')).fetch(new Request('https://x/push/stats?k=' + await pushKeyOf(this.env.ADMIN_CODE))); if (!r.ok) return null; const j = await r.json(); return { subs: +j.subs || 0, sent: +(j.today && j.today.sent) || 0 }; } catch (e) { return null; } }
   /* XP and D$ prizes land here: XP on the account (with a short log), prizes in the wallet as earned D$ */
   async award(key, xp, prize, why) { const S = this.ctx.storage, u = await S.get('u:' + key); if (!u) return; u.xp = (u.xp || 0) + (xp || 0); u.xpl = [...(u.xpl || []), { t: this.now(), xp: xp || 0, dd: prize || 0, why }].slice(-40);
     if (prize) { const W = ddWallet(u); W.bal = r2(W.bal + prize); W.prize = r2((W.prize || 0) + prize); u.dd = W; } await S.put('u:' + key, u); this._bd = null; }
@@ -589,11 +626,13 @@ export class Accounts {
     const room = async body => { if (!this.env.ROOM) return null; try { const r = await this.env.ROOM.get(this.env.ROOM.idFromName('lounge')).fetch(new Request('https://x/chat/adm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, admin: this.env.ADMIN_CODE }) })); return await r.json(); } catch (e) { return null; } };
     const need = async () => { const u = await S.get('u:' + key); if (!u) throw Object.assign(new Error('no such member'), { st: 404 }); return u; };
     try { switch (act) {
-      case 'vip': { const u = await need(), n = Math.min(400, Math.max(0, +b.days || 0)); u.vip = n ? now + n * 864e5 : 0; await S.put('u:' + key, u); return json({ ok: true, name: u.name, vip: u.vip }, 200, H); }   /* v95 · a paid member (the owner marks them until checkout is connected) */
+      case 'vip': { const u = await need(), n = Math.min(400, Math.max(0, +b.days || 0)); u.vipHand = n ? now + n * 864e5 : 0; u.vip = vipOf(u); if (n && !u.vipAt) u.vipAt = now; await S.put('u:' + key, u); return json({ ok: true, name: u.name, vip: u.vip, whop: !!(u.whop && WHOP_OK.has(u.whop.st) && u.whop.until > now) }, 200, H); }
+      case 'whopfree': { const u = await need(); if (u.whop && u.whop.id && (await S.get('whop:' + u.whop.id)) === key) await S.delete('whop:' + u.whop.id); delete u.whop; u.vip = vipOf(u); await S.put('u:' + key, u); return json({ ok: true, vip: u.vip }, 200, H); }   /* v95 · a paid member (the owner marks them until checkout is connected) */
       case 'stats': { const U = [...(await S.list({ prefix: 'u:' })).values()], X = new Set([...(await S.list({ prefix: 'X:' })).keys()].map(k => k.slice(2))), O = await S.list({ prefix: 'o:' }), Bt = [...(await S.list({ prefix: 'b:' })).values()];
         const C = [...(await S.list({ prefix: 'c:' })).values()], G = [...(await S.list({ prefix: 'G:' })).values()], IB = [...(await S.list({ prefix: 'ib:' })).values()], cfg = (await S.get('cfg')) || {};
         const d = n => now - n * 864e5, W = u => ddWallet(u), sum = f => Math.round(U.reduce((a, u) => a + (f(u) || 0), 0) * 100) / 100;
-        const days = []; for (let i = 13; i >= 0; i--) { const a = new Date(now - i * 864e5).toISOString().slice(0, 10); days.push({ d: a, n: U.filter(u => new Date(u.at || 0).toISOString().slice(0, 10) === a).length, act: U.filter(u => u.seen && new Date(u.seen).toISOString().slice(0, 10) === a).length }); }
+        const days = []; for (let i = 13; i >= 0; i--) { const a = new Date(now - i * 864e5).toISOString().slice(0, 10); days.push({ d: a, n: U.filter(u => new Date(u.at || 0).toISOString().slice(0, 10) === a).length, act: U.filter(u => u.seen && new Date(u.seen).toISOString().slice(0, 10) === a).length, pd: U.filter(u => !u.owner && u.vipAt && new Date(u.vipAt).toISOString().slice(0, 10) === a).length, cv: ((await S.get('cv:' + a)) || []).length }); }
+        const FU = U.filter(u => !u.owner), paid = FU.filter(u => (u.vip || 0) > now).length, al = await this.pushStats();   /* v3.5.47 · the owner's numbers */
         const live = G.filter(g => !g.cancelled && lgStatus(g, now) === 'live').length;
         const users = U.map(u => { const w = W(u); return { name: u.name, owner: !!u.owner, at: u.at || 0, seen: u.seen || 0, visits: u.visits || 0, bal: w.bal, bought: w.bought || 0, prize: w.prize || 0, w: w.w, l: w.l, staked: w.staked || 0, xp: u.xp || 0, rank: rankOf(u.xp || 0).name, runs: C.filter(r => r.name === u.name && r.status === 'live').length, lgs: (u.lgs || []).length, sus: X.has(u.name.toLowerCase()), note: u.note || '', tg: u.tg || null, src: u.src || null, pub: !!u.pub, cap: !!u.cap }; });
         const bySrc = {}, src7 = {}; U.filter(u => !u.owner).forEach(u => { const t = u.src || 'direct'; bySrc[t] = (bySrc[t] || 0) + 1; if ((u.at || 0) > d(7)) src7[t] = (src7[t] || 0) + 1; });
@@ -601,12 +640,13 @@ export class Accounts {
         return json({ k: { members: U.length, new1: U.filter(u => (u.at || 0) > d(1)).length, new7: U.filter(u => (u.at || 0) > d(7)).length, act1: U.filter(u => (u.seen || 0) > d(1)).length, act7: U.filter(u => (u.seen || 0) > d(7)).length,
             dd: sum(u => W(u).bal), bought: sum(u => W(u).bought), prizes: sum(u => W(u).prize), staked: sum(u => W(u).staked), open: O.size, bets: Bt.length, settled: Bt.filter(x => x.status !== 'open').length,
             runs: C.filter(r => r.status === 'live').length, runsWon: C.filter(r => r.status === 'won').length, lgLive: live, lgAll: G.filter(g => !g.cancelled).length, unread: IB.reduce((a, t) => a + (t.unread || 0), 0), threads: IB.length, sus: X.size,
-            chatDay: chat ? chat.day : null, chatTotal: chat ? chat.total : null, bans: chat ? chat.bans.length : null, paid: null, bySrc, src7 },
+            chatDay: chat ? chat.day : null, chatTotal: chat ? chat.total : null, bans: chat ? chat.bans.length : null, paid, free: FU.length, whop: FU.filter(u => u.whop && WHOP_OK.has(u.whop.st) && (u.whop.until || 0) > now).length, conv: FU.length ? Math.round(1000 * paid / FU.length) / 10 : null, checkout: !!this.env.WHOP_API_KEY,
+            backed: FU.reduce((a, u) => a + (u.bk || []).length, 0), backers: FU.filter(u => (u.bk || []).length).length, cotd1: days[13].cv, alerts: al ? al.subs : null, alertsSent: al ? al.sent : null, bySrc, src7 },
           days, users: users.sort((a, b) => b.seen - a.seen || b.at - a.at), cfg: { lgOpen: !!cfg.lgOpen, envOpen: this.env.LG_OPEN === 'yes', store: this.env.STORE_ON === 'yes' } }, 200, H); }
       case 'user': { const u = await need(), B = [...(await S.list({ prefix: 'b:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), C = [...(await S.list({ prefix: 'c:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), lg = [];
         for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, now), bal: e.bal, start: e.start, w: e.w, l: e.l }); }
         const ses = [...(await S.list({ prefix: 's:' })).values()].filter(x => x.key === key && x.exp > now).length;
-        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses, vip: u.vip || 0, bk: u.bk || [] },
+        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses, vip: u.vip || 0, vipHand: u.vipHand == null ? null : u.vipHand, whop: u.whop || null, bk: u.bk || [] },
           bets: B.slice(0, 40), runs: C.slice(0, 20), leagues: lg, inbox: ((await S.get('ib:' + key)) || { msgs: [] }).msgs.slice(-50) }, 200, H); }
       case 'grant': case 'take': { const u = await need(), amt = Math.round(+b.amount * 100) / 100; if (!(amt > 0 && amt <= 1e6)) return json({ error: 'amount' }, 400, H); const w = ddWallet(u);
         if (act === 'grant') { w.bal = Math.round((w.bal + amt) * 100) / 100; if (b.kind === 'prize') w.prize = Math.round(((w.prize || 0) + amt) * 100) / 100; else w.bought = Math.round(((w.bought || 0) + amt) * 100) / 100; }

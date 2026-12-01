@@ -23,7 +23,7 @@ export function view(el, F, A) { if (!el) return;
   if (!ST.j || Date.now() - ST.at > 60e3) load(A);
   const j = ST.j; if (!j) { el.innerHTML = `${head}${ST.err ? `<p class="note">${A.esc(ST.err)}</p>` : '<div class="slips"><div class="shimmer"></div></div>'}${foot}`; return; }
   const mine = j.mine || [], has = new Set(mine.map(x => x.v)), books = (j.chars || []).filter(b => (b.days || []).length).sort((a, b) => b.ret - a.ret || b.bal - a.bal);
-  const gate = j.member ? '' : `<div class="paper bk-gate"><p><b>Backing is for members.</b> Anyone signed in can watch the books; members put D$1,000 behind a character and see its picks the moment it bets them.</p><button type="button" class="btn foil" data-go="join">See the plans</button></div>`;
+  const gate = j.member ? '' : `<div class="paper bk-gate"><p><b>Backing is for members.</b> Anyone signed in can watch the books; members put D$1,000 behind a character and see its picks the moment it bets them.</p><div class="row"><button type="button" class="btn foil" data-go="join">See the plans</button><button type="button" class="btn paper" data-act="vipkey">I bought it on Whop</button></div></div>`;
   const myH = mine.length ? `<h2 class="h2">Your backing</h2><div class="bk-mine">${mine.map(x => { const c = meta(x.v), ch = x.value - x.amt;
     return `<article class="bk-card" style="--cc:${A.okColor(c.color)}">${A.insignia(c)}<div class="bk-m"><b>${A.esc(c.name)}</b><small>${x.started ? 'since ' + A.esc(A.shortDay(x.d0)) : 'starts ' + A.esc(A.shortDay(x.d0))}${x.onTable ? ' · on the table' : ''}</small></div>
       <div class="bk-v"><b>${D$(x.value)}</b><small class="${ch > 0 ? 'up' : ch < 0 ? 'dn' : ''}">${Math.round(ch) ? (ch > 0 ? '+' : '−') + D$(Math.abs(ch)) : 'even'}</small></div>

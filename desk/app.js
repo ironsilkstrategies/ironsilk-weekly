@@ -1,7 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { pickCard, cardApi } from './card.js?v=1';
+import { pickCard, cardApi } from './card.js?v=2';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -507,12 +507,13 @@ function viewMe() {
     <div class="paper ddpitch"><b>D$1,000 the moment you sign up</b><p>Desk Dollars are play money: bet them on any game on the Slate, flip them, and climb the leaderboard for bragging rights.</p></div>${lbHtml()}${footHtml()}`; if (!LB) lbLoad(); return; }
   const TX = tixItems(), nA = TX.filter(x => x.on).length, R = tixStats(TX);
   el.innerHTML = `<h1 class="title">Your account</h1><p class="lede">Signed in as <b>${esc(P.name)}</b>. <button type="button" class="link" data-act="aclogout">Sign out</button></p>
-    ${AC.me && AC.me.owner ? '<div class="row"><button type="button" class="btn foil" data-go="admin">🛠 Admin dashboard</button></div>' : ''}${myInbox()}${AC.me ? walletHtml(AC.me.wallet) : ''}
+    ${AC.me && AC.me.owner ? '<div class="row"><button type="button" class="btn foil" data-go="admin">🛠 Admin dashboard</button></div>' : ''}${myInbox()}${AC.me ? walletHtml(AC.me.wallet) : ''}<div id="vipSlot"></div>
     <button type="button" class="paper tixgo" data-go="tix"><span class="tg-i" aria-hidden="true">🎟</span><span class="tg-t"><b>My tickets</b><small>${AC.me ? `${nA} active · ${TX.length - nA} graded · ${R.c} cashed, ${R.l} lost` : 'Loading…'}</small></span><span class="tg-a">Open →</span></button>
     ${AC.me && AC.me.owner ? `<div class="paper owner ddown"><b>Owner tools</b><form data-form="ddgrant"><label>Give D$ to<input name="who" required maxlength="20" placeholder="username"></label><label>Amount<input name="amt" inputmode="numeric" required placeholder="500"></label><button class="btn sm" type="submit">Add D$</button></form><p class="note">Added D$ counts as bought: it shows in blue and never counts on the leaderboard.</p></div>` : ''}
     ${AC.me && !AC.me.owner ? pubRecHtml(P) : ''}${lbHtml()}
     <p class="chat-err" role="alert">${esc(AC.err)}</p>
     ${AC.me && AC.me.owner ? '' : `<details class="closeacct"><summary>Delete my account</summary><form data-form="acclose"><p class="note">This deletes your account and every ticket on it, for good.</p><label>Your password<input name="pass" type="password" required autocomplete="current-password"></label><button class="btn ghost sm" type="submit">Delete it</button></form></details>`}${footHtml()}`;
+  if (AC.me && !AC.me.owner) vipLoad().then(m => m.slot($('#vipSlot'), AC.me, CAPI(), (S.feed || {}).beta === false ? okUrl((S.feed || {}).subscribe) : ''), () => { });
   if (!LB) lbLoad();
 }
 /* ── v76 · Nov 26, 12:46 PM, Chris: "a tab or easier spot … (maybe at the top by profile and join..) we can have a “my tickets” section.
@@ -1584,6 +1585,7 @@ document.addEventListener('submit', async e => {
     try { const j = await acctApi(signup ? '/acct/signup' : '/acct/login', { name: f.name.value.trim(), pass: f.pass.value, ...(signup ? { age21: !!(f.age21 && f.age21.checked), src: (store.get('src') || {}).s || undefined } : {}) });
       try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id: f.name.value.trim(), password: f.pass.value, name: j.name })).catch(() => { }); } catch (e2) { }
       store.set('acct', { token: j.token, name: j.name, owner: !!j.owner }); acctBadge(); toast(signup ? `Welcome to TheDesk, ${j.name}` : `Welcome back, ${j.name}`); viewMe(); acctLoad(); if (!isStandalone()) setTimeout(() => openGuide(false), 1400); } catch (err) { n.textContent = /fetch|network|load failed/i.test(err.message) ? 'Couldn’t reach TheDesk. Check your connection and try again.' : cap1(err.message); } return; }
+  if (f.dataset.form === 'vipclaim') { vipLoad().then(m => m.claim(f, { ...CAPI(), reload: async () => { await acctLoad(); if (S.tab !== 'me') viewMe(); } }), () => toast('Check your connection')); return; }
   if (f.dataset.form === 'ddgrant') { const P = acctPass(); if (!P) return; try { await acctApi('/acct/grant', { token: P.token, name: f.who.value.trim(), amount: +f.amt.value }); toast(`Added D$${(+f.amt.value).toLocaleString('en-US')} to ${f.who.value.trim()}`); f.reset(); LB = null; lbLoad(); } catch (err) { toast(err.message); } return; }
   if (f.dataset.form === 'acclose') { const P = acctPass(); if (!P) return; try { await acctApi('/acct/close', { token: P.token, pass: f.pass.value }); store.set('acct', null); AC.me = null; acctBadge(); viewMe(); toast('Your account is deleted'); } catch (err) { toast(err.message); } return; }
   if (f.dataset.form === 'newtk') { const legs = parseLegs(f.legs.value); if (!legs.length) return toast('Add at least one leg');
@@ -1633,7 +1635,7 @@ function viewJoin() {
     : sub ? `<div class="pass"><div class="vip" aria-hidden="true">VIP</div><h3>All access</h3>${lead}
       <ul><li>The Best 3 at lock time, hours before the public</li><li>The Top 10 plays of the day</li><li>Every character’s official picks, with each one’s breakdown</li><li>Every character’s parlay, plus the Banker’s</li><li>The members’ chatroom, and on the yearly plan the VIP lounge</li></ul>
       ${price ? `<div class="cost">${esc(price)}</div>` : ''}<a class="btn foil block" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP</a>
-      ${proof}<p class="small">Checkout runs on Whop. Cancel there any time.</p></div>` : '';
+      ${proof}<p class="small">Checkout runs on Whop. Cancel there any time. Bought it already? <button type="button" class="link" data-act="vipkey">Unlock it with your key</button></p></div>` : '';
   const faq = beta ? [['Where do the picks show up?', 'Right here, the minute the card locks, free for everyone during the beta.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'],
       ['What happens after the beta?', 'Memberships open: $50 a month, $300 a year, $100 per league for a season, a $20 two-day pass, or $2 for a single pick. Free stays free.']]
     : [['Where do the picks show up?', 'In the private Telegram, the minute the card locks. The public app opens each pick 30 minutes before its game.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'], ['Can I cancel?', 'Any time, on Whop. No contract.']];
@@ -2462,11 +2464,11 @@ const adTile = (v, l, sub, cls) => `<div class="adt ${cls || ''}"><b>${v}</b><sp
 function adOverview(St) { const K = St.k, D = St.days, mx = Math.max(1, ...D.map(x => Math.max(x.n, x.act)));
   const top = St.users.filter(u => !u.owner).slice().sort((a, b) => b.bal - a.bal).slice(0, 5);
   return `<div class="adgrid">${adTile(K.members.toLocaleString('en-US'), 'Members', `+${K.new1} today · +${K.new7} this week`, 'gold')}${adTile(K.act1, 'Active today', `${K.act7} this week`)}
-    ${adTile(K.paid == null ? '—' : K.paid, 'Paid subscribers', 'Whop isn’t connected yet', 'dim')}${adTile(`<span class="${K.unread ? 'hot' : ''}">${K.unread}</span>`, 'Unread messages', `${K.threads} threads`, K.unread ? 'alert' : '')}
+    ${adTile(K.paid == null ? '—' : K.paid, 'Paid subscribers', K.checkout ? `${K.whop} through Whop` : 'Whop isn’t connected yet', K.paid ? '' : 'dim')}${adTile(`<span class="${K.unread ? 'hot' : ''}">${K.unread}</span>`, 'Unread messages', `${K.threads} threads`, K.unread ? 'alert' : '')}
     ${adTile(dd$(K.dd), 'D$ in wallets', `${dd$(K.prizes)} paid in prizes`)}${adTile(dd$(K.bought), 'D$ bought / added', 'store off')}
     ${adTile(K.open, 'Open bets', `${K.settled} settled · ${dd$(K.staked)} staked`)}${adTile(K.runs, 'Challenge runs live', `${K.runsWon} finished`)}
     ${adTile(K.lgLive, 'Leagues live', `${K.lgAll} total`)}${adTile(K.chatDay == null ? '—' : K.chatDay, 'Chat messages today', K.chatTotal == null ? 'chat unreachable' : `${K.chatTotal} kept · ${K.bans} banned`)}
-    ${adTile(K.sus, 'Suspended', '', K.sus ? 'alert' : 'dim')}</div>
+    ${adTile(K.sus, 'Suspended', '', K.sus ? 'alert' : 'dim')}</div><div id="adNum"></div>
     <h3 class="adh">Last 14 days</h3><div class="adchart">${D.map(x => `<div title="${x.d}: ${x.n} sign-ups, ${x.act} active"><span class="a" style="height:${(x.act / mx) * 100}%"></span><span class="n" style="height:${(x.n / mx) * 100}%"></span><em>${x.d.slice(8)}</em></div>`).join('')}</div>
     <p class="adkey"><i class="n"></i>Sign-ups <i class="a"></i>Active (last seen that day)</p>
     ${K.bySrc ? `<h3 class="adh">Where members came from</h3><div class="adlist">${Object.entries(K.bySrc).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<p><b>${esc(SRC_LAB[t] || t)}</b><span>${n}${(K.src7 || {})[t] ? ` · +${K.src7[t]} this week` : ''}</span></p>`).join('') || '<p class="note">No members yet.</p>'}</div><p class="note">Tag every link you post with ?src= (x, ig, fb, th, tt, yt, rd). The first tagged link a visitor taps is kept and counted when they sign up.</p>` : ''}
@@ -2485,7 +2487,7 @@ function adUserPanel() { const D = AD.user; if (!AD.sel) return ''; if (!D) retu
     <form class="adact" data-form="admoney"><input name="amt" inputmode="decimal" placeholder="D$ amount" required><select name="kind"><option value="prize">Give as a prize (earned)</option><option value="bought">Add (counts as bought)</option><option value="take">Take away</option></select><button class="btn sm" type="submit">Apply</button></form>
     <form class="adact" data-form="adxp"><input name="amt" inputmode="numeric" placeholder="XP (use − to remove)" required><button class="btn sm" type="submit">Give XP</button></form>
     <form class="adact" data-form="adnote"><input name="note" maxlength="300" placeholder="Private note (only you see it)" value="${esc(u.note)}"><button class="btn ghost sm" type="submit">Save note</button></form>
-    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="advip" data-v="${u.vip > Date.now() ? 0 : 31}">${u.vip > Date.now() ? 'End membership (' + esc(shortDay(deskDay(u.vip))) + ')' : '★ Member for 31 days'}</button>`}${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>
+    <div class="row">${u.owner ? '' : u.sus ? `<button type="button" class="btn sm" data-act="adsus" data-v="0">Unsuspend</button>` : `<button type="button" class="btn ghost sm warn" data-act="adsus" data-v="1">Suspend</button>`}<button type="button" class="btn ghost sm" data-act="adsignout">Sign out everywhere</button><button type="button" class="btn ghost sm" data-act="admsg">Message</button>${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="advip" data-v="${u.vip > Date.now() ? 0 : 31}">${u.vip > Date.now() ? 'End membership (' + esc(shortDay(deskDay(u.vip))) + ')' : '★ Member for 31 days'}</button>`}${u.owner ? '' : `<button type="button" class="btn ghost sm" data-act="adcap" data-v="${u.cap ? '0' : '1'}">${u.cap ? 'Remove verified capper' : '✔ Verify capper'}</button>`}${u.owner ? '' : '<button type="button" class="btn ghost sm warn" data-act="addel">Delete account</button>'}</div>${u.whop ? `<p class="note">Whop: ${esc(u.whop.st)}${u.whop.until ? ' · paid through ' + esc(shortDay(deskDay(u.whop.until))) : ''}${u.whop.cancel ? ' · set to cancel' : ''} · key ending ${esc(u.whop.k4 || '')} <button type="button" class="link" data-act="adwhopfree">Free it from this account</button></p>` : ''}
     ${D.runs.length ? `<h3 class="adh">Challenge runs</h3><div class="adlist">${D.runs.slice(0, 8).map(r => `<p><b>${esc(CHN(r.cid))}</b><span>${r.status} · ${dd$(r.bal)} of ${dd$(r.goal)}</span></p>`).join('')}</div>` : ''}
     ${D.leagues.length ? `<h3 class="adh">Leagues</h3><div class="adlist">${D.leagues.map(g => `<p><b>${esc(g.name)}</b><span>${g.status} · ${dd$(g.bal)} · ${g.w}-${g.l}</span></p>`).join('')}</div>` : ''}
     ${D.bets.length ? `<h3 class="adh">Recent bets</h3><div class="adlist">${D.bets.slice(0, 12).map(x => `<p><b>${dd$(x.stake)} · ${x.legs.map(l => esc(l.pick)).join(' + ')}</b><span>${x.status}${x.run ? ' · challenge' : x.lg ? ' · league' : ''}</span></p>`).join('')}</div>` : ''}
@@ -2527,6 +2529,7 @@ function viewAdmin() { const el = $('#v-admin'), M = AC.me;
   el.innerHTML = `<div class="adhead"><h1 class="title">Admin</h1><button type="button" class="btn line sm" data-act="adrefresh">↻ Refresh</button></div><div class="adtabs">${tabs.map(([k, l]) => `<button type="button" class="${AD.tab === k ? 'on' : ''}" data-act="adtab" data-v="${k}">${l}</button>`).join('')}</div>
     ${!St ? (AD.err ? `<p class="chat-err">${esc(AD.err)}</p>` : '<div class="shimmer"></div>') : AD.tab === 'overview' ? adOverview(St) : AD.tab === 'members' ? adMembers(St) : AD.tab === 'inbox' ? adInbox() : AD.tab === 'chat' ? adChat() : AD.tab === 'system' ? adSystem() : adSettings(St)}
     <div id="adPanel">${adUserPanel()}</div>${footHtml()}`;
+  if (St && AD.tab === 'overview') vipLoad().then(m => m.numbers($('#adNum'), St, CAPI()), () => { });
   adLoad(); }
 async function adOpenUser(name) { AD.sel = name; AD.user = null; document.body.classList.add('sheet-on'); viewAdmin(); try { AD.user = await adApi('user', { name }); } catch (e) { toast(e.message); AD.sel = ''; document.body.classList.remove('sheet-on'); } viewAdmin(); }
 /* the member's side of the inbox: on Your tickets */
@@ -2582,7 +2585,8 @@ async function viewGc() {
   if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=1'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
   if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g) }); }
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
-let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=1').catch(e => { BKM = null; throw e; }));
+let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
+let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=1').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, receipts: viewReceipts, join: viewJoin, u: viewProfile };
 function render() { VIEWS[S.tab](); }
@@ -2762,7 +2766,8 @@ document.addEventListener('click', async e => {
   else if (act === 'adrefresh') { AD.inbox = null; AD.chat = null; AD.thread = null; AD.health = null; AD.hErr = ''; await adLoad(true); toast('Refreshed'); }
   else if (act === 'aduser') adOpenUser(a.dataset.name);
   else if (act === 'adclose') { AD.sel = ''; AD.user = null; document.body.classList.remove('sheet-on'); viewAdmin(); }
-  else if (act === 'advip') { try { await adApi('vip', { name: AD.sel, days: +a.dataset.v }); toast(+a.dataset.v ? 'A member for 31 days' : 'Membership ended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
+  else if (act === 'advip') { try { const j = await adApi('vip', { name: AD.sel, days: +a.dataset.v }); toast(+a.dataset.v ? 'A member for 31 days' : j.whop ? 'Hand grant ended. Their Whop plan still runs' : 'Membership ended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
+  else if (act === 'adwhopfree') { if (!confirm('Free this Whop membership from the account? Its owner can then claim it on their own account.')) return; try { await adApi('whopfree', { name: AD.sel }); toast('Freed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adsus') { if (a.dataset.v === '1' && !confirmQuit(a)) return; try { await adApi(a.dataset.v === '1' ? 'suspend' : 'unsuspend', { name: AD.sel }); toast(a.dataset.v === '1' ? 'Suspended, signed out and banned from the chat' : 'Unsuspended'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'adcap') { try { const j = await adApi('cap', { name: AD.sel, on: a.dataset.v === '1' }); toast(j.cap ? 'Verified: their record is public with the ✔' : 'Verified badge removed'); AD.user = await adApi('user', { name: AD.sel }); adLoad(true); } catch (e) { toast(e.message); } }
   else if (act === 'prof') go('u=' + encodeURIComponent(a.dataset.name || ''), true);
@@ -2820,7 +2825,7 @@ document.addEventListener('click', async e => {
   else if (act === 'gobf') { S.bf = { ...S.bf, ...BF0, tier: a.dataset.tier || 'all', view: 'time' }; store.set('bf', S.bf); S.slateDay = 0; go('slate', true); }
   else if (act === 'ranksp') { S.rankSp = a.dataset.sp; S.rankAll = false; render(); }
   else if (act === 'rankall') { S.rankAll = !S.rankAll; render(); }
-  else if (act.startsWith('cotd')) cotdAct(act, S.feed, CAPI()); else if (act.startsWith('bank')) bankLoad().then(m => m.act(act, a, S.feed, CAPI()), () => toast('Check your connection'));
+  else if (act.startsWith('cotd')) cotdAct(act, S.feed, CAPI()); else if (act.startsWith('bank')) bankLoad().then(m => m.act(act, a, S.feed, CAPI()), () => toast('Check your connection')); else if (act === 'vipkey') vipLoad().then(m => m.act(act, a, CAPI()), () => toast('Check your connection'));
   else if (act === 'castpick') { S.castPick = a.dataset.v || ''; store.set('castpick', S.castPick); viewCast(); window.scrollTo(0, 0); }
   else if (act === 'phk') { S.phK = a.dataset.v || 'all'; viewCast(); }
   else if (act === 'restart') restartApp();

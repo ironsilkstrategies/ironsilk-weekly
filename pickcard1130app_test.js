@@ -1,5 +1,5 @@
 /* v97 · Nov 30, Chris: "Build Pick Card 2.0" (item 3 of the Next Level Kit). The public card: the pick is the loudest thing on it,
-   a confidence ring with a notch at the desk's 70% bar, a consensus rail of insignia chips (lit with, greyed against), one lead
+   a confidence ring with a notch at the desk's bar (62% from Dec 1; 70% when it shipped), a consensus rail of insignia chips (lit with, greyed against), one lead
    read with the whole case and every character's say behind one tap, and the grade stamped right on the card. The Copy Guard
    stays in the path. Real browser, the repo's files, no network. SHOTS=<dir> also saves phone screenshots. */
 const fs = require('fs'), path = require('path');
@@ -19,7 +19,7 @@ const p1 = { sp: 'nba', game: 'PHX@UTAH', pick: 'PHX ML', price: -200, p: 0.702,
   why: { read: { who: 'The Grinder', take: 'Let the record show: the evidence points to Phoenix.',
     text: 'Let the record show: the evidence points to Phoenix. Devin Booker averages 25 points a game. They put up 113.6 a night against a the other side defense. Break-even at -200 is 67%. My number: 72%.\n\nUtah has lost 17 of 20.' } },
   calls: [C[7], C[0], C[1], C[2], C[3], C[4], C[5]].map((c, i) => call(c, true, 'PHX ML', 0.67 - i * 0.01, N1)) };
-const p2 = { sp: 'nba', game: 'BOS@SA', pick: 'SA ML', price: -190, p: 0.66, tuned: true, tier: 'STRONG', hit: true, push: false, start: new Date(AT - 3 * H).toISOString(),
+const p2 = { sp: 'nba', game: 'BOS@SA', pick: 'SA ML', price: -190, p: 0.60, tuned: true, tier: 'STRONG', hit: true, push: false, start: new Date(AT - 3 * H).toISOString(),
   why: { read: { who: 'The Simulator', take: 'I don’t guess. I replay.', text: 'I don’t guess. I replay. San Antonio wins this 64 times in 100.' } },
   calls: [...[C[0], C[1], C[3], C[4], C[7]].map(c => call(c, true, 'SA ML', 0.62, 'rec BOS 12-7 SA 16-4')), ...[C[2], C[6]].map(c => call(c, false, 'BOS ML', 0.55, 'rec BOS 12-7 SA 16-4'))] };
 const p3 = { sp: 'nhl', game: 'VAN@BOS', pick: 'BOS -1.5', price: -120, p: 0.74, hidden: true, start: new Date(AT + 5 * H).toISOString(), unlockAt: AT + 4.5 * H };
@@ -60,9 +60,9 @@ async function open(b, dev, feed) {
     T('the Best 3 render as Pick Card 2.0 (two open cards and the sealed one); the old punch-card dots are gone', /pc2/.test(A.cls) && /pc2/.test(B.cls) && /locked/.test(L.cls) && !A.punch && !B.punch, JSON.stringify(K.map(k => k.cls)));
     T('the pick is the biggest thing on the card (bigger than the ring\'s number and every other line)', A.pickPx > A.maxOther && B.pickPx > B.maxOther && A.pickPx >= 46, JSON.stringify([A.pickPx, A.maxOther, B.pickPx, B.maxOther]));
     T('the head names the league and the game: NBA · Suns at Jazz', /NBA · Suns at Jazz/.test(A.head), A.head);
-    T('a 70.2% pick: the ring reads 70%, is gold (over the bar) and says so', A.ring && A.ring.on && /^70% confidence, over the desk’s 70% bar$/.test(A.ring.label) && /Over 70%/.test(A.ring.bar), JSON.stringify(A.ring));
-    T('the ring fills to the confidence and its notch sits at the 70% mark (252° round)', Math.abs(A.ring.off - A.ring.len * (1 - 0.702)) < 0.2 && /rotate\(252 46 46\)/.test(A.ring.notch), JSON.stringify(A.ring));
-    T('a 66% pick: the ring is slate, under the bar, and says so', B.ring && !B.ring.on && /66% confidence, under/.test(B.ring.label), JSON.stringify(B.ring));
+    T('a 70.2% pick: the ring reads 70%, is gold (over the desk’s 62% bar, Chris\'s 62 from Dec 1) and says so', A.ring && A.ring.on && /^70% confidence, over the desk’s 62% bar$/.test(A.ring.label) && /Over 62%/.test(A.ring.bar), JSON.stringify(A.ring));
+    T('the ring fills to the confidence and its notch sits at the 62% mark (223° round)', Math.abs(A.ring.off - A.ring.len * (1 - 0.702)) < 0.2 && /rotate\(223 46 46\)/.test(A.ring.notch), JSON.stringify(A.ring));
+    T('a 60% pick: the ring is slate, under the bar, and says so', B.ring && !B.ring.on && /60% confidence, under/.test(B.ring.label), JSON.stringify(B.ring));
     T('the consensus rail: one insignia chip per character, all lit when all seven are with it', A.chips.length === 7 && A.chips.every(c => c.svg && !c.off) && A.lab === '7 with · 0 against' && A.labCls === 'up' && A.meter === '100%', JSON.stringify([A.chips.length, A.lab, A.meter]));
     T('with first, then against: the two against are greyed, the meter splits 71/29', B.chips.length === 7 && B.chips.slice(0, 5).every(c => !c.off) && B.chips.slice(5).every(c => c.off) && B.lab === '5 with · 2 against' && B.meter === '71%' && /: against$/.test(B.chips[6].who), JSON.stringify([B.chips.map(c => c.off), B.lab, B.meter]));
     T('the rail reads out loud as one sentence (chips are decorative)', /^7 of the desk’s characters with this pick, 0 against$/.test(A.railAria), A.railAria);
@@ -70,7 +70,7 @@ async function open(b, dev, feed) {
     T('one lead read on the card: who, and the pull quote', /The Grinder · lead read/.test(A.lead) && /“Let the record show: the evidence points to Phoenix\.”/.test(A.lead), A.lead);
     T('the whole case and all 7 reads fold behind one tap, closed to start', A.more && !A.more.open && /All 7 reads/.test(A.more.sum), JSON.stringify(A.more));
     T('a graded card carries its stamp on the pick, beside the ring (Win +0.53u)', B.stampInTop && /Win\s*\+0\.53u/.test(B.stamp) && !A.stamp, JSON.stringify([B.stampInTop, B.stamp]));
-    T('the history-tuned note shows only under the bar: not on 70.2%, yes on 66%', !/History-tuned/.test(A.fine) && /History-tuned: under the 70% bar/.test(B.fine), JSON.stringify([A.fine, B.fine]));
+    T('the history-tuned note shows only under the bar: not on 70.2%, yes on 60%', !/History-tuned/.test(A.fine) && /History-tuned: under the 62% bar/.test(B.fine), JSON.stringify([A.fine, B.fine]));
     T('an open card offers Track it with the pick, and "To win 1u"; a graded one doesn\'t', A.track && A.track.act === 'trackpick' && A.track.pick === 'PHX ML' && A.track.game === 'PHX@UTAH' && A.track.price === '-200' && /To win 1u 0\.50u/.test(A.foot) && !B.track, JSON.stringify([A.track, A.foot, B.track]));
     T('the Copy Guard still runs on the card\'s read: no "a the other side", no "-200" seam is invented', !/a the other side/i.test(A.all) && !/the other side defense/i.test(A.all), A.all.slice(0, 400));
     /* open it */
@@ -102,7 +102,7 @@ async function open(b, dev, feed) {
     /* the shell */
     const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('card.js ships in the offline shell under a new version; the app imports it once and stays under its budget',
-      /'card\.js\?v=1'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 100 && (app.match(/from '\.\/card\.js\?v=1'/g) || []).length === 1 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 97 && /app\.css\?v=74/.test(idx) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+      /'card\.js\?v=[2-9]'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 100 && (app.match(/from '\.\/card\.js\?v=\d+'/g) || []).length === 1 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 97 && +((idx.match(/app\.css\?v=(\d+)/) || [])[1]) >= 74 && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   } finally { await b.close(); }
   console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

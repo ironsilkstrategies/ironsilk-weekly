@@ -41,3 +41,4 @@ new_sqlite_classes = ["PushBox"]   # v88 · device alerts
 
 # Secrets (set by the deploy workflow from GitHub secrets, never written here): ADMIN_CODE (from CHAT_ADMIN_CODE) ·
 # FB_PAGE_TOKEN, FB_PAGE_ID, FB_APP_SECRET and FB_VERIFY_TOKEN (the Facebook inbox, v3.3.2; the verify token is made from the app secret)
+# v3.5.47 · WHOP_API_KEY and WHOP_PRODUCT_ID (Whop checkout → the account), from GitHub secrets the same way.

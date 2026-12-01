@@ -516,9 +516,10 @@ function wbBacked(Tm,Tl,s,p0){const K=WB_LEGCFG.K,pr=p0!=null?p0:s,bm=wbBin(Tm,s
    or the Underdog Spotter's) says a number of its own above what its pick's read gives it (the week of Nov 23: public 80–88% on calls
    whose own read was 51–64%; 13 of 23 hit). Where its record at that number is thin, the record it leans on starts from the call's own
    read, not from the number it said; a gut number keeps whatever its own record at that number proves, and nothing more. From Dec 1;
-   every earlier day keeps the numbers it was graded under. Held off (2099) until Chris picks the bar that goes with it: replayed on
-   the week of Nov 23, the cap under 70/65 leaves 31 official picks; under a 62% bar on honest numbers, 78 (45-28, +7.72u). */
-const WB_GUT_FROM='2099-12-31';
+   every earlier day keeps the numbers it was graded under. Replayed on the week of Nov 23, the cap under 70/65 left 31 official
+   picks; under a 62% bar on honest numbers, 78 (45-28, +7.72u). Chris, Nov 30, 3:46 PM: "62". On from the Dec 1 card, with the 62% bar
+   (desk-core.js confFloor). */
+const WB_GUT_FROM='2026-12-01';   /* v3.5.48 · Chris, Nov 30, 3:46 PM: "62" (on from the Dec 1 card) */
 const wbGut=x=>!!x&&(x.voice==='Coach'&&x.cG!=null||x.voice==='Trends'&&x.hG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null||x.voice==='Dog'&&x.dG!=null);
 const wbGutFrom=()=>(typeof window!=='undefined'&&window.__GUT_FROM__)||WB_GUT_FROM;
 /* the cap on one call (c: the number it would carry otherwise) */

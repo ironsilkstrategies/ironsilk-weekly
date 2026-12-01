@@ -25,7 +25,7 @@ exactly what the subscriber wants… do the last audit after the other new tasks
 | Feed builder | `desk-core.js` `publicFeedCore` (beta blocks: vip, characters, bloodlines, board, founder, props). After the beta the roster still goes out with today's calls sealed (`pubCharSealed`). |
 
 **Versions (bump with every shipped change)**
-- Machine: build stamp `20261130g`, `DESK_VER='3.5.48'`. Bump:
+- Machine: build stamp `20261130h`, `DESK_VER='3.5.49'`. Bump:
   `sed -i "s/OLDSTAMP/NEWSTAMP/g" *.html shared.js; sed -i "s/BUILD vOLD</BUILD vNEW</g" *.html; sed -i "s/DESK_VER='OLD'/DESK_VER='NEW'/" shared.js; bash build.sh`
   (`build.sh` minifies every page script into `min/` with terser; pages load `min/*.js`.)
 - App: `desk/index.html` → `app.js?v=87`, `app.css?v=64`; `desk/sw.js` → `thedesk-shell-v90` and the `SHELL` list. Every new file the app loads goes in `SHELL` with a `?v=`.
@@ -482,8 +482,40 @@ New `desk-snap.js` on the 6 sport pages:
   only) keeps the files in IndexedDB `thedesk-snap` (not Cache Storage, which hardReload clears) and redirects to
   `TheDesk.html?snap=1`, which now carries `&deck=1&snap=1` to the sport page; `snapShared` files them.
 `deckFile` now returns a per-job `out` (name, ok, err) and takes a `label` per job. Test: `snap1130_test.js` (48).
+### App v103 / css v75 / sw v106 / bank.js v2 / vip.js v1 + chat worker (Nov 30): Whop checkout unlocks the account; the owner's numbers
+- Chris ("Yes to all"): "Buying on Whop should unlock VIP and Back a Character in the app automatically, until renewal, with the purchase
+  checked against Whop on our side." chat/whop-lib.mjs asks Whop's API (`GET https://api.whop.com/api/v1/memberships/{id}`, Bearer
+  `WHOP_API_KEY`, scope `member:basic:read`; `{id}` is the buyer's license key or a `mem_` ID) and keeps only the membership ID, status,
+  product, dates, cancel flag and the key's last four (never phone, email, name or Whop user).
+- `POST /acct/vip/claim {token, key}`: one membership unlocks one account (`whop:<mem id>` → account; another account gets 409); 8 misses
+  an hour per account (404 unknown key, 403 other product) and it waits; 402 for canceled/expired; 502 when Whop doesn't answer; 503 when
+  `WHOP_API_KEY` isn't set. Access runs to Whop's `current_period_end` (or `expires_at`) plus a day; `completed` (one-time) for ten years;
+  `past_due` a day at a time. `u.vip` stays the one date everything reads: max(`u.vipHand`, the desk's hand grant; Whop's date).
+- `/acct/me` looks at Whop again inside the last three days of a period, at most hourly, and stops after canceled/expired. It returns
+  `vip`, `whop {st, until, end, cancel, k4}` and `checkout` (whether the key is set). Admin: `vip` sets the hand grant (ending it leaves a
+  paid Whop period), `user` shows `whop` and `vipHand`, `whopfree` frees a wrong claim, `stats` adds paid, free, whop, conv (free to paid
+  %), backed, backers, cotd1 (Character of the Day readers today, from `cv:<UTC day>`), alerts/alertsSent (the Push object's stats) and
+  per day `pd` (new paid) and `cv` (readers).
+- The app: desk/vip.js (lazy). The account room shows a "Bought VIP on Whop?" box for a free account when checkout is connected, or how
+  VIP runs for a member. Join (after the beta) has "Bought it already? Unlock it with your key"; Back a Character's members-only note has
+  "I bought it on Whop". Admin → Overview gets "The business" (free to paid, readers, phones with alerts on, books backed, 14 days).
+- To switch it on (Chris): add a "Software license key" experience to the TheDesk VIP product on Whop so buyers get a key; create a Whop
+  API key with `member:basic:read`; add it as the GitHub secret `WHOP_API_KEY` (and the product's `prod_…` as `WHOP_PRODUCT_ID`); run the
+  "Chat server" workflow once. Tests: whop1130_test.mjs (42, Whop mocked), whop1130app_test.js (21, real browser).
 
-### Machine 3.5.48 (Nov 30): ☀ Deck and 📋 Paste on the phone
+### Machine 3.5.48 + card.js v2 (Nov 30): Chris's 62
+- Chris, Nov 30, 3:46 PM: "62". From the Dec 1 card the gut-call cap is on (`WB_GUT_FROM = '2026-12-01'`) and the official bar is 62% on
+  the honest number (the confidence after the honest standard and the cap) for every market and sport, with no step-down
+  (`CONF_62_FROM`, `conf62From()`; tests set `window.__F62_FROM__`). Under 70% a call still has to be priced −150 or longer and worth its
+  price; from Dec 1 `confPays(x, c)` judges that on the caller's honest number (isOfficial, the Simulator's lane, an heir's wbOffOk).
+  Nov 30 and earlier keep 70/65 and the floors before it, so records don't move.
+- Settings: the dial starts at 0.62 and stamps each market's day (`F[m+'_d']`); a floor saved before Dec 1 no longer holds the bar up.
+  The Command Deck's floor label reads 62. The 🌐 spread pick's note says "below the official bar". The public card's ring (desk/card.js
+  v2) marks the 62% bar ("✓ Over 62%").
+- Week one replayed as shipped (wk1/week1_62.cjs on the synced ledger): 71 official picks, 41–23, +5.17u, claimed 65.8%, hit 64.1%
+  (under 70/65 + the cap: 31). Tests: floor62_1201_test.js (17), gutcap1130_test.mjs (on from Dec 1), floor7065_1130 still green.
+
+### Machine 3.5.49 (Nov 30): ☀ Deck and 📋 Paste on the phone
 Chris's screenshot of the CBB page showed neither button. On a phone `skinSetup` (shared.js) turns the header's tabs into the bottom
 bar and keeps only `BN_PRIMARY` (games, today, banker, mine, tickets); any other button gets `bn-hide`, and the More sheet lists only
 `tab(...)` buttons, so ☀ Deck (since 3.6's Command Deck) and 📋 Paste were hidden on every phone. `desk-snap.js` now puts a row under
