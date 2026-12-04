@@ -15,7 +15,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 export function mount(el, ctx) {
   unmount();
-  G = { el, ctx, sp: ctx.sp, id: String(ctx.id), d: null, err: '', f: { side: 'all', per: 0, zoom: 'auto' }, lastKey: '', t: 0, at: 0 };
+  G = { el, ctx, sp: ctx.sp, id: String(ctx.id), d: null, err: '', f: { side: 'all', per: BB[ctx.sp] ? 'last' : 0, zoom: 'auto' }, lastKey: '', t: 0, at: 0 };
   el.addEventListener('click', onClick); document.addEventListener('visibilitychange', onVis);
   paint(); load();
 }
@@ -25,7 +25,7 @@ function onClick(e) {
   const b = e.target.closest('[data-gc]'); if (!b || !G) return; e.preventDefault();
   const a = b.dataset.gc, v = b.dataset.v;
   if (a === 'back') return G.ctx.back();
-  if (a === 'side') G.f.side = v; else if (a === 'per') G.f.per = +v || 0; else if (a === 'zoom') G.f.zoom = v; else if (a === 'retry') { G.err = ''; paint(); return load(); }
+  if (a === 'side') G.f.side = v; else if (a === 'per') G.f.per = /^\d+$/.test(v || '') ? +v : (v === 'last' || v === 'h1' || v === 'h2' ? v : 0); else if (a === 'zoom') G.f.zoom = v; else if (a === 'retry') { G.err = ''; paint(); return load(); }
   paint(false);
 }
 async function load() {
@@ -114,25 +114,52 @@ function feedHtml(d, isNew) {
   return `<h2 class="h2 gc-h">Play by play</h2><ol class="gc-feed">${d.feed.map((p, i) => `<li class="${p.score ? 'sc' : ''}${i === 0 && isNew ? ' fresh' : ''}" style="--tc:${T[p.s] ? T[p.s].color : 'var(--cream-3)'}"><span class="gc-tc">${esc(perLab(d.sp, p.per))} ${esc(p.clock)}</span><span class="gc-tx">${T[p.s] ? `<b>${esc(T[p.s].ab)}</b> ` : ''}${esc(p.text)}${p.score && p.sc[0] != null ? ` <em>${esc(d.a.ab)} ${p.sc[0]}–${p.sc[1]} ${esc(d.h.ab)}</em>` : ''}</span></li>`).join('')}</ol>`;
 }
 
-/* basketball: the full floor; the away team shoots at the left rim, home at the right (ESPN: x across 0–50 ft, y out from the rim) */
+/* basketball: the full floor; the away team shoots at the left rim, home at the right (ESPN: x across 0–50 ft, y out from the rim)
+   Dec 1, 4:34 PM, Chris: "Its cluttered on our gamecast how about the previous three plays and the last disappear like a rotating situation
+   with the option to see by the half or quarter .. we want it to be where I can actually see a shot when it's somewhere in the paint without
+   the overlay of all the shots of the game". So the court opens on the last 4 shots (the newest ringed, the 3 before it fading out as they age,
+   each one rotating off as a new shot comes in), with All, the halves and, where the game is played in quarters (NBA), each quarter too. */
+export const LAST_N = 4;
+/* the period choices for a basketball game: Last 4 and All always; NBA adds H1/H2 (Q1+Q2, Q3+Q4) and each quarter; college has halves only */
+export function perOpts(sp, pers) {
+  const o = [['last', `Last ${LAST_N}`], [0, 'All']];
+  if (sp === 'nba' && pers.some(n => n >= 1 && n <= 2)) o.push(['h1', 'H1']);
+  if (sp === 'nba' && pers.some(n => n >= 3 && n <= 4)) o.push(['h2', 'H2']);
+  return o.concat(pers.filter(n => n > 0).map(n => [n, perLab(sp, n)]));
+}
+/* which shots a period choice keeps (side filter applied separately); 'last' keeps the whole game, then court() takes the newest few */
+export function inPer(per, s) { return per === 'h1' ? s.per >= 1 && s.per <= 2 : per === 'h2' ? s.per >= 3 && s.per <= 4 : typeof per === 'number' && per ? s.per === per : true; }
+export function shotsShown(shots, f) {
+  const L = shots.filter(s => s.s && (f.side === 'all' || s.s === f.side) && inPer(f.per, s));
+  return f.per === 'last' ? L.slice(-LAST_N) : L;
+}
 function court(d, isNew) {
   const ncaa = d.sp === 'ncaab', f = G.f, pers = [...new Set(d.shots.map(s => s.per))].sort((x, y) => x - y);
-  if (f.per && !pers.includes(f.per)) f.per = 0;
-  const S = d.shots.filter(s => s.s && (f.side === 'all' || s.s === f.side) && (!f.per || s.per === f.per));
+  if (!perOpts(d.sp, pers).some(([v]) => String(v) === String(f.per))) f.per = 'last';
+  const S = shotsShown(d.shots, f), rot = f.per === 'last';
   const pt = s => (s.s === 'a' ? [5.25 + s.y, s.x] : [94 - 5.25 - s.y, 50 - s.x]);
   const half = (key, arc, kw) => `<g class="gc-ln"><rect x="0" y="${25 - kw / 2}" width="19" height="${kw}"/><circle cx="19" cy="25" r="6"/><path d="M4 22v6"/><circle cx="5.25" cy="25" r=".75" class="rim"/><path d="M5.25 21a4 4 0 0 1 0 8" />${arc}</g>`;
   const arcN = '<path d="M0 3h14.2a23.75 23.75 0 0 1 0 44H0"/>', arcC = '<path d="M0 3.35h9.9a22.15 22.15 0 0 1 0 43.3H0"/>';
   const H = half('l', ncaa ? arcC : arcN, ncaa ? 12 : 16);
-  const last = isNew ? d.shots[d.shots.length - 1] : null;
-  const dots = S.map(s => { const [x, y] = pt(s), c = (s.s === 'a' ? d.a : d.h).color; return s.made ? `<circle cx="${r1(x)}" cy="${r1(y)}" r="1.05" fill="${c}" class="gc-m"><title>${esc(s.text)}</title></circle>` : `<g class="gc-x" stroke="${c}"><path d="M${r1(x - .8)} ${r1(y - .8)}l1.6 1.6m0-1.6l-1.6 1.6"/><title>${esc(s.text)}</title></g>`; }).join('');
+  const newest = S[S.length - 1], last = isNew && newest && newest === d.shots[d.shots.length - 1] ? newest : null;
+  /* Last 4: the newest at full strength, each older one a step fainter, so the order reads at a glance */
+  const age = i => S.length - 1 - i, op = i => (rot ? [1, .78, .56, .38][age(i)] ?? .38 : 1);
+  const dots = S.map((s, i) => { const [x, y] = pt(s), c = (s.s === 'a' ? d.a : d.h).color, o = op(i) < 1 ? ` opacity="${op(i)}"` : '', a = rot ? ` data-age="${age(i)}"` : '';
+    return s.made ? `<circle cx="${r1(x)}" cy="${r1(y)}" r="${rot ? 1.35 : 1.05}" fill="${c}" class="gc-m"${o}${a}><title>${esc(s.text)}</title></circle>` : `<g class="gc-x" stroke="${c}"${o}${a}><path d="M${r1(x - (rot ? 1 : .8))} ${r1(y - (rot ? 1 : .8))}l${rot ? 2 : 1.6} ${rot ? 2 : 1.6}m0-${rot ? 2 : 1.6}l-${rot ? 2 : 1.6} ${rot ? 2 : 1.6}"/><title>${esc(s.text)}</title></g>`; }).join('');
   let fly = ''; if (last && last.s) { const [x, y] = pt(last), rx = last.s === 'a' ? 5.25 : 88.75, mx = (x + rx) / 2, my = Math.min(y, 25) - 6;
-    fly = `<path class="gc-fly" d="M${r1(x)} ${r1(y)}Q${r1(mx)} ${r1(my)} ${rx} 25" pathLength="100"/><circle class="gc-ring" cx="${r1(x)}" cy="${r1(y)}" r="2.2" stroke="${(last.s === 'a' ? d.a : d.h).color}"/>${last.made ? `<circle class="gc-swish" cx="${rx}" cy="25" r="1.6"/>` : ''}`; }
+    fly = `<path class="gc-fly" d="M${r1(x)} ${r1(y)}Q${r1(mx)} ${r1(my)} ${rx} 25" pathLength="100"/>${last.made ? `<circle class="gc-swish" cx="${rx}" cy="25" r="1.6"/>` : ''}`; }
+  /* the newest shot keeps its ring in Last 4 (and pulses the moment it lands in any view) */
+  const ring = newest && newest.s && (rot || last) ? (() => { const [x, y] = pt(newest); return `<circle class="gc-ring${last ? '' : ' still'}" cx="${r1(x)}" cy="${r1(y)}" r="2.4" stroke="${(newest.s === 'a' ? d.a : d.h).color}"/>`; })() : '';
   const vb = f.zoom === 'a' ? '0 0 47 50' : f.zoom === 'h' ? '47 0 47 50' : '0 0 94 50';
-  const st = k => { const L = d.shots.filter(s => s.s === k && (!f.per || s.per === f.per)), m = L.filter(s => s.made).length, t3 = L.filter(s => s.three), m3 = t3.filter(s => s.made).length; return `<span style="--tc:${d[k].color}"><b>${esc(d[k].ab)}</b> FG ${m}/${L.length}${L.length ? ` (${Math.round(100 * m / L.length)}%)` : ''} · 3PT ${m3}/${t3.length}</span>`; };
+  /* the shooting line: the period picked; in Last 4 it stays the whole game (4 shots make no percentage) */
+  const st = k => { const L = d.shots.filter(s => s.s === k && inPer(f.per, s)), m = L.filter(s => s.made).length, t3 = L.filter(s => s.three), m3 = t3.filter(s => s.made).length; return `<span style="--tc:${d[k].color}"><b>${esc(d[k].ab)}</b> FG ${m}/${L.length}${L.length ? ` (${Math.round(100 * m / L.length)}%)` : ''} · 3PT ${m3}/${t3.length}</span>`; };
+  const pl = typeof f.per === 'number' && f.per ? perLab(d.sp, f.per) : f.per === 'h1' ? '1st half' : f.per === 'h2' ? '2nd half' : '';
+  const key = rot ? `● made · ✕ missed · the last ${LAST_N} shots, newest ringed, older ones fade and roll off${d.state === 'in' ? ' · each new shot flies to the rim' : ''} · shooting is for the game`
+    : `● made · ✕ missed${pl ? ` · ${esc(pl)} shots and shooting` : ' · every shot of the game'}${d.state === 'in' ? ' · the newest shot flies to the rim' : ''}`;
   return `<svg class="gc-svg court" viewBox="${vb}" role="img" aria-label="Shot chart: ${S.length} shots shown"><rect width="94" height="50" class="floor"/><path class="gc-ln" d="M47 0v50"/><circle class="gc-ln" cx="47" cy="25" r="6"/><circle class="gc-ln" cx="47" cy="25" r="2"/>${H}<g transform="translate(94 50) rotate(180)">${H}</g>
-      <text x="1.5" y="48.5" class="gc-bl">${esc(d.a.ab)} shoots ←</text><text x="92.5" y="48.5" class="gc-bl" text-anchor="end">→ ${esc(d.h.ab)} shoots</text>${dots}${fly}</svg>
-    <div class="gc-ctl">${seg('side', [['all', 'Both teams'], ['a', esc(d.a.ab)], ['h', esc(d.h.ab)]], f.side)}${seg('zoom', [['auto', 'Full floor'], ['a', `${esc(d.a.ab)} end`], ['h', `${esc(d.h.ab)} end`]], f.zoom)}${pers.length > 1 ? seg('per', [[0, 'All'], ...pers.map(n => [n, perLab(d.sp, n)])], f.per) : ''}</div>
-    <div class="gc-stats">${st('a')}${st('h')}</div><p class="gc-key">● made · ✕ missed${d.state === 'in' ? ' · the newest shot flies to the rim' : ''}</p>`;
+      <text x="1.5" y="48.5" class="gc-bl">${esc(d.a.ab)} shoots ←</text><text x="92.5" y="48.5" class="gc-bl" text-anchor="end">→ ${esc(d.h.ab)} shoots</text>${dots}${ring}${fly}</svg>
+    <div class="gc-ctl">${seg('side', [['all', 'Both teams'], ['a', esc(d.a.ab)], ['h', esc(d.h.ab)]], f.side)}${seg('zoom', [['auto', 'Full floor'], ['a', `${esc(d.a.ab)} end`], ['h', `${esc(d.h.ab)} end`]], f.zoom)}${d.shots.length ? seg('per', perOpts(d.sp, pers), f.per) : ''}</div>
+    <div class="gc-stats">${st('a')}${st('h')}</div><p class="gc-key">${key}</p>`;
 }
 /* hockey: the rink (x −100…100 ft, y −42.5…42.5); every period turned so home shoots right */
 function rink(d, isNew) {
