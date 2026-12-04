@@ -943,6 +943,8 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
     const d1 = ds.find(x => x < d && state.posts[x] && state.posts[x].feed); if (d1) await Pu.bankSend(state.posts[d1].feed, deps, env);   /* (yesterday's late grades first) */
     await Pu.bankSend(p.feed, deps, env);   /* v3.5.42 · every character's book: Back a Character */
     { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); } }   /* v3.5.50 · the members' card */
+  /* v3.5.52 · between midnight and 5 AM the desk's day is still the evening's slate: the members' card follows the desk's day too */
+  else if (d === chicagoDay(now)) { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); }
   state.pubSig = state.pubSig || {}; const prev = state.pubSig[d];
   if (prev === sig || (typeof prev === 'string' && prev.length > 64 && sigOf(prev) === sig)) { state.pubSig[d] = sig; return 0; }
   /* v3.5.9 · a day before today this worker holds no fingerprint for: the site may already show a newer page; never put an older one over it */

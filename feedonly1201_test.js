@@ -53,6 +53,6 @@ setTimeout(async () => { try {
   T('…and nothing reaches Telegram', !reqs.some(r => /api\.telegram\.org/.test(r.u)) && tgCalls.length === 0, JSON.stringify(reqs.map(r => r.u)));
   /* the build */
   const sh = fs.readFileSync(path.join(W, 'shared.js'), 'utf8'), mn = fs.readFileSync(path.join(W, 'min/desk-core.js'), 'utf8'), ms = fs.readFileSync(path.join(W, 'min/shared.js'), 'utf8');
-  T('build: machine 3.5.51, and the minified files carry the change', /DESK_VER='3\.5\.51'/.test(sh) && /feedOnly/.test(mn) && /feedOnly/.test(ms));
+  T('build: machine 3.5.51 or later, and the minified files carry the change', /DESK_VER='3\.5\.5\d'/.test(sh) && /feedOnly/.test(mn) && /feedOnly/.test(ms));
 } catch (e) { T('no crash', false, String(e && e.stack || e).slice(0, 600)); }
 const f = out.filter(x => x.startsWith('FAIL')).length; console.log(out.join('\n')); console.log(`${out.length - f} pass / ${f} fail`); process.exit(f ? 1 : 0); }, 2500);
