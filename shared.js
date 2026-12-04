@@ -3606,7 +3606,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261201t',DESK_VER='3.5.51';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261204a',DESK_VER='3.5.52';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -3793,7 +3793,9 @@ function wbBeforeFrame(){try{wbFlushNow();}catch(e){}try{Object.keys(RO_CACHE).f
 if(typeof window!=='undefined')window.addEventListener('storage',e=>{try{if(e.key){WB_PEND.delete(e.key);delete RO_CACHE[e.key];}else Object.keys(RO_CACHE).forEach(k=>delete RO_CACHE[k]);}catch(err){}});
 /* every stored key, plus any big write still on its way to storage */
 function lsKeys(){const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));if(WB_PEND.size){const S=new Set(ks);WB_PEND.forEach((p,k)=>{if(!S.has(k))ks.push(k);});}return ks;}
-function wbStore(k,json,packed){const stored=packed!=null&&(_LZM+packed).length<json.length*0.9?_LZM+packed:json;localStorage.setItem(k,stored);_DEC_C.set(k,{raw:stored,j:json});}
+function wbStore(k,json,packed){const stored=packed!=null&&(_LZM+packed).length<json.length*0.9?_LZM+packed:json;localStorage.setItem(k,stored);_DEC_C.set(k,{raw:stored,j:json});
+  /* v3.5.52 · the same value, now packed: the read-only copy stays good (it was re-parsing the whole ledger once more after every write) */
+  try{const c=RO_CACHE[k];if(c&&c.raw===json)c.raw=stored;}catch(e){}}
 function wbFlushSoon(){WB_T=null;WB_PEND.forEach((p,k)=>{if(p.busy===p.ver)return;p.busy=p.ver;const ver=p.ver,json=p.json;
     (_NOPACK()?Promise.resolve(null):typeof lzOff==='function'?lzOff('c16',json):Promise.resolve(LZString.compressToUTF16(json))).then(packed=>{
       if((WB_WROTE.get(k)||0)>=ver)return;const cur=WB_PEND.get(k);if(!cur||cur.ver<ver)return;   /* written already, or dropped */
@@ -8734,6 +8736,11 @@ function resolveLeg(leg,ticketDate){
       const live=fg.status==='InProgress'||fg.abstract==='Live'||fg.abstract==='in';
       if(live&&fg.awayScore!=null&&!staleLive(fg.start||fg.date||leg.start))
         return ow({a:+fg.awayScore,h:+fg.homeScore,p1a:fg.p1a,p1h:fg.p1h,period:fg.period,gid:fg.id,live:true,source:'memory',g:fg,completed:null});
+      /* v3.5.52 · Dec 4, Chris: "how is a game won that hasn't started?" Louisiana Tech–Georgia Southern (6 PM CT) showed ✓ WON at
+         2 PM: the game was still scheduled on today's slate, so the lookup fell through to the season archive and found the earlier
+         regular-season final of the same matchup. A game that's on today's slate and hasn't started yet has no score — stop here. */
+      const st=Date.parse(fg.start||fg.date||'');
+      if(!done&&!live&&isFinite(st)&&st>Date.now())return null;
       // fall through to shared store rather than returning null — the shared
       // store may already hold this game's final from a prior football-page visit
     }
@@ -8759,7 +8766,12 @@ function resolveLeg(leg,ticketDate){
       const isDay=/^\d{4}-\d{2}-\d{2}$/.test(d);
       /* game-string matches only on the leg's own day; gid only when the leg HAS one
          (undefined===undefined used to match the first row for every leg) */
-      const gameOk=r=>r.game===leg.game&&(!isDay||dayOk(d,want,approx));
+      /* v3.5.52 · a week snapshot ('w2026-14') holds no date of its own: the same two teams can meet twice in a season (a conference
+         title rematch), so a game-string match there must be on the leg's own day (rows stamped with d since 3.5.52), or — older rows
+         with no day — in a week snapshot started within the 6 days before it, never a final from an earlier week. A leg more than 2 days old keeps
+         the old reading (backtracking old tickets leans on these snapshots, and its game was played long ago) */
+      const wkOk=r=>!want||(r.d?dayOk(r.d,want,approx):(want<dayShift(today(),-2)||(E&&E.ts?(()=>{const t=tdDay(new Date(E.ts).toISOString());return t>=dayShift(want,-6)&&t<=(approx?dayShift(want,4):want);})():false)));
+      const gameOk=r=>r.game===leg.game&&(isDay?dayOk(d,want,approx):wkOk(r));
       const gidOk=r=>!!leg.gid&&(String(r.gid)===String(leg.gid)||String(r.id)===String(leg.gid));
       if(Array.isArray(E)){const row=E.find(r=>gidOk(r)||gameOk(r));
         if(row&&row.awayScore!=null)return{a:+row.awayScore,h:+row.homeScore,gid:row.gid||leg.gid,live:false,source:'archive'};}
@@ -16495,14 +16507,31 @@ function brainLearnAll(force){
 }
 /* Best card ledger: the locked picks are graded and also enter the voice
    ledger as "Best", so Records, calibration and the blend all see them. */
+/* v3.5.52 · Dec 4: a pick can't win or lose before its game starts, whatever an older final of the same two teams says */
+function best5NotYet(x){const t=Date.parse((x&&x.start)||'');return isFinite(t)&&t>Date.now();}
+/* …and a Best pick graded before its game started (the Louisiana Tech–Georgia Southern rematch, Dec 4) goes back to pending, its
+   ledger entry with it, so it grades at the real final */
+function best5Heal(log,V){let n=0;const drop=new Set();Object.entries(log).forEach(([d,E])=>(E.picks||[]).forEach(x=>{if((x.hit!=null||x.push)&&best5NotYet(x)){delete x.hit;delete x.push;drop.add(['best',x.sp,x.game,d,x.pick].join('|'));n++;}}));
+  let vn=0;if(drop.size){for(let i=V.length-1;i>=0;i--)if(V[i]&&drop.has(V[i].id)){V.splice(i,1);vn++;}}return{n,vn};}
+/* the Best 3 results of the last two weeks checked again against the finals on file now: what would change, listed, never changed
+   here (the Fix button on Today applies it) */
+function best5Recheck(days){const log=get('d4.best5log',{})||{};const cut=dayShift(today(),-(days||14));const out=[];
+  Object.entries(log).forEach(([d,E])=>{if(d<cut)return;(E.picks||[]).forEach(x=>{if(!x.main||(x.hit==null&&!x.push))return;let r=null;try{r=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:d,gid:x.gid},d);}catch(e){}
+    if(!r||r.live)return;const now=r.push?'P':r.hit===true?'W':r.hit===false?'L':null;const was=x.push?'P':x.hit?'W':'L';if(now&&now!==was)out.push({d,sp:x.sp,game:x.game,pick:x.pick,price:x.price,was,now});});});
+  return out;}
+function best5RecheckFix(){const L=best5Recheck();if(!L.length)return 0;const log=get('d4.best5log',{})||{};const V=get(VOICES_KEY,[]);let n=0;
+  L.forEach(c=>{const x=((log[c.d]||{}).picks||[]).find(y=>y.main&&y.sp===c.sp&&y.game===c.game&&y.pick===c.pick);if(!x)return;
+    delete x.hit;delete x.push;if(c.now==='P')x.push=true;else x.hit=c.now==='W';n++;
+    const id=['best',c.sp,c.game,c.d,c.pick].join('|');const v=V.find(y=>y&&y.id===id);if(v){if(c.now==='P'){v.push=true;v.hit=null;v.units=0;}else{v.push=false;v.hit=c.now==='W';v.units=v.hit?_vProfit(v.price):-1;}}});
+  if(n){set('d4.best5log',log);set(VOICES_KEY,V);}return n;}
 function best5Grade(){const S=get(BEST5_KEY,{});const log=get('d4.best5log',{})||{};let n=0;
   const slim=x=>({sp:x.sp,game:x.game,pick:x.pick,price:x.price,p:x.p,m:x.m,sd:x.sd,line:x.line,gid:x.gid,main:!!x.main,ev:x.ev,color:x.color,unan:!!x.unan,chars:x.chars||[],start:x.start||''});
   if(S&&S.d&&S.locked&&(!log[S.d]||log[S.d].reopened)){const sides=(S.sides||[]).map(slim),totals=(S.totals||[]).map(slim);
     log[S.d]={sides,totals,picks:sides.length||totals.length?[...sides,...totals]:(S.picks||[]).map(slim),props:(S.props||[]).map(x=>({...x})),standout:S.standout||null,v:S.top3?2:1};n++; // persist the card the moment it locks — not only once a pick grades
     /* v2.80.8 · an empty card keeps WHY it was empty (the rule each candidate missed), so the Recap can answer it the next day */
     if(!(S.top3||[]).length){try{if(S.why3)log[S.d].why=S.why3;if(typeof best3Near==='function')log[S.d].near=(best3Near(8)||[]).slice(0,8).map(x=>({sp:x.sp,pick:x.pick,price:x.price,why:x.why||''}));}catch(e){}}}
-  const V=get(VOICES_KEY,[]);const ids=new Set(V.map(x=>x.id));let vch=false;
-  Object.entries(log).forEach(([d,E])=>(E.picks||[]).forEach(x=>{if(x.hit!=null||x.push)return;
+  const V=get(VOICES_KEY,[]);let vch=false;{const h=best5Heal(log,V);if(h.n)n+=h.n;if(h.vn)vch=true;}const ids=new Set(V.map(x=>x.id));
+  Object.entries(log).forEach(([d,E])=>(E.picks||[]).forEach(x=>{if(x.hit!=null||x.push||best5NotYet(x))return;
     let r=null;try{r=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:d,gid:x.gid},d);}catch(e){}
     if(!r||r.live)return;if(r.push){x.push=true;n++;return;}if(r.hit!==true&&r.hit!==false)return;x.hit=r.hit;n++;
     const id=['best',x.sp,x.game,d,x.pick].join('|');
@@ -19925,7 +19954,7 @@ function renderToday(noSnap){
   const tierN=t=>{try{return chMode?charCallsFor(F.ch,{...F,tier:t}).length:special?null:cnt({tier:t});}catch(e){return null;}};
   const bar=`<div style="margin:4px 0 8px">
     <div class="slot-row">${BT_LIST.map(([k,l])=>fb('bt',k,l,null,btN(k))).join('')}</div>
-    <div>${fb('tier','play','✅ Official (70%+)','#3DDC84',tierN('play'))}${fb('tier','all','All',null,tierN('all'))}${fb('tier','unan','★ Unanimous','#ff6fae',tierN('unan'))}${Object.entries(TC_COL).map(([k,[c,l]])=>fb('tier',k.trim(),l,c,tierN(k.trim()))).join('')}</div>
+    <div>${fb('tier','play','✅ Official ('+(typeof floorPct==='function'?floorPct():70)+'%+)','#3DDC84',tierN('play'))}${fb('tier','all','All',null,tierN('all'))}${fb('tier','unan','★ Unanimous','#ff6fae',tierN('unan'))}${Object.entries(TC_COL).map(([k,[c,l]])=>fb('tier',k.trim(),l,c,tierN(k.trim()))).join('')}</div>
     ${charChipRow(F,'tfSetCh',F.ch)}
     ${sports.length>1?`<div>${fb('sp','all','All sports',null,chMode||special?null:undefined)}${sports.map(sp=>fb('sp',sp,SP_LAB[sp],null,chMode||special?null:undefined)).join('')}</div>`:''}</div>`;
   const pct=v=>Math.round(v*100)+'%';

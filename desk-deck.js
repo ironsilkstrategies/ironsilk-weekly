@@ -225,7 +225,7 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
   const now=new Date();const clock=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'<br>'+now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   const floors=D.lanes.map(L=>{const f=deckFloorFor(L.sp,D.d);return f?DECK_LAB[L.sp]+' '+f+'%':null;}).filter(Boolean);
   const keepTa=box.querySelector('textarea');const taVal=keepTa?keepTa.value:'';
-  box.innerHTML=`<div class="dk"><div class="dkTop"><div class="dkTitle">Morning <span>Run</span></div><div class="dkClock">${clock}</div><button class="dkX" aria-label="Close the deck" onclick="deckClose()">✕</button></div>
+  const html=`<div class="dk"><div class="dkTop"><div class="dkTitle">Morning <span>Run</span></div><div class="dkClock">\u0000CLOCK\u0000</div><button class="dkX" aria-label="Close the deck" onclick="deckClose()">✕</button></div>
   <div class="dkDrop" id="deckDrop"><div class="dkHint">Drop every sport here · shots, pastes, files</div>
     <textarea id="deckPaste" placeholder="Paste lines for any sport, in any order. NHL, NBA, CFB, all at once."></textarea>
     <input type="file" id="deckFiles" accept="image/*,application/pdf,.txt,.csv,.docx" multiple hidden onchange="deckPick(this)">
@@ -239,7 +239,17 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
   ${D.board.length?D.board.map(deckRowHtml).join(''):'<div class="dkEmpty">No official calls yet. Lines first, then ▶ Run every sport.</div>'}
   ${floors.length?`<div class="dkFloor">Floor today: ${deckEsc(floors.join(' · '))}</div>`:''}
   ${typeof forgeSection==='function'?forgeSection(D):''}</div>`;
+  /* v3.5.52 · Dec 4, Chris: "when I try to use command deck it gets glitchy". The deck rebuilt itself from scratch every 5 seconds:
+     a tap landing mid-rebuild hit a button that no longer existed, the scroll jumped, the status line went blank and the gold sweep
+     restarted. Now nothing is rebuilt when nothing changed (only the clock ticks), and the scroll stays where it was when it is. */
+  const lst=box.querySelector('.lasStatus');const lstH=lst?lst.innerHTML:'';
+  if(box.__dkHtml===html&&box.querySelector('.dk')){const c=box.querySelector('.dkClock');if(c&&c.innerHTML!==clock)c.innerHTML=clock;return;}
+  const top=box.scrollTop;box.__dkHtml=html;box.innerHTML=html.replace('\u0000CLOCK\u0000',clock);box.scrollTop=top;
+  const l2=box.querySelector('.lasStatus');if(l2&&lstH)l2.innerHTML=lstH;
   const ta=box.querySelector('textarea');if(ta&&taVal)ta.value=taVal;deckWire();}
+/* the timer's refresh waits while a finger is on the deck, it's scrolling, or a box inside it is being typed in */
+function deckIdle(box){if(!box)return false;if(Date.now()-(DECK.touch||0)<12e3)return false;const a=document.activeElement;
+  return!(a&&box.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));}
 function deckWire(){const z=document.getElementById('deckDrop');if(!z||z.__wired)return;z.__wired=1;
   z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');});z.addEventListener('dragleave',()=>z.classList.remove('over'));
   z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');const fs=[...((e.dataTransfer&&e.dataTransfer.files)||[])];const t=e.dataTransfer&&e.dataTransfer.getData&&e.dataTransfer.getData('text');
@@ -257,7 +267,8 @@ async function deckPasteShots(){const jobs=[];try{if(navigator.clipboard&&naviga
 function deckOnPaste(e){if(!document.getElementById('deckLayer'))return;const fs=[...((e.clipboardData&&e.clipboardData.files)||[])];if(!fs.length)return;e.preventDefault();deckFile(fs.map(file=>({file})));}
 function deckOpen(){if(typeof document==='undefined')return;deckCss();let box=document.getElementById('deckLayer');
   if(!box){box=document.createElement('div');box.id='deckLayer';box.setAttribute('role','dialog');box.setAttribute('aria-label','Morning Command Deck');document.body.appendChild(box);}
-  deckRender();document.addEventListener('paste',deckOnPaste);clearInterval(DECK.timer);DECK.timer=setInterval(()=>{if(!DECK.busy&&document.visibilityState!=='hidden'&&!(document.activeElement&&document.activeElement.id==='deckPaste'))deckRender();},5000);
+  if(!box.__dkTouch){box.__dkTouch=1;const t=()=>{DECK.touch=Date.now();};['pointerdown','touchstart','scroll','wheel','keydown','input'].forEach(ev=>box.addEventListener(ev,t,{passive:true,capture:true}));}
+  box.__dkHtml='';deckRender();document.addEventListener('paste',deckOnPaste);clearInterval(DECK.timer);DECK.timer=setInterval(()=>{if(!DECK.busy&&document.visibilityState!=='hidden'&&deckIdle(document.getElementById('deckLayer')))deckRender();},10000);
   /* the other sports' engines start loading now, so the first drop doesn't wait on them */
   deckEnsureEngines().then(()=>{try{const dr=deckDrainPending();if(dr.done.length){DECK.last={ts:Date.now(),rc:deckReceipt(dr.acc),drained:dr.done,errs:[]};deckRender();}}catch(e){console.warn('deck drain',e);}});
   try{if(history.replaceState&&!/[?&]deck=1/.test(location.search))history.replaceState(null,'',location.pathname+(location.search?location.search+'&':'?')+'deck=1'+location.hash);}catch(e){}}

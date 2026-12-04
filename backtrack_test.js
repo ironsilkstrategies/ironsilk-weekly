@@ -26,7 +26,8 @@ function fetcher(u){calls.push(u);
 let html=fs.readFileSync(path.join(W,'nfl.html'),'utf8');
 html=html.replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(W,f),'utf8')}</script>`);
 const errors=[];
-const seedArc={'w-':{ts:Date.parse('2026-08-30T12:00:00Z'),finals:{'401':{a:16,h:24}},rows:[{id:'401',game:'MIA@KC',v:2}]}};
+/* v3.5.52 · the week's snapshot starts in the game's own week (an older final of the same matchup from weeks before no longer grades a recent leg) */
+const seedArc={'w-':{ts:Date.parse('2026-09-23T12:00:00Z'),finals:{'401':{a:16,h:24}},rows:[{id:'401',game:'MIA@KC',v:2}]}};
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/nfl.html',pretendToBeVisual:true,beforeParse(w){
   w.fetch=u=>Promise.resolve({ok:true,status:200,json:()=>Promise.resolve(fetcher(u)),text:()=>Promise.resolve('{}')});
   w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;

@@ -1664,6 +1664,8 @@ function fbSnapshot(sport,force){
     const gameKey=g.away.abbr+'@'+g.home.abbr;
     let row=A.rows.find(r=>r.id===g.id);
     if(!row){row={id:g.id,game:gameKey,v:2,graded:false};A.rows.push(row);}
+    /* v3.5.52 · the game's own day on its row, so a later rematch of the same teams never reads this game's final */
+    if(!row.d){const gd=typeof gameDayOf==='function'?gameDayOf(g):'';if(gd)row.d=gd;}
     if(row.v===2&&isPre(g)&&!row.graded){
       const picks=fbModelPicks(sims[g.id],linesFor(gameKey));
       const sm=sims[g.id];

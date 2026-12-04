@@ -200,7 +200,8 @@ if(typeof whyHtml==='function'&&typeof window!=='undefined'&&!window.__VX_WHY__)
 if(typeof pickWhy==='function'&&typeof window!=='undefined'&&!window.__VX_PW__){window.__VX_PW__=1;const PW0=pickWhy;
   pickWhy=function(x0){const W=PW0(x0);try{if(String(x0.date||x0.d||today()).slice(0,10)<VX_FROM)return W;const Rs=pickReads({...x0,m:mkNorm(x0.m||x0.market),sd:x0.sd||x0.side},2);if(Rs.length){W.read={who:Rs[0].name,v:Rs[0].v,take:Rs[0].take,text:readText(Rs[0]),also:Rs.slice(1).map(R=>({who:R.name,take:R.take}))};}}catch(e){}return W;};}
 if(typeof publicFeedCore==='function'&&typeof window!=='undefined'&&!window.__VX_PF__){window.__VX_PF__=1;const PF0=publicFeedCore;
-  publicFeedCore=function(full){const F=PF0(full);try{const S=best5State();const add=x=>{if(!x||x.hidden||!x.why)return;const src=(S.top3||[]).find(y=>y.game===x.game&&y.pick===x.pick)||x;const W=pickWhy({...src,date:S.d});if(W&&W.read)x.why.read=W.read;};
+  publicFeedCore=function(full,member){const F=PF0(full,member);   /* v3.5.52 · pass the members' flag through, or the hand-off lost the board and founder blocks */
+  try{const S=best5State();const add=x=>{if(!x||x.hidden||!x.why)return;const src=(S.top3||[]).find(y=>y.game===x.game&&y.pick===x.pick)||x;const W=pickWhy({...src,date:S.d});if(W&&W.read)x.why.read=W.read;};
       ((F.today||{}).picks||[]).forEach(add);((F.parlay||{}).legs||[]).forEach(l=>{if(!l||l.hidden||!l.why)return;try{const W=pickWhy({...l,date:(F.parlay||{}).d});if(W&&W.read)l.why.read=W.read;}catch(e){}});}catch(e){}return F;};}
 /* Today's Best 3: each pick's lead character, in one line */
 if(typeof todayBestHero==='function'&&typeof window!=='undefined'&&!window.__VX_TB__){window.__VX_TB__=1;const TBH0=todayBestHero;

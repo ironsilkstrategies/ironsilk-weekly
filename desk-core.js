@@ -40,6 +40,8 @@ function confFloor(m,d){m=m==='moneyline'?'ml':m;const F=roGet(CONF_FLOOR_KEY,nu
   if(d==null){try{d=today();}catch(e){d='';}}const dd=String(d||'').slice(0,10);
   if(dd>=conf62From())return v>=CONF_62-1e-9&&v<=0.95&&String(F[m+'_d']||'')>=conf62From()?v:CONF_62;
   const f=v>=0.5&&v<=0.95?v:(CONF_FLOOR_DEF[m]||0.70);return dd>=CONF_7065_FROM?Math.max(f,CONF_7065_MIN):f;}
+/* v3.5.52 · Dec 4: the cards still said "70%+" after the bar moved to 62% on Dec 1. Every label now reads the day's own floor. */
+function floorPct(d){try{return Math.round(confFloor('ml',d)*100);}catch(e){return 62;}}
 function confRole(x){if(x.market==='total')return x.side==='over'?'over':'under';const p=x.price!=null&&isFinite(+x.price)?+x.price:null;if(p!=null)return p<0?'fav':'dog';
   const l=x.line!=null&&isFinite(+x.line)?+x.line:null;return l!=null?(l<0?'fav':'dog'):'na';}
 function confTeam(x){if(x.market==='total')return null;const g=String(x.game||'').split('@');return x.side==='home'?g[1]:x.side==='away'?g[0]:null;}
@@ -230,7 +232,12 @@ function recCell(a,minN){const R=recStats(a);if(!R.n)return'<td style="color:var
 let REC_SP='all',REC_SCOPE='off';
 const REC_SPORTS=[['all','All'],['mlb','MLB'],['nfl','NFL'],['ncaaf','CFB'],['nhl','NHL'],['nba','NBA'],['ncaab','CBB']];
 const REC_MK=[['ml','ML'],['spread','ATS'],['total','O/U']];
-function recPool(sp,scope){const V=roGet(VOICES_KEY,[],30e3)||[];return V.filter(x=>CHARS[x.voice]&&x.graded&&x.hit!=null&&!x.push&&(sp==='all'||x.sp===sp)&&(scope==='all'||isOfficial(x)));}
+/* v3.5.52 · Dec 4 freezes log ("tab: today 3292ms"): every Today and Records render re-checked every graded call in the ledger against
+   the official rule, several times over. The answer only changes when the ledger does (or the day turns), so it's kept until then. */
+const REC_POOL_C=new WeakMap();
+function recPool(sp,scope){const V=roGet(VOICES_KEY,[],30e3)||[];let M=REC_POOL_C.get(V);let d='';try{d=today();}catch(e){}
+  if(!M||M.d!==d){M={d,m:new Map()};REC_POOL_C.set(V,M);}const k=sp+'|'+scope;let r=M.m.get(k);
+  if(!r){r=V.filter(x=>CHARS[x.voice]&&x.graded&&x.hit!=null&&!x.push&&(sp==='all'||x.sp===sp)&&(scope==='all'||isOfficial(x)));M.m.set(k,r);}return r.slice();}
 /* strength lanes: character × sport × market hitting 60%+ on enough official calls */
 function recLanes(V,minN){const by={};(V||recPool('all','off')).forEach(x=>{const k=x.voice+'|'+x.sp+'|'+x.market;(by[k]=by[k]||[]).push(x);});
   return Object.entries(by).map(([k,a])=>{const[v,sp,m]=k.split('|');return{v,sp,m,...recStats(a)};}).filter(o=>o.n>=(minN||8)&&o.p>=0.60).sort((a,b)=>b.p-a.p||b.u-a.u);}
@@ -1722,7 +1729,12 @@ function ghostBuild(V,d){const from=dayShift(d,-60),from31=dayShift(d,-30),days=
   return{v:1,d,gen:Date.now(),days,lanes};}
 /* a fingerprint of what the ghosts are built from: a new graded call, a new day */
 function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=>{const day=String(c&&c.date||'').slice(0,10);if(day<from||day>d)return;n++;if(c.hit!=null||c.push)g++;});return d+'|'+n+'|'+g;}
-function publicFeedCore(full){const beta=pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
+/* v3.5.52 · Dec 4, Chris: "unable to… see everything from my founder account… my quick pick and build a ticket features were unavailable".
+   The members' card is the open-beta page (the VIP blocks, the board of every call, the founder's tickets, the prop board), but the
+   hand-off built it only while the beta was on, so from Dec 1 every member's card, the founder's included, came without those blocks:
+   no board meant no Quick Pick and no ticket builder in the app. The hand-off now always builds the members' form (member=true); the
+   public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
+function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
   const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+x.p).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
     tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
@@ -1865,6 +1877,8 @@ async function loungeFollow(B){try{if(!B.pubLounge)return B;const j=await tgApi(
 /* the freeze's publishing: page, VIP card, and the "card is locked" notes — each once a day */
 async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg());const d=today();const sent=get('d4.bcsent',{})||{};if(sent.d!==d){sent.d=d;sent.k={};}
   try{const r=await deskPublishPage('Publish picks');out.push(r&&r.ok?'public page ✓':'public page: '+((r&&r.reason)||'not set up'));}catch(e){out.push('public page failed');}
+  /* v3.5.52 · the members' card goes with every publish of a locked card, Telegram or not */
+  try{const S0=best5State();if(S0&&S0.locked&&S0.d===d&&typeof tgwOn==='function'&&tgwOn()){const r=await deskWorkerSync();out.push(r&&r.ok?'members\' card ✓':'members\' card: '+((r&&r.reason)||'not handed over'));}}catch(e){out.push('members\' card failed');}
   let card=null;if(B.autoPost||why==='manual'){try{const r=await deskTgPostCard(false);card=r.card||null;out.push(r.ok?(r.byWorker?'VIP card → the 24/7 worker posts it (no bot token on this phone)':`VIP card ✓ (${r.n} message${r.n>1?'s':''})`):'VIP card: '+r.reason);}catch(e){out.push('VIP card failed');}}
   const S=(()=>{try{return best5State();}catch(e){return{};}})();const n=(S.top3||[]).length;let P=null;try{P=deskPlan();}catch(e){}
   const day=new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -1883,7 +1897,7 @@ async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg
   set('d4.bcsent',sent);return{msg:out.join(' · '),out};}
 /* the worker gets the public side too: who's where, what unlocks when, and the full page to publish */
 if(typeof tgwPayload==='function'){const TGW_PAYLOAD0=tgwPayload;tgwPayload=function(p){const o=TGW_PAYLOAD0(p);try{const B=bcCfg();o.bc={pub:B.pub||'',vipLounge:B.vipLounge||'',pubLounge:B.pubLounge||''};
-    const F=publicFeedCore(true);o.feed=F;const pubLegs=[];const T=F.today||{};
+    const F=publicFeedCore(true,true);o.feed=F;const pubLegs=[];const T=F.today||{};
     (T.picks||[]).forEach((x,i)=>pubLegs.push({k:tgLegKey(x),kind:'Best 3',n:i+1,label:`${x.pick} (${tcSgn(x.price)})`,sp:x.sp,game:x.game,pick:x.pick,price:x.price,start:x.start,unlockAt:x.unlockAt}));
     (T.props||[]).forEach((x,i)=>pubLegs.push({k:'pprop|'+x.sp+'|'+x.player+'|'+x.stat+'|'+x.thr,kind:'Prop',n:i+1,label:x.label,sp:x.sp,player:x.player,team:x.team,stat:x.k||'',thr:x.thr,side:x.side,start:x.start,unlockAt:x.unlockAt,prop:true}));
     ((F.parlay||{}).legs||[]).forEach((l,i)=>pubLegs.push({k:tgLegKey(l),kind:"Banker's parlay",n:i+1,label:`${l.pick} (${tcSgn(l.price)})`,sp:l.sp,game:l.game,pick:l.pick,price:l.price,start:l.start,unlockAt:l.unlockAt}));
@@ -1894,10 +1908,15 @@ async function deskWorkerSync(){try{if(!tgwOn())return;const P=tgPosts();const d
   const R=await tgwHandOff(p&&p.worker?p:{d,feedOnly:true});
     /* v2.33 · wake the worker now — GitHub's schedule can sit for hours; the worker then relays itself through the slate */
     if(R&&R.ok&&typeof tgwRunNow==='function'){try{tgwRunNow().catch(()=>{});}catch(e){}}return R;}catch(e){}}
+/* v3.5.52 · the locked card was published (at the freeze, or by Publish again) but never handed to the worker: the members' card then
+   waited for the first pick to unlock or grade, and the founder's account showed the sealed public page until then. Hand it over once
+   for the day, retried at most every 5 minutes while it doesn't go through. */
+function deskCardDue(d){try{if(typeof tgwOn!=='function'||!tgwOn())return;const L=get('d4.tgwlast',null);if(L&&L.d===d)return;
+  const t=+get('d4.tgwtry',0)||0;if(Date.now()-t<5*60e3)return;set('d4.tgwtry',Date.now());deskWorkerSync();}catch(e){}}
 /* auto-publish: as each pick unlocks (30 min before its game) and as each one grades */
 async function publishAuto(){try{try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};
-  const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig)return;await publishPicks(false);deskWorkerSync();return;}
+  const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig){deskCardDue(S.d);return;}await publishPicks(false);deskWorkerSync();return;}
   if(P.csig===sig)return;await deskPublishPage('Update');}catch(e){}}
 
 /* ── 15 · RECORDS — clean up front, the deep data one tap away ─────────────────── */
@@ -1929,7 +1948,7 @@ function strengthRow(o){const c=o.c;const C=CHARS[c.voice]||{};const pick=charPi
 function recStrengthsHtml(){const{lanes,plays}=strengthPlays();const ch=(cur,k,v,lab,fn)=>`<button class="msg-chip${cur===v?' on':''}" onclick="${k}='${v}';renderRecordsHub()">${lab}</button>`;
   const vs=[...new Set(plays.map(o=>o.c.voice))];const P=plays.filter(o=>(STR_V==='all'||o.c.voice===STR_V)&&(STR_SP==='all'||o.c.sp===STR_SP)&&(STR_M==='all'||o.c.market===STR_M));
   const slipLegs=SLIP.filter(x=>String(x.id||'').startsWith('str|'));const dec=slipLegs.reduce((a,x)=>a*(x.price!=null?americanToDecimal(x.price):1.91),1),pc=slipLegs.reduce((a,x)=>a*(x.p||0.5),1);
-  return`<div class="tkt hi"><h3>⭐ Today's strength plays</h3><div class="sub" style="font-size:10.5px">Official calls (70%+) made inside a lane where that character has proven itself — 60%+ on 8 or more official calls in that league × bet. Build a parlay across characters' strengths: tap ＋ slip.</div>
+  return`<div class="tkt hi"><h3>⭐ Today's strength plays</h3><div class="sub" style="font-size:10.5px">Official calls (${floorPct()}%+) made inside a lane where that character has proven itself — 60%+ on 8 or more official calls in that league × bet. Build a parlay across characters' strengths: tap ＋ slip.</div>
     <div class="chipset" style="margin-top:6px">${ch(STR_V,'STR_V','all','Every character')}${vs.map(v=>ch(STR_V,'STR_V',v,txtEsc(charName(v).replace(/^The /,'')))).join('')}</div>
     <div class="chipset">${ch(STR_SP,'STR_SP','all','All leagues')}${[...new Set(plays.map(o=>o.c.sp))].map(s=>ch(STR_SP,'STR_SP',s,CONF_SP_LAB[s])).join('')}</div>
     <div class="chipset">${ch(STR_M,'STR_M','all','All bets')}${REC_MK.map(([m,l])=>ch(STR_M,'STR_M',m,l)).join('')}</div>
@@ -1950,16 +1969,24 @@ if(typeof renderRecordsHub==='function'){const REC_HUB0=renderRecordsHub;renderR
    the strength plays. The board's full list is still there, under the filters. */
 function todayTopHtml(){let h='';try{h+=deskProcessHtml();}catch(e){}
   try{h+=todayBestHero();}catch(e){console.warn('best hero',e);}
-  try{const S=best5State();if(!(S.top3||[]).length&&deskFrozen())h+=`<div class="tkt"><b>⭐ No Best 3 today</b><div class="sub" style="font-size:10.5px">Nothing cleared the 70% rule at a fair price. We don't force picks.</div></div>`;}catch(e){}
+  try{h+=b5CheckHtml();}catch(e){}
+  try{const S=best5State();if(!(S.top3||[]).length&&deskFrozen())h+=`<div class="tkt"><b>⭐ No Best 3 today</b><div class="sub" style="font-size:10.5px">Nothing cleared the ${floorPct()}% rule at a fair price. We don't force picks.</div></div>`;}catch(e){}
   try{const{plays}=strengthPlays();const G=strengthGroups(plays);if(G.length)h+=`<details class="tkt"${G.length<=4?' open':''}><summary><b>💪 Strength plays</b> <span class="mono" style="font-size:10px;color:var(--mute)">${G.length} pick${G.length===1?'':'s'} — characters inside their proven lanes</span></summary>${G.slice(0,6).map(strengthGroupRow).join('')}
       ${G.length>6||plays.length>G.length?`<div class="bar"><button onclick="REC_VIEW='strengths';tab('grades',document.querySelector('nav button[onclick*=grades]'))">Every character's strength plays + the parlay builder →</button></div>`:''}</details>`;}catch(e){}
   return h;}
+/* v3.5.52 · Best 3 results that disagree with the final now on file (last two weeks), listed for Chris before anything changes */
+let B5CHK=null;
+function b5CheckHtml(){if(typeof best5Recheck!=='function')return'';if(!B5CHK||Date.now()-B5CHK.ts>5*60e3)B5CHK={ts:Date.now(),L:best5Recheck(14)};const L=B5CHK.L;if(!L.length)return'';
+  const lab={W:'won',L:'lost',P:'push'};
+  return`<div class="tkt" id="b5Check" style="border-color:var(--rust)"><b>⚠ Grade check: ${L.length} Best 3 result${L.length===1?'':'s'} disagree${L.length===1?'s':''} with the final on file</b>
+    <div class="sub" style="font-size:10.5px">${L.map(c=>`${txtEsc(c.d)} · ${txtEsc(pkShow(c))} ${c.price!=null?tcSgn(c.price):''}: marked ${lab[c.was]}, the final says ${lab[c.now]}`).join('<br>')}</div>
+    <div class="bar"><button onclick="(()=>{const n=best5RecheckFix();B5CHK=null;deskToast(n?'Fixed '+n+' result'+(n===1?'':'s')+'. Publish again to update the public page.':'Nothing to fix');renderToday(true);})()">Fix ${L.length===1?'it':'these'}</button></div></div>`;}
 /* the Best 3 on Today: each pick's % is the confidence that made it official, and who's behind it */
 function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const top=(S&&S.top3)||[];if(!top.length)return'';
   const R=best3Record();const rec=R.w+R.l?`${R.w}-${R.l}${R.pu?'-'+R.pu:''} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u`:'new';
-  const res=x=>{try{const g=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:S.d},S.d);if(g&&!g.live){if(g.push)return'<span style="color:var(--mute)">PUSH</span>';if(g.hit===true)return'<span style="color:var(--win)">✓ WON</span>';if(g.hit===false)return'<span style="color:var(--rust)">✗ LOST</span>';}if(g&&g.live)return'<span style="color:#ff4b5c">● live</span>';}catch(e){}return'';};
+  const res=x=>{try{if(best5NotYet(x))return'';const g=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:S.d,gid:x.gid},S.d);if(g&&!g.live){if(g.push)return'<span style="color:var(--mute)">PUSH</span>';if(g.hit===true)return'<span style="color:var(--win)">✓ WON</span>';if(g.hit===false)return'<span style="color:var(--rust)">✗ LOST</span>';}if(g&&g.live)return'<span style="color:#ff4b5c">● live</span>';}catch(e){}return'';};
   return`<div class="tkt today-best" id="todayBestHero"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0">🏆 Today's Best ${top.length}</h3><span class="mono" style="font-size:10.5px;color:${R.u>=0?'var(--win)':'var(--rust)'}">${rec}</span></div>
-    <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — every one official (a character 70%+ sure).</div>
+    <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — every one official (a character ${floorPct(S.d)}%+ sure${(()=>{try{return S.d>=conf62From()?', after the gut-call cap':'';}catch(e){return'';}})()}).</div>
     ${top.map((x,i)=>{const p=x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);return`<div class="tb-row"><div class="tb-n">${i+1}</div>
       <div style="flex:1;min-width:0"><b style="font-size:14px">${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:11px;color:var(--gold)">${x.price!=null?tcSgn(x.price):''}</span>
       <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}</div></div>
@@ -2084,7 +2111,7 @@ function parAG(sp,g,s){const A=g.away.abbr,H=g.home.abbr,game=A+'@'+H;const P=pa
   let pb=[];try{pb=propBoard(sp,game).slice(0,3);}catch(e){}
   out.push(`<b>F) Props vs the market:</b> ${pb.length?pb.map(x=>`${parEsc(x.player)} ${x.thr} ${parEsc(x.stat)} → model ${pc(x.pOver>=0.5?x.pOver:1-x.pOver)} ${x.pOver>=0.5?'over':'under'}`).join(' · '):'no prop lines uploaded'}`);
   let cf=null,who=[];try{pickConfIdx().forEach((o,k)=>{if(k.startsWith(sp+'|'+game+'|')&&o.n&&(cf==null||o.cf>cf)){cf=o.cf;who=o.who;}});}catch(e){}
-  out.push(`<b>G) Confidence:</b> ${g.pre||g.preseason?'preseason — tracked for learning, never official':cf!=null?`<span style="color:var(--win)">${pc(cf)} — official</span> (${who.map(v=>parEsc(String(charName(v)).replace(/^The /,''))).join(', ')})`:'nothing on this game clears the 70% rule'}`);
+  out.push(`<b>G) Confidence:</b> ${g.pre||g.preseason?'preseason — tracked for learning, never official':cf!=null?`<span style="color:var(--win)">${pc(cf)} — official</span> (${who.map(v=>parEsc(String(charName(v)).replace(/^The /,''))).join(', ')})`:'nothing on this game clears the '+floorPct()+'% rule'}`);
   return`<div class="sub" style="line-height:1.75">${out.join('<br>')}</div>`;}
 /* after the final: what the model, the book and the characters said — and what happened */
 function parPostGame(sp,g,s,opt){opt=opt||{};const A=g.away.abbr,H=g.home.abbr,game=A+'@'+H;const a=+g.awayScore,h=+g.homeScore;if(!isFinite(a)||!isFinite(h)||g.awayScore==null||g.awayScore==='')return'<div class="empty">No final score yet.</div>';
@@ -2401,7 +2428,7 @@ function vipImgPage(blocks,meta){const V=VIPIMG;const c=document.createElement('
   ctx.font=vipImgFont(800,28);ctx.fillStyle=V.gold2;ctx.fillText('VIP CARD',V.PAD,174);ctx.fillStyle=V.mute;ctx.font=vipImgFont(600,28);ctx.fillText(meta.day+(meta.pages>1?`  ·  ${meta.i}/${meta.pages}`:''),V.PAD+150,174);
   if(meta.rec){ctx.font=vipImgFont(900,30);const w=ctx.measureText(meta.rec).width+40;ctx.fillStyle='rgba(34,197,94,.14)';vipImgRR(ctx,V.W-V.PAD-w,88,w,56,28);ctx.fill();ctx.strokeStyle='rgba(34,197,94,.5)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=V.win;ctx.fillText(meta.rec,V.W-V.PAD-w+20,126);
     ctx.font=vipImgFont(600,20);ctx.fillStyle=V.mute;const s='BEST 3 RECORD';ctx.fillText(s,V.W-V.PAD-ctx.measureText(s).width,74);}
-  ctx.font=vipImgFont(500,24);ctx.fillStyle=V.dim;ctx.fillText('Official picks: a character is 70%+ sure.',V.PAD,218);
+  ctx.font=vipImgFont(500,24);ctx.fillStyle=V.dim;ctx.fillText('Official picks: a character is '+floorPct()+'%+ sure.',V.PAD,218);
   let y=HEAD-30;blocks.forEach(b=>{vipImgDraw(ctx,b,y);y+=vipImgMeasure(ctx,b);});
   ctx.fillStyle=V.line;ctx.fillRect(V.PAD,H-FOOT+20,V.W-V.PAD*2,2);
   ctx.font=vipImgFont(800,30);ctx.fillStyle=V.gold;const hd=meta.handle||'';ctx.fillText(hd?('Follow '+hd):'TheDesk',V.PAD,H-FOOT+78);
@@ -2657,7 +2684,7 @@ function slotBoardHtml(pfx){pfx=pfx||'sg';const F=slotF();const V=slotView(F);co
     ${later.length?`<div class="slot-row">${fb('day','today','Today',V.all.filter(g=>g.day===d).length)}${later.map(x=>fb('day',x,slotDayLab(x),V.all.filter(g=>g.day===x).length)).join('')}${fb('day','all','All days',V.all.length)}</div>`:''}
     <div class="slot-row">${SLOT_WINS.map(([w,l])=>fb('win',w,l,winCnt(w))).join('')}</div>
     ${sports.length>1?`<div class="slot-row">${fb('sp','all','All sports',inWin.filter(V.pickOk).length)}${sports.map(s=>fb('sp',s,txtEsc(SP_LAB[s]||s),spCnt(s))).join('')}</div>`:''}
-    <div class="slot-row">${fb('tier','all','Every pick',tCnt('all'))}${fb('tier','play','✅ Official (70%+)',tCnt('play'),'#3DDC84')}${fb('tier','unan','★ Unanimous',tCnt('unan'),'#ff6fae')}${Object.entries(TC_COL).map(([k,[c,l]])=>fb('tier',k.trim(),l,tCnt(k.trim()),c)).join('')}</div>
+    <div class="slot-row">${fb('tier','all','Every pick',tCnt('all'))}${fb('tier','play','✅ Official ('+floorPct()+'%+)',tCnt('play'),'#3DDC84')}${fb('tier','unan','★ Unanimous',tCnt('unan'),'#ff6fae')}${Object.entries(TC_COL).map(([k,[c,l]])=>fb('tier',k.trim(),l,tCnt(k.trim()),c)).join('')}</div>
     <div class="slot-row">${BT_LIST.map(([k,l])=>fb('bt',k,l,btN(k))).join('')}</div>
     ${charChipRow({sp:F.sp,bt:F.bt},'slotSetCh',F.ch)}
     <div class="slot-row" style="align-items:center"><span class="mono" style="font-size:9.5px;color:var(--mute);flex:none;margin:0 4px 0 2px">SLOT PARLAY</span>${['2','3','4','5','6','all'].map(n=>fb('legs',n,n==='all'?'every game':n+' legs')).join('')}</div></div>`;

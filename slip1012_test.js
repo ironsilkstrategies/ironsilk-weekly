@@ -28,6 +28,7 @@ setTimeout(()=>{try{
   w.eval(`lockSlip();`);const t=w.eval('get(LS.locked,[])[0]');
   T('Lock in: My Tickets gets the name, the stake and to-win',t&&t.name==='MNF'&&t.stake==='4'&&+t.toWin>0,JSON.stringify(t&&{n:t.name,s:t.stake,w:t.toWin}));
   T('Lock in: My Tickets gets the legs with their sport and game day',t&&t.legs.length===2&&t.legs.every(l=>l.sport==='nfl'&&l.gameDate===w.eval('today()'))&&w.eval('SLIP.length')===0,JSON.stringify(t&&t.legs.map(l=>l.pick+' '+l.gameDate)));
+  w.eval(`sportGames=()=>[${JSON.stringify({...g,status:'Final'})}]`);   /* v3.5.52 · a game still ahead on the slate never grades: this one is over */
   w.eval(`set(LS.allfinals,{[finalsKey('nfl','BUF@LAR')]:{sport:'nfl',a:24,h:25,d:today(),ts:Date.now()}})`);
   T('…and the spread leg grades (BUF +3 covers a 1-pt loss)',w.eval(`gradeLeg({pick:'BUF +3',game:'BUF@LAR',sport:'nfl',gameDate:today()},today()).hit`)===true);
 }catch(e){out.push('CRASH '+e.stack);}
