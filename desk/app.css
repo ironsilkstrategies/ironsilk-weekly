@@ -1938,3 +1938,6 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
 .vl-open{margin-top:10px;background:#15110a;color:var(--foil);box-shadow:inset 0 0 0 1.5px rgba(176,127,12,.8)}
 @media (min-width:700px){.vl-perks2{grid-template-columns:1fr 1fr}.vl-cta{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:no-preference){.vl-live.on{animation:vlpulse 2.4s ease-in-out infinite}@keyframes vlpulse{50%{opacity:.45}}}
+
+/* v110 · the owner never sees the free page's join buttons; a sealed card shows the owner why instead (member.js ownerNote) */
+.is-owner .joinpill,.is-owner .getnow{display:none}.ownernote{border-color:var(--foil)}
