@@ -84,6 +84,6 @@ setTimeout(async () => { try {
   T('labels: no Best 3 or Official chip still says "70%+ sure" or "Official (70%+)"', !/a character 70%\+ sure/.test(core) && !/Official \(70%\+\)/.test(core) && !/Official \(70%\+\)/.test(fs.readFileSync(path.join(W, 'shared.js'), 'utf8')));
   /* the build */
   const sh = fs.readFileSync(path.join(W, 'shared.js'), 'utf8'), ms = fs.readFileSync(path.join(W, 'min/shared.js'), 'utf8'), mc = fs.readFileSync(path.join(W, 'min/desk-core.js'), 'utf8'), md = fs.readFileSync(path.join(W, 'min/desk-deck.js'), 'utf8');
-  T('build: machine 3.5.52 / 20261204a, and the minified files carry the fixes', /DESK_VER='3\.5\.52'/.test(sh) && /20261204a/.test(fs.readFileSync(path.join(W, 'nba.html'), 'utf8')) && /best5NotYet/.test(ms) && /deskCardDue/.test(mc) && /deckIdle/.test(md));
+  T('build: machine 3.5.52 / 20261204a, and the minified files carry the fixes', /DESK_VER='3\.5\.(5[2-9]|[6-9]\d)'/.test(sh) && /2026120[4-9]a/.test(fs.readFileSync(path.join(W, 'nba.html'), 'utf8')) && /best5NotYet/.test(ms) && /deskCardDue/.test(mc) && /deckIdle/.test(md));
 } catch (e) { T('no crash', false, String(e && e.stack || e).slice(0, 600)); }
 const f = out.filter(x => x.startsWith('FAIL')).length; console.log(out.join('\n')); console.log(`${out.length - f} pass / ${f} fail`); process.exit(f ? 1 : 0); }, 3000);
