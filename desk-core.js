@@ -1878,6 +1878,7 @@ async function loungeFollow(B){try{if(!B.pubLounge)return B;const j=await tgApi(
 async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg());const d=today();const sent=get('d4.bcsent',{})||{};if(sent.d!==d){sent.d=d;sent.k={};}
   try{const r=await deskPublishPage('Publish picks');out.push(r&&r.ok?'public page ✓':'public page: '+((r&&r.reason)||'not set up'));}catch(e){out.push('public page failed');}
   /* v3.5.52 · the members' card goes with every publish of a locked card, Telegram or not */
+  try{const S0=best5State();if(S0&&S0.locked&&S0.d===d){const r=await deskCardPut(true);out.push(r&&r.ok?'members\' card on the server ✓':'members\' card: '+((r&&r.why)||'not sent'));}}catch(e){}
   try{const S0=best5State();if(S0&&S0.locked&&S0.d===d&&typeof tgwOn==='function'&&tgwOn()){const r=await deskWorkerSync();out.push(r&&r.ok?'members\' card ✓':'members\' card: '+((r&&r.reason)||'not handed over'));}}catch(e){out.push('members\' card failed');}
   let card=null;if(B.autoPost||why==='manual'){try{const r=await deskTgPostCard(false);card=r.card||null;out.push(r.ok?(r.byWorker?'VIP card → the 24/7 worker posts it (no bot token on this phone)':`VIP card ✓ (${r.n} message${r.n>1?'s':''})`):'VIP card: '+r.reason);}catch(e){out.push('VIP card failed');}}
   const S=(()=>{try{return best5State();}catch(e){return{};}})();const n=(S.top3||[]).length;let P=null;try{P=deskPlan();}catch(e){}
@@ -1911,12 +1912,31 @@ async function deskWorkerSync(){try{if(!tgwOn())return;const P=tgPosts();const d
 /* v3.5.52 · the locked card was published (at the freeze, or by Publish again) but never handed to the worker: the members' card then
    waited for the first pick to unlock or grade, and the founder's account showed the sealed public page until then. Hand it over once
    for the day, retried at most every 5 minutes while it doesn't go through. */
-function deskCardDue(d){try{if(typeof tgwOn!=='function'||!tgwOn())return;const L=get('d4.tgwlast',null);if(L&&L.d===d)return;
+function deskCardDue(d){try{if(typeof tgwOn!=='function'||!tgwOn())return;const L=get('d4.tgwlast',null);if(L&&L.d===d&&(+L.ts||0)>=(+(best5State()||{}).lockedAt||0))return;   /* v3.5.54 · a hand-off from before the lock doesn't count */
   const t=+get('d4.tgwtry',0)||0;if(Date.now()-t<5*60e3)return;set('d4.tgwtry',Date.now());deskWorkerSync();}catch(e){}}
+/* v3.5.54 · Dec 5, Chris: "I'm on my founder profile but games are locked for me … I need a permanent fix". The members' card reached
+   the chat server only through GitHub: the phone's encrypted hand-off, then a GitHub Actions run of the robot. On Dec 5 the card locked
+   and published at 9:02 AM, but no hand-off landed and no robot run came after 7:44 AM, so the server still had no card for the day
+   and every member, the founder too, saw the sealed page. Now the machine hands the members' card straight to the chat server when it
+   publishes, and checks again every 2 minutes that the server holds today's card as it stands. It signs in as the owner (the app's
+   owner sign-in on this phone) or with the GitHub key that already publishes the site. The GitHub route stays as a second path. */
+const DESK_CHAT='https://thedesk-chat.ironsilkstrategies.workers.dev';
+function deskCardSig(s){let h=5381;for(let i=0;i<s.length;i+=7)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
+async function deskCardPut(force){try{const S=best5State();const d=today();if(!S||!S.locked||S.d!==d)return null;
+  const L=get('d4.cardput',null)||{};if(!force&&Date.now()-(+L.at||0)<2*60e3)return null;
+  const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});
+  if(!card.today||!card.today.d)return null;const js=JSON.stringify(card),sig=deskCardSig(js);
+  if(!force&&L.ok&&L.d===d&&L.sig===sig&&Date.now()-(+L.at||0)<30*60e3)return{ok:true,same:true};
+  let own=null;try{const a=JSON.parse(localStorage.getItem('tdp.acct')||'null');if(a&&a.owner&&a.token)own=a.token;}catch(e){}
+  const toks=[...new Set([get(LS.ghtoken,''),get(SYNC.token,'')].filter(Boolean))];const tries=[...(own?[{token:own}]:[]),...toks.map(t=>({gh:t}))];
+  let why=tries.length?'':'no owner sign-in or GitHub key on this phone';
+  for(const a of tries){try{const r=await fetch(DESK_CHAT+'/acct/card/own',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...a,sig,card})});
+      if(r.ok){const R={ok:true,d,sig,at:Date.now(),by:a.token?'owner':'github'};set('d4.cardput',R);return R;}why=r.status===403?'the server didn\'t take this phone\'s sign-in':'the server said '+r.status;}catch(e){why='no connection';}}
+  const R={ok:false,d,sig,at:Date.now(),why};set('d4.cardput',R);return R;}catch(e){return{ok:false,why:String(e&&e.message||e)};}}
 /* auto-publish: as each pick unlocks (30 min before its game) and as each one grades */
 async function publishAuto(){try{try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};
-  const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig){deskCardDue(S.d);return;}await publishPicks(false);deskWorkerSync();return;}
+  const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig){deskCardDue(S.d);deskCardPut();return;}await publishPicks(false);deskCardPut(true);deskWorkerSync();return;}
   if(P.csig===sig)return;await deskPublishPage('Update');}catch(e){}}
 
 /* ── 15 · RECORDS — clean up front, the deep data one tap away ─────────────────── */

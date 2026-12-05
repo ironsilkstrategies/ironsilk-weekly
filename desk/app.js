@@ -1,7 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { CARD, withCard, cardLoad as memberCard, joinForm } from './member.js?v=1';
+import { CARD, withCard, cardLoad as memberCard, joinForm, ownerNote } from './member.js?v=2';
 import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
@@ -371,7 +371,7 @@ function viewToday() {
       <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, in a private Telegram.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
-  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${isOwner() ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
+  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${isOwner() ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}${ownerNote(F, AC.me)}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
     <div id="seal"></div>${vip}
     ${T && picks.length ? `<div class="row" style="margin-top:22px"><button type="button" class="btn line" data-act="share">Share today’s card</button></div>` : ''}${footHtml()}`;
   if (T) { remember(picks.map((x, i) => [keys[i], x])); remember(props.map((x, i) => [`${T.d}|p${i}`, x])); seal(T); }

@@ -2,19 +2,30 @@
    Best 3 and every character's calls until 30 minutes before their games and carries no VIP blocks. A signed-in member's account reads its
    plan's part of the members' card from TheDesk (chat/card-lib.mjs) and it lays over the public page: Monthly, Yearly and a 2-Day Pass get
    all of it, a League Pass its own league. It's never saved on the phone, and signing out takes it away. */
-export const CARD = { c: null, at: 0, on: false, busy: false };
+export const CARD = { c: null, at: 0, on: false, busy: false, why: '', last: '', t: 0 };
 const KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'];
 /* the public page with the member's card over it, only for the same card day */
 export function withCard(F) { const C = CARD.c; if (!F || !C || !C.today || !F.today || C.today.d !== F.today.d) return F;
   const o = { ...F }; for (const k of KEYS) if (C[k] != null) o[k] = C[k]; o.member = C.member || { all: false, sp: [] }; return o; }
 export const entitled = me => !!(me && (me.owner || me.member || (me.access && ((me.access.sp || []).length || me.access.all))));
-/* D: { pass, me, api, refeed } from the app */
-export async function cardLoad(D) { const P = D.pass, drop = () => { if (CARD.c) { CARD.c = null; D.refeed(); } };
-  if (!P || !entitled(D.me)) { CARD.on = false; drop(); return; }
-  if (CARD.busy) return; CARD.busy = true; CARD.on = true;
-  try { const j = await D.api('/acct/card', { token: P.token }); CARD.at = Date.now(); const c = j && j.card;
+/* D: { pass, me, api, refeed } from the app.
+   v110 · Dec 5, Chris: "I'm on my founder profile but games are locked for me … I need a permanent fix". The owner's view no longer
+   waits on anything quietly: when today's card isn't on the server (or the server can't be reached), CARD.why says so, the Today tab
+   shows the owner why (ownerNote) instead of the free page's paywall, and it looks again every minute until the card is there. */
+export async function cardLoad(D) { const P = D.pass, own = !!(D.me && D.me.owner), drop = () => { if (CARD.c) { CARD.c = null; D.refeed(); } };
+  if (!P || !entitled(D.me)) { CARD.on = false; CARD.why = ''; clearTimeout(CARD.t); CARD.t = 0; drop(); return; }
+  if (CARD.busy) return; CARD.busy = true; CARD.on = true; const w0 = CARD.why;
+  try { const j = await D.api('/acct/card', { token: P.token }); CARD.at = Date.now(); const c = j && j.card; CARD.why = c ? '' : 'none'; CARD.last = (j && j.last) || (c && c.d) || '';
     if (c && JSON.stringify(c) !== JSON.stringify(CARD.c)) { CARD.c = c; D.refeed(); } else if (!c) drop(); }
-  catch (e) { if (e.status === 403) { CARD.on = false; drop(); } } finally { CARD.busy = false; } }
+  catch (e) { if (e.status === 403) { CARD.on = false; drop(); } CARD.why = 'err'; } finally { CARD.busy = false; }
+  if (own && CARD.why !== w0) D.refeed(); if (own && !CARD.t) CARD.t = setTimeout(() => { CARD.t = 0; cardLoad(D); }, 60e3); }   /* the owner's card: looked at every minute */
+/* the owner never sees the free page's locks without a reason: which card day the server holds, and what fixes it */
+export function ownerNote(F, me) { if (!me || !me.owner || !F || !F.today) return ''; const T = F.today, d = T.d, C = CARD.c;
+  if (!(T.picks || []).some(x => x && x.hidden)) return '';
+  const day = x => { const t = Date.parse(x + 'T12:00:00'); return isFinite(t) ? new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : x; };
+  const why = CARD.why === 'err' ? 'The members’ card server didn’t answer.' : C && C.today && C.today.d !== d ? `The server holds the card for ${day(C.today.d)}, not ${day(d)}.`
+    : `Today’s full card (${day(d)}) hasn’t reached the server yet${CARD.last ? ` (the last one was ${day(CARD.last)})` : ''}.`;
+  return `<div class="vipstrip ownernote" role="status"><div><h3>Owner view: picks still sealed</h3><p>${why} Open the machine and tap Publish: the card now goes straight to your account. This checks again every minute.</p></div></div>`; }
 /* the chatroom's join form for a paid account: a name, no invite code */
 export const joinForm = (name, esc) => `<form class="joinchat" data-form="chat-join"><p><b>You’re a member.</b> Pick the name you’ll post under.</p>
         <div class="jc-row"><label><span>Your name</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="Hoops Fan" value="${esc(name || '')}"></label><input type="hidden" name="code" value=""></div>
