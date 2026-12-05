@@ -1,4 +1,4 @@
-// v3.5.54 · the Money bar fades instead of dropping to 0; a lesson's line reads its key; the womb's index waits for the standard
+// v3.5.55 · the Money bar fades instead of dropping to 0; a lesson's line reads its key; the womb's index waits for the standard
 const fs=require('fs'),vm=require('vm');const src=fs.readFileSync(__dirname+'/desk-womb.js','utf8');let ok=0,bad=0;
 const t=(n,c)=>{if(c){ok++;}else{bad++;console.log('FAIL',n);}};
 const grab=re=>{const m=src.match(re);if(!m)throw new Error('missing '+re);return m[0];};

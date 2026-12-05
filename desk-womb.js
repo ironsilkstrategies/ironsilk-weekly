@@ -113,7 +113,7 @@ function wbUnits(c){if(c.push)return 0;const p=+c.price;if(!isFinite(p)||Math.ab
 
 /* ── the index: every real price by side (any voice, the book included), each character's calls, every market two of them met ── */
 let WB_IX=null;
-/* v3.5.54 · a parent's official picks are judged with the Coach's clipboard, and the standard's hand goes on it only once desk-coach.js
+/* v3.5.55 · a parent's official picks are judged with the Coach's clipboard, and the standard's hand goes on it only once desk-coach.js
    has loaded. An index built before that judged them without the standard and was kept all day: the same history read 17 official
    picks for the Simulator and the Commissioner on one load and 4 on another, and the Money bar flipped with it. The hand goes on before
    anything is judged, and an index built without it is built again once it's there. */
@@ -868,7 +868,7 @@ const WB_TONE={g:'#22c55e',y:'#f5c542',r:'#f87171'};
 const wbDay=d=>{try{return new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});}catch(e){return String(d);}};
 const wbDaysTo=d=>Math.round((Date.parse(String(d).slice(0,10))-Date.parse(today()))/864e5);
 const wbIn=d=>{const n=wbDaysTo(d);return n<=0?'today':n===1?'tomorrow':`in ${n} days`;};
-/* v3.5.54 · Dec 5, Chris: "every character in bloodlines percentages changed way to drastically for one day slate of game calls".
+/* v3.5.55 · Dec 5, Chris: "every character in bloodlines percentages changed way to drastically for one day slate of game calls".
    The Grinder's official picks went from +0.1u to -0.9u on one lost pick (6 picks in all), 1.2u behind the Simulator's +0.3u, and the
    Money bar dropped from full to nothing: 25 points off its total on a single pick. The bar now fades over the 2 units past the line
    (1.2u behind reads 90%, 3u behind reads 0); the rule to graduate or be born is unchanged (no more than 1u behind either parent). */
