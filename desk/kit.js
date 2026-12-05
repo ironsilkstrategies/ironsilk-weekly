@@ -14,7 +14,7 @@
    The kit only makes pictures and words: it posts nothing. Sharing goes through the phone's own share sheet, saving, or copying.
    Pure parts (dayOf, captions, draw) run anywhere a Canvas 2D context exists; open() is the page (kit.html). */
 import { chipSvg } from './insignia.js?v=1';
-import { BAR } from './card.js?v=2';
+import { BAR } from './card.js?v=3';
 
 export { BAR };
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350], square: [1080, 1080] };
