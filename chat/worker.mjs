@@ -33,6 +33,14 @@ const rid = (n = 18) => { const a = new Uint8Array(n); crypto.getRandomValues(a)
 const keyHash = async s => { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('name-key:' + String(s)))); let x = ''; for (const c of d) x += c.toString(16).padStart(2, '0'); return x; };
 const sameSecret = async (a, b) => { const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s)))); const [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0; };
 
+/* v3.5.54 · a GitHub key that can write the site's repo is the owner's machine: checked once with GitHub, remembered an hour by its hash */
+const GH_OK = new Map();
+async function ghWriter(tok, env, now) { if (!/^[A-Za-z0-9_]{20,255}$/.test(tok)) return false;
+  const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok)))).map(x => x.toString(16).padStart(2, '0')).join('');
+  const t = GH_OK.get(h); if (t && t > now) return true;
+  try { const r = await fetch('https://api.github.com/repos/' + String(env.CARD_REPO || 'ironsilkstrategies/ironsilk-weekly'), { headers: { authorization: 'Bearer ' + tok, accept: 'application/vnd.github+json', 'user-agent': 'thedesk-chat' } });
+    if (!r.ok) return false; const j = await r.json(); const P = j && j.permissions; if (!(P && (P.push || P.admin))) return false;
+    if (GH_OK.size > 50) GH_OK.clear(); GH_OK.set(h, now + 36e5); return true; } catch (e) { return false; } }
 function cors(req, env) { const o = req.headers.get('origin') || '', allow = String(env.ALLOW_ORIGINS || 'https://ironsilkweekly.com').split(',').map(s => s.trim());
   return { 'access-control-allow-origin': allow.includes(o) ? o : allow[0], 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS', vary: 'origin' }; }
 const json = (o, status, h) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
@@ -314,6 +322,7 @@ export class Accounts {
       if (p === '/acct/cotd/put') return this.cotdPut(req, b, H);
       if (p === '/acct/bank/put') return this.bankPut(req, b, H);
       if (p === '/acct/card/put') return this.cardPut(req, b, H);   /* v3.5.50 · the members' card, from the autopilot */
+      if (p === '/acct/card/own') return this.cardOwn(b, H);   /* v3.5.54 · the members' card, straight from the machine */
       const s = await this.pass(b.token); if (!s) return json({ error: 'sign in first' }, 401, H);
       if (p === '/acct/me') return this.me(s, H);
       if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
@@ -422,15 +431,28 @@ export class Accounts {
     u.wh = L; whopSync(u); await this.ctx.storage.put('u:' + key, u); }
   /* v3.5.50 · THE MEMBERS' CARD (chat/card-lib.mjs): the autopilot hands it over signed like the pulse; a member reads their plan's part */
   async cardPut(req, b, H) { const code = this.env.ADMIN_CODE, k = String(req.headers.get('x-push-key') || ''); if (!code || !k || !(await keySame(k, await pushKeyOf(code)))) return json({ error: 'owner only' }, 403, H);
-    const c = cardClean(b); if (!c) return json({ error: 'bad' }, 400, H); const S = this.ctx.storage, at = this.now();
+    return this.cardStore(b, 'worker', H); }
+  /* v3.5.54 · Dec 5, Chris: "I'm on my founder profile but games are locked for me … I need a permanent fix". The card used to reach
+     this server only one way: phone → GitHub (the encrypted hand-off) → a GitHub Actions run → here. Any one link failing (a hand-off
+     that didn't go through, GitHub's schedule sitting for hours, no run after the morning lock) left every member, the founder too,
+     on the sealed public page. The machine now hands the card straight here the moment it publishes, signed in as the owner (the
+     owner's account) or with the GitHub key that publishes the site (checked against GitHub: it must be able to write the site's repo). */
+  async cardOwn(b, H) { let ok = false;
+    if (b.token) { const s = await this.pass(b.token); if (s && s.owner) { const u = await this.ctx.storage.get('u:' + s.key); ok = !!(u && u.owner); } }
+    if (!ok && b.gh) ok = await ghWriter(String(b.gh), this.env, this.now());
+    if (!ok) return json({ error: 'owner only' }, 403, H);
+    return this.cardStore(b, 'machine', H); }
+  async cardStore(b, by, H) { const c = cardClean(b); if (!c) return json({ error: 'bad' }, 400, H); const S = this.ctx.storage, at = this.now(), meta = await S.get('card:meta');
+    /* never put an older day's card over a newer one (a late GitHub run after the phone's direct hand-off) */
+    if (meta && meta.d > c.d) return json({ ok: true, d: meta.d, kept: true }, 200, H);
     for (const x of CARD_KEYS) { if (c[x] != null) await S.put('card:' + x, c[x]); else await S.delete('card:' + x); }
-    await S.put('card:meta', { d: c.d, at, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json({ ok: true, d: c.d }, 200, H); }
+    await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json({ ok: true, d: c.d }, 200, H); }
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;
     const c = { d: meta.d, at: meta.at }; for (const x of CARD_KEYS) { const v = await S.get('card:' + x); if (v != null) c[x] = v; } this._card = { at: meta.at, c }; return c; }
   async card(s, H) { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
     if (!A.all && !A.sp.length) return json({ error: 'the members’ card is for members', access: A }, 403, H);
     const c = await this.cardGet(); if (!c) return json({ none: true, access: A }, 200, H);
-    return json({ card: cardFor(c, A, now), access: A }, 200, H); }
+    return json({ card: cardFor(c, A, now), access: A, last: c.d, at: c.at }, 200, H); }
   /* the owner's numbers: who opened the Character of the Day, per day (UTC, like the 14-day chart); a month and a half kept */
   async cotdSeen(key) { const S = this.ctx.storage, d = new Date(this.now()).toISOString().slice(0, 10), k = 'cv:' + d, L = (await S.get(k)) || [];
     if (L.includes(key) || L.length >= 4000) return;
