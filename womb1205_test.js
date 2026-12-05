@@ -1,0 +1,20 @@
+// v3.5.54 · the Money bar fades instead of dropping to 0; a lesson's line reads its key; the womb's index waits for the standard
+const fs=require('fs'),vm=require('vm');const src=fs.readFileSync(__dirname+'/desk-womb.js','utf8');let ok=0,bad=0;
+const t=(n,c)=>{if(c){ok++;}else{bad++;console.log('FAIL',n);}};
+const grab=re=>{const m=src.match(re);if(!m)throw new Error('missing '+re);return m[0];};
+const fadeSrc=grab(/const WB_MFADE=[^;]+;/),lifeStart=src.indexOf('function wbLife(o)'),lifeEnd=src.indexOf('\n/* ',lifeStart);
+const ctx={today:()=>'2026-12-05',dayShift:(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);},wbDaysTo:()=>3,wbU:x=>String(x),txtEsc:x=>x};
+vm.createContext(ctx);vm.runInContext(fadeSrc.replace('const ','var ')+'\n'+src.slice(lifeStart,lifeEnd),ctx);
+const base={days:12,minDays:21,n:[593,593],minN:150,z:[-0.3,0],bar:1,names:['A','B'],respBad:false,done:false,doneTxt:'',etaMin:'2026-12-14',dl:'2027-01-04',mTxt:''};
+const L=o=>ctx.wbLife({...base,...o});
+t('passing money is full',L({mOk:true,mGap:0}).m===1);
+t('the Grinder today (1.55u behind) keeps most of the bar',Math.abs(L({mOk:false,mGap:0.55}).m-0.725)<1e-9);
+t('3u behind reads 0',L({mOk:false,mGap:2}).m===0);
+t('no gap given keeps the old all-or-nothing',L({mOk:false}).m===0);
+t('one lost pick moves the total a few points, not 24',Math.round((L({mOk:true,mGap:0}).ready-L({mOk:false,mGap:0.55}).ready)*100)<=7);
+t('rookie and womb cards pass the gap',(src.match(/mGap:[rR]\?Math\.max\(0,-1-Math\.min\([rR]\.duA,[rR]\.duB\)\):0/g)||[]).length===2);
+t('the graduation rule is unchanged',src.includes('duA>=-1&&duB>=-1&&respOk(rA,domA)'));
+t('the lesson line splits its key',/Learned a lesson: '\+tx\+'\.'/.test(src)&&!src.includes("wbLessonTxt(l,K,true)"));
+t('the index puts the standard on first',/function wbIndex\(force\)\{try\{wbLegHook\(\);\}catch\(e\)\{\}/.test(src));
+t('an index built without the standard is rebuilt',src.includes("return WB_CC0?'|s':''"));
+console.log(`womb1205: ${ok} passed, ${bad} failed`);process.exit(bad?1:0);
