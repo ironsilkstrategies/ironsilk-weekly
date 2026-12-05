@@ -59,8 +59,19 @@ function wvTags(x){const f=Array.isArray(x.f)?x.f:[];const out=[];const tot=x.ma
   f.forEach(t=>{if(['fav','dog','home','road','over','under','bigfav','longdog'].includes(t))return;out.push(tot?t+':'+x.side:t);});
   const ch=wvChapter(x.sp,String(x.date||'').slice(0,10));if(ch&&ch!=='mid')out.push('ch:'+ch);return out;}
 const WV_DEF={id:'wv1',a:0.6,b:0.4,pri:1,hl:45,lr:0.04,cal:40,lab:'its own read first, the market as the check'};
-const WV_MUT=[['a',[0.35,0.85]],['b',[0.2,0.65]],['pri',[0,2]],['hl',[21,120]],['lr',[0.02,0.08]]];
-const WV_MUT_LAB={a:'how much it trusts its own read',b:'how much it leans on the market',pri:'how strongly it holds its starting beliefs',hl:'how fast it forgets old results',lr:'how fast it learns'};
+/* v3.6 · THE GENOME (Dec 5). A character used to have 5 settings with 2 other values each: about ten ideas per bloodline, tried
+   one change at a time. Now 8 genes with 5 settings each: 390,625 possible versions of every character (78,125 where starting
+   beliefs don't apply). Each bloodline searches a ladder around its champion: single moves, pairs, leaps of 3 or 4 genes, and
+   children of an heir that is already ahead. Every new champion opens a fresh neighborhood. The bar still rises with every heir
+   tried, so a wider search can't buy a crown by luck. The two new genes default to 1 and stay off the stored settings, so every
+   heir already reading keeps its exact numbers. */
+const WV_MUT=[['a',[0.35,0.5,0.6,0.75,0.85]],['b',[0.2,0.3,0.4,0.5,0.65]],['pri',[0,0.5,1,1.5,2]],['hl',[21,30,45,75,120]],['lr',[0.02,0.03,0.04,0.06,0.08]],
+  ['cal',[15,25,40,70,120]],['bw',[0.25,0.5,1,1.5,2]],['fb',[0,0.5,1,1.5,2]]];
+const WV_MUT_LAB={a:'how much it trusts its own read',b:'how much it leans on the market',pri:'how strongly it holds its starting beliefs',hl:'how fast it forgets old results',lr:'how fast it learns',
+  cal:'how long it keeps its raw number before its record reshapes it',bw:'how much its beliefs count',fb:'how much its recent form moves it'};
+const WV_GENE_SH={a:'Own read',b:'Market',pri:'Beliefs held',hl:'Memory',lr:'Learning',cal:'Stubborn',bw:'Belief weight',fb:'Form'};
+const WV_GENE_DEF={bw:1,fb:1},WV_LEAPS=60;   /* genes that aren't on WV_DEF, and their neutral value */
+const wvGene=(p,f)=>{const v=p&&p[f];return v!=null?v:f in WV_GENE_DEF?WV_GENE_DEF[f]:WV_DEF[f];};
 const wvLg=p=>Math.log(Math.max(1e-4,Math.min(1-1e-4,p))/(1-Math.max(1e-4,Math.min(1-1e-4,p))));
 const wvSg=z=>1/(1+Math.exp(-z));
 const wvMkt=x=>{const p=x.price!=null?amerOk(x.price):null;return p==null?null:Math.max(0.03,Math.min(0.97,imp(p)*0.955+0.0225));};
@@ -73,7 +84,7 @@ function wvRun(V,H){return genDrain(wvRunG(V,H));}
 function* wvRunG(V,H){const rows=V.filter(x=>x&&CHARS[x.voice]&&!CHARS[x.voice].kid&&['ml','spread','total'].includes(x.market)&&x.price!=null&&!x.pre&&!x.push&&(x.graded?x.hit!=null:true))
     .map(x=>({x,d:String(x.date||'').slice(0,10)})).filter(r=>r.d).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   const bias={},w={},cnt={},ownBins={},finBins={},pred=new Map();let lastD=null;const keep=Math.pow(0.5,1/Math.max(1,H.hl));
-  const prior=(v,t)=>wvPrior(H,v,t);
+  const prior=(v,t)=>wvPrior(H,v,t);const BW=wvGene(H,'bw'),FB=wvGene(H,'fb');
   /* v2.80 · the bins only change after a whole day is read, so each cell's pooled bins are worked out once per day
      (they were re-pooled for every call — the bulk of a 5-second freeze on a phone). Same numbers. */
   let PAVC=new Map();const pav=B=>{let P=PAVC.get(B);if(!P){P=confPav(B);PAVC.set(B,P);}return P;};
@@ -84,8 +95,8 @@ function* wvRunG(V,H){const rows=V.filter(x=>x&&CHARS[x.voice]&&!CHARS[x.voice].
     lastD=d;
     const feats=day.map(r=>{const x=r.x;const cell=x.voice+'|'+x.market,sc=x.voice+'|'+x.sp+'|'+x.market;const own=wvOwn(x),mk=wvMkt(x);const tags=wvTags(x);
       const oc=own!=null?cal(ownBins[cell],own,H.cal):null;
-      let z=wvZ(H,oc,mk)+(bias[sc]||0);
-      tags.forEach(t=>{const k=x.voice+'|'+x.sp+'|'+t;z+=(k in w?w[k]:prior(x.voice,t));});
+      let z=wvZ(H,oc,mk)+FB*(bias[sc]||0);
+      tags.forEach(t=>{const k=x.voice+'|'+x.sp+'|'+t;z+=BW*(k in w?w[k]:prior(x.voice,t));});
       const raw=wvSg(z);const p=Math.max(0.02,Math.min(0.98,cal(finBins[cell],raw,H.cal)));pred.set(x.id,p);return{r,own,raw,p,tags,cell,sc};});
     feats.forEach(F=>{const x=F.r.x;if(!x.graded||x.hit==null)return;const y=x.hit?1:0;const err=y-F.raw;
       bias[F.sc]=(bias[F.sc]||0)+H.lr*err;F.tags.forEach(t=>{const k=x.voice+'|'+x.sp+'|'+t;w[k]=(k in w?w[k]:prior(x.voice,t))+H.lr*err;cnt[k]=(cnt[k]||0)+1;});
@@ -95,8 +106,8 @@ function* wvRunG(V,H){const rows=V.filter(x=>x&&CHARS[x.voice]&&!CHARS[x.voice].
 /* one new call, read from a finished walk-forward (no re-run needed) */
 function wvPredictOne(x,R){try{const H=R.H;const cell=x.voice+'|'+x.market,sc=x.voice+'|'+x.sp+'|'+x.market;const own=wvOwn(x),mk=wvMkt(x);
     const cal=(B,raw,K)=>{if(!B)return raw;const P=confPav(B);if(!P.length)return raw;const b=P.find(b=>raw>=b.lo&&raw<b.hi)||(raw<P[0].lo?P[0]:P[P.length-1]);return(b.w+K*raw)/(b.n+K);};
-    const oc=own!=null?cal(R.ownBins[cell],own,H.cal):null;let z=wvZ(H,oc,mk)+(R.bias[sc]||0);
-    wvTags(x).forEach(t=>{const k=x.voice+'|'+x.sp+'|'+t;z+=(k in R.w?R.w[k]:R.prior(x.voice,t));});return Math.max(0.02,Math.min(0.98,cal(R.finBins[cell],wvSg(z),H.cal)));}catch(e){return null;}}
+    const BW=wvGene(H,'bw'),FB=wvGene(H,'fb');const oc=own!=null?cal(R.ownBins[cell],own,H.cal):null;let z=wvZ(H,oc,mk)+FB*(R.bias[sc]||0);
+    wvTags(x).forEach(t=>{const k=x.voice+'|'+x.sp+'|'+t;z+=BW*(k in R.w?R.w[k]:R.prior(x.voice,t));});return Math.max(0.02,Math.min(0.98,cal(R.finBins[cell],wvSg(z),H.cal)));}catch(e){return null;}}
 /* how a predictor did on a set of graded calls: log loss, Brier, and the money its official picks made */
 function wvScore(calls,P){const o={n:0,ll:0,br:0,on:0,ou:0,ow:0,d:[]};calls.forEach(x=>{const p=P(x);if(p==null||!(p>0&&p<1))return;const y=x.hit?1:0;const l=-(y?Math.log(p):Math.log(1-p));
     o.n++;o.ll+=l;o.br+=(p-y)*(p-y);o.d.push(l);let fl=0.7;try{fl=confFloorFor(x);}catch(e){}if(p>=fl-1e-9&&bkPriceOk(+x.price)){o.on++;o.ou+=+x.units||0;if(x.hit)o.ow++;}});
@@ -109,31 +120,53 @@ function wvPaired(calls,P1,P0){const D=[];calls.forEach(x=>{const p=P1(x),q=P0(x
 function heirsAll(){let H=get(HEIR_KEY,null);if(!H||H.v!==1)H={v:1,cells:{},tried:{}};return H;}
 function heirCell(H,v,m){const k=v+'|'+m;let C=H.cells[k];if(!C){C=H.cells[k]={v,m,champ:{id:'base',lab:'the original confidence',since:null,gen:1},gen:1,heirs:[],hist:[]};}return C;}
 function heirParams(id,C){if(id===WV_DEF.id)return WV_DEF;const h=(C.heirs||[]).find(x=>x.id===id);return h?h.p:null;}
-/* every variation of a parent this bloodline has never tried: one belief changed first, then two
-   (a change that means something for THIS character: no belief-strength heir for one with no
-   starting beliefs, or for totals, where no starting belief applies), the order varied by cell so the chairs don't all test the same idea first */
-const wvSig=p=>JSON.stringify(Object.keys(p).filter(k=>k!=='id'&&k!=='lab').sort().map(k=>[k,p[k]]));
-function heirCandidates(C,base){const M=WV_MUT.filter(([f])=>f!=='pri'||(WV_PRIOR[C.v]&&C.m!=='total'));let hs=0;for(const ch of C.v+'|'+C.m)hs=(hs*31+ch.charCodeAt(0))>>>0;
-  const one=[],two=[];M.forEach(([f,vals])=>vals.forEach(v=>{if(base[f]!==v)one.push([[f,v]]);}));
-  for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++)M[i][1].forEach(v1=>M[j][1].forEach(v2=>{if(base[M[i][0]]!==v1&&base[M[j][0]]!==v2)two.push([[M[i][0],v1],[M[j][0],v2]]);}));
-  const rot=L=>L.length?L.slice(hs%L.length).concat(L.slice(0,hs%L.length)):L;return rot(one).concat(rot(two));}
+/* every variation of a parent this bloodline has never tried (a change that means something for THIS character: no belief-strength
+   heir for one with no starting beliefs, or for totals, where no starting belief applies). v3.6 · the ladder: children of an heir
+   that is already ahead first (its changes plus one more), then single moves, pairs and leaps of 3 or 4 genes, interleaved so a
+   bloodline with two seats doesn't spend months on single knobs. The order is fixed by the cell and its champion (no Math.random),
+   so every device grows the same heirs. */
+const wvSig=p=>JSON.stringify(Object.keys(p).filter(k=>k!=='id'&&k!=='lab'&&!(k in WV_GENE_DEF&&p[k]===WV_GENE_DEF[k])).sort().map(k=>[k,p[k]]));
+const wvGenes=C=>WV_MUT.filter(([f])=>f!=='pri'||(WV_PRIOR[C.v]&&C.m!=='total'));
+const wvSpace=C=>wvGenes(C).reduce((n,[,vals])=>n*vals.length,1);
+function heirCandidates(C,base){const M=wvGenes(C);let hs=0;for(const ch of C.v+'|'+C.m)hs=(hs*31+ch.charCodeAt(0))>>>0;const g=f=>wvGene(base,f);
+  const tag=(L,k)=>{L.kind=k;return L;};
+  const one=[],two=[];M.forEach(([f,vals])=>vals.forEach(v=>{if(g(f)!==v)one.push(tag([[f,v]],'near'));}));
+  for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++)M[i][1].forEach(v1=>M[j][1].forEach(v2=>{if(g(M[i][0])!==v1&&g(M[j][0])!==v2)two.push(tag([[M[i][0],v1],[M[j][0],v2]],'pair'));}));
+  const rot=L=>L.length?L.slice(hs%L.length).concat(L.slice(0,hs%L.length)):L;
+  /* leaps: 3 or 4 genes at once, drawn from a seeded generator */
+  let s=hs;for(const ch of wvSig(base))s=(s*31+ch.charCodeAt(0))>>>0;
+  const R=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+  const leap=[],lk=new Set();for(let i=0;i<WV_LEAPS*6&&leap.length<WV_LEAPS&&M.length>=3;i++){const k=Math.min(M.length,3+(R()<0.5?1:0));const ix=M.map((_,j)=>j);
+    for(let j=ix.length-1;j>0;j--){const r=Math.floor(R()*(j+1));const t=ix[j];ix[j]=ix[r];ix[r]=t;}
+    const ch=ix.slice(0,k).sort((a,b)=>a-b).map(j=>{const[f,vals]=M[j];const alt=vals.filter(v=>v!==g(f));return[f,alt[Math.floor(R()*alt.length)]];});
+    const key=JSON.stringify(ch);if(!lk.has(key)){lk.add(key);leap.push(tag(ch,'leap'));}}
+  /* children: the strongest heir that is already ahead (1σ+ on 30+ unseen games), with one more gene changed */
+  const kids=[];(C.heirs||[]).filter(h=>h.st==='shadow'&&h.p&&(h.z||0)>=1&&(h.n||0)>=30).sort((a,b)=>(b.z||0)-(a.z||0)).slice(0,1).forEach(h=>{
+    const d=M.filter(([f])=>wvGene(h.p,f)!==g(f)).map(([f])=>[f,wvGene(h.p,f)]);if(!d.length||d.length>=4)return;const used=new Set(d.map(x=>x[0]));
+    M.forEach(([f,vals])=>{if(used.has(f))return;vals.forEach(v=>{if(v!==g(f))kids.push(tag(d.concat([[f,v]]).sort((a,b)=>M.findIndex(m=>m[0]===a[0])-M.findIndex(m=>m[0]===b[0])),'child'));});});});
+  const A=rot(one),B=rot(two),out=rot(kids),pat='abal';let ia=0,ib=0,il=0;
+  for(let t=0;ia<A.length||ib<B.length||il<leap.length;t++){const q=pat[t%4];if(q==='a'&&ia<A.length)out.push(A[ia++]);else if(q==='b'&&ib<B.length)out.push(B[ib++]);else if(q==='l'&&il<leap.length)out.push(leap[il++]);}
+  const seen=new Set();return out.filter(L=>{const k=JSON.stringify(L);if(seen.has(k))return false;seen.add(k);return true;});}
+/* the settings an heir carries: its parent's with the changes, and a new gene at its neutral value left off (so the run memo keys match) */
+function heirBuild(base,ch){const p={...base};ch.forEach(([f,v])=>p[f]=v);delete p.id;delete p.lab;Object.keys(WV_GENE_DEF).forEach(f=>{if(p[f]===WV_GENE_DEF[f])delete p[f];});return p;}
+const heirLab=(base,ch)=>ch.map(([f,v])=>`${WV_MUT_LAB[f]}: ${wvGene(base,f)} → ${v}`).join(', and ');
 function heirSeen(C){const S=new Set((C.heirs||[]).map(h=>wvSig(h.p||{})));if(C.champ&&C.champ.p)S.add(wvSig(C.champ.p));return S;}
 function heirRoom(C){const base=C.champ.id==='base'?WV_DEF:(heirParams(C.champ.id,C)||WV_DEF);if(C.champ.id==='base'&&!(C.heirs||[]).some(h=>h.id===WV_DEF.id))return true;
-  const seen=heirSeen(C);return heirCandidates(C,base).some(ch=>{const p={...base};ch.forEach(([f,v])=>p[f]=v);return!seen.has(wvSig(p));});}
+  const seen=heirSeen(C);return heirCandidates(C,base).some(ch=>!seen.has(wvSig(heirBuild(base,ch))));}
 /* a new heir: the champion's (or the worldview's) params with one belief changed */
 function heirSpawn(C,H,d,why){const base=C.champ.id==='base'?WV_DEF:(heirParams(C.champ.id,C)||WV_DEF);
   if(!(C.heirs||[]).some(h=>h.id===WV_DEF.id)&&C.champ.id==='base'){H.tried[C.v+'|'+C.m]=(H.tried[C.v+'|'+C.m]||0)+1;const h={id:WV_DEF.id,p:{...WV_DEF},born:d,st:'shadow',lab:'the worldview: '+WV_DEF.lab,why:why||'the first heir'};C.heirs.push(h);return h;}
   const seen=heirSeen(C);
-  for(const ch of heirCandidates(C,base)){const p={...base};ch.forEach(([f,v])=>p[f]=v);if(seen.has(wvSig(p)))continue;
+  for(const ch of heirCandidates(C,base)){const p=heirBuild(base,ch);if(seen.has(wvSig(p)))continue;
     const tried=(H.tried[C.v+'|'+C.m]=(H.tried[C.v+'|'+C.m]||0)+1);
     p.id='wv'+ch.map(([f,v])=>f+String(v).replace('.','')).join('')+'-'+tried;
-    const h={id:p.id,p,born:d,st:'shadow',lab:ch.map(([f,v])=>`${WV_MUT_LAB[f]}: ${base[f]} → ${v}`).join(', and '),why:why||'keeping two heirs in the shadows'};C.heirs.push(h);return h;}
+    const h={id:p.id,p,born:d,st:'shadow',lab:heirLab(base,ch),why:why||'keeping two heirs in the shadows',ch:ch.map(x=>x.slice()),kind:ch.kind||'near'};C.heirs.push(h);return h;}
   return null;}
 /* a specific heir (the world changed: one that forgets fast and learns fast), if the bloodline hasn't tried it */
-function heirSpawnWith(C,H,d,ch,why){const base=C.champ.id==='base'?WV_DEF:(heirParams(C.champ.id,C)||WV_DEF);const p={...base};ch.forEach(([f,v])=>p[f]=v);
-  if(heirSeen(C).has(wvSig(p))||ch.every(([f,v])=>base[f]===v))return null;const tried=(H.tried[C.v+'|'+C.m]=(H.tried[C.v+'|'+C.m]||0)+1);
+function heirSpawnWith(C,H,d,ch,why){const base=C.champ.id==='base'?WV_DEF:(heirParams(C.champ.id,C)||WV_DEF);const p=heirBuild(base,ch);
+  if(heirSeen(C).has(wvSig(p))||ch.every(([f,v])=>wvGene(base,f)===v))return null;const tried=(H.tried[C.v+'|'+C.m]=(H.tried[C.v+'|'+C.m]||0)+1);
   p.id='wv'+ch.map(([f,v])=>f+String(v).replace('.','')).join('')+'-'+tried;
-  const h={id:p.id,p,born:d,st:'shadow',lab:ch.map(([f,v])=>`${WV_MUT_LAB[f]}: ${base[f]} → ${v}`).join(', and '),why:why||'a specific idea'};C.heirs.push(h);return h;}
+  const h={id:p.id,p,born:d,st:'shadow',lab:heirLab(base,ch),why:why||'a specific idea',ch:ch.map(x=>x.slice()),kind:'world'};C.heirs.push(h);return h;}
 /* the immune caps the original confidence carries travel with every heir: a blocked lane or a blacklisted spot stays at 55% at most */
 const heirCap=(p,x)=>{if(p==null)return null;const F=x&&x.cff;return Array.isArray(F)&&F.some(f=>/^(lane blocked|blacklisted)/.test(String(f)))?Math.min(p,0.55):p;};
 
@@ -184,7 +217,8 @@ function heirsRun(force){const d=today();if(SAFE_MODE&&!force)return HEIR_MEMO||
       const post=calls.filter(x=>String(x.date).slice(0,10)>=h.born),pre=calls.filter(x=>String(x.date).slice(0,10)<h.born);
       const pz=wvPaired(post,hp,champP),hz=wvPaired(pre,hp,champP);const sH=wvScore(post,hp),sC=wvScore(post,champP);
       res.heirs.push({id:h.id,lab:h.lab,born:h.born,st:h.st,n:pz.n,z:+pz.z.toFixed(2),dll:+pz.m.toFixed(4),hist:{n:hz.n,z:+hz.z.toFixed(2),dll:+hz.m.toFixed(4)},
-        off:{n:sH.on,w:sH.ow,u:+sH.ou.toFixed(2)},offC:{n:sC.on,w:sC.ow,u:+sC.ou.toFixed(2)},days:Math.max(0,Math.round((Date.parse(d)-Date.parse(h.born))/864e5))});});
+        off:{n:sH.on,w:sH.ow,u:+sH.ou.toFixed(2)},offC:{n:sC.on,w:sC.ow,u:+sC.ou.toFixed(2)},days:Math.max(0,Math.round((Date.parse(d)-Date.parse(h.born))/864e5))});
+      if(h.st==='shadow'){h.z=+pz.z.toFixed(2);h.n=pz.n;}});
     /* the Generation Book, on the strongest heir */
     const shadow=res.heirs.filter(h=>h.st==='shadow').sort((a,b)=>b.z-a.z);const best=shadow[0];const tried=H.tried[C.v+'|'+C.m]||1;
     const ctx={heirs:shadow.length,room:heirRoom(C),n:best?best.n:0,days:best?best.days:0,z:best?best.z:0,bar:HEIR_BAR+HEIR_LUCK*Math.log2(Math.max(1,tried)),tried,du:best?best.off.u-best.offC.u:0};
@@ -252,5 +286,20 @@ if(typeof recViewBar==='function'&&typeof window!=='undefined'&&!window.__HEIR_V
   if(typeof renderRecordsHub==='function'){const RRH1=renderRecordsHub;renderRecordsHub=function(){const el=document.getElementById('recordsHub');
     if(el&&REC_VIEW==='family'){try{const gv=document.getElementById('v-grades');if(gv)gv.classList.add('rec-clean');}catch(e){}try{el.innerHTML=recViewBar()+familyHtml();}catch(e){el.innerHTML=recViewBar()+'<div class="tkt"><div class="sub">'+txtEsc(e.message)+'</div></div>';}return;}
     return RRH1();};}}
-const HEIR_CSS=`.fm-cell{padding:6px 0;border-top:1px solid var(--rule);font-size:11.5px}.fm-heir,.fm-book,.fm-hist,.fm-b{font-size:9.5px;color:var(--mute);margin-top:2px}.fm-book{color:var(--chalk)}`;
+/* v3.6 · the genome, drawn: eight genes, five settings each; a gene that differs from the parent is lit */
+function heirGenomeStrip(p,base){p=p||WV_DEF;return`<div class="gn-strip">${WV_MUT.map(([f,vals])=>{const v=wvGene(p,f),i=vals.indexOf(v),ch=!!base&&wvGene(base,f)!==v;
+    return`<div class="gn-g${ch?' ch':''}" title="${txtEsc(WV_MUT_LAB[f])}: ${v}"><span>${WV_GENE_SH[f]}</span><i>${vals.map((x,j)=>`<b class="${j===i?'on':''}"></b>`).join('')}</i></div>`;}).join('')}</div>`;}
+const WV_KIND_LAB={near:'one gene moved',pair:'two genes moved',leap:'a leap: several genes at once',child:'a child of an heir that is ahead',world:'born when the world changed',base:'the worldview: its own read first, the market as the check'};
+function heirKind(h){return h&&(h.id===WV_DEF.id?'base':h.kind||(h.ch?['','near','pair'][h.ch.length]||'leap':null));}
+/* a character's genome card: each bet type's champion against the original, the space it searches, and the heirs racing now */
+function heirGenomeHtml(v){try{const H=heirsAll();const cells=['ml','spread','total'].map(m=>H.cells[v+'|'+m]).filter(Boolean);if(!cells.length)return'';
+    const mk={ml:'Moneylines',spread:'Spreads',total:'Totals'};const sp=cells.map(wvSpace);const tried=cells.reduce((n,C)=>n+(H.tried[C.v+'|'+C.m]||0),0);
+    return`<div class="card"><div style="font:800 14px system-ui">🧬 Genome <span class="muted">(how it reads a game)</span></div>
+      <div class="muted" style="margin-top:4px">${WV_MUT.length} genes, 5 settings each: ${Math.max(...sp).toLocaleString()} possible versions of this character. ${tried} tried so far; the crown still needs ${HEIR_MIN_N}+ unseen games, and the bar rises with every one tried.</div>
+      ${cells.map(C=>{const base=C.champ.id==='base'?WV_DEF:(heirParams(C.champ.id,C)||C.champ.p||WV_DEF);const sh=(C.heirs||[]).filter(h=>h.st==='shadow');
+        return`<div style="margin-top:10px"><div style="font:800 12.5px system-ui">${mk[C.m]} · Gen ${C.gen} <span class="muted" style="font-weight:400">${C.champ.id==='base'?'the original settings':'lit genes differ from the original'}</span></div>${heirGenomeStrip(base,WV_DEF)}
+          ${sh.map(h=>`<div class="muted" style="margin-top:6px;font-size:11px">🌘 ${txtEsc(WV_KIND_LAB[heirKind(h)]||'an heir')}${h.n?` · ${h.z>=0?'+':''}${(+h.z||0).toFixed(1)}σ on ${h.n} unseen`:''}</div>${heirGenomeStrip(h.p,base)}`).join('')}</div>`;}).join('')}</div>`;}catch(e){return'';}}
+const HEIR_CSS=`.fm-cell{padding:6px 0;border-top:1px solid var(--rule);font-size:11.5px}.fm-heir,.fm-book,.fm-hist,.fm-b{font-size:9.5px;color:var(--mute);margin-top:2px}.fm-book{color:var(--chalk)}
+.gn-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 6px;margin-top:4px}.gn-g{font-size:9.5px;color:var(--mute,#94a3b8);line-height:1.2}.gn-g span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn-g i{display:flex;gap:2px;margin-top:2px}.gn-g b{flex:1;height:5px;border-radius:2px;background:rgba(148,163,184,.22)}.gn-g b.on{background:#94a3b8}.gn-g.ch span{color:#f5c542;font-weight:700}.gn-g.ch b.on{background:#f5c542}`;
 if(typeof window!=='undefined'&&!window.__HEIR_BOOT__){window.__HEIR_BOOT__=1;window.addEventListener('load',()=>{try{if(!document.getElementById('heirCss')){const st=document.createElement('style');st.id='heirCss';st.textContent=HEIR_CSS;document.head.appendChild(st);}}catch(e){}});}
