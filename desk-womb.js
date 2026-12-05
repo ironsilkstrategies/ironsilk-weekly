@@ -113,7 +113,11 @@ function wbUnits(c){if(c.push)return 0;const p=+c.price;if(!isFinite(p)||Math.ab
 
 /* ── the index: every real price by side (any voice, the book included), each character's calls, every market two of them met ── */
 let WB_IX=null;
-function wbIndex(force){const V=roGet(VOICES_KEY,[],30e3)||[];const sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+today();
+/* v3.5.55 · a parent's official picks are judged with the Coach's clipboard, and the standard's hand goes on it only once desk-coach.js
+   has loaded. An index built before that judged them without the standard and was kept all day: the same history read 17 official
+   picks for the Simulator and the Commissioner on one load and 4 on another, and the Money bar flipped with it. The hand goes on before
+   anything is judged, and an index built without it is built again once it's there. */
+function wbIndex(force){try{wbLegHook();}catch(e){}const V=roGet(VOICES_KEY,[],30e3)||[];const sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+today()+(()=>{try{return WB_CC0?'|s':'';}catch(e){return'';}})();
   if(!force&&WB_IX&&WB_IX.sig===sig)return WB_IX;
   const byV={},book=new Map(),groups=new Map();
   V.forEach(x=>{if(!x||!x.sp||!x.game||!x.date)return;const m=x.market==='moneyline'?'ml':x.market;if(m!=='ml'&&m!=='spread'&&m!=='total')return;
@@ -864,8 +868,13 @@ const WB_TONE={g:'#22c55e',y:'#f5c542',r:'#f87171'};
 const wbDay=d=>{try{return new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});}catch(e){return String(d);}};
 const wbDaysTo=d=>Math.round((Date.parse(String(d).slice(0,10))-Date.parse(today()))/864e5);
 const wbIn=d=>{const n=wbDaysTo(d);return n<=0?'today':n===1?'tomorrow':`in ${n} days`;};
+/* v3.5.55 · Dec 5, Chris: "every character in bloodlines percentages changed way to drastically for one day slate of game calls".
+   The Grinder's official picks went from +0.1u to -0.9u on one lost pick (6 picks in all), 1.2u behind the Simulator's +0.3u, and the
+   Money bar dropped from full to nothing: 25 points off its total on a single pick. The bar now fades over the 2 units past the line
+   (1.2u behind reads 90%, 3u behind reads 0); the rule to graduate or be born is unchanged (no more than 1u behind either parent). */
+const WB_MFADE=2;
 /* the four bars and the verdict, for any race against two parents (the womb, the rookie year) or one (evolution) */
-function wbLife(o){const n=Math.min(...o.n),z=Math.min(...o.z),g=Math.min(1,o.days/o.minDays),e=Math.min(1,n/o.minN),s=Math.max(0,Math.min(1,z/o.bar)),m=o.mOk?e:0;
+function wbLife(o){const n=Math.min(...o.n),z=Math.min(...o.z),g=Math.min(1,o.days/o.minDays),e=Math.min(1,n/o.minN),s=Math.max(0,Math.min(1,z/o.bar)),m=o.mOk?e:o.mGap!=null?e*Math.max(0,1-o.mGap/WB_MFADE):0;
   let ready=(g+e+s+m)/4;if(o.respBad)ready=Math.min(ready,0.9);if(o.done)ready=1;
   let eta=o.etaMin;if(n<o.minN&&o.days>0&&n>0){const e2=dayShift(today(),Math.ceil((o.minN-n)/(n/o.days)));if(e2>eta)eta=e2;}if(eta<today())eta=today();
   const wi=o.z.indexOf(z),behind=o.names[wi];let st,tone;
@@ -885,7 +894,7 @@ function wbEmbLife(L,E,r){const sa=wbSh(L.a),sb=wbSh(L.b),respBad=!!(r&&(((L.dom
   if(E.st==='womb'&&E.since>today()){const o=wbEmbLife0(L,E,r,sa,sb,respBad);o.st=`🌱 Just conceived · first games ${wbIn(E.since)}`;o.tone='y';o.fresh=1;return o;}
   return wbEmbLife0(L,E,r,sa,sb,respBad);}
 function wbEmbLife0(L,E,r,sa,sb,respBad){
-  return wbLife({days:r?r.days:0,minDays:WOMB_MIN_DAYS,n:[r?r.A.n:0,r?r.B.n:0],minN:WOMB_MIN_N,z:[r?r.A.z:0,r?r.B.z:0],bar:r?r.bar:WOMB_BAR,names:[sa,sb],mOk:!r||(r.duA>=-1&&r.duB>=-1),respBad,
+  return wbLife({days:r?r.days:0,minDays:WOMB_MIN_DAYS,n:[r?r.A.n:0,r?r.B.n:0],minN:WOMB_MIN_N,z:[r?r.A.z:0,r?r.B.z:0],bar:r?r.bar:WOMB_BAR,names:[sa,sb],mOk:!r||(r.duA>=-1&&r.duB>=-1),mGap:r?Math.max(0,-1-Math.min(r.duA,r.duB)):0,respBad,
     done:E.st==='due',doneTxt:'🍼 Ready to be born',etaMin:dayShift(E.since,WOMB_MIN_DAYS),dl:dayShift(E.since,WOMB_MAX_DAYS),
     mTxt:r&&r.off.n?`its official picks ${wbU(r.off.u)} · ${txtEsc(sa)} ${wbU(r.offA.u)} · ${txtEsc(sb)} ${wbU(r.offB.u)}`:'no official picks graded yet'});}
 const wbAv=(a,b,ic)=>`<div class="av" style="background:linear-gradient(135deg,${wbHex(wbCol(a))},${wbHex(wbCol(b))})"><span>${ic}</span></div>`;
@@ -905,7 +914,7 @@ function wbEmbCard(L,E,r,open){const LF=wbEmbLife(L,E,r),rule=E.arch===(L.arch||
 /* an heir's life: the rookie year (to graduation) or the race to make a parent evolve */
 function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(WOMB_MEMO&&WOMB_MEMO.evo||{})[K.key]||{},sa=wbSh(K.a),sb=wbSh(K.b);let LF,lab,ic=K.st==='grad'?(K.genAt?'⚡':'🎓'):'🍼',when;
   if(K.st==='rookie'){const R0=wbDebut(K),days=Math.max(0,Math.round((Date.parse(today())-Date.parse(R0))/864e5));
-    LF=wbLife({days,minDays:ROOKIE_DAYS,n:[R?R.A.n:0,R?R.B.n:0],minN:ROOKIE_N,z:[R?R.A.z:0,R?R.B.z:0],bar:ROOKIE_BAR,names:[sa,sb],mOk:!R||(R.duA>=-1&&R.duB>=-1),respBad:false,done:false,doneTxt:'',etaMin:dayShift(R0,ROOKIE_DAYS),dl:dayShift(R0,ROOKIE_MAX),
+    LF=wbLife({days,minDays:ROOKIE_DAYS,n:[R?R.A.n:0,R?R.B.n:0],minN:ROOKIE_N,z:[R?R.A.z:0,R?R.B.z:0],bar:ROOKIE_BAR,names:[sa,sb],mOk:!R||(R.duA>=-1&&R.duB>=-1),mGap:R?Math.max(0,-1-Math.min(R.duA,R.duB)):0,respBad:false,done:false,doneTxt:'',etaMin:dayShift(R0,ROOKIE_DAYS),dl:dayShift(R0,ROOKIE_MAX),
       mTxt:R&&R.off.n?`its official picks ${wbU(R.off.u)} · ${txtEsc(sa)} ${wbU(R.offA.u)} · ${txtEsc(sb)} ${wbU(R.offB.u)}`:'no official picks graded yet'});lab='to graduate';when=['Earliest graduation','Last day to graduate',dayShift(R0,ROOKIE_MAX)];}
   else{const E=Object.values(EV).sort((x,y)=>(y.z||0)-(x.z||0))[0];if(!E)return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbAv(K.a,K.b,ic)}<div><div class="lf-n">${txtEsc(K.name)}</div><div class="lf-s">${K.genAt?`Gen ${K.gen||wbGenOf(K.key,W)}`:'Graduated'} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div></div><div class="rd">—</div></div><div class="lb"><div class="wt">Its race against its parents starts on the next pass.</div></div></div>`;
     const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.from,EVO_DAYS),dl:null,
@@ -913,7 +922,7 @@ function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(W
   const pc=WB_PCT(LF.ready),st=K.st==='rookie'?`🍼 Rookie · day ${Math.min(ROOKIE_DAYS,Math.max(1,1-wbDaysTo(wbDebut(K))))} of ${ROOKIE_DAYS}`:K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated';
   const fam=((K.fam||{}).now||[]).slice(0,3).map(x=>{try{return wbFamTxt(x,K,true);}catch(e){return'';}}).filter(Boolean);
   const log=[[K.born,`Born to ${wbNm(K.a)} and ${wbNm(K.b)}: ${K.title}, a ${K.arch}.${K.back?' (Dated back.)':''}`],K.back?[K.back,'Joined the desk. Its rookie year starts with the first calls it makes.']:null,K.gradAt?[K.gradAt,'Graduated: it kept beating both parents in public.']:null,K.genAt?[K.genAt,`Made ${wbNm(K.genBy)} evolve and earned Gen ${K.gen||wbGenOf(K.key,W)}.`]:null,
-    ...((K.fam||{}).lessons||[]).slice(-2).map(l=>{try{return[l.d,'Learned a lesson: '+wbLessonTxt(l,K,true)+'.'];}catch(e){return null;}}),[LF.eta,K.st==='rookie'?'The earliest day it can graduate.':'The earliest day a parent can be made to evolve.']];
+    ...((K.fam||{}).lessons||[]).slice(-2).map(l=>{try{const[t,pp,...kk]=String(l.key||'').split('|');const tx=wbLessonTxt({t,p:pp,k:kk.join('|')},K);return tx?[l.d,'Learned a lesson: '+tx+'.']:null;}catch(e){return null;}}).filter(Boolean),[LF.eta,K.st==='rookie'?'The earliest day it can graduate.':'The earliest day a parent can be made to evolve.']];
   return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbCrestSvg(K,46)}<div><div class="lf-n" style="color:${wbHex(K.color)}">${txtEsc(K.name)}</div><div class="lf-s">${txtEsc(st)} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div><span class="stc ${LF.tone}">${txtEsc(LF.st)}</span></div>
       <div class="rd" style="color:${WB_TONE[LF.tone]}">${pc}%<small>${lab}</small></div></div><div class="lb">
     ${wbStat('⏱','Growth',LF.g,LF.vals.g,'#a78bfa')}${wbStat('👀','Experience',LF.e,LF.vals.e,'#60a5fa')}${wbStat('🧠','Smarts',LF.s,LF.started?LF.vals.s:'Shows up once it has played its first games.',null,!LF.started)}${wbStat('💰','Money',LF.m,LF.vals.m,null,!LF.started)}
