@@ -390,7 +390,11 @@ function founderLeg(l) {
       /* one score line: while ESPN's live score is on the leg, the grade line from the last publish (a step behind) stays off — props keep theirs (the stat + bar).
          v62 · once the game is final, every game leg shows the final, the margin and the total — hit, miss or push */
       if (done) return `<small class="fl-d">${scoreBit(l, lv)}</small>`;
-      const dt = l.detail && !(on && (!l.prop || l.ph)) && !(l.ph && l.ph.st !== 'live') ? `<small class="fl-d">${esc(l.detail)}</small>` : '';
+      /* v111 · decided mid-game: live score, not the old publish */
+      const set = l.st === 'hit' || l.st === 'miss' || l.st === 'push';
+      if (set && lv && lv.state === 'in' && !l.prop && !l.ph && lv.a >= 0) return `<small class="fl-d">${scoreBit(l, lv)}${/^\s*(over|under)\s/i.test(l.pick) ? ` · total ${+lv.a + +lv.h}` : ''}</small>`;
+      const stale = set && /\(live\)|so far/i.test(l.detail);
+      const dt = l.detail && !stale && !(on && (!l.prop || l.ph)) && !(l.ph && l.ph.st !== 'live') ? `<small class="fl-d">${esc(l.detail)}</small>` : '';
       const qb = on && (!l.prop || l.ph) ? qBit(l, true) : '', fin = l.ph && l.ph.st !== 'live' ? `<small class="fl-d">${esc(nmShort(l.pick))} ${l.ph.v} · ${(liveOf(l) || {}).state === 'post' ? 'final' : l.ph.st === 'hit' ? 'cleared it' : 'went over'}</small>` : '';
       return (on ? `<small class="lv">${scoreBit(l, lv)}${qb ? ' · ' + qb : ''}</small>` : '') + (fin || dt); })()}${bar != null ? `<span class="fl-bar"><i style="width:${bar.toFixed(0)}%"></i></span>` : ''}</span></li>`;
 }
