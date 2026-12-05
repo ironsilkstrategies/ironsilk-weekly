@@ -11,6 +11,11 @@ export const BAR = 0.62;   /* the desk's bar for an official pick: 62% on the ho
 const BARP = Math.round(BAR * 100);
 let A = null;
 export const cardApi = a => { A = a; };
+/* app v109 · Dec 5, Chris (iPhone): reading the reads on the Best 3, the screen jumped and he had to keep tapping back in. The live scores redraw the whole card every 10 to 60 seconds, and the fold under each pick ("All 7 reads")
+   came back shut every time. The card now remembers which folds you opened, by the card's own key, and draws them open again. */
+const OPEN = new Set();
+if (typeof document !== 'undefined') document.addEventListener('toggle', e => { const d = e.target;
+  if (!d || !d.classList || !d.classList.contains('pc-more') || !d.dataset.k) return; if (d.open) OPEN.add(d.dataset.k); else OPEN.delete(d.dataset.k); }, true);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = p => Math.round((+p || 0) * 100);
 const RC = 2 * Math.PI * 39;   /* the ring's length (r 39 on a 92 grid) */
@@ -36,7 +41,7 @@ export function railHtml(calls) {
 }
 
 /* the stub: one lead read on the card; the whole case and every character's say behind one tap */
-function stubHtml(x) {
+function stubHtml(x, key) {
   const td = t => A.td(t, x), W = x.why, R = W && W.read, B = ((W && W.bullets) || []).map(td).filter(Boolean).slice(0, 6);
   const L = (x.calls || []).filter(c => c && c.who), w = L.filter(c => c.with), ag = L.filter(c => !c.with);
   let paras = R ? String(R.text || '').split(/\n{2,}|\n/).map(t => td(t.trim())).filter(Boolean) : [];
@@ -49,7 +54,7 @@ function stubHtml(x) {
   const body = paras.map(t => `<p>${esc(t)}</p>`).join('') + (B.length ? `<ul>${B.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : '');
   const all = L.length ? `<div class="calls pc-calls"><p class="pc-ch">Every character on it <small>${w.length} with · ${ag.length} against</small></p><ul>${[...w, ...ag].map(row).join('')}</ul></div>` : '';
   if (!lead && !body && !all) return '';
-  const more = body || all ? `<details class="pc-more"><summary><span>${L.length ? `All ${L.length} read${L.length === 1 ? '' : 's'}` : 'Read the whole case'}</span><em aria-hidden="true">›</em></summary>${body ? `<div class="body">${body}</div>` : ''}${all}</details>` : '';
+  const more = body || all ? `<details class="pc-more"${key ? ` data-k="${esc(key)}"${OPEN.has(String(key)) ? ' open' : ''}` : ''}><summary><span>${L.length ? `All ${L.length} read${L.length === 1 ? '' : 's'}` : 'Read the whole case'}</span><em aria-hidden="true">›</em></summary>${body ? `<div class="body">${body}</div>` : ''}${all}</details>` : '';
   return `<div class="slip-stub pc-stub"><div class="read">${lead || head ? `<div class="pc-lead">${head ? `<b>${head}</b>` : ''}${lead ? `<p class="${quote ? 'take' : 'pc-first'}">${quote ? `“${esc(lead)}”` : esc(lead)}</p>` : ''}</div>` : ''}${more}</div></div>`;
 }
 
@@ -85,7 +90,7 @@ export function pickCard(x0, i, key, opt = {}) {
      (a 70.2% pick read "under the 70% bar" on Nov 29) */
   const under = x.p != null && x.p < BAR;
   const fine = x.spread ? `🌐 Every-sport pick: ${A.LEAGUE[x.sp] ? A.LEAGUE[x.sp] + '’s' : 'this league’s'} best read today${under ? `, under the desk’s ${BARP}% bar,` : ''} on the card so every league gets a play.` : x.tuned && under ? `History-tuned: under the ${BARP}% bar, in because picks like it have made money.` : '';
-  const stub = opt.noRead ? '' : stubHtml(x), priced = x.price != null && x.price !== '';
+  const stub = opt.noRead ? '' : stubHtml(x, key), priced = x.price != null && x.price !== '';
   const track = !graded && x.pick && x.game ? `<button type="button" class="pc-track" data-act="trackpick" data-sp="${esc(x.sp)}" data-game="${esc(x.game)}" data-pick="${esc(x.pick)}" data-price="${priced ? esc(String(x.price)) : ''}" data-start="${esc(x.start || '')}" aria-label="Track ${esc(label)}">Track it ›</button>` : '';
   const foot = !graded && (priced || track) ? `<div class="pc-foot">${priced ? `<span>To win 1u <b>${A.unitsWon(+x.price).toFixed(2)}u</b></span>` : '<span></span>'}${track}</div>` : '';
   return `<article class="slip pc2${stub ? '' : ' nostub'}${opt.mini ? ' mini' : ''}${turn}" data-key="${esc(key)}"><div class="ghost"></div>

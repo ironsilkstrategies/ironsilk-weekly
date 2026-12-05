@@ -2,7 +2,7 @@ import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, joinForm } from './member.js?v=1';
-import { pickCard, cardApi } from './card.js?v=2';
+import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
 /* TheDesk — the public app.
@@ -205,9 +205,30 @@ const castPicks = () => ((S.feed && S.feed.characters) || []).flatMap(c => (c.pi
    the keyboard and runs the moment the box lets go. (Taps and tab changes still repaint at once.) */
 const typing = () => { const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return false; const t = a.tagName;
   return t === 'TEXTAREA' || t === 'SELECT' || !!a.isContentEditable || (t === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|file|color|image)$/i.test(a.type || '')); };
-const HELD = new Set();
-const whenFree = fn => { if (typing()) { HELD.add(fn); return false; } HELD.delete(fn); fn(); return true; };
-document.addEventListener('focusout', () => setTimeout(() => { if (!HELD.size || typing()) return; const F = [...HELD]; HELD.clear(); F.forEach(f => { try { f(); } catch (e) { /* a repaint that failed waits for the next one */ } }); }, 160), true);
+/* v109 · Dec 5, Chris (iPhone): the Best 3 reads jumped while he read. The scores loop redraws the tab every 10 to 60 s: open folds shut
+   (card.js keeps them now), the page shifted, and a tap mid-redraw missed. A redraw of its own now waits out a finger or a moving page,
+   and keeps whatever was at the top of the screen where it was. */
+const mono = () => (self.performance && performance.now ? performance.now() : Date.now());
+let TOUCH_AT = -1e9; const TOUCH_HOLD = 1500;
+['touchstart', 'touchmove', 'pointerdown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, () => { TOUCH_AT = mono(); }, { passive: true, capture: true }));
+const touching = () => mono() - TOUCH_AT < TOUCH_HOLD;
+const PLACE = '[data-key], h1, h2, .memo, .li, .onrec';
+function keepPlace(fn) {
+  const tab = S.tab, v = document.getElementById('v-' + tab), y = window.scrollY || document.documentElement.scrollTop || 0;
+  if (!v || v.hidden || y < 1) return fn();
+  const L = v.querySelectorAll(PLACE); let at = -1, top = 0, key = '';
+  for (let i = 0; i < L.length; i++) { const r = L[i].getBoundingClientRect(); if (r.height && r.bottom > 0) { at = i; top = r.top; key = L[i].dataset.key || ''; break; } }
+  const out = fn(); if (at < 0 || S.tab !== tab) return out;
+  let el = key ? [...v.querySelectorAll('[data-key]')].find(e => e.dataset.key === key) : null;
+  if (!el) { const L2 = v.querySelectorAll(PLACE); el = L2.length === L.length ? L2[at] : null; }
+  if (el) { const d = el.getBoundingClientRect().top - top; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
+  return out;
+}
+const HELD = new Set(); let HELD_T = 0;
+const heldLater = () => { clearTimeout(HELD_T); HELD_T = setTimeout(heldRun, TOUCH_HOLD); };
+function heldRun() { if (!HELD.size || typing()) return; if (touching()) { heldLater(); return; } const F = [...HELD]; HELD.clear(); F.forEach(f => { try { keepPlace(f); } catch (e) { /* a repaint that failed waits for the next one */ } }); }
+const whenFree = fn => { if (typing() || touching()) { HELD.add(fn); if (!typing()) heldLater(); return false; } HELD.delete(fn); keepPlace(fn); return true; };
+document.addEventListener('focusout', () => setTimeout(heldRun, 160), true);
 /* …and an iPhone zooms the whole page in when a box under 16px gets the keyboard (the stake box zoomed the Slate in). On iOS only, the
    page keeps its own scale while typing; pinching to zoom still works there, iOS ignores the cap for fingers. */
 try { if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { const m = document.querySelector('meta[name="viewport"]'); if (m && !/maximum-scale/.test(m.content)) m.content += ',maximum-scale=1'; } } catch (e) { /* no viewport tag: nothing to hold */ }
