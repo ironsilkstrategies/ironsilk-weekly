@@ -108,7 +108,19 @@ try {
   T('a League Pass member joins the chatroom with no invite code, the pass no longer than the plan', r.status === 200 && r.j.token && r.j.exp <= lastDayEnd('2027-06-30') && r.j.exp <= now + 30 * 864e5, JSON.stringify(r));
   T('…and posts', (await rc('/chat/send', { token: r.j.token, text: 'NBA tonight' })).status === 200);
   r = await rc('/chat/join', { name: 'Free Fan', acct: free }, '198.51.100.10');
-  T('a free account is told posting is for members', r.status === 403 && /members/.test(r.j.error), JSON.stringify(r));
+  /* v3.5.61 · Chris, Dec 6: "even if you sign up without a paid subscription you can use the regular chat" */
+  T('a free account joins the regular chat with no invite code (a 30-day pass, not marked paid)', r.status === 200 && r.j.token && !r.j.owner && r.j.exp === clock + 30 * 864e5, JSON.stringify(r));
+  T('…and posts', (await rc('/chat/send', { token: r.j.token, text: 'free and talking' })).status === 200);
+  r = await rc('/chat/join', { name: 'Desk Fan', acct: own }, '198.51.100.12');
+  T('the owner\'s own account joins as TheDesk, the owner, with no code', r.status === 200 && r.j.name === 'TheDesk' && r.j.owner === true, JSON.stringify(r));
+  r = await rc('/chat/join', { name: 'TheDesk', acct: free }, '198.51.100.13');
+  T('a free account can\'t take the owner\'s name', r.status === 400 && !r.j.token, JSON.stringify(r));
+  r = await rc('/chat/join', { name: 'Walk In' }, '198.51.100.14');
+  T('signed out with no code: told to sign in (a free account works)', r.status === 403 && /sign in/.test(r.j.error) && /free/.test(r.j.error), JSON.stringify(r));
+  { const vr = new Room({ storage: mkS(), getWebSockets: () => [], acceptWebSocket() { } }, { ...env, ACCT }, { now: () => clock });
+    const vj = async t => { const x = await vr.fetch(new Request('https://chat.test/chat/vip/join', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://ironsilkweekly.com', 'cf-connecting-ip': '198.51.100.15' }, body: JSON.stringify({ acct: t }) })); return { status: x.status, j: await x.json() }; };
+    const a = await vj(free), b = await vj(hoops), c = await vj(own);
+    T('the VIP lounge keeps its own door: a free account and a League Pass are refused, the owner gets in', a.status === 403 && b.status === 403 && c.status === 200 && !!c.j.token, JSON.stringify([a, b, c])); }
   T('a made-up sign-in gets nothing', (await rc('/chat/join', { name: 'Nobody Here', acct: 'x'.repeat(40) }, '198.51.100.11')).status === 403);
 
   /* 6 · the autopilot's members' page: the open-beta form after the beta ends */

@@ -26,7 +26,15 @@ export function ownerNote(F, me) { if (!me || !me.owner || !F || !F.today) retur
   const why = CARD.why === 'err' ? 'The members’ card server didn’t answer.' : C && C.today && C.today.d !== d ? `The server holds the card for ${day(C.today.d)}, not ${day(d)}.`
     : `Today’s full card (${day(d)}) hasn’t reached the server yet${CARD.last ? ` (the last one was ${day(CARD.last)})` : ''}.`;
   return `<div class="vipstrip ownernote" role="status"><div><h3>Owner view: picks still sealed</h3><p>${why} Open the machine and tap Publish: the card now goes straight to your account. This checks again every minute.</p></div></div>`; }
-/* the chatroom's join form for a paid account: a name, no invite code */
-export const joinForm = (name, esc) => `<form class="joinchat" data-form="chat-join"><p><b>You’re a member.</b> Pick the name you’ll post under.</p>
+/* the chatroom's join form for a signed-in account: a name, no invite code */
+export const joinForm = (name, esc) => `<form class="joinchat" data-form="chat-join"><p><b>You’re signed in.</b> Pick the name you’ll post under.</p>
         <div class="jc-row"><label><span>Your name</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="Hoops Fan" value="${esc(name || '')}"></label><input type="hidden" name="code" value=""></div>
-        <button type="submit" class="btn foil">Post as a member</button><p class="chat-err" id="joinErr" role="alert"></p></form>`;
+        <button type="submit" class="btn foil">Join the chat</button><p class="chat-err" id="joinErr" role="alert"></p></form>`;
+/* v3.5.61 · Chris, Dec 6: "even if you sign up without a paid subscription you can use the regular chat". No invite code: any signed-in
+   account posts, free ones too; the owner's own account posts as TheDesk (with the owner tools); everyone else is told to sign in.
+   The VIP lounge keeps its own Yearly-only door. */
+export const chatForm = (me, P, esc) => (me ? me.owner : P && P.owner) ? `<form class="joinchat" data-form="chat-join"><p><b>You’re the owner.</b> You post as TheDesk, with the owner tools.</p>
+        <input type="hidden" name="name" value="TheDesk"><input type="hidden" name="code" value=""><button type="submit" class="btn foil">Post as TheDesk</button><p class="chat-err" id="joinErr" role="alert"></p></form>`
+  : me || P ? joinForm((me || P).name, esc)
+  : `<div class="joinchat"><p><b>Want to post?</b> Sign in to post. A free account works, no invite code.</p>
+        <div class="row"><button type="button" class="btn foil" data-go="me">Sign in or sign up</button></div></div>`;
