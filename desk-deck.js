@@ -8,7 +8,8 @@
        other in-season sports' engines first (deckEnsureEngines), then files through the same reader
        (intakeText / intakeFile → intakeSave), then files whatever was still waiting (deckDrainPending).
      · ⚡ BetOnline lines: one pull, filed for every sport here (the pull itself filed only this page's).
-     · ▶ Run every sport: the existing loadAllSports (sims, characters, Today's card for each board).
+     · ▶ Run every sport: the existing loadAllSports (sims, characters, Today's card for each board), every
+       in-season sport, lined boards first (v3.5.58: a board with no lines yet still goes and pulls ESPN's).
      · A LANE PER IN-SEASON SPORT: lines · sims · characters · card, and its official count.
        No lines reads 0 and "no line, no pick".
      · THE OFFICIAL BOARD, all sports, tier first (SUPREME, STRONG, LEAN, CONFLICT): every official
@@ -133,11 +134,20 @@ async function deckBol(){if(DECK.busy)return;DECK.busy=true;deckSay('Pulling Bet
     try{if(typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}}
   catch(e){deckSay('BetOnline pull failed: '+(e&&e.message||e),'bad');}finally{DECK.busy=false;deckRender();}}
 /* ▶ every sport with lines runs its board (sims, characters, Today's card) */
-function deckRunAll(){const here=window.__PAGE_SPORT__;const want=deckSports().filter(sp=>deckLinesToday(get(DECK_STORE[sp],{}),today())>0);
-  if(!want.length){deckSay('No sport has lines yet. Drop them in first.','bad');return;}
+/* v3.5.58 · Dec 6, Chris: "when I click run all sports it only did two". Root cause: Run every sport queued only the sports that
+   already had lines stored on this phone (deckLinesToday > 0). NHL, CBB and CFB fill their own lines from ESPN when their board
+   opens (nhlStoreEspnLines, bbStoreEspnLines, fbIngestEspnOdds), so a board nobody had opened yet today read "no lines" and was
+   never sent, which kept it at "no lines". Now every in-season sport goes: the ones with lines first, then the rest, which pull
+   ESPN's lines when the relay opens them. A board that still has no lines after that makes no picks (no line, no pick). */
+function deckRunOrder(sports,linesOf){const n=sp=>{try{return+linesOf(sp)||0;}catch(e){return 0;}};
+  const lined=sports.filter(sp=>n(sp)>0),rest=sports.filter(sp=>!(n(sp)>0));return{want:lined.concat(rest),lined,rest};}
+function deckRunAll(){const here=window.__PAGE_SPORT__;const sports=deckSports();
+  if(!sports.length){deckSay('No sport is in season and shown.','bad');return;}
+  const R=deckRunOrder(sports,sp=>deckLinesToday(get(DECK_STORE[sp],{}),today()));const want=R.want;
   try{set(DECK_RETURN,Date.now());}catch(e){}
   try{if(here&&want.includes(here)&&typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}
-  if(typeof loadAllSports==='function'){deckSay('Running '+want.map(sp=>DECK_LAB[sp]).join(' · ')+'…','run');loadAllSports({sports:want,force:true}).then(()=>deckRender()).catch(()=>{});}
+  if(typeof loadAllSports==='function'){deckSay('Running '+want.map(sp=>DECK_LAB[sp]).join(' · ')+'…'+(R.rest.length?' '+R.rest.map(sp=>DECK_LAB[sp]).join(', ')+' pick'+(R.rest.length===1?'s':'')+' up ESPN lines when the board opens.':''),'run');
+    loadAllSports({sports:want,force:true}).then(()=>deckRender()).catch(()=>{});}
   deckRender();}
 
 /* ── reading the machine for the screen ── */
@@ -280,7 +290,7 @@ function deckBoot(){if(typeof document==='undefined'||(typeof BG_MODE!=='undefin
   let back=false;try{const t=+get(DECK_RETURN,0)||0;back=/[?&]loaddone=1/.test(location.search||'')&&Date.now()-t<30*60e3;if(back)set(DECK_RETURN,0);}catch(e){}
   if(/[?&]deck=1/.test(location.search||'')||location.hash==='#deck'||back)deckOpen();}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',deckBoot);else setTimeout(deckBoot,0);}
-if(typeof module!=='undefined'&&module.exports)module.exports={deckLinesToday,deckLaneFrom,deckBoardFrom,deckPickText,deckMk,DECK_STORE,DECK_ENG};
+if(typeof module!=='undefined'&&module.exports)module.exports={deckRunOrder,deckLinesToday,deckLaneFrom,deckBoardFrom,deckPickText,deckMk,DECK_STORE,DECK_ENG};
 
 /* v3.5.45 · Studio Mode (Nov 30): the reel studio lives in the public app (desk/studio.js) so it only ever reads what the public card shows,
    sealed picks stay sealed and every line passes the Copy Guard. The Deck opens it in a new tab. */

@@ -3606,7 +3606,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261206b',DESK_VER='3.5.57';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261206c',DESK_VER='3.5.58';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -21382,7 +21382,9 @@ async function loadAllSports(opts){
   const todo=(opts.sports||liveSports()).filter(sp=>sp!==here&&(opts.force||!tcSportsLoaded().includes(sp)));
   /* a phone loads the other boards by walking page to page (and comes back here), never in frames */
   if(todo.length&&!deskFramesOK()&&typeof evalChainGo==='function'&&typeof EVAL_CHAIN_KEY!=='undefined'){try{todaySnapshot(true)}catch(e){}
-    set(EVAL_CHAIN_KEY,{ts:Date.now(),d:today(),todo:todo.filter(sp=>SPORT_PAGE[sp]),done:[],miss:[],back:location.pathname.split('/').pop()||'TheDesk.html',mode:'load'});
+    /* v3.5.58 · the board you start on is refreshed right here (todaySnapshot above), so the relay counts it as done: "NBA — sport 2 of 5", not "1 of 1" */
+    const hereDone=!!here&&!!SPORT_PAGE[here]&&(opts.sports||liveSports()).includes(here);const hops=todo.filter(sp=>SPORT_PAGE[sp]);
+    set(EVAL_CHAIN_KEY,{ts:Date.now(),d:today(),todo:hops,done:hereDone?[here]:[],order:(hereDone?[here]:[]).concat(hops),miss:[],back:location.pathname.split('/').pop()||'TheDesk.html',mode:'load'});
     say(`Loading ${SP_LAB[todo[0]]||todo[0]}… (the app hops through each board, then comes back here)`);LAS_BUSY=false;setTimeout(()=>evalChainGo(),300);return;}
   try{
     try{todaySnapshot(true)}catch(e){}
