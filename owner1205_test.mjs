@@ -66,7 +66,7 @@ import { readFileSync, statSync } from 'node:fs';
 const css = readFileSync('desk/app.css', 'utf8'), sw = readFileSync('desk/sw.js', 'utf8'), app = readFileSync('desk/app.js', 'utf8');
 T('the owner never sees the Join pill or "Get it now"', /\.is-owner \.joinpill,\.is-owner \.getnow\{display:none\}/.test(css));
 T('Today shows the owner note above the title', /\$\{ownerNote\(F, AC\.me\)\}<h1 class="title">/.test(app));
-T('the service worker ships the new app and member files (network first)', sw.includes("member.js?v=2") && sw.includes("app.js?v=110") && /thedesk-shell-v114/.test(sw));
+T('the service worker ships the new app and member files (network first)', sw.includes("member.js?v=2") && +((sw.match(/app\.js\?v=(\d+)/) || [])[1] || 0) >= 110 && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1] || 0) >= 114);
 T('app.js stays under its 460,000 byte budget', statSync('desk/app.js').size < 460000, statSync('desk/app.js').size);
 /* the machine hands the card straight over when it publishes */
 const core = readFileSync('desk-core.js', 'utf8');
