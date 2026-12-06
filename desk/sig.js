@@ -1,4 +1,6 @@
-/* v112 · machine v3.5.56 · CHARACTER PARLAYS, WAVES 1 AND 2 (Dec 6, Chris: "Build Waves 1 and 2"). Loaded only when the Cast tab opens.
+/* v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
+   and Duels) and on each character's page (the calls it co-signs, its Duels, its Signature Game SGP).
+   v112 · machine v3.5.56 · CHARACTER PARLAYS, WAVES 1 AND 2 (Dec 6, Chris: "Build Waves 1 and 2"). Loaded only when the Cast tab opens.
    On the Cast list: the Surgical Slip, one leg from each character's sharpest lane, one leg per game, 5 to 10 legs, with its true chance,
    its price, its expected return, a round robin by 3s and 4s and a small stake. On a character's page: its Signature Strengths (Sniper,
    Steady, Noise, Trap), its Leg License (how many legs it has earned on each kind of ticket and what the next rung takes) and its Top 5
@@ -16,13 +18,13 @@ const BADGE = { sniper: 'Sniper', steady: 'Steady', noise: 'Noise', trap: 'Trap'
 const KIND = { game: 'Game tickets', suit: 'Skill tickets', props: 'Props tickets' };
 const mk = p => (p.push ? '<span class="mk p">=</span>' : p.hit === true ? '<span class="mk w">✓</span>' : p.hit === false ? '<span class="mk l">✗</span>' : '<span class="mk o">•</span>');
 
-function sealedRow(p, H, who) {
+function sealedRow(p, H, who, noun) {
   const u = p.unlockAt;
-  return `<div class="leg"><div class="li"><span class="mk h">•</span><span class="pk">Sealed ${p.kind === 'prop' ? 'prop' : who ? 'leg' : 'pick'}<small>${H.esc([who, H.LEAGUE[p.sp], u ? 'opens ' + H.clock(u) : 'members only until it’s graded'].filter(Boolean).join(' · '))}</small></span></div></div>`;
+  return `<div class="leg"><div class="li"><span class="mk h">•</span><span class="pk">Sealed ${noun || (p.kind === 'prop' ? 'prop' : who ? 'leg' : 'pick')}<small>${H.esc([who, H.LEAGUE[p.sp], u ? 'opens ' + H.clock(u) : 'members only until it’s graded'].filter(Boolean).join(' · '))}</small></span></div></div>`;
 }
 function pickRow(p, H, extra) {
   if (!p || p.hidden) return sealedRow(p || {}, H);
-  const sub = [H.LEAGUE[p.sp], p.gl, p.off ? 'official' : 'not official', p.lane ? p.lane + (p.b ? ' · ' + BADGE[p.b] : '') : '', p.rec ? p.rec + ' on him before' : ''].filter(Boolean).join(' · ');
+  const sub = [H.LEAGUE[p.sp], p.gl, p.off == null ? '' : p.off ? 'official' : 'not official', p.lane ? p.lane + (p.b ? ' · ' + BADGE[p.b] : '') : '', p.rec ? p.rec + ' on him before' : ''].filter(Boolean).join(' · ');
   return `<div class="leg"><div class="li">${mk(p)}<span class="pk">${H.esc(p.pick)}${p.price != null ? ' ' + H.esc(H.odds(p.price)) : ''}<small>${H.esc(sub)}${extra || ''}</small></span><span class="pc">${pctS(p.p)}</span></div></div>`;
 }
 
@@ -59,8 +61,38 @@ function slipHtml(F, H) {
     <div class="paper tix">${S.legs.map(leg).join('')}</div>${rr ? `<p class="note">${rr}</p>` : ''}${(S.noLane || []).length ? `<p class="note">Sitting out until they earn a Sniper lane: ${H.esc(S.noLane.join(', '))}.</p>` : ''}`;
 }
 
+function coHtml(c, H) {
+  const A = c.cosign || [], D = (c.picks || []).filter(p => p && !p.hidden && (p.duel || []).length); if (!A.length && !D.length) return '';
+  const row = p => p.hidden ? sealedRow(p, H, 'co-sign', p.kind === 'prop' ? 'prop' : 'pick') : pickRow({ ...p, off: 1 }, H, ' · backs ' + H.esc(p.owner || ''));
+  const du = p => pickRow(p, H, ' · Duel with ' + H.esc(p.duel.join(', ')));
+  return `<h2 class="h2">Draft Night</h2>${A.length ? `<p class="note">Calls it backs that another character claimed first. They ride on the owner’s card, free a slot for its next call and still count in its record.</p><div class="paper tix">${A.map(row).join('')}</div>` : ''}${D.length ? `<p class="note">Duels: it took the other side of a play another character claimed.</p><div class="paper tix">${D.map(du).join('')}</div>` : ''}`;
+}
+
+function sgpHtml(c, H) {
+  const S = c.sgp; if (!S) return '';
+  const head = `<h2 class="h2">Signature Game SGP</h2>`;
+  if (S.hidden) return `${head}<div class="paper tix">${sealedRow({ kind: 'sgp', sp: S.sp, unlockAt: S.unlockAt }, H, S.n + ' legs', 'ticket')}</div>`;
+  const done = S.result === 'win' ? ' · <b>Cashed</b>' : S.result === 'loss' ? ' · Lost' : S.result === 'push' ? ' · Push' : '';
+  const book = S.book != null ? `<span>Book <b>${H.esc(H.odds(S.book))}</b></span><span>Expected return <b>${signed(S.edge * 100, 0)}%</b></span>` : '<span>No book price on every leg</span>';
+  return `${head}<p class="note">The one game it can call all the way: ${H.esc(S.gl || S.game)}, ${S.n} of its own calls.</p>
+    <div class="sg-sum"><span>Its numbers <b>1 in ${S.oneIn}</b> (${H.esc(H.odds(S.fair))})</span>${book}${done}</div>
+    <div class="paper tix">${S.legs.map(l => pickRow(l, H)).join('')}</div>
+    <p class="note">Its chance multiplies each leg’s chance as if they were separate games. Legs inside one game move together in ways those numbers only partly see, so read it as a guide, not a promise.</p>`;
+}
+
+function draftHtml(F, H) {
+  const D = F.draft; if (!D || !(D.picks || []).length) return '';
+  const order = (D.order || []).map((o, i) => `${i + 1}. ${H.esc(o.name)}`).join(' · ');
+  const by = {}; D.picks.forEach(p => { const r = p.r || 0; (by[r] = by[r] || []).push(p); });
+  const leg = p => p.hidden ? sealedRow(p, H, p.name, p.kind === 'prop' ? 'prop' : 'pick') : pickRow({ ...p, off: 1 }, H, ' · ' + H.esc(p.name) + ((p.co || []).length ? ' · co-signed by ' + H.esc(p.co.join(', ')) : '') + ((p.duel || []).length ? ' · Duel with ' + H.esc(p.duel.join(', ')) : ''));
+  const rounds = Object.keys(by).sort((a, b) => (+a || 99) - (+b || 99)).map(r => `<p class="note"><b>${+r ? 'Round ' + r : 'Earlier today'}</b></p><div class="paper tix">${by[r].map(leg).join('')}</div>`).join('');
+  return `<h2 class="h2">Draft Night</h2><p class="note">Before the card goes out, the characters draft their plays: best form picks first, then a snake. One owner per play. The rest co-sign it, which frees their slot for another call. Taking the other side makes a Duel.</p>
+    <div class="sg-sum"><span><b>${D.claims}</b> claims</span><span><b>${D.co}</b> co-sign${D.co === 1 ? '' : 's'}</span><span><b>${D.duels}</b> Duel${D.duels === 1 ? '' : 's'}</span></div>
+    <p class="note">Order: ${order}</p><details><summary class="note">Every claim, round by round</summary>${rounds}</details>`;
+}
+
 export function paint(H) {
   const el = H.el; if (!el) return;
   if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
-  el.innerHTML = H.c ? sigHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) : slipHtml(H.F || {}, H);
+  el.innerHTML = H.c ? sigHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) + sgpHtml(H.c, H) + coHtml(H.c, H) : slipHtml(H.F || {}, H) + draftHtml(H.F || {}, H);
 }
