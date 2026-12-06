@@ -1,4 +1,5 @@
-/* v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
+/* v116 · live score, clock, live chance, 📺 Gamecast and the final on every open row (see liveOf below).
+   v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
    and Duels) and on each character's page (the calls it co-signs, its Duels, its Signature Game SGP).
    v112 · machine v3.5.56 · CHARACTER PARLAYS, WAVES 1 AND 2 (Dec 6, Chris: "Build Waves 1 and 2"). Loaded only when the Cast tab opens.
    On the Cast list: the Surgical Slip, one leg from each character's sharpest lane, one leg per game, 5 to 10 legs, with its true chance,
@@ -10,22 +11,42 @@ const CSS = `.sg-b{display:inline-block;font-size:.72em;font-weight:700;letter-s
 .sg-x{text-decoration:line-through;opacity:.7}.sg-sum{display:flex;flex-wrap:wrap;gap:.4em 1em;margin:.4em 0 .6em}.sg-sum b{font-variant-numeric:tabular-nums}
 .sg-dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:-.05em}.sg-lic{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
 .sg-lic>div{padding:.55em .6em}.sg-lic b{display:block;font-size:1.35em}.sg-lic small{display:block;opacity:.75;line-height:1.3}
-#sigx .pc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}#sigx .pc small{display:block;font-weight:400;opacity:.7;font-size:.75em}`;
+#sigx .sg-gc{width:100%;margin:2px 0 8px}#sigx .sg-on{color:#d93025}#sigx .pc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}#sigx .pc small{display:block;font-weight:400;opacity:.7;font-size:.75em}`;
 let styled = false;
 const pctS = p => Math.round((+p || 0) * 100) + '%';
 const signed = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(+x || 0).toFixed(d);
 const BADGE = { sniper: 'Sniper', steady: 'Steady', noise: 'Noise', trap: 'Trap' };
 const KIND = { game: 'Game tickets', suit: 'Skill tickets', props: 'Props tickets' };
 const mk = p => (p.push ? '<span class="mk p">=</span>' : p.hit === true ? '<span class="mk w">✓</span>' : p.hit === false ? '<span class="mk l">✗</span>' : '<span class="mk o">•</span>');
+/* v116 · Dec 6, 2:26 PM, Chris: "Make sure we have live updates on the newest features with score and gamecast options" (and 2:27 PM,
+   on Draft Night's round-by-round list: "Even these features as well"). Every open row here now reads its game the way LongShot legs and
+   the Sweat Board do: the live score, clock and live chance while it plays, a 📺 Gamecast button once it starts, ✓/✗ the moment it's
+   decided, then the final. It's the app's own live reader (passed in from app.js), so the grades match every other page. */
+function liveOf(p, H, ctx) {
+  if (!p || p.hidden || !H.legState) return null;
+  const q = ctx && !p.game ? { ...p, sp: p.sp || ctx.sp, game: ctx.game } : p, g = H.withGame ? H.withGame(q) : q;
+  if (!g || !g.game || !g.sp) return null;
+  let X; try { X = H.legState(g); } catch (e) { return null; }
+  const L = X.lv, gc = L && L.id && L.state !== 'pre' ? `<button type="button" class="g-gc sg-gc${L.state === 'in' ? ' live' : ''}" data-go="gc=${H.esc(g.sp)}:${H.esc(L.id)}">📺 Gamecast${L.state === 'in' ? ' · live' : ' · every play'}</button>` : '';
+  let line = ''; try { line = H.liveLine(g) || ''; } catch (e) { }
+  return { st: X.st, line, gc };
+}
+const mkL = (p, N) => !N ? mk(p) : N.st === 'w' ? '<span class="mk w">✓</span>' : N.st === 'l' ? '<span class="mk l">✗</span>' : N.st === 'p' ? '<span class="mk p">=</span>' : N.st === 'live' ? '<span class="mk o sg-on">●</span>' : mk(p);
+const legCls = N => 'leg' + (N && N.st === 'live' ? ' is-live' : '');
+/* how a ticket stands right now, from its rows: hit, missed, push, live */
+function tally(rows, H, ctx) { const n = { w: 0, l: 0, p: 0, live: 0 }; (rows || []).forEach(r => { const N = liveOf(r, H, ctx), st = N ? N.st : r.push ? 'p' : r.hit === true ? 'w' : r.hit === false ? 'l' : 'o'; if (n[st] != null) n[st]++; });
+  return n.w + n.l + n.p + n.live ? `<span>${[n.w ? `<b>✓ ${n.w}</b> hit` : '', n.l ? `<b>✗ ${n.l}</b> missed` : '', n.p ? `<b>= ${n.p}</b> push` : '', n.live ? `<b class="sg-on">● ${n.live}</b> live` : ''].filter(Boolean).join(' · ')}</span>` : ''; }
+let draftOpen = false;
 
 function sealedRow(p, H, who, noun) {
   const u = p.unlockAt;
   return `<div class="leg"><div class="li"><span class="mk h">•</span><span class="pk">Sealed ${noun || (p.kind === 'prop' ? 'prop' : who ? 'leg' : 'pick')}<small>${H.esc([who, H.LEAGUE[p.sp], u ? 'opens ' + H.clock(u) : 'members only until it’s graded'].filter(Boolean).join(' · '))}</small></span></div></div>`;
 }
-function pickRow(p, H, extra) {
+function pickRow(p, H, extra, ctx) {
   if (!p || p.hidden) return sealedRow(p || {}, H);
+  const N = liveOf(p, H, ctx);
   const sub = [H.LEAGUE[p.sp], p.gl, p.off == null ? '' : p.off ? 'official' : 'not official', p.lane ? p.lane + (p.b ? ' · ' + BADGE[p.b] : '') : '', p.rec ? p.rec + ' on him before' : ''].filter(Boolean).join(' · ');
-  return `<div class="leg"><div class="li">${mk(p)}<span class="pk">${H.esc(p.pick)}${p.price != null ? ' ' + H.esc(H.odds(p.price)) : ''}<small>${H.esc(sub)}${extra || ''}</small></span><span class="pc">${pctS(p.p)}</span></div></div>`;
+  return `<div class="${legCls(N)}"><div class="li">${mkL(p, N)}<span class="pk">${H.esc(p.pick)}${p.price != null ? ' ' + H.esc(H.odds(p.price)) : ''}<small>${H.esc(sub)}${extra || ''}</small>${N ? N.line : ''}</span><span class="pc">${pctS(p.p)}</span></div>${N ? N.gc : ''}</div>`;
 }
 
 function sigHtml(c, H) {
@@ -55,9 +76,11 @@ function slipHtml(F, H) {
   if (!S.ok) return `${head}<p class="note">No slip today: ${H.esc(S.why || 'not enough Sniper-lane calls')}.${(S.noLane || []).length ? ` Still earning a Sniper lane: ${H.esc(S.noLane.join(', '))}.` : ''}</p>`;
   const done = S.result === 'win' ? ' · <b>Cashed</b>' : S.result === 'loss' ? ' · Lost' : '';
   const rr = (S.rr3 ? `Round robin by 3s: ${S.rr3.n} tickets, and at least one cashes ${pctS(S.rr3.any)} of the time. ` : '') + (S.rr4 ? `By 4s: ${S.rr4.n} tickets, ${pctS(S.rr4.any)}.` : '');
-  const leg = l => l.hidden ? sealedRow(l, H, l.name) : `<div class="leg"><div class="li">${mk(l)}<span class="pk"><span class="sg-dot" style="background:${H.esc(l.color || '#888')}"></span>${H.esc(l.pick)}${l.price != null ? ' ' + H.esc(H.odds(l.price)) : ''}<small>${H.esc([l.name, l.lane, l.lrec, l.gl].filter(Boolean).join(' · '))}</small></span><span class="pc">${pctS(l.p)}</span></div></div>`;
+  const leg = l => { if (l.hidden) return sealedRow(l, H, l.name); const N = liveOf(l, H);
+    return `<div class="${legCls(N)}"><div class="li">${mkL(l, N)}<span class="pk"><span class="sg-dot" style="background:${H.esc(l.color || '#888')}"></span>${H.esc(l.pick)}${l.price != null ? ' ' + H.esc(H.odds(l.price)) : ''}<small>${H.esc([l.name, l.lane, l.lrec, l.gl].filter(Boolean).join(' · '))}</small>${N ? N.line : ''}</span><span class="pc">${pctS(l.p)}</span></div>${N ? N.gc : ''}</div>`; };
+  const now = tally(S.legs, H);
   return `${head}<p class="note">One leg from each character’s sharpest lane, one leg per game. Big slips hit rarely, so the stake stays small.</p>
-    <div class="sg-sum"><span><b>${S.n}</b> legs</span><span><b>${H.esc(H.odds(S.price))}</b></span><span>True chance <b>1 in ${S.oneIn}</b></span><span>Expected return <b>${signed(S.ev * 100, 0)}%</b></span><span>Stake <b>${S.stake}u</b>${done}</span></div>
+    <div class="sg-sum"><span><b>${S.n}</b> legs</span><span><b>${H.esc(H.odds(S.price))}</b></span><span>True chance <b>1 in ${S.oneIn}</b></span><span>Expected return <b>${signed(S.ev * 100, 0)}%</b></span><span>Stake <b>${S.stake}u</b>${done}</span>${now}</div>
     <div class="paper tix">${S.legs.map(leg).join('')}</div>${rr ? `<p class="note">${rr}</p>` : ''}${(S.noLane || []).length ? `<p class="note">Sitting out until they earn a Sniper lane: ${H.esc(S.noLane.join(', '))}.</p>` : ''}`;
 }
 
@@ -75,8 +98,8 @@ function sgpHtml(c, H) {
   const done = S.result === 'win' ? ' · <b>Cashed</b>' : S.result === 'loss' ? ' · Lost' : S.result === 'push' ? ' · Push' : '';
   const book = S.book != null ? `<span>Book <b>${H.esc(H.odds(S.book))}</b></span><span>Expected return <b>${signed(S.edge * 100, 0)}%</b></span>` : '<span>No book price on every leg</span>';
   return `${head}<p class="note">The one game it can call all the way: ${H.esc(S.gl || S.game)}, ${S.n} of its own calls.</p>
-    <div class="sg-sum"><span>Its numbers <b>1 in ${S.oneIn}</b> (${H.esc(H.odds(S.fair))})</span>${book}${done}</div>
-    <div class="paper tix">${S.legs.map(l => pickRow(l, H)).join('')}</div>
+    <div class="sg-sum"><span>Its numbers <b>1 in ${S.oneIn}</b> (${H.esc(H.odds(S.fair))})</span>${book}${done}${tally(S.legs, H, S)}</div>
+    <div class="paper tix">${S.legs.map(l => pickRow(l, H, '', S)).join('')}</div>
     <p class="note">Its chance multiplies each leg’s chance as if they were separate games. Legs inside one game move together in ways those numbers only partly see, so read it as a guide, not a promise.</p>`;
 }
 
@@ -87,12 +110,14 @@ function draftHtml(F, H) {
   const leg = p => p.hidden ? sealedRow(p, H, p.name, p.kind === 'prop' ? 'prop' : 'pick') : pickRow({ ...p, off: 1 }, H, ' · ' + H.esc(p.name) + ((p.co || []).length ? ' · co-signed by ' + H.esc(p.co.join(', ')) : '') + ((p.duel || []).length ? ' · Duel with ' + H.esc(p.duel.join(', ')) : ''));
   const rounds = Object.keys(by).sort((a, b) => (+a || 99) - (+b || 99)).map(r => `<p class="note"><b>${+r ? 'Round ' + r : 'Earlier today'}</b></p><div class="paper tix">${by[r].map(leg).join('')}</div>`).join('');
   return `<h2 class="h2">Draft Night</h2><p class="note">Before the card goes out, the characters draft their plays: best form picks first, then a snake. One owner per play. The rest co-sign it, which frees their slot for another call. Taking the other side makes a Duel.</p>
-    <div class="sg-sum"><span><b>${D.claims}</b> claims</span><span><b>${D.co}</b> co-sign${D.co === 1 ? '' : 's'}</span><span><b>${D.duels}</b> Duel${D.duels === 1 ? '' : 's'}</span></div>
-    <p class="note">Order: ${order}</p><details><summary class="note">Every claim, round by round</summary>${rounds}</details>`;
+    <div class="sg-sum"><span><b>${D.claims}</b> claims</span><span><b>${D.co}</b> co-sign${D.co === 1 ? '' : 's'}</span><span><b>${D.duels}</b> Duel${D.duels === 1 ? '' : 's'}</span>${tally(D.picks, H)}</div>
+    <p class="note">Order: ${order}</p><details class="sg-rounds"${draftOpen ? ' open' : ''}><summary class="note">Every claim, round by round</summary>${rounds}</details>`;
 }
 
 export function paint(H) {
   const el = H.el; if (!el) return;
   if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
   el.innerHTML = H.c ? sigHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) + sgpHtml(H.c, H) + coHtml(H.c, H) : slipHtml(H.F || {}, H) + draftHtml(H.F || {}, H);
+  /* the live scores repaint this page every few seconds: the round-by-round list stays open (or shut) the way it was left */
+  const d = el.querySelector && el.querySelector('details.sg-rounds'); if (d) d.addEventListener('toggle', () => { draftOpen = d.open; });
 }

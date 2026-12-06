@@ -115,7 +115,7 @@ try {
   T('shared.js: DESK_VER 3.5.57+, PAGE_BUILD 20261206b+ (a later PR may take the next letter)', /PAGE_BUILD='20261206[b-z]',DESK_VER='3\.5\.(5[7-9]|[6-9]\d)'/.test(fs.readFileSync(path.join(W, 'shared.js'), 'utf8')));
   const sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
   { const av = +((idx.match(/app\.js\?v=(\d+)/) || [])[1]), shv = +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]);   /* v114 · a later app moves both on together */
-    T('app v113+: index, shell v117+ and the lazy sig.js?v=2 agree', av >= 113 && shv >= 117 && sw.includes(`'app.js?v=${av}'`) && /'sig\.js\?v=2'/.test(sw) && /import\('\.\/sig\.js\?v=2'\)/.test(app)); }
+    { const sv = (app.match(/import\('\.\/sig\.js\?v=(\d+)'\)/) || [])[1]; T('app v113+: index, shell v117+ and the lazy sig.js (v2 or later) agree', av >= 113 && shv >= 117 && sw.includes(`'app.js?v=${av}'`) && +sv >= 2 && sw.includes(`'sig.js?v=${sv}'`)); } }
   T('app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 } catch (e) { T('wiring', false, e.stack); }
 
