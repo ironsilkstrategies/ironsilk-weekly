@@ -2599,8 +2599,11 @@ function gcPicks(g) { const B = boardOf(), gm = gcGame(g), b = B && gm ? (B.game
 function gcBack() { if (S.gcFrom) history.back(); else go('slate', true); }
 async function viewGc() {
   const el = $('#v-gc'), g = S.gc; if (!g) return; const key = g.sp + ':' + g.id; if (GC_ON === key && el.querySelector('.gc-top')) return;
-  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=2'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
-  if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g) }); }
+  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=3'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
+  if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g), picks: () => gcPk(g), others: () => gcOthers(g), swap: id => { S.gc = { sp: g.sp, id: String(id) }; history.replaceState(null, '', `#gc=${g.sp}:${id}`); viewGc(); } }); }
+/* v115 · the football field view: the desk's picks on the game (graded live on the field), and the league's other games today to hop to */
+const gcPk = g => { const B = boardOf(), gm = gcGame(g), b = B && gm ? (B.games || []).find(x => x.sp === g.sp && x.game === gm) : null; return b ? (b.picks || []).map(p => ({ pick: p.pick, by: (p.by || []).map(n => ((B.cast || {})[n] || {}).name || n) })) : []; };
+const gcOthers = g => { const me = Object.values(S.live).find(r => String(r.id) === String(g.id)); return Object.entries(S.live).filter(([k, r]) => k.startsWith(g.sp + '|') && r.id && (!me || r.ymd === me.ymd)).map(([k, r]) => ({ ...r, id: String(r.id), g: k.slice(g.sp.length + 1) })); };
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
 let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=3').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */

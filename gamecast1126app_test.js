@@ -59,18 +59,24 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: {}, days: [{ d: day
     T('the Slate: every game that has started carries a Gamecast button (live ones say so); a game not started has none', btns.length === 3 && btns.some(x => /📺 Gamecast · live/.test(x[0]) && x[1] === 'gc=nfl:401873081') && btns.some(x => x[1] === 'gc=nba:401909320' && /every play/.test(x[0])) && btns.some(x => x[1] === 'gc=nhl:401892782'), JSON.stringify(btns));
     /* football */
     await p.click('#v-slate .g-gc.live'); await p.waitForTimeout(1500);
-    let gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { url: location.hash, bug: (v.querySelector('.gc-bug') || {}).innerText || '', wp: (v.querySelector('.gc-wp') || {}).innerText || '', sit: (v.querySelector('.gc-sit') || {}).innerText || '', field: !!v.querySelector('svg.field'), plays: v.querySelectorAll('svg.field .gc-pl').length,
-      cls: [...v.querySelectorAll('svg.field .gc-pl')].map(g => g.getAttribute('class')), los: !!v.querySelector('svg.field .los'), ltg: !!v.querySelector('svg.field .ltg'), feed: [...v.querySelectorAll('.gc-feed li')].map(l => l.innerText.replace(/\s+/g, ' ')), picks: (v.querySelector('.gc-on') || {}).innerText || '', fits: document.documentElement.scrollWidth <= innerWidth }; });
+    const fb = () => p.evaluate(() => { const v = document.querySelector('#v-gc'); return { url: location.hash, bug: (v.querySelector('.gc3-bug') || {}).innerText || '', wp: (v.querySelector('.gc-wp') || {}).innerText || '', cap: (v.querySelector('.gc3-cap') || {}).innerText || '', drv: (v.querySelector('.gc3-drv') || {}).innerText || '',
+      field: !!v.querySelector('.gc3-stage svg.f3'), chips: [...v.querySelectorAll('.gc3-plays [data-gc="play"]')].map(b => [b.innerText.replace(/\s+/g, ' '), b.className, b.getAttribute('aria-pressed')]), los: !!v.querySelector('svg.f3 .f3-los'), ltg: !!v.querySelector('svg.f3 .f3-ltg'), x: !!v.querySelector('svg.f3 .f3-x'),
+      bars: v.querySelectorAll('.gc3-chart .gc3-dr').length, feed: [...v.querySelectorAll('.gc-feed li')].map(l => l.innerText.replace(/\s+/g, ' ')), picks: (v.querySelector('.gc-on') || {}).innerText || '', strip: (v.querySelector('.gc3-picks') || {}).innerText || '', fits: document.documentElement.scrollWidth <= innerWidth }; });
+    let gc = await fb();
     T('tap it: the Gamecast opens at #gc=nfl:… with the scoreboard (CHI 3, DET 10, live clock)', gc.url === '#gc=nfl:401873081' && /CHI[\s\S]*3[\s\S]*10:52 - 2nd[\s\S]*DET[\s\S]*10/.test(gc.bug), JSON.stringify(gc.bug));
+    T('…the scoreboard carries the down, distance and spot ("3rd & 13", "CHI ball at DET 22") ; no red-zone flag at the 22', /3rd & 13/.test(gc.bug) && /CHI ball at DET 22/.test(gc.bug) && !/Red zone/i.test(gc.bug), JSON.stringify(gc.bug));
     T('…win probability from ESPN (CHI 25% · DET 75%)', /CHI 25%/.test(gc.wp) && /75% DET/.test(gc.wp), gc.wp);
-    T('…the field: the current drive play by play — incomplete, run, sack (a loss), pass', gc.field && gc.plays === 4 && /gp-inc/.test(gc.cls[0]) && /gp-run/.test(gc.cls[1]) && /gp-loss/.test(gc.cls[2]) && /gp-pass/.test(gc.cls[3]), JSON.stringify(gc.cls));
-    T('…the ball, the line of scrimmage and the line to gain, with the down and distance ("CHI ball · 3rd & 13")', gc.los && gc.ltg && /CHI ball · 3rd & 13/.test(gc.sit) && /4 plays, 43 yards/.test(gc.sit), gc.sit);
+    T('…the 3D field, with one chip per play of the drive: incomplete and sack marked as losses', gc.field && gc.chips.length === 4 && /neg/.test(gc.chips[0][1]) && !/neg/.test(gc.chips[1][1]) && /neg/.test(gc.chips[2][1]) && gc.chips[3][2] === 'true', JSON.stringify(gc.chips));
+    T('…the line of scrimmage and the line to gain, the last play under the field, the drive summary', gc.los && gc.ltg && /Pass · \+5 yds/.test(gc.cap) && /Last play/.test(gc.cap) && /K\.Raymond/.test(gc.cap) && /4 plays, 43 yards/.test(gc.drv), JSON.stringify([gc.cap, gc.drv]));
+    T('…every drive as a bar in the drive chart (2)', gc.bars === 2, gc.bars);
     T('…the play-by-play, newest first, the touchdown marked with the score', /K\.Raymond/.test(gc.feed[0]) && gc.feed.some(x => /TOUCHDOWN/.test(x) && /CHI 3–10 DET/.test(x)), JSON.stringify(gc.feed.slice(0, 5)));
-    T('…the desk\'s picks on this game ride along (CHI ML)', /Bears ML|CHI ML/.test(gc.picks), gc.picks);
+    T('…the desk\'s picks on this game ride along, live on the field too (CHI ML, trailing)', /Bears ML|CHI ML/.test(gc.picks) && /CHI ML[\s\S]*The Judge[\s\S]*Down 7/.test(gc.strip), JSON.stringify([gc.picks, gc.strip]));
     T('…fits a phone (no sideways scroll)', gc.fits);
-    T('…the latest play is animated (the ball runs its path)', await p.evaluate(() => !!document.querySelector('#v-gc .gc-pl.fresh animateMotion')));
-    await p.click('[data-gc="zoom"][data-v="all"]'); await p.waitForTimeout(200);
-    T('"Whole field" shows all 120 yards; "Follow the drive" zooms in', (await p.getAttribute('#v-gc svg.field', 'viewBox')) === '0 0 120 53.3');
+    T('…the latest play is animated (the ball runs its path)', await p.evaluate(() => !!document.querySelector('#v-gc .f3-ball.live animateMotion')));
+    await p.click('#v-gc .gc3-plays [data-gc="play"]:first-child'); await p.waitForTimeout(250); gc = await fb();
+    T('tap a play chip: the field replays that play (the incompletion, with its ✕) and the caption says which', /Incomplete/.test(gc.cap) && /Play 1 of 4/.test(gc.cap) && gc.x && gc.chips[0][2] === 'true' && await p.evaluate(() => !!document.querySelector('#v-gc .f3-ball.live animateMotion')), JSON.stringify(gc.cap));
+    await p.click('#v-gc [data-gc="live"]'); await p.waitForTimeout(250); gc = await fb();
+    T('"Back to now" returns to the latest play', /Last play/.test(gc.cap) && gc.chips[3][2] === 'true', JSON.stringify(gc.cap));
     await p.click('[data-gc="back"]'); await p.waitForTimeout(500);
     T('← Back to the Slate: back where it was opened, the polling stopped', /#slate$/.test(p.url()) && !(await p.evaluate(() => document.querySelector('#v-slate').hidden)) && (await p.evaluate(() => document.querySelector('#v-gc').hidden)));
     const n0 = nflN; await p.waitForTimeout(13000);
