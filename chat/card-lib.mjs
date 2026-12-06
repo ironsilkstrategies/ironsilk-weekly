@@ -7,7 +7,7 @@
    Nothing here carries the machine or how a character gets to a pick beyond what the open beta showed. */
 import { LEAGUES } from './whop-lib.mjs';
 
-export const CARD_KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'];
+export const CARD_KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines', 'surgical', 'draft'];   /* v3.5.60 · + the Surgical Slip and Draft Night */
 export const CARD_MAX = 1800000;   /* the page runs ~600 KB; a section over this is refused rather than stored half */
 
 /* what the autopilot hands over → what's kept: only the card's own sections, for one card day */
@@ -34,8 +34,11 @@ export function cardFor(card, acc, now) {
   const other = x => { if (!x || x.hidden || ok(x.sp)) return x; if (shut(x, now)) return seal(x); const y = { ...x }; delete y.calls; return y; };
   if (C.today) { C.today.picks = (C.today.picks || []).map(other); C.today.props = (C.today.props || []).map(other); C.today.allStarted = C.today.picks.every(x => !x.hidden); }
   if (C.parlay && Array.isArray(C.parlay.legs)) C.parlay.legs = C.parlay.legs.map(other);
+  const cp = p => { if (!p || p.hidden || ok(p.sp) || p.hit != null || p.push) return p; if (p.kind !== 'prop' && !shut(p, now)) return { ...p, unlockAt: unlockOf(p) }; return sealChar(p); };
+  /* v3.5.60 · the Top 5s, co-signs and Signature SGP are today's calls too: another league's stay as the public sees them */
+  const sgpOther = S => (!S || S.hidden || ok(S.sp) || S.result || !shut(S, now)) ? S : { hidden: true, kind: 'sgp', sp: S.sp, start: S.start || '', unlockAt: isFinite(unlockOf(S)) ? unlockOf(S) : null, n: S.n };
   if (Array.isArray(C.characters)) C.characters = C.characters.map(c => ({ ...c,
-    picks: (c.picks || []).map(p => { if (!p || p.hidden || ok(p.sp) || p.hit != null || p.push) return p; if (p.kind !== 'prop' && !shut(p, now)) return { ...p, unlockAt: unlockOf(p) }; return sealChar(p); }),
+    picks: (c.picks || []).map(cp), ...(c.top5 ? { top5: c.top5.map(cp) } : {}), ...(c.top5p ? { top5p: c.top5p.map(cp) } : {}), ...(c.cosign ? { cosign: c.cosign.map(cp) } : {}), ...(c.sgp ? { sgp: sgpOther(c.sgp) } : {}),
     teams: (c.teams || []).map(t => { const o = { ...t }; delete o.now; return o; }) }));
   if (C.vip) { const V = C.vip;
     if (Array.isArray(V.parlays)) V.parlays = V.parlays.filter(P => P && legsOk(P.legs));
@@ -45,6 +48,10 @@ export function cardFor(card, acc, now) {
   if (C.board && Array.isArray(C.board.games)) C.board.games = C.board.games.filter(g => g && ok(g.sp));
   if (C.props && Array.isArray(C.props.props)) C.props.props = C.props.props.filter(x => x && ok(x.sp));
   if (C.founder && Array.isArray(C.founder.tix)) C.founder.tix = C.founder.tix.filter(t => t && legsOk(t.legs));
+  /* v3.5.60 · the Surgical Slip and Draft Night: another league's legs and claims stay sealed until their time, as on the public page */
+  if (C.surgical && Array.isArray(C.surgical.legs)) C.surgical.legs = C.surgical.legs.map(l => (!l || l.hidden || ok(l.sp) || !shut(l, now)) ? l
+    : { v: l.v, name: l.name, chip: l.chip || '', color: l.color || '', sp: l.sp, hidden: true, start: l.start || '', unlockAt: isFinite(unlockOf(l)) ? unlockOf(l) : null });
+  if (C.draft && Array.isArray(C.draft.picks)) C.draft.picks = C.draft.picks.map(p => { const s = cp(p); return s && s.hidden && s !== p ? { ...s, name: p.name, r: p.r } : s; });
   C.member = { all: false, sp: acc.sp.slice() };
   return C;
 }
