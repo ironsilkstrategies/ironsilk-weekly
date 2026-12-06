@@ -1453,10 +1453,10 @@ function pubVoicesOn(x,V){try{const m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=St
       .sort((a,b)=>(b.with-a.with)||(b.official-a.official)||((b.p||0)-(a.p||0)));}catch(e){return[];}}
 /* the roster: bio, record on official calls, today's official picks with the reasons */
 let PUB_CHAR_MEMO=null;
-function pubCharacters(V,d){const k=d+'|'+V.length;if(PUB_CHAR_MEMO&&PUB_CHAR_MEMO.k===k&&Date.now()-PUB_CHAR_MEMO.ts<10*60e3)return PUB_CHAR_MEMO.val;const val=pubCharacters0(V,d);pubPropLockSave();PUB_CHAR_MEMO={k,ts:Date.now(),val};return val;}
+function pubCharacters(V,d){const k=d+'|'+V.length;if(PUB_CHAR_MEMO&&PUB_CHAR_MEMO.k===k&&Date.now()-PUB_CHAR_MEMO.ts<10*60e3)return PUB_CHAR_MEMO.val;try{if(typeof draftProps==='function')draftProps(V,d);}catch(e){console.warn('draft props',e);}const val=pubCharacters0(V,d);try{if(typeof draftNight==='function')draftNight(val,d,V);}catch(e){console.warn('draft night',e);}val.forEach(c=>(c.picks||[]).forEach(p=>{delete p.m;}));(val.forEach(c=>(c.cosign||[]).forEach(p=>{delete p.m;})));pubPropLockSave();PUB_CHAR_MEMO={k,ts:Date.now(),val};return val;}
 const PUB_PROPLOCK='d4.pubproplock';let _PPL=null;
 function pubPropLock(d){if(_PPL&&_PPL.d===d)return _PPL;let L=null;try{L=get(PUB_PROPLOCK,null);}catch(e){}_PPL=L&&L.d===d?{...L,dirty:false}:{d,by:{},dirty:true};return _PPL;}
-function pubPropLockSave(){try{if(_PPL&&_PPL.dirty){set(PUB_PROPLOCK,{d:_PPL.d,by:_PPL.by});_PPL.dirty=false;}}catch(e){}}
+function pubPropLockSave(){try{if(_PPL&&_PPL.dirty){const{dirty,...keep}=_PPL;set(PUB_PROPLOCK,keep);_PPL.dirty=false;}}catch(e){}}
 /* v3.5.14 · Nov 23, 11:41 PM, Chris: "I want the cast section to show players parlay records and if they are up or down units in the
    parlay lane". Each character's own tickets over the same 60 days as its record: its game parlay (the 70%+ calls), its strong-suit
    ticket and its prop parlay. A unit a ticket: a cash pays the ticket's price, a miss costs the unit, every leg pushed is a push.
@@ -1487,7 +1487,7 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
       L.forEach(c=>{const day=String(c.date).slice(0,10);if(day<from||day>d)return;if(day<d&&c.hit==null&&!c.push)return;if(!pubOff(c))return;
         /* v3.5.14 · Nov 23, Chris (the Grinder's profile read "Official game picks —" under "Today 3–0"): a pick from today counts in
            the record the moment it's graded, not the next morning. It stays in today's list; the recent results start with yesterday. */
-        if(day===d){if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))picks.push({kind:'game',sp:c.sp,game:c.game,gl:gameLabel(c.sp,c.game),pick:c.pick,price:c.price,p:pubConf(c),start:(()=>{try{return deskGameStart(c.sp,c.game)||'';}catch(e){return'';}})(),hit:c.hit==null?null:c.hit,push:!!c.push,note:pubCallNote(c,{max:320,gf:pubGameFacts(c.sp,c.game,c.market==='total'?pubLineOf(c):null)})});if(c.hit==null&&!c.push)return;}
+        if(day===d){if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))picks.push({kind:'game',sp:c.sp,game:c.game,m:mkNorm(c.market),gl:gameLabel(c.sp,c.game),pick:c.pick,price:c.price,p:pubConf(c),start:(()=>{try{return deskGameStart(c.sp,c.game)||'';}catch(e){return'';}})(),hit:c.hit==null?null:c.hit,push:!!c.push,note:pubCallNote(c,{max:320,gf:pubGameFacts(c.sp,c.game,c.market==='total'?pubLineOf(c):null)})});if(c.hit==null&&!c.push)return;}
         if(c.push)pu++;else if(c.hit===true){w++;u+=pubUnits(c.price,true);}else if(c.hit===false){l++;u-=1;}
         if(day<d&&day>=wk0){if(c.hit===true){ww++;wu+=pubUnits(c.price,true);}else if(c.hit===false){wl++;wu-=1;}   /* v3.5.42 · its week, for the Character of the Day */
           if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))(wkB[day]||(wkB[day]=[])).push({p:pubConf(c),price:c.price,hit:c.hit,push:!!c.push});}
@@ -1502,7 +1502,8 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
          off and a fresh one took its seat. */
       {const PL=pubPropLock(d),key=x=>[x.sp,x.player,x.k,x.thr,x.side==='under'?'under':'over'].join('|'),mine=PL.by[v]=PL.by[v]||[];
         const cands=todayProps.filter(x=>x.voice===v&&x.fav!=='fade').sort((a,b)=>(b.cal||b.p)-(a.cal||a.p));
-        for(const x of cands){if(mine.length>=6)break;const k=key(x);if(mine.some(m=>m.key===k))continue;
+        for(const x of cands){if(PL.dr||mine.length>=6)break;   /* v3.5.57 · once Draft Night has run (desk-draft.js) the six are its picks */
+         const k=key(x);if(mine.some(m=>m.key===k))continue;
           mine.push({key:k,sp:x.sp,player:x.player,k:x.k,thr:x.thr,side:x.side||'over',team:x.team,p:+(+(x.cal||x.p)).toFixed(3),note:x.rec?`${x.rec} on him before`:''});PL.dirty=true;}
         const logged=new Map(CP.filter(x=>x.voice===v&&String(x.d).slice(0,10)===d).map(x=>[key(x),x]));
         mine.forEach(m=>{const g=logged.get(m.key);picks.push({kind:'prop',sp:m.sp,pick:(()=>{try{return cpropPick(m);}catch(e){return m.player;}})(),team:m.team,side:m.side,p:m.p,hit:g&&g.hit!=null?g.hit:null,push:!!(g&&g.push),note:m.note});});}
@@ -1764,9 +1765,10 @@ function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best
     history:hist.filter(h=>!S||!S.d||h.d<S.d),unlockMin:30,plans:PUB_PLANS,
     ...(beta?(()=>{const d=S&&S.d||today();const vip=S.locked?pubVip(VB):null,characters=pubCharacters(VB,d),cotd=cotdOf(characters,d,!!(S&&S.locked)),bloodlines=pubBloodlines(),board=pubBoard(VB),founder=pubFounder(),propsb=pubProps();
       let surgical=null;try{if(typeof surgToday==='function')surgical=surgPub(surgToday(VB,d,!!(S&&S.locked)),true);}catch(e){}
-      return{beta:true,vip,characters,cotd,bloodlines,board,founder,props:propsb,surgical,betaSig:JSON.stringify([propsb?propsb.props.map(x=>x.id+x.votes):0,founder?[founder.rec&&founder.rec.hits,...founder.tix.map(t=>t.res+':'+t.legs.map(l=>l.st[0]+(l.prog?l.prog.v:'')+(l.st==='live'&&l.q!=null?'~'+Math.round(l.q*10):'')).join(''))]:0,board?board.games.map(g=>[g.picks.length,g.picks.map(p=>p.tier+(p.unan?'*':'')+(p.off?'!':'')),Object.values(g.calls).reduce((n,a)=>n+a.length,0)]):0,vip?[(vip.top10||[]).length,(vip.parlays||[]).length,vip.banker&&vip.banker.legs.map(l=>l.hit)]:0,characters.map(c=>[c.picks.length,c.picks.map(p=>p.hit),c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l+'-'+c.par[k].p):0]),bloodlines&&bloodlines.cells.map(c=>c.gen)])};})():(()=>{const d=S&&S.d||today();let characters=[],cotd=null,surgical=null;try{const V0=roGet(VOICES_KEY,[],30e3)||[];const C0=pubCharacters(V0,d);cotd=cotdOf(C0,d,!!(S&&S.locked));characters=pubCharSealed(C0,full,now);
-        try{if(typeof surgToday==='function')surgical=surgPub(surgToday(V0,d,!!(S&&S.locked)),full);}catch(e){}}catch(e){}
-      return{beta:false,characters,cotd,surgical,pbSig:JSON.stringify(characters.map(c=>[c.picks.length,c.picks.map(p=>p.hidden?'h':p.hit),c.record&&c.record.w+'-'+c.record.l,c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l):0]))};})())};}
+      let draft=null;try{if(typeof draftPub==='function')draft=draftPub(d,true,now);}catch(e){}
+      return{beta:true,vip,characters,cotd,bloodlines,board,founder,props:propsb,surgical,draft,betaSig:JSON.stringify([propsb?propsb.props.map(x=>x.id+x.votes):0,founder?[founder.rec&&founder.rec.hits,...founder.tix.map(t=>t.res+':'+t.legs.map(l=>l.st[0]+(l.prog?l.prog.v:'')+(l.st==='live'&&l.q!=null?'~'+Math.round(l.q*10):'')).join(''))]:0,board?board.games.map(g=>[g.picks.length,g.picks.map(p=>p.tier+(p.unan?'*':'')+(p.off?'!':'')),Object.values(g.calls).reduce((n,a)=>n+a.length,0)]):0,vip?[(vip.top10||[]).length,(vip.parlays||[]).length,vip.banker&&vip.banker.legs.map(l=>l.hit)]:0,characters.map(c=>[c.picks.length,c.picks.map(p=>p.hit),c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l+'-'+c.par[k].p):0]),bloodlines&&bloodlines.cells.map(c=>c.gen)])};})():(()=>{const d=S&&S.d||today();let characters=[],cotd=null,surgical=null,draft=null;try{const V0=roGet(VOICES_KEY,[],30e3)||[];const C0=pubCharacters(V0,d);cotd=cotdOf(C0,d,!!(S&&S.locked));characters=pubCharSealed(C0,full,now);
+        try{if(typeof surgToday==='function')surgical=surgPub(surgToday(V0,d,!!(S&&S.locked)),full);}catch(e){}try{if(typeof draftPub==='function')draft=draftPub(d,full,now);}catch(e){}}catch(e){}
+      return{beta:false,characters,cotd,surgical,draft,pbSig:JSON.stringify(characters.map(c=>[c.picks.length,c.picks.map(p=>p.hidden?'h':p.hit),c.record&&c.record.w+'-'+c.record.l,c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l):0]))};})())};}
 function publicFeed(){return publicFeedCore(false);}
 /* v3.5.38 · AFTER THE BETA THE CAST STAYS UP. Switching the beta off used to empty the Cast tab (the roster rode with the VIP blocks).
    Now every character's record, lanes, recent results, parlays, teams and players stay public (all graded, all in the past); today's
@@ -1797,13 +1799,15 @@ function cotdOf(C,d,locked){try{if(!Array.isArray(C)||!C.length)return null;cons
     const prev=get(COTD_KEY,null);if(prev&&prev.d===d&&prev.v){const c=C.find(x=>x.v===prev.v);if(c&&(c.picks||[]).some(p=>p&&p.kind!=='prop'))return out(c);}
     let best=null,bs=null;C.forEach(c=>{const s=cotdScore(c);if(!s)return;if(!best||s.s>bs.s+1e-9||(Math.abs(s.s-bs.s)<1e-9&&(+c.week.u>+best.week.u||(+c.week.u===+best.week.u&&String(c.name)<String(best.name)))))best=c,bs=s;});
     if(!best)return null;if(locked)set(COTD_KEY,{d,v:best.v});return out(best);}catch(e){return null;}}
+function pubSeal(p,now){if(!p||p.hit!=null||p.push)return p;now=now||Date.now();const at=p.kind!=='prop'?pubOpenAt(p):null;
+  if(at!=null&&now>=at)return{...p,unlockAt:at};return{hidden:true,kind:p.kind||'game',sp:p.sp,start:p.kind!=='prop'?(p.start||''):'',unlockAt:at};}
 function pubCharSealed(C,full,now){if(full||!Array.isArray(C))return C;now=now||Date.now();
-  const seal=p=>{if(!p||p.hit!=null||p.push)return p;const at=p.kind!=='prop'?pubOpenAt(p):null;
-      if(at!=null&&now>=at)return{...p,unlockAt:at};return{hidden:true,kind:p.kind||'game',sp:p.sp,start:p.kind!=='prop'?(p.start||''):'',unlockAt:at};};
+  const seal=p=>pubSeal(p,now);
   /* v3.5.56 · the Top 5 picks and props are today's calls too, official or not: the same seal */
-  return C.map(c=>({...c,picks:(c.picks||[]).map(seal),top5:(c.top5||[]).map(seal),top5p:(c.top5p||[]).map(seal),
+  /* v3.5.57 · co-signs (another character's call it backs) and the Signature SGP are today's calls too: sealed the same way */
+  return C.map(c=>({...c,picks:(c.picks||[]).map(seal),top5:(c.top5||[]).map(seal),top5p:(c.top5p||[]).map(seal),...(c.cosign?{cosign:c.cosign.map(seal)}:{}),...(c.sgp&&typeof draftSgpSeal==='function'?{sgp:draftSgpSeal(c.sgp,now)}:{}),
     teams:(c.teams||[]).map(t=>{const o={...t};delete o.now;return o;}).sort((a,b)=>{const n=t=>[t.ml,t.ats,t.ou,t.for,t.vs].reduce((s,x)=>s+(Array.isArray(x)?x.reduce((q,v)=>q+(+v||0),0):x&&typeof x==='object'?(+x.w||0)+(+x.l||0):0),0);return n(b)-n(a)||String(a.team).localeCompare(String(b.team));})}));}
-function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.surgical&&F.surgical.ok?F.surgical.legs.map(l=>l.hidden?'h':l.hit):F.surgical?0:null,(F.characters||[]).map(c=>[(c.top5||[]).map(p=>p.hidden?'h':p.hit),(c.top5p||[]).map(p=>p.hidden?'h':p.hit)]),F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0]);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
+function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.surgical&&F.surgical.ok?F.surgical.legs.map(l=>l.hidden?'h':l.hit):F.surgical?0:null,(F.characters||[]).map(c=>[(c.top5||[]).map(p=>p.hidden?'h':p.hit),(c.top5p||[]).map(p=>p.hidden?'h':p.hit),(c.cosign||[]).map(p=>p.hidden?'h':p.hit),c.sgp?(c.sgp.hidden?'h':c.sgp.legs.map(l=>l.hit)):0]),F.draft?F.draft.picks.map(p=>p.hidden?'h':p.hit):0,F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0]);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
 
 /* ── 14 · BROADCAST — the public page, the channels and the lounges ─────────────
    v3.0.6 · Nov 13 ("free picks to the free channel… full slate to the VIP channel and the public lounge"):

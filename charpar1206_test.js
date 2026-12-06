@@ -120,8 +120,8 @@ try {
   /* the app: a lazy file, so app.js stays under its budget */
   try {
     const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
-    T('app.js loads sig.js only on the Cast tab and stays under 460 KB', /import\('\.\/sig\.js\?v=1'\)/.test(app) && (app.match(/sigX\((c|null)\)/g) || []).length === 2 && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
-    T('the phone caches sig.js with the shell', /'sig\.js\?v=1'/.test(sw) && /'app\.js\?v=112'/.test(sw));
+    T('app.js loads sig.js only on the Cast tab and stays under 460 KB', /import\('\.\/sig\.js\?v=\d+'\)/.test(app) && (app.match(/sigX\((c|null)\)/g) || []).length === 2 && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+    T('the phone caches sig.js with the shell', /'sig\.js\?v=\d+'/.test(sw) && /'app\.js\?v=1\d\d'/.test(sw));
     const dom = new JSDOM('<!doctype html><div id="a"></div><div id="sigx"></div>', { runScripts: 'outside-only' }); const doc = dom.window.document;
     global.document = doc;
     const mod = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(W, 'desk/sig.js'), 'utf8')));
