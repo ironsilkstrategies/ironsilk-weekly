@@ -873,6 +873,13 @@ const wbIn=d=>{const n=wbDaysTo(d);return n<=0?'today':n===1?'tomorrow':`in ${n}
    Money bar dropped from full to nothing: 25 points off its total on a single pick. The bar now fades over the 2 units past the line
    (1.2u behind reads 90%, 3u behind reads 0); the rule to graduate or be born is unchanged (no more than 1u behind either parent). */
 const WB_MFADE=2;
+/* v3.5.56 · Dec 6, Chris: "how do I verify information is being received from the outside world thru its mechanics". The Crowd has no
+   automatic source: it reads the public splits uploaded through Add data, and is silent on every game without one. Its card says what it
+   has today and when splits last came in. */
+function wbCrowdFeed(){try{if(typeof consFeed!=='function')return'';const F=consFeed(today());const md=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const tm=F.ts?' (last at '+new Date(F.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+')':'';
+  const line=F.n?`📡 Public splits today: ${F.games} game${F.games===1?'':'s'} (${txtEsc(F.sp)})${tm}`:`📡 Public splits today: none${F.lastAny?` · last added ${md(F.lastAny)}${F.lastAnySp?` (${txtEsc(F.lastAnySp)})`:''}`:' · none added yet'}`;
+  return`<br>${line}<br><span style="opacity:.75">It has no automatic feed: it calls only games whose ticket and money splits you add.</span>`;}catch(e){return'';}}
 /* the four bars and the verdict, for any race against two parents (the womb, the rookie year) or one (evolution) */
 function wbLife(o){const n=Math.min(...o.n),z=Math.min(...o.z),g=Math.min(1,o.days/o.minDays),e=Math.min(1,n/o.minN),s=Math.max(0,Math.min(1,z/o.bar)),m=o.mOk?e:o.mGap!=null?e*Math.max(0,1-o.mGap/WB_MFADE):0;
   let ready=(g+e+s+m)/4;if(o.respBad)ready=Math.min(ready,0.9);if(o.done)ready=1;
@@ -1081,7 +1088,7 @@ function dnaHtml(){const IX=wbIndex();const vs=[...new Set(wbEligible().concat([
   const fm=D.form.state==='hot'?'🔥 running hot':D.form.state==='cold'?'🧊 slumping':'⚖️ steady';
   return`<div style="margin-bottom:8px">${vs.map(x=>`<span class="chip ${x===v?'on':''}" style="color:${wbCol(x)}" onclick="WB_DNA_V='${x.replace(/'/g,"\\'")}';genRender()">${txtEsc(wbSh(x))}</span>`).join('')}</div>
     <div class="card"><div style="font:900 18px system-ui;color:${wbCol(v)}">${txtEsc(wbNm(v))}${(()=>{const o=WB_LEGM[v];return o&&o.n>=2?` <span style="color:#f5c542">· Legacy ${o.n}</span>`:'';})()}</div>
-      <div class="mono" style="font-size:12px;margin-top:6px;line-height:1.7">${D.w}-${D.n-D.w} graded · ${wbU(D.u)} · ${fm} (${wbU(D.form.u)} over 14 days)${D.honest?`<br>Honesty: says ${Math.round(D.honest.conf*100)}%, hits ${Math.round(D.honest.hit*100)}%`:''}${D.temper.afterW!=null?`<br>After a win it hits ${Math.round(D.temper.afterW*100)}%, after a loss ${Math.round(D.temper.afterL*100)}%`:''}<br>Takes plus money on ${Math.round(D.temper.plus*100)}% of its calls${D.score?`<br>Score sense: ${D.score.exact} exact of ${D.score.n} (${D.score.mult.toFixed(1)}× the cast's rate)`:''}</div></div>
+      <div class="mono" style="font-size:12px;margin-top:6px;line-height:1.7">${D.w}-${D.n-D.w} graded · ${wbU(D.u)} · ${fm} (${wbU(D.form.u)} over 14 days)${D.honest?`<br>Honesty: says ${Math.round(D.honest.conf*100)}%, hits ${Math.round(D.honest.hit*100)}%`:''}${v==='Consensus'?wbCrowdFeed():''}${D.temper.afterW!=null?`<br>After a win it hits ${Math.round(D.temper.afterW*100)}%, after a loss ${Math.round(D.temper.afterL*100)}%`:''}<br>Takes plus money on ${Math.round(D.temper.plus*100)}% of its calls${D.score?`<br>Score sense: ${D.score.exact} exact of ${D.score.n} (${D.score.mult.toFixed(1)}× the cast's rate)`:''}</div></div>
     ${typeof heirGenomeHtml==='function'?heirGenomeHtml(v):''}
     <div class="card"><div style="font:800 14px system-ui">🧬 Dominant genes <span class="muted">(proven, paying)</span></div>${D.dom.slice(0,8).map(k=>ln(k,D.lanes[k])).join('')||'<div class="muted">None proven yet.</div>'}
       ${D.rec.length?`<div style="font:800 13px system-ui;margin-top:8px">Recessive <span class="muted">(paying, not proven)</span></div>${D.rec.slice(0,5).map(k=>ln(k,D.lanes[k])).join('')}`:''}
