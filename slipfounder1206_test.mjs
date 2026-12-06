@@ -52,7 +52,7 @@ try {
   T('…and each opens at its time on the next update, without waiting for the phone', sealed(P2.surgical) === 'oooo' && P2.surgical.legs[3].pick === 'EDM ML', sealed(P2.surgical));
   const Mv = Wk.publicView(full(), {}, now, true);
   T('the members\' page from the autopilot leaves them open', sealed(Mv.surgical) === 'oooo' && Mv.draft.picks.every(p => !p.hidden));
-  T('the app loads the new members\' overlay (member.js?v=3, app v115)', /member\.js\?v=3/.test(fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8')) && /'member\.js\?v=3'/.test(fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8')) && /app\.js\?v=114/.test(fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8')));
+  T('the app loads the new members\' overlay (member.js?v=3, app v115)', /member\.js\?v=3/.test(fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8')) && /'member\.js\?v=3'/.test(fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8')) && /app\.js\?v=115/.test(fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8')));
 } catch (e) { T('the test ran', false, e && e.stack || e); }
 console.log(out.join('\n'));
 const f = out.filter(x => x.startsWith('FAIL')).length; console.log(`\n${out.length - f} passed, ${f} failed`); process.exit(f ? 1 : 0);
