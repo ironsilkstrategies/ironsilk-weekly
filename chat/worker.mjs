@@ -1,5 +1,5 @@
 /* TheDesk · the members' chatroom (a Cloudflare Worker + one Durable Object room).
-   Anyone can read. Posting takes a name and an invite code the owner hands out (during the beta), or the owner's code.
+  Anyone can read. Posting takes a signed-in TheDesk account (free ones too, v3.5.61), or the owner's code; older invite codes still work.
    The owner can delete a message, mute or ban a name, and make or cancel invite codes.
    Routes (all JSON):
      GET  /chat/history                      → { messages }                 the last 80 messages
@@ -80,17 +80,21 @@ export class Room {
   async join(b, ip, H) { const S = this.ctx.storage, k = 'j:' + ip, tries = (await S.get(k)) || { n: 0, t: this.now() };
     if (tries.n >= 8 && this.now() - tries.t < 15 * 60e3) return json({ error: 'too many tries, wait 15 minutes' }, 429, H);
     const code = String(b.code || '').trim(), admin = this.env.ADMIN_CODE;
-    const owner = typeof admin === 'string' && admin.length >= 24 && await sameSecret(code, admin);
+    const ownerCode = typeof admin === 'string' && admin.length >= 24 && await sameSecret(code, admin);
+    /* v3.5.50 · Chris, Dec 1: the members' chatroom is for paid plans. A signed-in account on any paid plan (or a League Pass) posts without
+       an invite code: the room asks the accounts object whether this sign-in is paid, and the pass runs no longer than the plan.
+       v3.5.61 · Chris, Dec 6: "even if you sign up without a paid subscription you can use the regular chat" — any signed-in account
+       posts, free ones too, and no invite code is ever needed; the owner's own account (signed in as TheDesk) joins as the owner, with
+       the owner tools. A paid plan still caps nothing here; the VIP lounge below keeps its own Yearly-only door. */
+    let paid = null;
+    if (!ownerCode && b.acct && this.env.ACCT) { try { const r = await this.env.ACCT.get(this.env.ACCT.idFromName('members')).fetch(new Request('https://x/acct/paid', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: String(b.acct) }) }));
+      const j = await r.json(); if (r.ok && j && j.name) paid = j; } catch (e) { /* the accounts didn't answer: an older invite code still works */ } }
+    const owner = ownerCode || !!(paid && paid.owner === true); if (owner) paid = null;
     const name = owner ? 'TheDesk' : String(b.name || '').trim();
     if (!owner && !okName(name)) return json({ error: 'pick a name: 2–20 letters or numbers, nothing reserved or rude' }, 400, H);
-    const inv = owner ? null : await S.get('i:' + code.toUpperCase());
+    const inv = owner || paid || !code ? null : await S.get('i:' + code.toUpperCase());
     const bad = async () => { await S.put(k, { n: (this.now() - tries.t < 15 * 60e3 ? tries.n : 0) + 1, t: this.now() }); return json({ error: 'that invite code doesn’t work' }, 403, H); };
-    /* v3.5.50 · Chris, Dec 1: the members' chatroom is for paid plans. A signed-in account on any paid plan (or a League Pass) posts without
-       an invite code: the room asks the accounts object whether this sign-in is paid, and the pass runs no longer than the plan. */
-    let paid = null;
-    if (!owner && !inv && b.acct && this.env.ACCT) { try { const r = await this.env.ACCT.get(this.env.ACCT.idFromName('members')).fetch(new Request('https://x/acct/paid', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: String(b.acct) }) }));
-      const j = await r.json(); if (r.ok && j && j.paid === true) paid = j; } catch (e) { /* the accounts didn't answer: an invite code still works */ } }
-    if (!owner && !inv && !paid) { if (b.acct && !code) return json({ error: 'posting is for members: join a plan, or use an invite code from the desk' }, 403, H); return bad(); }
+    if (!owner && !inv && !paid) { if (!code) return json({ error: b.acct ? 'your sign-in has run out: sign in again to post' : 'sign in (a free account works) to post' }, 403, H); return bad(); }
     if (!owner && await S.get('b:' + name.toLowerCase())) return json({ error: 'that name is banned' }, 403, H);
     /* v3.2 · a name belongs to the phone that claimed it: that phone holds a private key (only its hash is kept here), so someone else
        holding the same multi-use invite code can't take it over. Names from before keep working and lock on their next join. A member
@@ -105,7 +109,7 @@ export class Room {
       nameKey = taken && taken.kh ? nk : rid(24);
       await S.put('n:' + name.toLowerCase(), { code: inv ? code.toUpperCase() : '', at: this.now(), kh: taken && taken.kh ? taken.kh : await keyHash(nameKey) }); }
     await S.delete(k);
-    const token = rid(32), exp = Math.min(this.now() + PASS_DAYS * 864e5, paid && +paid.until > this.now() ? +paid.until : Infinity); await S.put('s:' + token, { name, owner: !!owner, exp, ...(paid ? { paid: true } : {}), ...(paid && paid.year ? { yr: true } : {}) });
+    const token = rid(32), exp = Math.min(this.now() + PASS_DAYS * 864e5, paid && paid.paid === true && +paid.until > this.now() ? +paid.until : Infinity); await S.put('s:' + token, { name, owner: !!owner, exp, ...(paid && paid.paid === true ? { paid: true } : {}), ...(paid && paid.paid === true && paid.year ? { yr: true } : {}) });
     return json({ token, name, owner: !!owner, exp, ...(nameKey ? { nameKey } : {}) }, 200, H); }
   async send(b, H) { const s = await this.pass(b.token); if (!s) return json({ error: 'join the chat first' }, 401, H);
     const mute = await this.ctx.storage.get('u:' + s.name.toLowerCase()); if (!s.owner && mute && mute.until > this.now()) return json({ error: 'you’re muted for now' }, 403, H);
@@ -327,7 +331,7 @@ export class Accounts {
       if (p === '/acct/me') return this.me(s, H);
       if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
       if (p === '/acct/card') return this.card(s, H);
-      if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name }, 200, H); }
+      if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name, ...(u.owner ? { owner: true } : {}) }, 200, H); }
       if (p === '/acct/year') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ year: A.year, owner: !!u.owner, until: u.owner ? 0 : yearOf(u), name: u.name }, 200, H); }   /* v3.5.51 · the VIP lounge's door */
       if (p === '/acct/vip/seat') return this.vipSeat(s, H);
       if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); await this.cotdSeen(s.key); return json(o || { none: true }, 200, H); }

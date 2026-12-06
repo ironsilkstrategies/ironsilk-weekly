@@ -1,7 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { CARD, withCard, cardLoad as memberCard, joinForm, ownerNote } from './member.js?v=3';
+import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=4';
 import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
@@ -1580,12 +1580,9 @@ function viewChat() {
     el.dataset.who = key;
     const form = P ? `<form class="compose" data-form="chat-send"><label class="sr" for="chatText">Message</label><textarea id="chatText" maxlength="500" rows="2" placeholder="Talk sports, ${esc(P.name)}…"></textarea><button type="submit" class="btn foil">Send</button></form>
         <p class="chat-me">Posting as <b>${esc(P.name)}</b>${P.owner ? ' (owner)' : ''}. <button type="button" class="link" data-act="chat-leave">Sign out</button></p>`
-      : AC.me && AC.me.access && AC.me.access.paid ? joinForm(AC.me.name, esc)
-      : `<form class="joinchat" data-form="chat-join"><p><b>Want to post?</b> Posting is for members on any plan, or with an invite code from the desk.</p>
-        <div class="jc-row"><label><span>Your name</span><input name="name" maxlength="20" autocomplete="nickname" placeholder="Hoops Fan"></label><label><span>Invite code</span><input name="code" autocomplete="off" autocapitalize="characters" placeholder="DESK-XXXXX"></label></div>
-        <button type="submit" class="btn foil">Join the chat</button><p class="chat-err" id="joinErr" role="alert"></p></form>`;
+      : chatForm(AC.me, acctPass(), esc);
     const tools = P && P.owner ? `<div class="owner"><b>Owner tools</b><div class="row"><button type="button" class="btn line" data-act="chat-invite">Make an invite code (25 uses)</button></div><p class="chat-inv" id="chatInv">${CH.invite ? `New code: <code>${esc(CH.invite)}</code>` : ''}</p></div>` : '';
-    el.innerHTML = `<h1 class="title">Members’ chat</h1><p class="lede">Talk sports with the desk and everyone on it. Anyone can read. ${S.feed && S.feed.beta ? 'During the beta, posting takes an invite code.' : 'Posting is for members.'}</p>
+    el.innerHTML = `<h1 class="title">Members’ chat</h1><p class="lede">Talk sports with the desk and everyone on it. Anyone can read. Anyone signed in posts, free accounts too.</p>
       <button type="button" class="vl-strip" data-go="lounge">The VIP Lounge</button>
       <div class="paper chatbox"><div class="msgs" id="msgs" aria-live="polite"></div></div><p class="chat-err" id="chatErr" role="alert">${esc(CH.err)}</p>${form}${tools}
       <p class="note" style="margin-top:14px">Keep it about sports. No picks for sale, no spam, no slurs. The desk removes anything that crosses the line.</p>${footHtml()}`;
