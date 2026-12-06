@@ -119,7 +119,7 @@ function readPick(x) {
 const S = { feed: null, feedErr: false, slate: null, slateErr: false, live: {}, liveD: {}, tab: 'today', seen: {}, first: true,
   slateDay: 0, slateSp: 'all', rankSp: '', rankAll: false, openGame: '', guide: null, canPrompt: null,
   bf: Object.assign({ win: 'up', tier: 'all', bt: 'all', ch: 'all', view: 'time', cf: 0, say: 'all', lane: '', fc: 'all' }, store.get('bf') || {}) };
-const TABS = ['today', 'slate', 'props', 'me', 'tix', 'gc', 'live', 'longshots', 'challenges', 'leagues', 'cast', 'bank', 'chat', 'lounge', 'receipts', 'join', 'admin', 'u'];
+const TABS = ['today', 'slate', 'props', 'me', 'tix', 'sweat', 'gc', 'live', 'longshots', 'challenges', 'leagues', 'cast', 'bank', 'chat', 'lounge', 'receipts', 'join', 'admin', 'u'];
 
 /* ── data ── */
 async function getJSON(url, wait = 9000) {
@@ -232,7 +232,7 @@ document.addEventListener('focusout', () => setTimeout(heldRun, 160), true);
 /* …and an iPhone zooms the whole page in when a box under 16px gets the keyboard (the stake box zoomed the Slate in). On iOS only, the
    page keeps its own scale while typing; pinching to zoom still works there, iOS ignores the cap for fingers. */
 try { if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { const m = document.querySelector('meta[name="viewport"]'); if (m && !/maximum-scale/.test(m.content)) m.content += ',maximum-scale=1'; } } catch (e) { /* no viewport tag: nothing to hold */ }
-const repaintLive = () => { if (WIRE) WIRE.tick(); if (S.tab === 'live' && WIRE) viewLive(); else if (S.tab === 'today' || S.tab === 'longshots' || S.tab === 'props' || S.tab === 'slate' || S.tab === 'cast') render(); else if (S.tab === 'challenges') runsRepaint(); else if (S.tab === 'tix') tixRepaint(); else if (S.tab === 'receipts') rcLive(); };
+const repaintLive = () => { if (WIRE) WIRE.tick(); if (S.tab === 'live' && WIRE) viewLive(); else if (S.tab === 'today' || S.tab === 'longshots' || S.tab === 'props' || S.tab === 'slate' || S.tab === 'cast') render(); else if (S.tab === 'challenges') runsRepaint(); else if (S.tab === 'tix') tixRepaint(); else if (S.tab === 'sweat') viewSweat(); else if (S.tab === 'receipts') rcLive(); };
 let rpT = 0; const liveRepaint = () => { clearTimeout(rpT); rpT = setTimeout(() => { whenFree(repaintLive); runDot(); }, 120); };
 /* v62 · the run cards follow the scores on their own (the rest of the Challenges page — its search box, its filters — stays put) */
 function runsRepaint() { const g = $('#v-challenges .rgrid'); if (!g) return; const f = document.activeElement, sel = f && f.closest && f.closest('.runcard') ? f.dataset.change && f.dataset.rid : null; if (sel) return; g.innerHTML = liveRuns().map(runCard).join(''); }
@@ -254,7 +254,7 @@ async function liveTick() {
   const fresh = x => { const r = liveOf(x); return !(r && r.state === 'post'); };
   const extra = [...((T && T.picks) || []).filter(x => x && !x.hidden && x.game && (x.hit != null || x.push)).map(x => ({ sp: x.sp, game: x.game, start: x.start, day: x.start ? deskDay(Date.parse(x.start)) : td })),
     ...((F.founder || {}).tix || []).flatMap(t => (t.legs || []).filter(l => l.sp && l.game && (l.st === 'hit' || l.st === 'miss' || l.st === 'push')).map(l => ({ sp: l.sp, game: l.game, start: l.start, day: l.day || t.date }))),
-    ...((AC.me && AC.me.tickets) || []).flatMap(t => (t.legs || []).filter(l => l.src === 'pick' && !l.res && l.sp && l.game).map(l => ({ sp: l.sp, game: l.game, start: l.start || '', day: tkLegDay(l, t) }))).filter(x => x.day && x.day <= deskDay()),
+    ...((AC.me && AC.me.tickets) || []).flatMap(t => (t.legs || []).filter(l => !l.res && l.sp && l.game && l.src !== 'prop').map(l => ({ sp: l.sp, game: l.game, start: l.start || '', day: tkLegDay(l, t) }))).filter(x => x.day && x.day <= deskDay()),
     ...((AC.me && AC.me.bets) || []).filter(b => b.status === 'open' || (b.done || b.ts) > Date.now() - 36 * 36e5).flatMap(b => (b.legs || []).filter(l => l.sp && l.game && l.t && l.t < Date.now() + 15 * 60e3).map(l => ({ sp: l.sp, game: l.game, start: new Date(l.t).toISOString(), day: deskDay(l.t) })))].filter(fresh);
   const by = new Map(); [...items, ...extra].forEach(x => { const d = String(x.day || td).slice(0, 10).replace(/-/g, ''); const k = d; const set = by.get(k) || new Set(); set.add(x.sp); by.set(k, set); });
   if (!by.size) return;
@@ -494,13 +494,13 @@ const tid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
    TODAY's board, so once its day passed nothing could grade it. Now its game's own ESPN final grades it (the day it was played: its
    start, or the day it was tracked when the start wasn't kept), and the grade is saved to the account so it stays on every device. */
 const tkLegDay = (l, t) => (l.start && fin(Date.parse(l.start)) ? deskDay(Date.parse(l.start)) : t && t.ts ? deskDay(t.ts) : '');
-function legAuto(l, t) { if (l.src !== 'pick' || l.res) return l.res; const B = boardOf(), g = B && (B.games || []).find(x => x.sp === l.sp && x.game === l.game);
+function legAuto(l, t) { const gp = l.src === 'own' && /^m:/.test(l.ref) && l.ref.slice(2); if ((l.src !== 'pick' && !gp) || l.res) return l.res; const B = boardOf(), g = B && (B.games || []).find(x => x.sp === l.sp && x.game === l.game);
   if (g) for (const a of Object.values(g.calls || {})) for (const c of a) if (c.pick === l.pick && c.hit != null) return c.hit === true ? 'hit' : c.hit === false ? 'miss' : null;
-  if (!l.sp || !l.game || !l.pick) return null; const x = { sp: l.sp, game: l.game, pick: l.pick, start: l.start || '', day: tkLegDay(l, t) }, L = liveOf(x);
+  if (!l.sp || !l.game || !l.pick) return null; const x = { sp: l.sp, game: l.game, pick: gp || l.pick, start: l.start || '', day: tkLegDay(l, t) }, L = liveOf(x);
   if (!L || L.state !== 'post') return null; const r = liveGrade0(x); return r.push ? 'push' : r.hit === true ? 'hit' : r.hit === false ? 'miss' : null; }
 let TK_SAVING = false;
 async function tkAutoSave() { if (TK_SAVING) return; const L = (AC.me && AC.me.tickets) || []; const todo = [];
-  L.forEach(t => { let ch = false; const legs = (t.legs || []).map(l => { if (l.src !== 'pick' || l.res) return l; const r = legAuto(l, t); if (!r) return l; ch = true; return { ...l, res: r, auto: 1 }; }); if (ch) todo.push({ ...t, legs }); });
+  L.forEach(t => { let ch = false; const legs = (t.legs || []).map(l => { if (l.res) return l; const r = legAuto(l, t); if (!r) return l; ch = true; return { ...l, res: r, auto: 1 }; }); if (ch) todo.push({ ...t, legs }); });
   if (!todo.length) return; TK_SAVING = true; try { for (const t of todo) await tkSave(t); } finally { TK_SAVING = false; } try { if (S.tab === 'tix') viewTix(); else if (S.tab === 'me') viewMe(); } catch (e) { } }
 function tkState(t) { const R = t.legs.map(l => l.res || legAuto(l, t)); const miss = R.includes('miss'), done = R.every(Boolean);
   return { R, res: miss ? 'lost' : done ? 'cashed' : R.some(Boolean) ? 'live' : 'open', hit: R.filter(x => x === 'hit').length }; }
@@ -514,7 +514,7 @@ function myTicketHtml(t) { const st = tkState(t), dec = tkDec(t), chip = { cashe
   return `<article class="slip mytk nostub ${st.res}"><div class="slip-head"><span>${esc(t.title || `${t.legs.length}-leg ticket`)}</span><span class="fchip ${st.res}">${chip}</span></div><div class="slip-main">
     ${dec ? `<div class="f-odds"><b>${esc(decAm(dec))}</b>${t.stake ? `<span>$${t.stake} to win $${(t.stake * (dec - 1)).toFixed(2)}</span>` : ''}</div>` : ''}
     <ul class="fl-list">${t.legs.map((l, i) => { const r = st.R[i]; return `<li class="fl ${r || 'open'}"><span class="fl-ic">${r === 'hit' ? '✓' : r === 'miss' ? '✗' : r === 'push' ? '↺' : '○'}</span><div class="fl-b"><b>${esc(l.pick)}${l.price != null ? ' ' + esc(odds(l.price)) : ''}</b>
-      <small>${esc([LEAGUE[l.sp], l.game ? l.game.replace('@', ' at ') : '', l.src === 'pick' ? 'grades itself' : ''].filter(Boolean).join(' · '))}</small>
+      <small>${esc([LEAGUE[l.sp], l.game ? l.game.replace('@', ' at ') : '', l.src === 'pick' || /^m:/.test(l.ref) ? 'grades itself' : ''].filter(Boolean).join(' · '))}</small>
       ${l.src !== 'pick' ? `<span class="mk">${['hit', 'miss', 'push'].map(v => `<button type="button" class="${l.res === v ? 'on' : ''}" data-act="tkmark" data-id="${esc(t.id)}" data-i="${i}" data-v="${v}">${v === 'hit' ? '✓ Hit' : v === 'miss' ? '✗ Miss' : 'Push'}</button>`).join('')}</span>` : ''}</div></li>`; }).join('')}</ul>
     <div class="row"><button type="button" class="btn ghost sm" data-act="tkdel" data-id="${esc(t.id)}">Delete</button></div></div></article>`; }
 function viewMe() {
@@ -574,7 +574,7 @@ function viewTix() {
   const all = tixItems(), nA = all.filter(x => x.on).length, R = tixStats(all);
   el.innerHTML = `<h1 class="title">My tickets</h1>${AC.me && (R.c + R.l || R.n) ? `<div class="mystats m3"><span><b>${R.c}</b>cashed</span><span><b>${R.l}</b>lost</span><span><b>${R.legs != null ? R.legs + '%' : '—'}</b>legs hit</span></div>${R.rate != null ? `<p class="tix-sum">${R.rate}% of your graded tickets cashed · ${R.h} of ${R.n} legs hit</p>` : ''}` : ''}
     <div class="pview tixtabs" role="tablist" aria-label="My tickets">${[['active', 'Active', nA], ['graded', 'Graded', all.length - nA]].map(([v, l, n]) => `<button type="button" role="tab" aria-selected="${S.tixTab === v}" class="${S.tixTab === v ? 'on' : ''}" data-act="tixtab" data-v="${v}">${l} <b>${n}</b></button>`).join('')}</div>
-    <p class="chat-err" role="alert">${esc(AC.err)}</p>${S.tixTab === 'active' && AC.me && boardOf() ? qpDoor() : ''}<div id="tixList">${AC.me ? tixListHtml() : '<div class="shimmer"></div>'}</div>${S.tixTab === 'active' ? newTkHtml(AC.open) : ''}${footHtml()}`;
+    <p class="chat-err" role="alert">${esc(AC.err)}</p>${S.tixTab === 'active' && AC.me && boardOf() ? qpDoor() : ''}${S.tixTab === 'active' && nA ? `<button type="button" class="paper tixgo" data-go="sweat"><span class="tg-i">📡</span><span class="tg-t"><b>Sweat Board</b><small>Your ${nA} open live</small></span><span class="tg-a">Open →</span></button>` : ''}<div id="tixList">${AC.me ? tixListHtml() : '<div class="shimmer"></div>'}</div>${S.tixTab === 'active' ? newTkHtml(AC.open) : ''}${footHtml()}`;
   AC.open = false; }
 function tixRepaint() { const g = $('#tixList'); if (g && AC.me) g.innerHTML = tixListHtml(); tixBadge(); }
 function parseLegs(txt) { return String(txt || '').split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 15).map(line => { const m = line.match(/\s([+-−]\d{3,5})\s*$/);
@@ -1616,6 +1616,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'acclose') { const P = acctPass(); if (!P) return; try { await acctApi('/acct/close', { token: P.token, pass: f.pass.value }); store.set('acct', null); AC.me = null; acctBadge(); viewMe(); toast('Your account is deleted'); } catch (err) { toast(err.message); } return; }
   if (f.dataset.form === 'newtk') { const legs = parseLegs(f.legs.value); if (!legs.length) return toast('Add at least one leg');
     const od = +String(f.odds.value).replace(/[^\d+-]/g, ''); const t = { id: tid(), ts: Date.now(), title: f.title.value.trim(), stake: +f.stake.value || null, odds: Math.abs(od) >= 100 ? od : null, legs };
+    try { if (!S.slate) await loadSlate(); (await swLoad()).matchTicket(t, S.slate); } catch (e) { }
     if (await tkSave(t, 'Tracking it')) render(); return; }
   if (f.dataset.form === 'chat-join') { const n = $('#joinErr'); n.textContent = '';
     /* v3.2 · the name's key stays on this phone (kept apart from the chat pass, so leaving the chat never loses the name) */
@@ -1968,11 +1969,7 @@ function runCard(r) { const c = chal(r.cid); if (!c) return ''; const live = r.s
 const QP = { rid: '', wal: false, lg: '', dr: '', src: 'agree', sp: '', who: '', off: 0, busy: false, own: [], ownRid: '', ownAll: false, k: 0, aim: 0, held: [], base: [], f: null, more: false, tune: false, filt: false };
 /* v83 · Chris, Nov 27: "I want it to have an option for up to 10 legs" (it stopped at 8) */
 const QP_KMAX = 10;
-/* ── v81 · Nov 26, 7:30 PM, Chris: "maybe even a quick pick ticket builder… with all the options in the machine plus whatever you think is
-   missing or should be removed!" — and "dumbed down so that a novice could jump right on". ⚡ Quick Pick builds a ticket for a challenge run,
-   your wallet, a league or a draft room. Three big buttons up top (Safest · The room agrees · Bigger payout) build one in a tap; "More ways"
-   holds the rest; "Fine-tune" holds the
-   builder knobs. No chaos presets; nothing a D$ ticket can't bet (props, run lines, F5). ── */
+/* ── v81 · ⚡ Quick Pick: a ticket for a run, the wallet, a league or a draft room in a tap (HISTORY.md) ── */
 /* where the ticket comes from: a challenge run, your wallet, a league or a draft room — each its own bankroll, rules and place to bet */
 function qpCtx() { const M = AC.me || {};
   if (QP.rid) { const r = liveRuns().find(x => x.rid === QP.rid), c = r && chal(r.cid); if (!r || !c) return null; const O = orderFor(r.route, r.bal, r.start);
@@ -2090,12 +2087,7 @@ function qpFWords(F) { const w = [], lab = (L, v) => (L.find(x => String(x[0]) =
   if (F.ch !== 'all') w.push('with ' + castOf(F.ch).name); QPF_TOG.forEach(([k, l]) => { if (F[k]) w.push(l); }); if (F.fc !== 'all') w.push(lab(FCF, F.fc)); if (F.sort !== 'best') w.push('by ' + lab(QPF_SORT, F.sort).toLowerCase());
   return w; }
 const qpFOn = F => qpFWords(F).length;
-/* the ticket: held legs stay put, the best of the rest fill it (🔀 shuffle draws new ones for every seat that isn't locked), or — aiming
-   for a payout — legs go on best-first until the ticket pays about what was asked.
-   v83 · Chris, Nov 27: "The shuffle option disappears when I'm locking picks". Shuffle only ever turned the last seat, and its button
-   counted the locked legs twice, so locking two on an 8-leg ticket hid it. Now every unlocked seat can change, the button stays while
-   there's anything to swap in, and the legs on screen lead the order (QP.base), so locking or unlocking one, or adding a leg, never moves
-   the others. */
+/* the ticket: held legs stay put, the best of the rest fill it; v83 shuffle swaps every unlocked seat (HISTORY.md) */
 function qpFree(rest, need, off) { if (!off || rest.length <= need) return rest.slice(0, need);
   if (need === 1) return [rest[off % rest.length]];
   /* a window of the best that reaches one pick deeper with each press; a seeded draw from it, never the same set twice in a row */
@@ -2407,11 +2399,7 @@ const howSeen = k => { try { return localStorage.getItem('tdp.how.' + k) === '1'
 const howTo = (k, title, steps) => { INFO['how-' + k] = { title, html: `<ol class="how-ol">${steps.map(x => `<li>${x}</li>`).join('')}</ol>` };
   return howSeen(k) ? `<button type="button" class="howre" data-act="info" data-k="how-${k}">❓ ${esc(title)}</button>`
     : `<div class="howto mini"><button type="button" class="howto-open" data-act="info" data-k="how-${k}" aria-haspopup="dialog"><i aria-hidden="true">📖</i><b>${esc(title)}</b><span>${steps.length} quick tips</span></button><button type="button" class="howx" data-act="howx" data-k="${k}" aria-label="Got it, hide this">✕</button></div>`; };
-/* ── v88 · THE CALM PASS ── Chris, Nov 27: "really try to modernize it… pop up filters pages etc… ways to compartmentalize things so the
-   screens aren't always so busy… but make sure we don't lose any of the tech and options we've built". Each room keeps one quick row on
-   the page; the rest of its filters rise in a sheet (the very same buttons and handlers as before) from a Filters button that counts
-   what's on, and every filter that's on rides under it as a pill you tap off. Explainers open from a one-line card, long reads and
-   ten-leg tickets fold, and the eight tabs became a dock of four you choose plus Rooms, which holds everything else and a Jump search. */
+/* v88 · the calm pass: one quick row per room, the rest in a Filters sheet, a dock of four plus Rooms (HISTORY.md) */
 const ROOMS = { open: false, edit: false, q: '' };
 const FS_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></svg>';
 const fsBtn = (k, n) => `<button type="button" class="fs-btn${n ? ' on' : ''}" data-act="fsopen" data-k="${k}" aria-haspopup="dialog" aria-expanded="${S.fs === k}">${FS_IC}<span>Filters</span>${n ? `<b class="fs-n">${n}</b>` : ''}</button>`;
@@ -2468,7 +2456,7 @@ function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = 
   if (pill) { if (!cur || !bar.offsetParent) { pill.style.opacity = '0'; return; } const B = bar.getBoundingClientRect(), C = cur.getBoundingClientRect();
     pill.style.opacity = '1'; pill.style.width = C.width + 'px'; pill.style.transform = `translateX(${(C.left - B.left).toFixed(1)}px)`; requestAnimationFrame(() => pill.classList.add('ready')); } }
 addEventListener('resize', () => dockPaint());
-let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=4').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
+let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=5').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
 const RMAPI = { S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
 function roomsOpen(f) { roomsLoad().then(m => m.open(f), () => toast('Rooms need a connection: try again in a moment')); }
 function roomsClose() { if (!ROOMS.open) return; ROOMS.open = false; ROOMS.edit = false; const n = $('#roomsLayer'); if (n) n.innerHTML = ''; dockPaint(); fsSettle(); try { const r = $('.tabs .rooms-btn'); r && r.offsetParent && r.focus({ preventScroll: true }); } catch (e) { } }
@@ -2622,7 +2610,9 @@ let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=3').catch
 const sigX = c => import('./sig.js?v=2').then(m => m.paint({ el: $('#sigx'), c, F: S.feed || {}, esc, odds, clock, LEAGUE })).catch(() => { });
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
-const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, receipts: viewReceipts, join: viewJoin, u: viewProfile };
+const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile };
+let SWM = null; const swLoad = () => import('./sweat.js?v=1').then(m => (SWM = m));   /* v114 · the Sweat Board (sweat.js) */
+function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in
    late behind its sound. The page turn (a view transition) is gone: a tap shows the room at once, and the room fades in over 0.16 s. */
@@ -2640,7 +2630,7 @@ function goNow(tab, push) {
   /* v78 · #gc=<sport>:<ESPN game id> opens the Gamecast; Back (the button, the phone's back gesture) returns to where it was opened */
   if (typeof tab === 'string' && tab.startsWith('gc=')) { const [sp, id] = tab.slice(3).split(':'); if (sp && /^\d+$/.test(id || '')) S.gc = { sp, id }; tab = 'gc'; }
   if (!TABS.includes(tab) || (tab === 'u' && !S.profile) || (tab === 'gc' && !S.gc)) tab = 'today';
-  if (tab === 'gc' && S.tab !== 'gc') S.gcFrom = push ? S.tab : ''; if (S.tab === 'gc' && tab !== 'gc' && GCM) { GCM.unmount(); GC_ON = ''; } if (S.tab === 'live' && tab !== 'live' && WIRE) WIRE.unmount();
+  if (tab === 'gc' && S.tab !== 'gc') S.gcFrom = push ? S.tab : ''; if (S.tab === 'gc' && tab !== 'gc' && GCM) { GCM.unmount(); GC_ON = ''; } if (S.tab === 'live' && tab !== 'live' && WIRE) WIRE.unmount(); if (S.tab === 'sweat' && tab !== 'sweat' && SWM) SWM.stop();
   S.tab = tab;
   for (const t of TABS) $('#v-' + t).hidden = t !== tab;
   for (const b of $$('[data-go]')) { if (b.closest('.tabs,.nav-top') || b.id === 'tixBtn') { if (b.dataset.go === tab || (b.dataset.also || '').split(' ').includes(tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
@@ -2654,7 +2644,7 @@ function goNow(tab, push) {
   if (tab === 'slate') { if (!S.slate) loadSlate(); else slateLive(); }
   if (tab === 'props') { if (!S.slate) loadSlate().then(() => { if (S.tab === 'props') whenFree(render); }, () => { }); if (Date.now() - (S.liveAt || 0) > 20e3) liveTick(); }   /* v81 · the cards find their games and follow them */
   if (tab === 'u') profLoad(S.profile);
-  document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
+  document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', sweat: 'Sweat Board — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
 }
 document.addEventListener('click', async e => {
   const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if (g.closest('#howRoot')) howClose(true); go(g.dataset.go, true); return; }
