@@ -50,7 +50,7 @@ export async function bankSend(full, deps, env) { const code = deps && 'pushCode
    pulse; never to the site. Sent when it changes. */
 let LASTK = '';
 export async function cardSend(M, sig, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code || !M || !M.today || !M.today.d) return 0;
-  if (LASTK === sig) return 0; const keep = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'], card = {}; for (const k of keep) if (M[k] != null) card[k] = M[k];
+  if (LASTK === sig) return 0; const keep = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines', 'surgical', 'draft'], card = {}; for (const k of keep) if (M[k] != null) card[k] = M[k];
   const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/card/put', F = (deps && deps.fetch) || fetch;
   try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body: JSON.stringify({ sig, card }) });
     if (r.ok) { LASTK = sig; return 1; } console.log('[autopilot] members card: HTTP', r.status); } catch (e) { console.log('[autopilot] members card:', String((e && e.message) || e).slice(0, 60)); } return 0; }

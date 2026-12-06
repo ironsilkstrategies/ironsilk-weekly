@@ -908,11 +908,23 @@ export const betaOn = (F, now) => !!(F && F.beta === true) && chicagoDay(now || 
 function charSealed(C, now) { if (!Array.isArray(C)) return C; const n = t => [t.ml, t.ats, t.ou, t.for, t.vs].reduce((s, x) => s + (Array.isArray(x) ? x.reduce((q, v) => q + (+v || 0), 0) : x && typeof x === 'object' ? (+x.w || 0) + (+x.l || 0) : 0), 0);
   return C.map(c => ({ ...c, picks: (c.picks || []).map(p => { if (!p || p.hidden || p.hit != null || p.push) return p; const at = p.kind !== 'prop' ? (p.unlockAt || (Date.parse(p.start || '') - 30 * 60e3)) : null;
       if (at != null && isFinite(at) && now >= at) return { ...p, unlockAt: at }; return { hidden: true, kind: p.kind || 'game', sp: p.sp, start: p.kind !== 'prop' ? (p.start || '') : '', unlockAt: at != null && isFinite(at) ? at : null }; }),
+    ...(c.top5 ? { top5: c.top5.map(p => sealPick(p, now)) } : {}), ...(c.top5p ? { top5p: c.top5p.map(p => sealPick(p, now)) } : {}), ...(c.cosign ? { cosign: c.cosign.map(p => sealPick(p, now)) } : {}), ...(c.sgp ? { sgp: sgpSealed(c.sgp, now) } : {}),   /* v3.5.60 */
     teams: (c.teams || []).map(t => { const o = { ...t }; delete o.now; return o; }).sort((a, b) => n(b) - n(a) || String(a.team).localeCompare(String(b.team))) })); }
+/* v3.5.60 · Dec 6: the phone hands this worker the members' page, where the Surgical Slip, Draft Night and each character's Top 5s, co-signs and
+   Signature SGP are open. The public page seals them until 30 minutes before their games, the same rule as the phone (pubSeal, surgPub,
+   draftPub, draftSgpSeal), so a worker update never shows a leg early, and opens each one on time between the phone's publishes. */
+const sealAt = x => { const t = Date.parse((x && x.start) || ''); return isFinite(t) ? t - 30 * 60e3 : null; };
+function sealPick(p, now) { if (!p || p.hidden || p.hit != null || p.push) return p; const at = p.kind !== 'prop' ? sealAt(p) : null;
+  if (at != null && now >= at) return { ...p, unlockAt: at }; return { hidden: true, kind: p.kind || 'game', sp: p.sp, start: p.kind !== 'prop' ? (p.start || '') : '', unlockAt: at }; }
+function sgpSealed(S, now) { if (!S || S.hidden || S.result) return S; const at = sealAt(S); if (at != null && now >= at) return { ...S, unlockAt: at }; return { hidden: true, kind: 'sgp', sp: S.sp, start: S.start || '', unlockAt: at, n: S.n }; }
+export function surgSealed(S, now) { if (!S || !S.ok || !Array.isArray(S.legs)) return S;
+  return { ...S, legs: S.legs.map(l => { if (!l || l.hidden || l.hit != null || l.push) return l; const at = sealAt(l); if (at != null && now >= at) return { ...l, unlockAt: at };
+    return { v: l.v, name: l.name, chip: l.chip || '', color: l.color || '', sp: l.sp, hidden: true, start: l.start || '', unlockAt: at }; }) }; }
+export function draftSealed(D, now) { if (!D || !Array.isArray(D.picks)) return D; return { ...D, claims: D.picks.length, picks: D.picks.map(p => { const s = sealPick(p, now); return s && s.hidden && s !== p ? { ...s, name: p.name, r: p.r } : s; }) }; }
 /* v3.5.50 · member: the page members get (the members' card): the open-beta form, graded the same way, with nothing sealed. The chat worker
    gives each signed-in member their plan's part of it; it never goes to the site. */
 export function publicView(feed, st, now, member) { const F = JSON.parse(JSON.stringify(feed || {})); st = st || {}; const T0 = F.today; if (!T0) { F.generated = now; return F; }
-  const beta = !!member || betaOn(F, now); if (member) { delete F.betaSig; F.beta = false; F.member = true; } else if (!beta) { if (F.beta === true) { for (const k of ['vip', 'board', 'founder', 'props', 'bloodlines', 'betaSig']) delete F[k]; (T0.picks || []).forEach(x => { delete x.calls; }); } F.beta = false; F.characters = charSealed(F.characters, now); }
+  const beta = !!member || betaOn(F, now); if (member) { delete F.betaSig; F.beta = false; F.member = true; } else if (!beta) { if (F.beta === true) { for (const k of ['vip', 'board', 'founder', 'props', 'bloodlines', 'betaSig']) delete F[k]; (T0.picks || []).forEach(x => { delete x.calls; }); } F.beta = false; F.characters = charSealed(F.characters, now); F.surgical = surgSealed(F.surgical, now); F.draft = draftSealed(F.draft, now); }
   const key = x => [x.sp, x.game || x.team || '', x.pick || ''].join('|');
   const hide = x => ({ hidden: true, sp: x.sp, start: x.start || '', unlockAt: x.unlockAt || null });
   /* v2.35 · open = graded, or past its unlock (T-30 from the start when only the start is known). No time at all → stays hidden. */

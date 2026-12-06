@@ -1,7 +1,7 @@
 import { say, tidy } from './voice.js?v=4';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { CARD, withCard, cardLoad as memberCard, joinForm, ownerNote } from './member.js?v=2';
+import { CARD, withCard, cardLoad as memberCard, joinForm, ownerNote } from './member.js?v=3';
 import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';

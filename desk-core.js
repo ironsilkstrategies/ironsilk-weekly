@@ -1936,7 +1936,7 @@ const DESK_CHAT='https://thedesk-chat.ironsilkstrategies.workers.dev';
 function deskCardSig(s){let h=5381;for(let i=0;i<s.length;i+=7)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
 async function deskCardPut(force){try{const S=best5State();const d=today();if(!S||!S.locked||S.d!==d)return null;
   const L=get('d4.cardput',null)||{};if(!force&&Date.now()-(+L.at||0)<2*60e3)return null;
-  const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});
+  const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines','surgical','draft'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});   /* v3.5.60 · the Surgical Slip and Draft Night ride the members' card too */
   if(!card.today||!card.today.d)return null;const js=JSON.stringify(card),sig=deskCardSig(js);
   if(!force&&L.ok&&L.d===d&&L.sig===sig&&Date.now()-(+L.at||0)<30*60e3)return{ok:true,same:true};
   let own=null;try{const a=JSON.parse(localStorage.getItem('tdp.acct')||'null');if(a&&a.owner&&a.token)own=a.token;}catch(e){}

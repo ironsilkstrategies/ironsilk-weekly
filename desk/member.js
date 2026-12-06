@@ -3,7 +3,7 @@
    plan's part of the members' card from TheDesk (chat/card-lib.mjs) and it lays over the public page: Monthly, Yearly and a 2-Day Pass get
    all of it, a League Pass its own league. It's never saved on the phone, and signing out takes it away. */
 export const CARD = { c: null, at: 0, on: false, busy: false, why: '', last: '', t: 0 };
-const KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines'];
+const KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines', 'surgical', 'draft'];   /* v3.5.60 · Dec 6, Chris: "I’m the founder nothing should be locked from me": the Surgical Slip and Draft Night came after this list */
 /* the public page with the member's card over it, only for the same card day */
 export function withCard(F) { const C = CARD.c; if (!F || !C || !C.today || !F.today || C.today.d !== F.today.d) return F;
   const o = { ...F }; for (const k of KEYS) if (C[k] != null) o[k] = C[k]; o.member = C.member || { all: false, sp: [] }; return o; }
