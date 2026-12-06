@@ -1,0 +1,34 @@
+# TheDesk public app: longer notes moved out of app.js
+
+The longer history comments moved here word for word so app.js stays under its 460,000-byte budget. Each one left a short pointer at its place in app.js.
+
+## v88 · The calm pass (Nov 27)
+
+```
+/* ── v88 · THE CALM PASS ── Chris, Nov 27: "really try to modernize it… pop up filters pages etc… ways to compartmentalize things so the
+   screens aren't always so busy… but make sure we don't lose any of the tech and options we've built". Each room keeps one quick row on
+   the page; the rest of its filters rise in a sheet (the very same buttons and handlers as before) from a Filters button that counts
+   what's on, and every filter that's on rides under it as a pill you tap off. Explainers open from a one-line card, long reads and
+   ten-leg tickets fold, and the eight tabs became a dock of four you choose plus Rooms, which holds everything else and a Jump search. */
+```
+
+## The quick pick ticket and v83 shuffle (Nov 27)
+
+```
+/* the ticket: held legs stay put, the best of the rest fill it (🔀 shuffle draws new ones for every seat that isn't locked), or — aiming
+   for a payout — legs go on best-first until the ticket pays about what was asked.
+   v83 · Chris, Nov 27: "The shuffle option disappears when I'm locking picks". Shuffle only ever turned the last seat, and its button
+   counted the locked legs twice, so locking two on an 8-leg ticket hid it. Now every unlocked seat can change, the button stays while
+   there's anything to swap in, and the legs on screen lead the order (QP.base), so locking or unlocking one, or adding a leg, never moves
+   the others. */
+```
+
+## v81 · Quick Pick (Nov 26)
+
+```
+/* ── v81 · Nov 26, 7:30 PM, Chris: "maybe even a quick pick ticket builder… with all the options in the machine plus whatever you think is
+   missing or should be removed!" — and "dumbed down so that a novice could jump right on". ⚡ Quick Pick builds a ticket for a challenge run,
+   your wallet, a league or a draft room. Three big buttons up top (Safest · The room agrees · Bigger payout) build one in a tap; "More ways"
+   holds the rest; "Fine-tune" holds the
+   builder knobs. No chaos presets; nothing a D$ ticket can't bet (props, run lines, F5). ── */
+```
