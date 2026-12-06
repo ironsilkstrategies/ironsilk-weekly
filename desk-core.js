@@ -337,9 +337,11 @@ function deskCands(V,d){const R=deskLaneRec();const out=[];
     const cf=coachOk(c);out.push({v:c.voice,sp:c.sp,game:c.game,gd:String(c.date||'').slice(0,10)||null,m:c.market,sd:c.side,line:c.line,pick:charPickText(c),price:+c.price,p:cf,cf,
       fit:cf*deskLaneMult(c.voice,c.sp,c.market,R),key:deskKey(c),start:deskGameStart(c.sp,c.game)});});
   return out;}
-function deskSize(legs,kMax){const L=legs.slice(0,Math.min(kMax||DESK_MAXLEG,legs.length));if(L.length<2)return 0;
-  const sz=bkSize(L.map(x=>({p:x.p,dec:americanToDecimal(x.price)})),2,L.length);let k=sz?sz.k:2;
-  while(k>2&&L.slice(0,k).reduce((a,x)=>a*x.p,1)<DESK_CASH_MIN)k--;return k;}
+function deskSize(legs,kMax,cmin){const L=legs.slice(0,Math.min(kMax||DESK_MAXLEG,legs.length));if(L.length<2)return 0;
+  const sz=bkSize(L.map(x=>({p:x.p,dec:americanToDecimal(x.price)})),2,L.length);let k=sz?sz.k:2;const floor=cmin!=null?cmin:DESK_CASH_MIN;
+  while(k>2&&L.slice(0,k).reduce((a,x)=>a*x.p,1)<floor)k--;return k;}
+/* v3.5.56 · the Leg License (desk-sig.js): how many legs this character has earned on this kind of ticket, and the cash floor that goes with it */
+function deskLic(v,kind,d){try{if(typeof licFor==='function'){const L=licFor(v,kind,d);return{cap:L.cap,cash:L.cash};}}catch(e){}return{cap:DESK_MAXLEG,cash:DESK_CASH_MIN};}
 function deskTicket(legs,v){const dec=legs.reduce((a,x)=>a*americanToDecimal(x.price),1),p=legs.reduce((a,x)=>a*(+(+x.p).toFixed(4)),1);
   return{voice:v,legs:legs.map(x=>({kind:x.kind||'game',sp:x.sp,game:x.game,gd:x.gd,start:x.start||'',pick:x.pick,price:x.price,m:x.m,sd:x.sd,line:x.line,p:+(+x.p).toFixed(4),score:+(+(x.fit!=null?x.fit:x.p)).toFixed(4),v:x.v,why:x.why||[],
     ...(x.kind==='prop'?{player:x.player,team:x.team,k:x.k,thr:x.thr,side:x.side||'over',est:true}:{}),...(x.skill?{skill:true}:{})})),dec:+dec.toFixed(4),p,alloc:true};}
@@ -360,11 +362,11 @@ function deskAllocate(V,d){V=V||roGet(VOICES_KEY,[],30e3)||[];d=d||today();const
   /* 2 · the Banker's own: picks 2+ characters made officially, pooled */
   const pool={};C.forEach(x=>{if(META_VOICES.has(x.v))return;const o=pool[x.key]||(pool[x.key]={...x,by:[],fits:[]});o.by.push(x.v);o.fits.push(x.fit);o.p=Math.max(o.p,x.p);});
   const ranked=Object.values(pool).filter(o=>o.by.length>=2).map(o=>({...o,fit:o.fits.reduce((a,b)=>a+b,0)/o.fits.length+0.01*Math.min(4,o.by.length-1)})).sort((a,b)=>b.fit-a.fit);
-  const ownL=[];for(const o of ranked){if(!free(o.key))continue;if(ownL.some(y=>y.sp===o.sp&&y.game===o.game))continue;ownL.push(o);if(ownL.length===DESK_MAXLEG)break;}
-  let own=null;const ko=deskSize(ownL);if(ko>=2){const legs=ownL.slice(0,ko);legs.forEach(x=>take(x.key,'The Banker'));own=deskTicket(legs.map(x=>({...x,v:x.by[0],why:['🏦 '+x.by.length+' characters on it']})),'Banker');own.by=legs.map(x=>x.by);}
+  const LB=deskLic('Banker','game',d);const ownL=[];for(const o of ranked){if(!free(o.key))continue;if(ownL.some(y=>y.sp===o.sp&&y.game===o.game))continue;ownL.push(o);if(ownL.length===LB.cap)break;}
+  let own=null;const ko=deskSize(ownL,LB.cap,LB.cash);if(ko>=2){const legs=ownL.slice(0,ko);legs.forEach(x=>take(x.key,'The Banker'));own=deskTicket(legs.map(x=>({...x,v:x.by[0],why:['🏦 '+x.by.length+' characters on it']})),'Banker');own.by=legs.map(x=>x.by);}
   /* 3 · each character's target length from its own best official legs */
   const byV={};C.forEach(x=>{(byV[x.v]=byV[x.v]||[]).push(x);});const target={};
-  Object.entries(byV).forEach(([v,a])=>{a.sort((p,q)=>q.fit-p.fit);const u=[],L=[];for(const x of a){if(u.includes(x.sp+'|'+x.game))continue;u.push(x.sp+'|'+x.game);L.push(x);if(L.length===DESK_MAXLEG)break;}target[v]=deskSize(L);});
+  Object.entries(byV).forEach(([v,a])=>{a.sort((p,q)=>q.fit-p.fit);const LC=deskLic(v,'game',d);const u=[],L=[];for(const x of a){if(u.includes(x.sp+'|'+x.game))continue;u.push(x.sp+'|'+x.game);L.push(x);if(L.length===LC.cap)break;}target[v]=deskSize(L,LC.cap,LC.cash);});
   /* 4 · every (character, pick) pair competes on fit; a pick fills its best-fit places first */
   const tix={};C.slice().sort((a,b)=>b.fit-a.fit).forEach(x=>{const T=target[x.v]||0;if(T<2)return;const t=tix[x.v]=tix[x.v]||[];if(t.length>=T)return;
     if(!free(x.key))return;if(t.some(y=>y.sp===x.sp&&y.game===x.game))return;t.push(x);take(x.key,charName(x.v));});
@@ -390,11 +392,11 @@ function deskAllocate(V,d){V=V||roGet(VOICES_KEY,[],30e3)||[];d=d||today();const
   Object.assign(chars,deskSkillTickets(V,d,{free,take,issued,chars}));
   /* 5 · props tickets: a character's best official props plus its official game legs that still have room */
   /* v3.5.30 · a prop goes into a parlay only under 85% sure (CPX_PROP_MAXP, shared.js has the record behind it); the singles above keep the best */
-  const px={};CPROP_VOICES.forEach(v=>{const mine=PC.filter(c=>c.voice===v&&c.cal<CPX_PROP_MAXP);if(!mine.length)return;const legs=[],games=new Set();
+  const px={};CPROP_VOICES.forEach(v=>{const LP=deskLic(v,'props',d);const mine=PC.filter(c=>c.voice===v&&c.cal<CPX_PROP_MAXP);if(!mine.length)return;const legs=[],games=new Set();
     for(const c of mine){if(legs.filter(l=>l.kind==='prop').length>=2)break;if(!free(c.key)||games.has(c.sp+'|'+c.game))continue;games.add(c.sp+'|'+c.game);legs.push({...c,v});}
     if(!legs.length)return;
-    for(const x of (byV[v]||[]).slice().sort((a,b)=>b.fit-a.fit)){if(legs.length>=DESK_MAXLEG)break;if(!free(x.key)||games.has(x.sp+'|'+x.game))continue;games.add(x.sp+'|'+x.game);legs.push({...x,kind:'game'});}
-    legs.sort((a,b)=>b.fit-a.fit);const k=deskSize(legs);if(k<2)return;let pick=legs.slice(0,k);if(!pick.some(l=>l.kind==='prop')){const pr=legs.find(l=>l.kind==='prop');pick=pick.slice(0,k-1).concat(pr);}
+    for(const x of (byV[v]||[]).slice().sort((a,b)=>b.fit-a.fit)){if(legs.length>=LP.cap)break;if(!free(x.key)||games.has(x.sp+'|'+x.game))continue;games.add(x.sp+'|'+x.game);legs.push({...x,kind:'game'});}
+    legs.sort((a,b)=>b.fit-a.fit);const k=deskSize(legs,LP.cap,LP.cash);if(k<2)return;let pick=legs.slice(0,k);if(!pick.some(l=>l.kind==='prop')){const pr=legs.find(l=>l.kind==='prop');pick=pick.slice(0,k-1).concat(pr);}
     pick.forEach(l=>take(l.key,charName(v)+' (props)'));px[v]=deskTicket(pick,v);px[v].props=pick.filter(l=>l.kind==='prop').length;});
   return{d,ts:Date.now(),own,chars,px,props:props.map(c=>({v:c.voice,sp:c.sp,player:c.player,team:c.team,k:c.k,thr:c.thr,cal:c.cal,fav:c.fav,rec:c.rec,why:c.why,game:c.game,start:deskTeamStart(c.sp,c.team)})),
     use,where,cands:C.length,skill:Object.keys(chars).filter(v=>chars[v].skill),sat:Object.keys(byV).filter(v=>!chars[v]).map(v=>({v,why:(target[v]||0)<2?'fewer than 2 official legs today':dupOut[v]?'its ticket would have copied another one':'its picks were already on 3 tickets'}))};}
@@ -426,9 +428,9 @@ function deskSkillTickets(V,d,ctx){const {free,take,issued,chars}=ctx;
       return{v,sp:c.sp,game:c.game,gd:String(c.date||'').slice(0,10)||null,m:c.market,sd:c.side,line:c.line,pick:charPickText(c),price,p:cf,cf,fit:cf*(0.8+0.4*q),key:deskKey(c),start:deskGameStart(c.sp,c.game),skill:true,
         why:[`skill pick · ${Math.round(cf*100)}%`+(lk?` · ${laneName(lk)}`:'')+(rec?` · ${rec}`:'')]};}).filter(Boolean).sort((a,b)=>b.fit-a.fit);
   const out={};
-  CHAR_ORDER.filter(v=>v!=='Banker'&&!chars[v]).forEach(v=>{const L=[],games=new Set();
-    for(const x of skillCands(v)){if(!free(x.key)||games.has(x.sp+'|'+x.game))continue;games.add(x.sp+'|'+x.game);L.push(x);if(L.length===DESK_MAXLEG)break;}
-    const k=deskSize(L);if(k<2)return;const t=L.slice(0,k);
+  CHAR_ORDER.filter(v=>v!=='Banker'&&!chars[v]).forEach(v=>{const L=[],games=new Set();const LS=deskLic(v,'suit',d);
+    for(const x of skillCands(v)){if(!free(x.key)||games.has(x.sp+'|'+x.game))continue;games.add(x.sp+'|'+x.game);L.push(x);if(L.length===LS.cap)break;}
+    const k=deskSize(L,LS.cap,LS.cash);if(k<2)return;const t=L.slice(0,k);
     if(issued.some(I=>t.every(x=>I.keys.has(x.key))))return;   /* never a copy of another ticket */
     t.forEach(x=>take(x.key,charName(v)+' (skill)'));issued.push({v,keys:new Set(t.map(x=>x.key))});
     const T=deskTicket(t,v);T.skill=true;out[v]=T;});
@@ -1509,7 +1511,9 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
       /* v3.5.31 · Nov 26, Chris: "give the subscribers a chance to pick their fav characters per sport per option… the scorekeeper on nba ml's
          and judge for nhl overs and the grinder for underdog ml picks in NCAAB". Every lane it's ranked in (12+ graded): [key, W, L, units, rank, of] */
       let lanes=[];try{Object.entries(prTable()).forEach(([k,L])=>{if(k.split('|').length!==3)return;const i=L.findIndex(x=>x.v===v);if(i<0)return;const x=L[i];lanes.push([k,x.w,x.n-x.w,+(+x.u).toFixed(1),i+1,L.length]);});lanes.sort((a,b)=>b[3]-a[3]);}catch(e){}
-      return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,
+      /* v3.5.56 · Signature Strengths, the Leg License and the day's Top 5 picks and props (desk-sig.js) */
+      let sig=[],lic=null,top5=[],top5p=[];if(typeof sigPub==='function'){try{sig=sigPub(v);}catch(e){}try{lic=licPub(v,d);}catch(e){}try{top5=top5Picks(v,L,d);}catch(e){}try{top5p=top5Props(v,d,todayProps,CP);}catch(e){}}
+      return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,sig,lic,top5,top5p,
         record:{w,l,pu,u:+u.toFixed(2)},week:{w:ww,l:wl,u:+wu.toFixed(2),br:pubBookWeek(wkB)},props:pr,par:(()=>{try{return pubParRec(v,from,d,CPA,CPXA);}catch(e){return null;}})(),picks:picks.sort((a,b)=>(a.kind===b.kind?0:a.kind==='game'?-1:1)||(b.p||0)-(a.p||0)).slice(0,16),
         recent:recent.sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),teams:pubTeamRows(v,new Set(picks.filter(x=>x.kind==='game'&&x.game).flatMap(x=>String(x.game).split('@').map(t=>x.sp+'|'+t))),10),players:top(players,8)};});}catch(e){console.warn('pub characters',e);return[];}}
 /* v3.5.19 · the teams it backs and fades, now every sport and three ways (Nov 24, Chris: "who they hit over unders with or against… who
@@ -1759,8 +1763,10 @@ function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best
        its 30-minute unlock. Today lives in "today" (gated); it joins the history once the day turns. */
     history:hist.filter(h=>!S||!S.d||h.d<S.d),unlockMin:30,plans:PUB_PLANS,
     ...(beta?(()=>{const d=S&&S.d||today();const vip=S.locked?pubVip(VB):null,characters=pubCharacters(VB,d),cotd=cotdOf(characters,d,!!(S&&S.locked)),bloodlines=pubBloodlines(),board=pubBoard(VB),founder=pubFounder(),propsb=pubProps();
-      return{beta:true,vip,characters,cotd,bloodlines,board,founder,props:propsb,betaSig:JSON.stringify([propsb?propsb.props.map(x=>x.id+x.votes):0,founder?[founder.rec&&founder.rec.hits,...founder.tix.map(t=>t.res+':'+t.legs.map(l=>l.st[0]+(l.prog?l.prog.v:'')+(l.st==='live'&&l.q!=null?'~'+Math.round(l.q*10):'')).join(''))]:0,board?board.games.map(g=>[g.picks.length,g.picks.map(p=>p.tier+(p.unan?'*':'')+(p.off?'!':'')),Object.values(g.calls).reduce((n,a)=>n+a.length,0)]):0,vip?[(vip.top10||[]).length,(vip.parlays||[]).length,vip.banker&&vip.banker.legs.map(l=>l.hit)]:0,characters.map(c=>[c.picks.length,c.picks.map(p=>p.hit),c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l+'-'+c.par[k].p):0]),bloodlines&&bloodlines.cells.map(c=>c.gen)])};})():(()=>{const d=S&&S.d||today();let characters=[],cotd=null;try{const C0=pubCharacters(roGet(VOICES_KEY,[],30e3)||[],d);cotd=cotdOf(C0,d,!!(S&&S.locked));characters=pubCharSealed(C0,full,now);}catch(e){}
-      return{beta:false,characters,cotd,pbSig:JSON.stringify(characters.map(c=>[c.picks.length,c.picks.map(p=>p.hidden?'h':p.hit),c.record&&c.record.w+'-'+c.record.l,c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l):0]))};})())};}
+      let surgical=null;try{if(typeof surgToday==='function')surgical=surgPub(surgToday(VB,d,!!(S&&S.locked)),true);}catch(e){}
+      return{beta:true,vip,characters,cotd,bloodlines,board,founder,props:propsb,surgical,betaSig:JSON.stringify([propsb?propsb.props.map(x=>x.id+x.votes):0,founder?[founder.rec&&founder.rec.hits,...founder.tix.map(t=>t.res+':'+t.legs.map(l=>l.st[0]+(l.prog?l.prog.v:'')+(l.st==='live'&&l.q!=null?'~'+Math.round(l.q*10):'')).join(''))]:0,board?board.games.map(g=>[g.picks.length,g.picks.map(p=>p.tier+(p.unan?'*':'')+(p.off?'!':'')),Object.values(g.calls).reduce((n,a)=>n+a.length,0)]):0,vip?[(vip.top10||[]).length,(vip.parlays||[]).length,vip.banker&&vip.banker.legs.map(l=>l.hit)]:0,characters.map(c=>[c.picks.length,c.picks.map(p=>p.hit),c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l+'-'+c.par[k].p):0]),bloodlines&&bloodlines.cells.map(c=>c.gen)])};})():(()=>{const d=S&&S.d||today();let characters=[],cotd=null,surgical=null;try{const V0=roGet(VOICES_KEY,[],30e3)||[];const C0=pubCharacters(V0,d);cotd=cotdOf(C0,d,!!(S&&S.locked));characters=pubCharSealed(C0,full,now);
+        try{if(typeof surgToday==='function')surgical=surgPub(surgToday(V0,d,!!(S&&S.locked)),full);}catch(e){}}catch(e){}
+      return{beta:false,characters,cotd,surgical,pbSig:JSON.stringify(characters.map(c=>[c.picks.length,c.picks.map(p=>p.hidden?'h':p.hit),c.record&&c.record.w+'-'+c.record.l,c.par?['game','suit','props'].map(k=>c.par[k].w+'-'+c.par[k].l):0]))};})())};}
 function publicFeed(){return publicFeedCore(false);}
 /* v3.5.38 · AFTER THE BETA THE CAST STAYS UP. Switching the beta off used to empty the Cast tab (the roster rode with the VIP blocks).
    Now every character's record, lanes, recent results, parlays, teams and players stay public (all graded, all in the past); today's
@@ -1792,10 +1798,12 @@ function cotdOf(C,d,locked){try{if(!Array.isArray(C)||!C.length)return null;cons
     let best=null,bs=null;C.forEach(c=>{const s=cotdScore(c);if(!s)return;if(!best||s.s>bs.s+1e-9||(Math.abs(s.s-bs.s)<1e-9&&(+c.week.u>+best.week.u||(+c.week.u===+best.week.u&&String(c.name)<String(best.name)))))best=c,bs=s;});
     if(!best)return null;if(locked)set(COTD_KEY,{d,v:best.v});return out(best);}catch(e){return null;}}
 function pubCharSealed(C,full,now){if(full||!Array.isArray(C))return C;now=now||Date.now();
-  return C.map(c=>({...c,picks:(c.picks||[]).map(p=>{if(!p||p.hit!=null||p.push)return p;const at=p.kind!=='prop'?pubOpenAt(p):null;
-      if(at!=null&&now>=at)return{...p,unlockAt:at};return{hidden:true,kind:p.kind||'game',sp:p.sp,start:p.kind!=='prop'?(p.start||''):'',unlockAt:at};}),
+  const seal=p=>{if(!p||p.hit!=null||p.push)return p;const at=p.kind!=='prop'?pubOpenAt(p):null;
+      if(at!=null&&now>=at)return{...p,unlockAt:at};return{hidden:true,kind:p.kind||'game',sp:p.sp,start:p.kind!=='prop'?(p.start||''):'',unlockAt:at};};
+  /* v3.5.56 · the Top 5 picks and props are today's calls too, official or not: the same seal */
+  return C.map(c=>({...c,picks:(c.picks||[]).map(seal),top5:(c.top5||[]).map(seal),top5p:(c.top5p||[]).map(seal),
     teams:(c.teams||[]).map(t=>{const o={...t};delete o.now;return o;}).sort((a,b)=>{const n=t=>[t.ml,t.ats,t.ou,t.for,t.vs].reduce((s,x)=>s+(Array.isArray(x)?x.reduce((q,v)=>q+(+v||0),0):x&&typeof x==='object'?(+x.w||0)+(+x.l||0):0),0);return n(b)-n(a)||String(a.team).localeCompare(String(b.team));})}));}
-function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0]);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
+function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.surgical&&F.surgical.ok?F.surgical.legs.map(l=>l.hidden?'h':l.hit):F.surgical?0:null,(F.characters||[]).map(c=>[(c.top5||[]).map(p=>p.hidden?'h':p.hit),(c.top5p||[]).map(p=>p.hidden?'h':p.hit)]),F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0]);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
 
 /* ── 14 · BROADCAST — the public page, the channels and the lounges ─────────────
    v3.0.6 · Nov 13 ("free picks to the free channel… full slate to the VIP channel and the public lounge"):

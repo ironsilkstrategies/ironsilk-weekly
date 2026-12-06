@@ -1495,7 +1495,7 @@ function viewCast() {
     const lane = C.filter(c => c.par).map(c => ({ c, T: parSum(liveCPar(c, F)) })).filter(x => x.T.w + x.T.l).sort((a, b) => b.T.u - a.T.u || b.T.w - a.T.w);
     /* v74 · Nov 25, 3:24 PM, Chris: "Now that the parlays are in the characters profile.. can we take them off this main cast page?!" — today's
        tickets live in each profile's parlay lane only (with its record and history); the Cast page is the roster again. */
-    el.innerHTML = `<h1 class="title">The characters</h1><p class="lede">Every pick on TheDesk comes from these voices. Each one sees the game its own way and keeps its own record. Pick one to see everything it’s called.</p>${sel}
+    el.innerHTML = `<h1 class="title">The characters</h1><p class="lede">Every pick on TheDesk comes from these voices. Each one sees the game its own way and keeps its own record. Pick one to see everything it’s called.</p>${sel}<div id="sigx"></div>
       ${fresh.length ? `<div class="newheir">${fresh.map(c => `<button type="button" class="nh" style="--cc:${okColor(c.color)}" data-act="castpick" data-v="${esc(c.v)}">${crestSvg(c.kid, 40)}<span><b>👶 New on the desk: ${esc(c.name)}</b><small>Child of ${esc(c.kid.a)} and ${esc(c.kid.b)} · born ${esc(shortDay(String(c.kid.born).slice(0, 10)))}</small></span><i>Meet →</i></button>`).join('')}</div>` : ''}
       <div class="castgrid">${C.map(c => { const g = liveCRec(c), pr = c.props || {}, today = (c.picks || []).length, PS = parSum(liveCPar(c, F)), KD = cotdOf(F);
         return `<button type="button" class="castcard mini${c.kid ? ' kid' : ''}" style="--cc:${okColor(c.color)}" data-act="castpick" data-v="${esc(c.v)}"><div class="cc-h">${insignia(c)}${kidTag(c)}${legTag(c)}${KD && KD.c.v === c.v ? '<span class="chd-tag">★ Character of the Day</span>' : ''}<span class="cc-rec">${todayTxt(c) || (today ? `${today} pick${today === 1 ? '' : 's'} today` : 'No pick today')}</span></div>
@@ -1506,7 +1506,7 @@ function viewCast() {
         <div class="paper race"><div class="tix-h"><b>Closest to a new generation</b></div>${race.map(({ c, p }, i) => `<div class="rcr"><span class="n">${i + 1}</span><span class="t">${esc(c.who)}<small>${esc(MKT[c.m] || c.m)}</small></span><span class="bl-bar"><i style="width:${Math.round(p * 100)}%"></i></span></div>`).join('')}</div></section>` : ''}
       ${wl.length ? `<section class="crown womb"><div class="vh"><h2 class="h2">The womb</h2></div><p class="note">Two characters whose strengths cover each other are expecting. A child is born only if it beats both of its parents on games it never saw.</p>
         <div class="paper race">${wl.map(L => `<div class="rcr"><span class="n">🥚</span><span class="t">${esc(L.a)} × ${esc(L.b)}<small>${L.arch ? 'a ' + esc(L.arch) : ''}${L.conceived ? ' · since ' + esc(shortDay(String(L.conceived).slice(0, 10))) : ''}</small></span><span class="wst">${L.due ? 'Due' : 'Expecting'}</span></div>`).join('')}</div></section>` : ''}${famNews(B && B.womb && B.womb.events)}${northSec(B && B.north)}${footHtml()}`;
-    return;
+    sigX(null); return;
   }
   const c = C.find(x => x.v === pick), g = liveCRec(c), pr = c.props || {}, lines = cells.filter(x => x.v === c.v), LP = liveCPar(c, F), PS = parSum(LP);
   const games = (c.picks || []).filter(p => p.kind !== 'prop'), props = (c.picks || []).filter(p => p.kind === 'prop');
@@ -1521,13 +1521,13 @@ function viewCast() {
       ${c.origin ? `<div class="origin"><b>Where the eye comes from</b><p>${esc(c.origin)}</p></div>` : ''}
       <div class="statrow"><div><b>${rec(g)}</b><span>Official game picks${g.w + g.l ? `, ${signed(g.u)}u` : ''}</span></div><div><b>${rec(pr)}</b><span>Props</span></div><div class="sr-par"><b>${parRec(PS)}</b><span>Parlays${PS.w + PS.l ? `, <em class="${uCls(PS.u)}">${signed(PS.u, 1)}u</em>` : ''}</span></div><div><b>${(c.picks || []).length}</b><span>Picks today</span></div></div><button type="button" class="btn line sm bk-go" data-act="bankgo" data-v="${esc(c.v)}">Back it with D$1,000</button>
       ${(c.best || []).length ? `<h2 class="h2">Best at</h2><div class="lanes">${c.best.map(x => `<span class="lane good">${esc(x.lane)} <b>${x.w}–${x.l}</b>${x.u ? ` ${x.u > 0 ? '+' : ''}${x.u}u` : ''}</span>`).join('')}${(c.still || []).map(x => `<span class="lane meh">Still learning: ${esc(x.lane)} <b>${x.w}–${x.l}</b></span>`).join('')}</div>` : ''}
-      ${lanesHtml(c)}
+      <div id="sigx"></div>${lanesHtml(c)}
       ${c.par || parToday(F, c.v).length ? parHtml(LP, parToday(F, c.v), parToday(F).length > 0) : ''}
       <h2 class="h2">Today’s official picks</h2>${todayTxt(c) ? `<p class="tk-sum castday">${todayTxt(c)}${S.liveAt && todayLive(c).on ? ` · <span class="tk-upd">Scores updated ${esc(new Date(S.liveAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</p>` : ''}${games.length || props.length ? `<div class="paper tix">${games.map(pickRow).join('')}${props.length ? `<div class="tix-h sub"><b>Props</b></div>${props.map((p, i) => pickRow(p, i + games.length)).join('')}` : ''}</div>` : '<p class="note">Nothing official today. It only speaks when it’s sure.</p>'}
       ${(c.recent || []).length ? `<h2 class="h2">Recent results</h2><div class="paper tix">${c.recent.map(r => `<div class="leg"><div class="li">${mark(r.r)}<span class="pk">${esc(r.kind === 'prop' ? r.pick : readPick(r).big)}${r.price != null ? ' ' + esc(odds(r.price)) : ''}<small>${esc([LEAGUE[r.sp], r.gl, shortDay(r.d)].filter(Boolean).join(' · '))}</small></span><span class="u"></span></div></div>`).join('')}</div>` : ''}
       ${(c.teams || []).length ? teamsHtml(c.teams, wl) : ''}
       ${(c.players || []).length ? `<h2 class="h2">Players it rides and fades</h2><div class="paper tbl"><table><thead><tr><th scope="col">Player</th><th scope="col">Overs</th><th scope="col">Unders</th></tr></thead><tbody>${c.players.map(t => `<tr><th scope="row">${esc(t.player)}<small>${esc([LEAGUE[t.sp], t.team].filter(Boolean).join(' · '))}</small></th><td>${wl(t.over)}</td><td>${wl(t.under)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${lines.length ? `<h2 class="h2">Bloodlines</h2>${lines.map(x => blRow(x, need)).join('')}` : ''}</article>${footHtml()}`;
+      ${lines.length ? `<h2 class="h2">Bloodlines</h2>${lines.map(x => blRow(x, need)).join('')}` : ''}</article>${footHtml()}`; sigX(c);
 }
 
 /* v68 · Nov 24, 9:42 PM, Chris: "I'd like the characters to be aware of not only who they win with or against etc.. but who they hit over
@@ -1971,9 +1971,8 @@ const QP_KMAX = 10;
 /* ── v81 · Nov 26, 7:30 PM, Chris: "maybe even a quick pick ticket builder… with all the options in the machine plus whatever you think is
    missing or should be removed!" — and "dumbed down so that a novice could jump right on". ⚡ Quick Pick builds a ticket for a challenge run,
    your wallet, a league or a draft room. Three big buttons up top (Safest · The room agrees · Bigger payout) build one in a tap; "More ways"
-   holds the rest (who's hot, tail any character, your favorites, best in a sport, go against the room, pick your own); "Fine-tune" holds the
-   machine's builder knobs: how many legs, which bet types, which sport, aim for a payout, and 🔒 hold a leg while 🔀 shuffle swaps the rest.
-   Left out on purpose: the machine's chaos presets (Armageddon and the like) and anything a D$ ticket can't bet (props, run lines, F5). ── */
+   holds the rest; "Fine-tune" holds the
+   builder knobs. No chaos presets; nothing a D$ ticket can't bet (props, run lines, F5). ── */
 /* where the ticket comes from: a challenge run, your wallet, a league or a draft room — each its own bankroll, rules and place to bet */
 function qpCtx() { const M = AC.me || {};
   if (QP.rid) { const r = liveRuns().find(x => x.rid === QP.rid), c = r && chal(r.cid); if (!r || !c) return null; const O = orderFor(r.route, r.bal, r.start);
@@ -2620,6 +2619,7 @@ async function viewGc() {
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
 let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=3').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
+const sigX = c => import('./sig.js?v=1').then(m => m.paint({ el: $('#sigx'), c, F: S.feed || {}, esc, odds, clock, LEAGUE })).catch(() => { });
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, receipts: viewReceipts, join: viewJoin, u: viewProfile };

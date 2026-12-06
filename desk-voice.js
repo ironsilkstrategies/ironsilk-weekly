@@ -245,6 +245,16 @@ function vx2Pick(list,v,F,beat){const all=list.map(f=>{try{return f();}catch(e){
   /* walk forward from this pick's slot to the next way that fits, so neighbours in the rotation stay different */
   const st=(vx2Rank(v,F)+vxH(v+'|'+beat+'|'+F.d))%n;for(let i=0;i<n;i++){const s=all[(st+i)%n];if(s)return s;}return null;}
 const vxCap=s=>s?s.replace(/^./,c=>c.toUpperCase()):s;
+/* v3.5.56 · a worry that already opens with its own label ("Full disclosure: …") takes no second label */
+const vxLabeled=s=>/^[A-Z][^.!?]{0,40}:\s/.test(String(s||''));
+/* v3.5.56 · drop a sentence that says what an earlier one in the same read already said (same record, same facts, other words) */
+const VX_STOP=new Set('the a an and or but of on in to at for with my me i im is it its this that these those be been was are as by so from have has had not no just than then they them their our we you your all one two more most here there what when how'.split(' '));
+function vxWords(t){return(String(t).toLowerCase().replace(/[\u2019']s\b/g,'').replace(/[\u2019']/g,'').match(/[a-z0-9.+-]+/g)||[]).map(x=>x.replace(/^[.+-]+|[.+-]+$/g,'')).filter(Boolean);}
+function vxDedupe(parts){const out=[],seen=[];for(const p of parts){const ss=String(p).replace(/([.!?]\)?)\s+/g,'$1\u0001').split('\u0001').filter(Boolean);const keep=[];
+    for(const t of ss){const w=new Set(vxWords(t).filter(x=>!VX_STOP.has(x)&&x.length>1));let dup=false;
+      for(const q of seen){let c=0;w.forEach(x=>{if(q.has(x))c++;});const u=w.size+q.size-c;if(c>=3&&u&&c/u>=0.6){dup=true;break;}}
+      if(!dup){keep.push(t.trim());if(w.size)seen.push(w);}}
+    if(keep.length)out.push(keep.join(' '));}return out;}
 const vxWho=F=>F.T?F.Tn:F.sd==='over'?'the over':F.sd==='under'?'the under':'this side';
 const vxLn=F=>F.m==='spread'&&F.x.line!=null?`${F.Tn} ${vxPrice(F.x.line)}`:F.m==='total'&&F.x.line!=null?`${F.sd==='over'?'over':'under'} ${F.x.line}`:F.m==='ml'&&F.T?`${F.Tn} on the moneyline`:vxWho(F);
 /* the people — how each one talks */
@@ -263,7 +273,16 @@ const PERSONA={
   Dog:{lead:['Everybody wants the favorite.','Here\'s a dog with a bite.','I love a team nobody believes in.','Don\'t sleep on this.',''],aside:['The underdog only has to be good enough tonight.','Plus money cures a lot of worries.'],worry:['Where the dog gets put down:','The ugly truth:'],price:['And the payout?','What they\'re paying us:']},
   Brain:{lead:['I\'ve heard everyone out.','Let me put it together.','All the voices are in.',''],aside:['I don\'t have one idea, I have all of them, weighted.','When the sharp voices line up, I listen.'],worry:['What doesn\'t fit:','The piece I can\'t make go away:'],price:['Weighing the price:','Against the market:']},
   Blend:{lead:['Two opinions, one answer.',''],aside:['The model and the market, mixed by who\'s been sharper.'],worry:['Where the blend could miss:'],price:['On the price:']}};
-const vxP=v=>PERSONA[v]||PERSONA.Judge;
+/* v3.5.56 · an heir talks like its two parents, not like the Judge (Dec 6, Chris: "characters need a way deeper generative speech"):
+   its lines alternate between the parents' lines; each parent's own calling-card lines stay with that parent */
+const VX_OWN=new Set(['Order in the court.','Let the record show:','Here\'s my ruling.','Ran it.','I don\'t do feelings.','Look, kid.','I keep the book.','Two opinions, one answer.']);
+const VX_HP=new Map();
+function vxHeirP(v,d){try{if(VX_HP.has(v))return VX_HP.get(v);if(typeof wbKid!=='function'||(d||0)>3)return null;const K=wbKid(v);if(!K||!K.a||!K.b)return null;
+    const A=PERSONA[K.a]||vxHeirP(K.a,(d||0)+1)||PERSONA.Judge,B=PERSONA[K.b]||vxHeirP(K.b,(d||0)+1)||PERSONA.Judge;
+    const mix=k=>{const x=A[k]||[],y=B[k]||[],o=[];for(let i=0;i<Math.max(x.length,y.length);i++){if(i<x.length)o.push(x[i]);if(i<y.length)o.push(y[i]);}
+      const r=o.filter((t,i,a)=>!VX_OWN.has(t)&&a.indexOf(t)===i);return r.length?r:o.slice(0,1);};
+    const P={lead:mix('lead'),aside:mix('aside'),worry:mix('worry'),price:mix('price')};VX_HP.set(v,P);return P;}catch(e){return null;}}
+const vxP=v=>PERSONA[v]||vxHeirP(v)||PERSONA.Judge;
 /* each character's opening line — five or six ways each, all from the facts */
 const TAKES={
   Sim:F=>F.sim==null?[]:[()=>`I ran this game 10,000 times. ${F.T?F.Tn+(F.m==='ml'?' wins ':' covers '):'The '+F.sd+' hits '}${vxPct(F.sim)} of them.`,
@@ -357,7 +376,7 @@ const BEATS={
   trend:F=>{const s=VXS.trend(F);return s?[()=>s,()=>`Here's a trend for you: ${String(F.trPro[0]).replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())}.`,()=>`The book on this spot: ${String(F.trPro[0]).replace(/\.$/,'')}.`]:[];},
   pub:F=>{const s=VXS.pub(F);return s?[()=>s,()=>F.pub.pct<=35?`The public wants the other side, ${Math.round(100-F.pub.pct)}% of ${F.pub.metric}. Fine by me.`:F.pub.pct>=65?`Everybody's on it, ${Math.round(F.pub.pct)}% of ${F.pub.metric}, so don't expect a bargain.`:`The public can't decide: ${Math.round(F.pub.pct)}% this way.`]:[];},
   others:F=>{const s=VXS.others(F);if(!s)return[];const v=F.on.filter(c=>isVoter(c.voice)&&c.voice!=='Sim').length,n=F.calls.filter(c=>isVoter(c.voice)&&c.voice!=='Sim').length;
-    return[()=>s,()=>v===n?`Not one character in the room disagrees. That's rare.`:`${v} of the ${n} of us landed here on our own.`,()=>v===n?`Everybody's on the same page, all ${n} of us.`:`Most of the room agrees: ${v} of ${n}.`];},
+    return[()=>s,()=>v===n?`Not one character in the room disagrees. That's rare.`:`${v} of the ${n} of us landed here on our own.`,()=>v===n?`Everybody's on the same page, all ${n} of us.`:(v/n>0.6?`Most of the room agrees: ${v} of ${n}.`:v/n>=0.5?`The room splits down the middle: ${v} of ${n} with me.`:`Only ${v} of the ${n} of us are here.`)];},
   squad:F=>{const s=VXS.squad(F);return s?[()=>s,()=>`When ${F.squad.name} line up like this, they're ${F.squad.w}-${F.squad.l}.`]:[];}};
 function vx2Beat(key,v,F){const f=BEATS[key];if(f){const s=vx2Pick(f(F),v,F,key);if(s)return s;}try{return VXS[key]?VXS[key](F):null;}catch(e){return null;}}
 /* the honest part, in the character's own mouth */
@@ -373,7 +392,7 @@ function vx2Price(F,cf,rec,v){const base=vxPriceLine(F,cf,rec);if(!base||F.imp==
   const tail=base.match(/ The simulation alone says[^]*$/);let t=tail?tail[0]:'';
   if(t&&F.sim!=null){const L=rec&&rec.lane,up=cf>F.sim;const tails=[()=>t,
       ()=>` Pure simulation has it at ${vxPct(F.sim)}${L?`; my ${L.w}-${L.l} on ${L.lab} ${up?'pushes me higher':'pulls me back'}`:'; the rest is the price and how I do in spots like this'}.`,
-      ()=>` (The sim by itself: ${vxPct(F.sim)}.)`,()=>''];t=vx2Pick(tails,v,F,'ptail')||'';}
+      ()=>` (The sim by itself: ${vxPct(F.sim)}.)`,()=>''];t=(cf!=null&&Math.abs(cf-F.sim)>=0.08?tails[1]():vx2Pick(tails,v,F,'ptail'))||'';}
   const alts=[()=>base,
     ()=>cf!=null?`${vx2Pick(P.price.map(w=>()=>w),v,F,'plead')} ${vxPrice(F.price)} needs ${vxPct(F.imp)}. I'm at ${vxPct(cf)}${verdict?`, so ${verdict}`:''}.${t}`:null,
     ()=>cf!=null?`The book is pricing this like it happens ${vxPct(F.imp)} of the time. I say ${vxPct(cf)}${verdict?`. Translation: ${verdict}`:''}.${t}`:null,
@@ -408,6 +427,6 @@ if(typeof window!=='undefined'&&!window.__VX2__){window.__VX2__=1;const CR1=char
         status:rec.status||null,skill:!!x.skill,under:cf!=null&&!(c&&isOfficial(c)),shape:(vx2Rank(v,F)+vxH(v+'shape'))%3};R.priceLine=vx2Price(F,cf,rec,v);
       VX_CACHE.set(k,R);return R;}catch(e){return CR1(v,x,c);}};
   /* the read as one paragraph, in that read's shape: take-first, worry-early, or story-first */
-  const RT0=readText;readText=function(R,short){if(!R||short||R.shape==null)return RT0(R,short);const W=(R.worryLab||'The worry:')+' '+R.worry;
+  const RT0=readText;readText=function(R,short){if(!R||short||R.shape==null)return RT0(R,short);const W=vxLabeled(R.worry)?R.worry:(R.worryLab||'The worry:')+' '+R.worry;
     const S=R.shape===1?[R.take,W,...R.story,...R.proof,R.priceLine]:R.shape===2?[...R.story.slice(0,1),R.take,...R.story.slice(1),...R.proof,R.priceLine,W]:[R.take,...R.story,...R.proof,W,R.priceLine];
-    return S.filter(Boolean).join(' ');};}
+    return vxDedupe(S.filter(Boolean)).join(' ');};}
