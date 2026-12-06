@@ -2411,6 +2411,20 @@ function renderBballRecord(sp){spGradeNav(sp,sp==='nba'?'🏀 NBA record':'🏀 
    trends earn or lose influence per team inside the Judge.
    ═══════════════════════════════════════════════════════════════════════════ */
 const INTEL_KEY='d4.intel';
+/* v3.5.56 · Dec 6, Chris: "How does the crowd have [an] overall record this low ??!" The Crowd's only calls ever (VAN@EDM, Nov 7) read a
+   public split uploaded on Sep 29 for the same two teams: every reader matched splits by game alone, so an old upload spoke for any later
+   meeting. A split now counts only on the day it was uploaded or the day after (a split saved the night before a game). */
+const consFresh=(x,d)=>{const xd=String(x&&x.date||'').slice(0,10),dd=String(d||'').slice(0,10);if(!xd||!dd)return false;
+  return xd===dd||(typeof dayShift==='function'&&xd===dayShift(dd,-1));};
+/* the Crowd's feed, in one line: what it has to read today and when splits last came in (it has no automatic source; it reads the
+   public ticket and money splits uploaded through Add data) */
+function consFeed(d){d=d||today();const R=(roGet(INTEL_KEY,[],30e3)||[]).filter(x=>x&&x.kind==='cons'&&x.date);
+  const T=R.filter(x=>consFresh(x,d)),last=R.reduce((m,x)=>String(x.date)>m?String(x.date).slice(0,10):m,''),sps=a=>[...new Set(a.map(x=>x.sp==='ncaaf'?'CFB':x.sp==='ncaab'?'CBB':String(x.sp||'').toUpperCase()))].join(', ');
+  const ts=T.reduce((m,x)=>Math.max(m,+x.ts||0),0);
+  /* (splits saved before the Crowd's log existed, or after it was lost, still sit in each sport's own list: the last day any has rows) */
+  let lastAny=last;const K={mlb:'d4.extconsensus',/* (this list holds every sport's, unlabeled) */nfl:'d4.nflconsensus',nhl:'d4.nhlconsensus',ncaaf:'d4.ncaafconsensus'},anySp=new Set();
+  try{Object.entries(K).forEach(([sp,k])=>{const o=get(k,{})||{};Object.keys(o).forEach(dd=>{if(!Array.isArray(o[dd])||!o[dd].length||dd>d)return;if(dd>lastAny){lastAny=dd;anySp.clear();}if(dd===lastAny&&sp!=='mlb')anySp.add(sp==='ncaaf'?'CFB':sp.toUpperCase());});});}catch(e){}
+  return{n:T.length,games:new Set(T.map(x=>x.sp+'|'+x.game)).size,sp:sps(T),ts,last,lastSp:last?sps(R.filter(x=>String(x.date).slice(0,10)===last)):'',lastAny,lastAnySp:lastAny===last&&last?sps(R.filter(x=>String(x.date).slice(0,10)===last)):[...anySp].join(', ')};}
 function intelSlate(sp){
   const G=sportGames(sp);
   return(G||[]).map(g=>({g,a:g.away.abbr,h:g.home.abbr,names:[g.away,g.home].map(t=>{const n=String(t.name||'').toLowerCase();
@@ -2509,7 +2523,7 @@ function intelLog(sp,kind,items,src){
   items.forEach(x=>{const id=[sp,kind,x.game,x.pick||x.text||x.market+(x.metric||''),S(x),d].join('|');
     if(L.some(y=>y.id===id))return;
     L.push({id,sp,kind,date:d,src:S(x),game:x.game,team:x.team||null,pick:x.pick||null,text:x.text||null,
-      a:x.a??null,h:x.h??null,market:x.market||null,metric:x.metric||null,awayPct:x.awayPct??null,homePct:x.homePct??null,overPct:x.overPct??null,graded:false});});
+      a:x.a??null,h:x.h??null,market:x.market||null,metric:x.metric||null,awayPct:x.awayPct??null,homePct:x.homePct??null,overPct:x.overPct??null,graded:false,ts:Date.now()});});
   if(L.length>4000)L.splice(0,L.length-4000);set(INTEL_KEY,L);
 }
 /* v2.51 · the baseball line snapshots indexed once per read, by game — grading the intel used to parse
@@ -2743,7 +2757,7 @@ function characterCalls(sp,g,s){
        2) otherwise, 65%+ of the public on one side → FADE it
        3) closer than 65/35 → no call (there's nothing to read)          */
   try{
-    const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl);
+    const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl&&consFresh(x,d));
     const pick=mk=>{const r=rows.filter(x=>x.market===mk);return{bets:r.filter(x=>x.metric!=='money').pop()||null,money:r.filter(x=>x.metric==='money').pop()||null};};
     const read=(o,key,hi,lo)=>{const b=o.bets&&o.bets[key]!=null?+o.bets[key]:null,m=o.money&&o.money[key]!=null?+o.money[key]:null;
       const SH=IDEO_P('Consensus','sharp',10),FD=IDEO_P('Consensus','fade',65);if(b!=null&&m!=null&&Math.abs(m-b)>=SH)return{side:m>b?hi:lo,why:'sharp money',metric:'money'};
@@ -3606,7 +3620,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261206c',DESK_VER='3.5.58';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261206d',DESK_VER='3.5.59';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -20750,13 +20764,13 @@ function rulesFor(sp,g,pick){
   try{const src=[['book',clvEntry(sp,gl,k.market,k.side,today())],['sharp',clvEntry(sp,gl,k.market,k.side+'|S',today())]];
     src.forEach(([nm,e])=>{if(!e||e.close.ts<=e.open.ts)return;const mv=k.market!=='ml'&&e.open.line!==e.close.line?null:(imp(e.close.price)-imp(e.open.price))*100;
       if(mv==null||Math.abs(mv)<3)return;
-      const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl&&x.metric!=='money');const b=rows.pop();
+      const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl&&x.metric!=='money'&&consFresh(x,today()));const b=rows.pop();
       const pubHere=b?(k.market==='total'?(k.side==='over'?b.overPct:b.underPct):(k.side==='home'?b.homePct:b.awayPct)):null;
       if(mv>0&&pubHere!=null&&pubHere<=40)out.unshift({icon:'🔄',kind:'principle',text:`reverse line move: ${nm} price moved here (${e.open.price}→${e.close.price}) with only ${pubHere}% of tickets`});
       else if(mv>0)out.push({icon:'📈',kind:'principle',text:`${nm} steam: ${e.open.price} → ${e.close.price}`});});}catch(e){}
   // principle — sharp money vs tickets, heavy public
   try{const mk=k.market==='total'?'total':(k.market==='spread'?'spread':'moneyline');
-    const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl&&(x.market===mk||(mk==='spread'&&x.market==='moneyline')));
+    const rows=roGet(INTEL_KEY,[]).filter(x=>x.sp===sp&&x.kind==='cons'&&x.game===gl&&(x.market===mk||(mk==='spread'&&x.market==='moneyline'))&&consFresh(x,today()));
     const bets=rows.filter(x=>x.metric!=='money').pop(),money=rows.filter(x=>x.metric==='money').pop();
     const pctOf=r=>!r?null:k.market==='total'?(k.side==='over'?r.overPct:r.underPct):(k.side==='home'?r.homePct:r.awayPct);
     const pb=pctOf(bets),pm=pctOf(money);
@@ -21775,7 +21789,7 @@ function pickWhy(x0){const x={...x0,m:mkNorm(x0.m||x0.market),sd:x0.sd||x0.side}
     pro.slice(0,3).forEach(t=>B.push(`Trend ✓ ${t.text}`));con.slice(0,2).forEach(t=>B.push(`Trend ✗ ${t.text}`));
     if(pro.length)S.push(pro[0].text.replace(/\.$/,'')+'.');}catch(e){}
   /* public split */
-  try{const R=(roGet(INTEL_KEY,[],30e3)||[]).filter(t=>t.sp===x.sp&&t.kind==='cons'&&t.game===x.game);
+  try{const R=(roGet(INTEL_KEY,[],30e3)||[]).filter(t=>t.sp===x.sp&&t.kind==='cons'&&t.game===x.game&&consFresh(t,d));
     const mkName=x.m==='ml'?'moneyline':x.m;const r=R.filter(t=>t.market===mkName).pop()||R.filter(t=>t.market==='moneyline').pop();
     if(r){const k=x.m==='total'?'overPct':'homePct';const v=r[k]!=null?+r[k]:null;if(v!=null){const mine=x.m==='total'?(x.sd==='over'?v:100-v):(x.sd==='home'?v:100-v);
       B.push(`Public: ${Math.round(mine)}% of ${r.metric==='money'?'the money':'tickets'} on this side${mine<=35?' — we\'re against the crowd':mine>=65?' — heavy public side, priced in':''}.`);

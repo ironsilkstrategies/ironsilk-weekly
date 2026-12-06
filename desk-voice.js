@@ -79,7 +79,7 @@ function vxFacts(x){const sp=x.sp,d=String(x.date||x.d||today()).slice(0,10);con
   /* outside reads: predicted scores, trends, the public */
   try{const p=predFor(sp,x.game);if(p&&p.a!=null)F.pred={a:+p.a,h:+p.h,src:/covers|oddsshark/i.test(p.src||'')?'the Covers computer':'the outside projection'};}catch(e){}
   try{const I=roGet(INTEL_KEY,[],30e3)||[];const Tr=I.filter(t=>t.sp===sp&&t.kind==='trend'&&t.game===x.game&&String(t.date||'').slice(0,10)===d);F.trPro=Tr.filter(t=>trendBacks(t.text,{m,sd})>0).map(t=>t.text);F.trCon=Tr.filter(t=>trendBacks(t.text,{m,sd})<0).map(t=>t.text);
-    const R=I.filter(t=>t.sp===sp&&t.kind==='cons'&&t.game===x.game);const mk=m==='ml'?'moneyline':m;const r=R.filter(t=>t.market===mk).pop()||R.filter(t=>t.market==='moneyline').pop();
+    const R=I.filter(t=>t.sp===sp&&t.kind==='cons'&&t.game===x.game&&(typeof consFresh!=='function'||consFresh(t,d)));const mk=m==='ml'?'moneyline':m;const r=R.filter(t=>t.market===mk).pop()||R.filter(t=>t.market==='moneyline').pop();
     if(r){const k=m==='total'?'overPct':'homePct';const v=r[k]!=null?+r[k]:null;if(v!=null)F.pub={pct:m==='total'?(sd==='over'?v:100-v):(sd==='home'?v:100-v),metric:r.metric==='money'?'the money':'the tickets'};}}catch(e){}
   /* the price */
   try{const pr=x.price!=null?amerOk(x.price):null;if(pr!=null)F.imp=imp(pr);F.price=pr;}catch(e){}
