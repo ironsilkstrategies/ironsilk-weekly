@@ -205,21 +205,21 @@ const castPicks = () => ((S.feed && S.feed.characters) || []).flatMap(c => (c.pi
    the keyboard and runs the moment the box lets go. (Taps and tab changes still repaint at once.) */
 const typing = () => { const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return false; const t = a.tagName;
   return t === 'TEXTAREA' || t === 'SELECT' || !!a.isContentEditable || (t === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|file|color|image)$/i.test(a.type || '')); };
-/* v109 · Dec 5, Chris (iPhone): the Best 3 reads jumped while he read. The scores loop redraws the tab every 10 to 60 s: open folds shut
-   (card.js keeps them now), the page shifted, and a tap mid-redraw missed. A redraw of its own now waits out a finger or a moving page,
-   and keeps whatever was at the top of the screen where it was. */
+/* v109/v119 · Dec 5–6, Chris (iPhone): the Today reads jumped while he read. A redraw of its own (scores, feed, live box) waits out a
+   finger, keeps open folds open (card.js) and holds still the read at the top of the screen, not just its card (live lines grow above it). */
 const mono = () => (self.performance && performance.now ? performance.now() : Date.now());
 let TOUCH_AT = -1e9; const TOUCH_HOLD = 1500;
 ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, () => { TOUCH_AT = mono(); }, { passive: true, capture: true }));
 const touching = () => mono() - TOUCH_AT < TOUCH_HOLD;
-const PLACE = '[data-key], h1, h2, .memo, .li, .onrec';
+const PLACE = '[data-key], .pc-more[data-k], h1, h2, .memo, .li, .onrec';
 function keepPlace(fn) {
   const tab = S.tab, v = document.getElementById('v-' + tab), y = window.scrollY || document.documentElement.scrollTop || 0;
   if (!v || v.hidden || y < 1) return fn();
-  const L = v.querySelectorAll(PLACE); let at = -1, top = 0, key = '';
-  for (let i = 0; i < L.length; i++) { const r = L[i].getBoundingClientRect(); if (r.height && r.bottom > 0) { at = i; top = r.top; key = L[i].dataset.key || ''; break; } }
+  const L = v.querySelectorAll(PLACE), eye = innerHeight / 3; let at = -1, top = 0, key = '', ka = 'key';
+  for (let i = 0; i < L.length; i++) { const e = L[i], r = e.getBoundingClientRect(); if (!r.height || r.bottom <= 0) continue;
+    if (at >= 0 && !(L[at].contains(e) && r.top <= eye)) break; at = i; top = r.top; ka = e.dataset.key ? 'key' : 'k'; key = e.dataset[ka] || ''; }
   const out = fn(); if (at < 0 || S.tab !== tab) return out;
-  let el = key ? [...v.querySelectorAll('[data-key]')].find(e => e.dataset.key === key) : null;
+  let el = key ? [...v.querySelectorAll(`[data-${ka}]`)].find(e => e.dataset[ka] === key) : null;
   if (!el) { const L2 = v.querySelectorAll(PLACE); el = L2.length === L.length ? L2[at] : null; }
   if (el) { const d = el.getBoundingClientRect().top - top; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
   return out;
@@ -2590,7 +2590,8 @@ function pubRecHtml(P) { const M = AC.me || {};
     ${M.pub || M.cap ? `<div class="row"><button type="button" class="btn sm" data-act="proflink" data-name="${esc(P.name)}">Copy my link</button><button type="button" class="btn ghost sm" data-act="prof" data-name="${esc(P.name)}">See it</button></div>` : ''}</div>`; }
 let GCM = null, GC_ON = '', WIRE = null, WIRE_P = null;
 /* v78 · the Live feed (its own file, loaded right after the first paint): the score ticker and social box on Today, and the Live page */
-function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=1').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml }); if (S.tab === 'today') { const t = $('#wtick'), b = $('#wbox'); if (t) t.innerHTML = WIRE.ticker(); if (b) b.innerHTML = WIRE.box(); } return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
+const wirePut = () => { if (S.tab !== 'today' || !WIRE) return; const t = $('#wtick'), b = $('#wbox'); if (t) t.innerHTML = WIRE.ticker(); if (b) b.innerHTML = WIRE.box(); };
+function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=2').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
 async function viewLive() { const el = $('#v-live'), W = await wireLoad(); if (S.tab !== 'live') return; if (!W) { el.innerHTML = '<div class="paper blank"><b>The live feed didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="today">go back</button>.</p></div>'; return; } W.mount(el); }
 /* the game's own entry on the Slate: its ESPN id rides on the live scores */
 const gcGame = g => { const k = Object.keys(S.live || {}).find(x => x.startsWith(g.sp + '|') && String((S.live[x] || {}).id) === String(g.id)); return k ? k.slice(g.sp.length + 1) : ''; };
