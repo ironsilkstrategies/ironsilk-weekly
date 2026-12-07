@@ -37,7 +37,8 @@ T('…and without insignia.js a plain coin in the voice\'s color', /fill="#2dd4b
 const px = await M.still(S, 6.5); T('a frame renders: 1080×1920 PNG', px && px.slice(1, 4).toString() === 'PNG' && px.readUInt32BE(16) === 1080 && px.readUInt32BE(20) === 1920);
 const tree = M.frameAt(6.5, S, P), seen = []; (function walk(n) { if (!n) return; if (typeof n === 'string') return seen.push(n); const c = n.props && n.props.children; (Array.isArray(c) ? c : [c]).forEach(walk); })(tree);
 const words = seen.join(' | ');
-T('…its words are sports talk: no odds, lines, "bet", units, "ML", "lock"', !/(\bbet|odds|units?\b|\bML\b|[+-]\d{3}\b|[+-]\d+\.5\b|\block\b|parlay|wager)/i.test(words), words);
+/* Dec 7: the footer now carries the helpline (SRO No. 3 p.09), whose number would read as a price to the check below, so it's taken out first */
+T('…its words are sports talk: no odds, lines, "bet", units, "ML", "lock"', !/(\bbet|odds|units?\b|\bML\b|[+-]\d{3}\b|[+-]\d+\.5\b|\block\b|parlay|wager)/i.test(words.replace(/GAMBLING PROBLEM\? 1-800-MY-RESET/g, '')), words);
 T('…no words in the bottom quarter, where the apps draw their buttons (only the cast parade, as decor)', (() => { const bad = []; (function walk(n) { if (!n || typeof n !== 'object') return; const s = n.props && n.props.style || {};
   const kids = n.props && n.props.children, txt = (Array.isArray(kids) ? kids : [kids]).some(k => typeof k === 'string' && k.trim()); if (txt && s.position === 'absolute' && s.top > 1440) bad.push(s.top); (Array.isArray(kids) ? kids : [kids]).forEach(walk); })(tree); return !bad.length; })());
 

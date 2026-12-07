@@ -153,18 +153,22 @@ export function mixArgs({ video, track = null, sfx = null, out, start = 0, len, 
   else a.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy');
   a.push('-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-t', L.toFixed(3), '-movflags', '+faststart', out); return a; }   /* -t, never -shortest: with a seek into the track it drops the audio */
 
-/* the credit: a clear 1080×1920 sheet with one line under the "FOR ENTERTAINMENT · 21+" footer, drawn with the video's own type */
+/* the credit: a clear 1080×1920 sheet with one felt-and-brass tag just under the "21+ · FOR ENTERTAINMENT" footer, set in the
+   public app's own type (Big Shoulders + Libre Franklin, from look.mjs) so it reads as part of the slip, not a sticker on top */
+const FOIL_TEXT = 'linear-gradient(100deg, #B8862B 0%, #F2D067 30%, #FFF2BD 46%, #F2D067 62%, #C4932A 100%)';
 export function creditTree(track) { const h = (type, style, ...c) => ({ type, props: { style: { display: 'flex', ...style }, children: c.flat().filter(Boolean) } });
   const one = `MUSIC · ${label(track).toUpperCase()}`.slice(0, 46), two = `PRODUCED BY ${String(track.by || DEFAULT_BY).toUpperCase()}`.slice(0, 46);
   return h('div', { width: W, height: H, position: 'relative' },
-    h('div', { position: 'absolute', left: 84, top: 1426, flexDirection: 'column', gap: 8 },
-      h('div', { alignItems: 'center', gap: 14 },
-        h('div', { width: 10, height: 10, borderRadius: 5, background: '#F2C94C' }),
-        h('div', { fontFamily: 'Mono', fontWeight: 500, fontSize: 22, letterSpacing: 4, color: '#C9D2DE' }, one)),
-      h('div', { paddingLeft: 24, fontFamily: 'Mono', fontWeight: 500, fontSize: 18, letterSpacing: 4, color: '#8D9AAE' }, two))); }
+    h('div', { position: 'absolute', left: 84, top: 1440, alignItems: 'center', gap: 16, padding: '12px 26px 12px 14px', borderRadius: 40,
+      background: 'rgba(6,25,15,0.88)', border: '2px solid rgba(196,147,42,0.7)' },
+      h('div', { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundImage: FOIL_TEXT, borderBottom: '3px solid #8F6A1C' },
+        h('div', { width: 12, height: 12, borderRadius: 6, background: '#15130F' })),
+      h('div', { flexDirection: 'column', gap: 2 },
+        h('div', { fontFamily: 'Franklin', fontWeight: 800, fontSize: 22, letterSpacing: 2, color: '#F3EEDF' }, one),
+        h('div', { fontFamily: 'Shoulders', fontWeight: 800, fontSize: 22, letterSpacing: 3, backgroundImage: FOIL_TEXT, backgroundClip: 'text', color: 'transparent' }, two)))); }
 async function creditPng(track, dir) { try { const Soc = await import('./social.mjs'); const R = await Soc.renderer(); if (!R) return null;
-    let mono = null; try { mono = readFileSync(path.join(HERE, 'node_modules', '@fontsource', 'ibm-plex-mono', 'files', 'ibm-plex-mono-latin-500-normal.woff')); } catch (e) {}
-    const fonts = mono ? [...R.fonts, { name: 'Mono', data: mono, weight: 500, style: 'normal' }] : R.fonts;
+    let look = []; try { look = (await import('./look.mjs')).fonts(); } catch (e) {}
+    const fonts = [...R.fonts, ...look];
     const svg = await R.satori(creditTree(track), { width: W, height: H, fonts }); const f = path.join(dir, 'credit.png');
     writeFileSync(f, Buffer.from(new R.Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng())); return f; } catch (e) { log('no credit:', String(e && e.message || e).slice(0, 120)); return null; } }
 
