@@ -186,6 +186,18 @@ const ESPN_PATH = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba
 const ESPN_GROUP = { ncaaf: '&groups=80', ncaab: '&groups=50' };
 export const ddDec = p => (p > 0 ? 1 + p / 100 : 1 + 100 / -p);
 export const ddWallet = u => (u.dd ? u.dd : { bal: DD_START, bought: 0, w: 0, l: 0, p: 0, staked: 0, back: 0, at: 0 });
+/* v3.5.62 · Dec 7, Chris: "Fix the record mismatch". The account panel and the leaderboard read the wallet's own counters (3-16, +190.3%),
+   which only ever counted bets placed straight from the wallet, and took a stake the moment it went in; the public record counted every D$
+   bet row (4-26, +91.6%), and My tickets counted the rows too. One record now, from the settled bet rows themselves, every context in it:
+   the wallet, challenge runs, leagues and draft rooms (by: each one's own record). The panel, the leaderboard, the public record and
+   My tickets all read this, so they can't drift apart. */
+const DD_CTX = x => (x.run ? 'challenge' : x.lg ? 'league' : x.dr ? 'room' : 'wallet');
+export function ddRecord(bets) { let w = 0, l = 0, p = 0, staked = 0, back = 0; const by = {};
+  for (const x of bets || []) { if (!x || !x.status || x.status === 'open') continue; const c = by[DD_CTX(x)] || (by[DD_CTX(x)] = { w: 0, l: 0, p: 0 });
+    if (x.status === 'won') { w++; c.w++; } else if (x.status === 'lost') { l++; c.l++; } else if (x.status === 'push') { p++; c.p++; }
+    staked += +x.stake || 0; back += +x.back || 0; }
+  staked = Math.round(staked * 100) / 100; back = Math.round(back * 100) / 100;
+  return { w, l, p, staked, back, roi: staked ? Math.round(1000 * (back - staked) / staked) / 10 : null, by }; }
 /* price one leg from the slate game: {mk:'ml'|'spread'|'total', side:'away'|'home'|'over'|'under'} */
 export function ddPrice(g, mk, side) { const ln = g && g.ln; if (!ln) return null;
   if (mk === 'ml') { const p = side === 'away' ? ln.mlA : side === 'home' ? ln.mlH : null; return Number.isFinite(p) && Math.abs(p) >= 100 ? { price: Math.round(p), line: null, pick: `${side === 'away' ? g.a.ab : g.h.ab} ML` } : null; }
@@ -403,7 +415,7 @@ export class Accounts {
     const C = await S.list({ prefix: 'c:' + s.key + ':' }), lg = [], ib = await S.get('ib:' + s.key), cfg = (await S.get('cfg')) || {};
     for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + s.key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, this.now()), bal: e.bal, start: e.start, open: e.open || 0, starts: g.starts, ends: g.ends, sports: g.sports || null }); }
     const wv = w => ({ st: w.st, until: w.until, end: w.end, cancel: !!w.cancel, k4: w.k4, plan: w.plan || 'month', sp: w.sp || null, label: w.label || 'VIP' });
-    return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), vip: u.vip || 0, whop: u.whop ? wv(u.whop) : null, whops: whList(u).map(wv), access: accessOf(u, this.now()), checkout: !!this.env.WHOP_API_KEY, since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100),
+    return json({ name: s.name, owner: !!u.owner, member: !!u.owner || (u.vip || 0) > this.now(), vip: u.vip || 0, whop: u.whop ? wv(u.whop) : null, whops: whList(u).map(wv), access: accessOf(u, this.now()), checkout: !!this.env.WHOP_API_KEY, since: u.at, wallet: u.dd, store: this.env.STORE_ON === 'yes', tickets: [...L.values()].sort((a, b) => b.ts - a.ts), bets: [...B.values()].sort((a, b) => b.ts - a.ts).slice(0, 100), rec: ddRecord([...B.values()]),
       drafts: await this.drMine(s.key, u), runs: [...C.values()].sort((a, b) => b.ts - a.ts).slice(0, 40), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), leagues: lg, pub: !!u.pub, pubOpen: !!u.pubOpen, cap: !!u.cap, lgOpen: this.env.LG_OPEN === 'yes' || !!cfg.lgOpen || !!u.owner, inbox: ib ? { msgs: ib.msgs.slice(-50), unread: ib.uread || 0 } : { msgs: [], unread: 0 }, seat: u.seat && u.seat.exp > this.now() ? { link: u.seat.link, exp: u.seat.exp } : null, seatAsk: u.seatAsk || 0 }, 200, H); }
   /* v3.5.47 · WHOP CHECKOUT (chat/whop-lib.mjs). Chris, Nov 30: "Buying on Whop should unlock VIP and Back a Character in the app
      automatically, until renewal, with the purchase checked against Whop on our side." The member pastes the license key from their orders on
@@ -734,13 +746,14 @@ export class Accounts {
       case 'whopfree': { const u = await need(), one = b.id ? String(b.id) : '', L = whList(u);   /* v3.5.50 · one plan by its ID, or every plan on the account */
         for (const w of L) if ((!one || w.id === one) && w.id && (await S.get('whop:' + w.id)) === key) await S.delete('whop:' + w.id);
         u.wh = one ? L.filter(w => w.id !== one) : []; whopSync(u); await S.put('u:' + key, u); return json({ ok: true, vip: u.vip }, 200, H); }   /* v95 · a paid member (the owner marks them until checkout is connected) */
-      case 'stats': { const U = [...(await S.list({ prefix: 'u:' })).values()], X = new Set([...(await S.list({ prefix: 'X:' })).keys()].map(k => k.slice(2))), O = await S.list({ prefix: 'o:' }), Bt = [...(await S.list({ prefix: 'b:' })).values()];
+      case 'stats': { const U = [...(await S.list({ prefix: 'u:' })).values()], X = new Set([...(await S.list({ prefix: 'X:' })).keys()].map(k => k.slice(2))), O = await S.list({ prefix: 'o:' }), BtE = await S.list({ prefix: 'b:' }), Bt = [...BtE.values()], BB = {};
+        for (const [bk, x] of BtE) { const k = bk.split(':')[1]; (BB[k] || (BB[k] = [])).push(x); }   /* v3.5.62 · each member's record from their bet rows (ddRecord) */
         const C = [...(await S.list({ prefix: 'c:' })).values()], G = [...(await S.list({ prefix: 'G:' })).values()], IB = [...(await S.list({ prefix: 'ib:' })).values()], cfg = (await S.get('cfg')) || {};
         const d = n => now - n * 864e5, W = u => ddWallet(u), sum = f => Math.round(U.reduce((a, u) => a + (f(u) || 0), 0) * 100) / 100;
         const days = []; for (let i = 13; i >= 0; i--) { const a = new Date(now - i * 864e5).toISOString().slice(0, 10); days.push({ d: a, n: U.filter(u => new Date(u.at || 0).toISOString().slice(0, 10) === a).length, act: U.filter(u => u.seen && new Date(u.seen).toISOString().slice(0, 10) === a).length, pd: U.filter(u => !u.owner && u.vipAt && new Date(u.vipAt).toISOString().slice(0, 10) === a).length, cv: ((await S.get('cv:' + a)) || []).length }); }
         const FU = U.filter(u => !u.owner), paid = FU.filter(u => paidOf(u) > now).length, al = await this.pushStats();   /* v3.5.47 · the owner's numbers */
         const live = G.filter(g => !g.cancelled && lgStatus(g, now) === 'live').length;
-        const users = U.map(u => { const w = W(u); return { name: u.name, owner: !!u.owner, at: u.at || 0, seen: u.seen || 0, visits: u.visits || 0, bal: w.bal, bought: w.bought || 0, prize: w.prize || 0, w: w.w, l: w.l, staked: w.staked || 0, xp: u.xp || 0, rank: rankOf(u.xp || 0).name, runs: C.filter(r => r.name === u.name && r.status === 'live').length, lgs: (u.lgs || []).length, sus: X.has(u.name.toLowerCase()), note: u.note || '', tg: u.tg || null, src: u.src || null, pub: !!u.pub, cap: !!u.cap }; });
+        const users = U.map(u => { const w = W(u); return { name: u.name, owner: !!u.owner, at: u.at || 0, seen: u.seen || 0, visits: u.visits || 0, bal: w.bal, bought: w.bought || 0, prize: w.prize || 0, ...((R => ({ w: R.w, l: R.l, p: R.p, roi: R.roi }))(ddRecord(BB[u.name.toLowerCase()]))), staked: w.staked || 0, xp: u.xp || 0, rank: rankOf(u.xp || 0).name, runs: C.filter(r => r.name === u.name && r.status === 'live').length, lgs: (u.lgs || []).length, sus: X.has(u.name.toLowerCase()), note: u.note || '', tg: u.tg || null, src: u.src || null, pub: !!u.pub, cap: !!u.cap }; });
         const bySrc = {}, src7 = {}; U.filter(u => !u.owner).forEach(u => { const t = u.src || 'direct'; bySrc[t] = (bySrc[t] || 0) + 1; if ((u.at || 0) > d(7)) src7[t] = (src7[t] || 0) + 1; });
         const chat = await room({ act: 'list' });
         return json({ k: { members: U.length, new1: U.filter(u => (u.at || 0) > d(1)).length, new7: U.filter(u => (u.at || 0) > d(7)).length, act1: U.filter(u => (u.seen || 0) > d(1)).length, act7: U.filter(u => (u.seen || 0) > d(7)).length,
@@ -752,7 +765,7 @@ export class Accounts {
       case 'user': { const u = await need(), B = [...(await S.list({ prefix: 'b:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), C = [...(await S.list({ prefix: 'c:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), lg = [];
         for (const lid of (u.lgs || [])) { const g = await S.get('G:' + lid), e = await S.get('e:' + lid + ':' + key); if (g && e) lg.push({ lid, name: g.name, status: lgStatus(g, now), bal: e.bal, start: e.start, w: e.w, l: e.l }); }
         const ses = [...(await S.list({ prefix: 's:' })).values()].filter(x => x.key === key && x.exp > now).length;
-        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses, vip: u.vip || 0, vipHand: u.vipHand == null ? null : u.vipHand, whop: u.whop || null, whops: whList(u), access: accessOf(u, now), bk: u.bk || [] },
+        return json({ user: { name: u.name, owner: !!u.owner, at: u.at, seen: u.seen || 0, visits: u.visits || 0, src: u.src || null, pub: !!u.pub, cap: !!u.cap, wallet: ddWallet(u), rec: ddRecord(B), xp: u.xp || 0, rank: rankOf(u.xp || 0), trophies: u.tr || {}, xplog: (u.xpl || []).slice(-20).reverse(), note: u.note || '', sus: !!(await S.get('X:' + key)), sessions: ses, vip: u.vip || 0, vipHand: u.vipHand == null ? null : u.vipHand, whop: u.whop || null, whops: whList(u), access: accessOf(u, now), bk: u.bk || [] },
           bets: B.slice(0, 40), runs: C.slice(0, 20), leagues: lg, inbox: ((await S.get('ib:' + key)) || { msgs: [] }).msgs.slice(-50) }, 200, H); }
       case 'grant': case 'take': { const u = await need(), amt = Math.round(+b.amount * 100) / 100; if (!(amt > 0 && amt <= 1e6)) return json({ error: 'amount' }, 400, H); const w = ddWallet(u);
         if (act === 'grant') { w.bal = Math.round((w.bal + amt) * 100) / 100; if (b.kind === 'prize') w.prize = Math.round(((w.prize || 0) + amt) * 100) / 100; else w.bought = Math.round(((w.bought || 0) + amt) * 100) / 100; }
@@ -781,7 +794,9 @@ export class Accounts {
   async board(H) { if (this._bd && this.now() - this._bd.t < 60e3) return json(this._bd.v, 200, H); const U = await this.ctx.storage.list({ prefix: 'u:' });
     /* (v3.5.14 · a bought run's balance is still the player's money: it counts while the run is live) */
     const inRun = {}; for (const [ck, r] of await this.ctx.storage.list({ prefix: 'c:' })) { if (r && r.status === 'live' && r.buyIn) { const k = ck.split(':')[1]; inRun[k] = r2((inRun[k] || 0) + (+r.bal || 0)); } }
-    const rows = [...U.entries()].map(([uk, u]) => { const W = ddWallet(u), ir = (inRun[uk.slice(2)] || 0) + (+W.bk || 0); return { name: u.name, bal: r2(W.bal + ir), bought: W.bought, earned: Math.round((W.bal + ir - W.bought) * 100) / 100, w: W.w, l: W.l, roi: W.staked ? Math.round(1000 * (W.back - W.staked) / W.staked) / 10 : null, ...(u.pub || u.cap ? { pub: true } : {}), ...(u.cap ? { cap: true } : {}) }; })
+    /* v3.5.62 · the record and ROI come from every settled bet row (ddRecord), the same count as the member's public record and My tickets */
+    const BB = {}; for (const [bk, x] of await this.ctx.storage.list({ prefix: 'b:' })) { const k = bk.split(':')[1]; (BB[k] || (BB[k] = [])).push(x); }
+    const rows = [...U.entries()].map(([uk, u]) => { const W = ddWallet(u), ir = (inRun[uk.slice(2)] || 0) + (+W.bk || 0), R = ddRecord(BB[uk.slice(2)]); return { name: u.name, bal: r2(W.bal + ir), bought: W.bought, earned: Math.round((W.bal + ir - W.bought) * 100) / 100, w: R.w, l: R.l, p: R.p, roi: R.roi, ...(u.pub || u.cap ? { pub: true } : {}), ...(u.cap ? { cap: true } : {}) }; })
       .sort((a, b) => b.earned - a.earned).slice(0, 50); const v = { rows, n: U.size }; this._bd = { t: this.now(), v }; return json(v, 200, H); }
   /* v3.3 · the Open Scoreboard (Nov 19, the growth playbook): a member's record, public when they switch it on (or the desk verifies
      them as a capper). Every settled D$ bet with the moment it was placed and when each game started, so anyone can see it was in
@@ -790,8 +805,7 @@ export class Accounts {
     const S = this.ctx.storage, u = await S.get('u:' + key); if (!u || await S.get('X:' + key)) return json({ error: 'no such member' }, 404, H);
     const W = ddWallet(u), base = { name: u.name, since: u.at || 0, cap: !!u.cap, rank: rankOf(u.xp || 0).name, xp: u.xp || 0, trophies: u.tr || {}, earned: Math.round((W.bal - W.bought) * 100) / 100 };
     const B = [...(await S.list({ prefix: 'b:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), done = B.filter(x => x.status !== 'open');
-    const rec = { w: done.filter(x => x.status === 'won').length, l: done.filter(x => x.status === 'lost').length, p: done.filter(x => x.status === 'push').length }, staked = done.reduce((a, x) => a + (+x.stake || 0), 0), back = done.reduce((a, x) => a + (+x.back || 0), 0);
-    const out = { ...base, ...rec, roi: staked ? Math.round(1000 * (back - staked) / staked) / 10 : null };
+    const R = ddRecord(done), out = { ...base, w: R.w, l: R.l, p: R.p, roi: R.roi };
     if (!u.pub && !u.cap) return json({ ...out, private: true }, 200, H);
     const show = x => ({ ts: x.ts, status: x.status, stake: x.stake, dec: x.dec, back: x.back == null ? null : x.back, mode: x.mode, ctx: x.run ? 'challenge' : x.lg ? 'league' : 'wallet', legs: (x.legs || []).map(l => ({ sp: l.sp, game: l.game, pick: l.pick, price: l.price, t: l.t, res: l.res || null })) });
     return json({ ...out, settled: done.slice(0, 25).map(show), open: u.pubOpen ? B.filter(x => x.status === 'open').slice(0, 15).map(show) : null, openHidden: !u.pubOpen && B.some(x => x.status === 'open') }, 200, H); }

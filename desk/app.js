@@ -4,6 +4,7 @@ import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=4';
 import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
+import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml } from './rec.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -466,10 +467,11 @@ function ddSlipBar() { if (!S.dd.length) return ''; const sgp = S.ddMode === 'sg
     ${liveRuns().length || liveLgs().length ? `<small class="ddfrom">From <select id="ddFrom" data-change="ddfrom" aria-label="Bet from"><option value="">Wallet · ${dd$(W ? W.bal : 0)}</option>${liveRuns().map(r => `<option value="run:${esc(r.rid)}"${fromKey() === 'run:' + r.rid ? ' selected' : ''}>🎯 ${esc(CHN(r.cid))} · ${dd$(r.bal)}</option>`).join('')}${liveLgs().map(g => `<option value="lg:${esc(g.lid)}"${fromKey() === 'lg:' + g.lid ? ' selected' : ''}>🏆 ${esc(g.name)} · ${dd$(g.bal)}</option>`).join('')}</select></small>` : ''}
     ${warn ? `<small class="ddwarn">${esc(warn)}</small>` : `<small>${W && !fromKey() ? `You have ${dd$(W.bal)}. ` : ''}Stake <input id="ddStake" inputmode="decimal" value="${st}" aria-label="Stake in Desk Dollars"> pays <span id="ddPays">${dd$(st * dec)}</span></small>`}</div>
     <button type="button" class="btn sm" data-act="ddplace"${warn ? ' disabled' : ''}>Place it</button><button type="button" class="btn ghost sm" data-act="ddclear">✕</button></div>`; }
-function walletHtml(W) { if (!W) return ''; const inRuns = Math.round(liveRuns().filter(r => r.buyIn).reduce((a, r) => a + (+r.bal || 0), 0) * 100) / 100, bought = Math.max(0, Math.min(W.bought || 0, W.bal)), earned = W.bal - bought, net = W.bal + inRuns - (W.bought || 0) - 1000;
+const ddRec = M => { M = M || AC.me || {}; return M.rec && Number.isFinite(M.rec.w) ? M.rec : ddRecord(M.bets); };
+function walletHtml(W) { if (!W) return ''; const R = ddRec(); const inRuns = Math.round(liveRuns().filter(r => r.buyIn).reduce((a, r) => a + (+r.bal || 0), 0) * 100) / 100, bought = Math.max(0, Math.min(W.bought || 0, W.bal)), earned = W.bal - bought, net = W.bal + inRuns - (W.bought || 0) - 1000;
   return `<div class="wallet"><div class="w-top"><span class="w-lab">Desk Dollars</span><b class="w-bal">${dd$(W.bal)}</b><span class="w-net ${net >= 0 ? 'up' : 'dn'}">${net >= 0 ? '+' : '−'}${dd$(Math.abs(net)).replace('D$', 'D$')} earned since your D$1,000</span></div>
     <div class="w-bar"><i class="e" style="flex:${Math.max(earned, 0.0001)}"></i>${bought ? `<i class="b" style="flex:${bought}"></i>` : ''}</div>
-    <div class="w-key"><span><i class="e"></i>Earned ${dd$(earned)}</span>${W.bought ? `<span><i class="b"></i>Bought ${dd$(W.bought)}</span>` : ''}${inRuns ? `<span><i class="r"></i>${dd$(inRuns)} riding in challenge runs</span>` : ''}<span>${W.w}-${W.l}${W.p ? '-' + W.p : ''} on settled bets</span></div>
+    <div class="w-key"><span><i class="e"></i>Earned ${dd$(earned)}</span>${W.bought ? `<span><i class="b"></i>Bought ${dd$(W.bought)}</span>` : ''}${inRuns ? `<span><i class="r"></i>${dd$(inRuns)} riding in challenge runs</span>` : ''}${ddRecHtml(R)}
     <p class="note">Play money for bragging rights, never cashed out. D$ won in challenges and leagues lands here as earned D$. Bought D$ shows in its own color and never counts on the leaderboard. ${AC.me && AC.me.store ? '' : '<b>The D$ store opens soon.</b>'}</p></div>`; }
 let LB = null;
 async function lbLoad() { try { const r = await fetch(CFG.chat + '/acct/board'); if (r.ok) { LB = await r.json(); if (S.tab === 'me') { const n = $('#lb'); if (n) n.outerHTML = lbHtml(); } } } catch (e) { } }
@@ -503,20 +505,21 @@ async function tkAutoSave() { if (TK_SAVING) return; const L = (AC.me && AC.me.t
   L.forEach(t => { let ch = false; const legs = (t.legs || []).map(l => { if (l.res) return l; const r = legAuto(l, t); if (!r) return l; ch = true; return { ...l, res: r, auto: 1 }; }); if (ch) todo.push({ ...t, legs }); });
   if (!todo.length) return; TK_SAVING = true; try { for (const t of todo) await tkSave(t); } finally { TK_SAVING = false; } try { if (S.tab === 'tix') viewTix(); else if (S.tab === 'me') viewMe(); } catch (e) { } }
 function tkState(t) { const R = t.legs.map(l => l.res || legAuto(l, t)); const miss = R.includes('miss'), done = R.every(Boolean);
-  return { R, res: miss ? 'lost' : done ? 'cashed' : R.some(Boolean) ? 'live' : 'open', hit: R.filter(x => x === 'hit').length }; }
-const tkDec = t => { if (t.odds) return t.odds > 0 ? 1 + t.odds / 100 : 1 + 100 / -t.odds; const P = t.legs.map(l => l.price); return P.every(x => x != null) ? P.reduce((a, x) => a * (x > 0 ? 1 + x / 100 : 1 + 100 / -x), 1) : null; };
+  return { R, res: miss ? 'lost' : done ? (R.includes('hit') ? 'cashed' : 'push') : R.some(Boolean) ? 'live' : 'open', hit: R.filter(x => x === 'hit').length }; }
+const tkSig = t => tkSig0(t, tkLegDay);
 async function tkSave(t, msg) { const P = acctPass(); if (!P) { AC.open = true; go('me', true); toast('Sign in to track tickets'); return false; }
+  if (tkDup((AC.me && AC.me.tickets) || [], t, tkSig)) { toast('You’re already tracking that'); return false; }
   try { const j = await acctApi('/acct/save', { token: P.token, ticket: t }); const L = (AC.me && AC.me.tickets) || []; const i = L.findIndex(x => x.id === t.id);
     if (i >= 0) L[i] = j.ticket; else L.unshift(j.ticket); if (AC.me) AC.me.tickets = L; if (msg) toast(msg); doorTracked(); return true; } catch (e) { toast(e.message); return false; } }
 function slipTicket() { const all = propsAll(); const L = S.slip.map(id => all.find(x => x.id === id)).filter(Boolean); if (!L.length) return null;
   return { id: tid(), ts: Date.now(), title: `${L.length}-leg prop slip`, legs: L.map(x => ({ src: 'prop', ref: x.id, sp: x.sp, game: x.opp ? (x.home ? x.opp + '@' + x.team : x.team + '@' + x.opp) : '', pick: `${x.player} (${x.team}) ${pLine(x)}`, price: null, start: x.start || '' })) }; }
-function myTicketHtml(t) { const st = tkState(t), dec = tkDec(t), chip = { cashed: '✓ Cashed', lost: '✗ Lost', live: `● Live · ${st.hit} of ${t.legs.length}`, open: 'Open' }[st.res];
+function myTicketHtml(t, x) { const st = tkState(t), dec = tkDec(t), chip = { cashed: '✓ Cashed', lost: '✗ Lost', push: '↺ Push', live: `● Live · ${st.hit} of ${t.legs.length}`, open: 'Open' }[st.res], ids = (x && x.ids) || [t.id];
   return `<article class="slip mytk nostub ${st.res}"><div class="slip-head"><span>${esc(t.title || `${t.legs.length}-leg ticket`)}</span><span class="fchip ${st.res}">${chip}</span></div><div class="slip-main">
     ${dec ? `<div class="f-odds"><b>${esc(decAm(dec))}</b>${t.stake ? `<span>$${t.stake} to win $${(t.stake * (dec - 1)).toFixed(2)}</span>` : ''}</div>` : ''}
     <ul class="fl-list">${t.legs.map((l, i) => { const r = st.R[i]; return `<li class="fl ${r || 'open'}"><span class="fl-ic">${r === 'hit' ? '✓' : r === 'miss' ? '✗' : r === 'push' ? '↺' : '○'}</span><div class="fl-b"><b>${esc(l.pick)}${l.price != null ? ' ' + esc(odds(l.price)) : ''}</b>
       <small>${esc([LEAGUE[l.sp], l.game ? l.game.replace('@', ' at ') : '', l.src === 'pick' || /^m:/.test(l.ref) ? 'grades itself' : ''].filter(Boolean).join(' · '))}</small>
       ${l.src !== 'pick' ? `<span class="mk">${['hit', 'miss', 'push'].map(v => `<button type="button" class="${l.res === v ? 'on' : ''}" data-act="tkmark" data-id="${esc(t.id)}" data-i="${i}" data-v="${v}">${v === 'hit' ? '✓ Hit' : v === 'miss' ? '✗ Miss' : 'Push'}</button>`).join('')}</span>` : ''}</div></li>`; }).join('')}</ul>
-    <div class="row"><button type="button" class="btn ghost sm" data-act="tkdel" data-id="${esc(t.id)}">Delete</button></div></div></article>`; }
+    ${tkDelHtml(ids, esc)}</div></article>`; }
 function viewMe() {
   const el = $('#v-me'), P = acctPass();
   if (!P) { el.innerHTML = `<h1 class="title">Your account</h1><p class="lede">Sign in to track your own tickets on any device: build them from the Props slip, add the desk's picks, or type your own legs.</p>
@@ -532,7 +535,7 @@ function viewMe() {
   const TX = tixItems(), nA = TX.filter(x => x.on).length, R = tixStats(TX);
   el.innerHTML = `<h1 class="title">Your account</h1><p class="lede">Signed in as <b>${esc(P.name)}</b>. <button type="button" class="link" data-act="aclogout">Sign out</button></p>
     ${AC.me && AC.me.owner ? '<div class="row"><button type="button" class="btn foil" data-go="admin">🛠 Admin dashboard</button></div>' : ''}${myInbox()}${AC.me ? walletHtml(AC.me.wallet) : ''}<div id="vipSlot"></div>
-    <button type="button" class="paper tixgo" data-go="tix"><span class="tg-i" aria-hidden="true">🎟</span><span class="tg-t"><b>My tickets</b><small>${AC.me ? `${nA} active · ${TX.length - nA} graded · ${R.c} cashed, ${R.l} lost` : 'Loading…'}</small></span><span class="tg-a">Open →</span></button>
+    <button type="button" class="paper tixgo" data-go="tix"><span class="tg-i" aria-hidden="true">🎟</span><span class="tg-t"><b>My tickets</b><small>${AC.me ? `${nA} active · ${R.c + R.l + R.p} graded · ${R.c} cashed, ${R.l} lost${R.p ? `, ${R.p} push${R.p > 1 ? 'es' : ''}` : ''}` : 'Loading…'}</small></span><span class="tg-a">Open →</span></button>
     ${AC.me && AC.me.owner ? `<div class="paper owner ddown"><b>Owner tools</b><form data-form="ddgrant"><label>Give D$ to<input name="who" required maxlength="20" placeholder="username"></label><label>Amount<input name="amt" inputmode="numeric" required placeholder="500"></label><button class="btn sm" type="submit">Add D$</button></form><p class="note">Added D$ counts as bought: it shows in blue and never counts on the leaderboard.</p></div>` : ''}
     ${AC.me && !AC.me.owner ? pubRecHtml(P) : ''}${lbHtml()}
     <p class="chat-err" role="alert">${esc(AC.err)}</p>
@@ -546,19 +549,16 @@ function viewMe() {
    the tickets you track, your D$ bets and, on the owner's account, the founder's LongShots as his own picks. (One day the founder is a
    character of his own — "I play God of the characters" — not yet.) ── */
 S.tixTab = store.get('tixtab') === 'graded' ? 'graded' : 'active';
-function tixItems() { const M = AC.me || {}, out = [];
-  (M.tickets || []).forEach(t => { const r = tkState(t).res; out.push({ k: 'mine', t, on: r === 'open' || r === 'live', ts: +t.ts || 0, r }); });
+function tixItems() { const M = AC.me || {}, out = tixMine(M.tickets, t => tkState(t).res, tkSig);
   (M.bets || []).forEach(b => out.push({ k: 'dd', t: b, on: b.status === 'open', ts: +b.ts || 0, r: b.status === 'won' ? 'cashed' : b.status }));
   if (M.owner) founderTix().forEach(t => { const r = effTicket(t).res; out.push({ k: 'ls', t, on: r !== 'cashed' && r !== 'lost', ts: Date.parse(t.date || t.day || '') || 0, r }); });
   return out.sort((a, b) => b.ts - a.ts); }
 /* v81 · Nov 26, 7:13 PM, Chris: "these statistics is off" — the tiles counted only the tickets you typed in (4 cashed, 0 lost, 100% legs
    hit) while the Graded tab counted everything (6 cashed, 22 lost). One count for the whole page now: every ticket kind, every leg. */
-function tixStats(all) { let c = 0, l = 0, h = 0, m = 0; const legR = x => x.k === 'mine' ? tkState(x.t).R : x.k === 'dd' ? (x.t.legs || []).map(z => z.res) : effTicket(x.t).legs.map(z => z.st);
-  (all || tixItems()).forEach(x => { if (!x.on) { if (x.r === 'cashed') c++; else if (x.r === 'lost') l++; } legR(x).forEach(r => { if (r === 'hit') h++; else if (r === 'miss') m++; }); });
-  return { c, l, h, m, n: h + m, rate: c + l ? Math.round(100 * c / (c + l)) : null, legs: h + m ? Math.round(100 * h / (h + m)) : null }; }
+const tixStats = all => tixTally(all || tixItems(), x => x.k === 'mine' ? tkState(x.t).R : x.k === 'dd' ? (x.t.legs || []).map(z => z.res) : effTicket(x.t).legs.map(z => z.st), AC.me && ddRec());
 function tixBadge() { const b = $('#tixBtn .tx-n'); if (!b) return; const n = acctPass() && AC.me ? tixItems().filter(x => x.on).length : 0; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }
 const TIX_K = { ls: ['Your LongShot picks', 'Your tickets as the founder: posted on the LongShots tab, graded live.'], mine: ['Tickets you track', ''], dd: ['Your D$ bets', 'Desk Dollars are play money, never cashed out.'] };
-const tixCard = x => (x.k === 'ls' ? founderCard(x.t) : x.k === 'dd' ? rtkHtml(x.t, x.t.run ? liveRuns().find(r => r.rid === x.t.run) || null : null, betTag(x.t)) : myTicketHtml(x.t));
+const tixCard = x => (x.k === 'ls' ? founderCard(x.t) : x.k === 'dd' ? rtkHtml(x.t, x.t.run ? liveRuns().find(r => r.rid === x.t.run) || null : null, betTag(x.t)) : myTicketHtml(x.t, x));
 function tixListHtml() { const on = S.tixTab === 'active', L = tixItems().filter(x => x.on === on);
   if (!L.length) return on ? '<div class="paper blank"><b>Nothing active</b><p>Build a slip on the <button type="button" class="link" data-go="props">Props</button> tab, tap ＋ on any pick or bet D$ on a game on the <button type="button" class="link" data-go="slate">Slate</button>, or type your own legs below.</p></div>'
     : '<div class="paper blank"><b>Nothing graded yet</b><p>A ticket moves here the moment it settles.</p></div>';
@@ -572,7 +572,7 @@ function viewTix() {
   const el = $('#v-tix'), P = acctPass(); tixBadge();
   if (!P) { el.innerHTML = `<h1 class="title">My tickets</h1><p class="lede">Sign in and every ticket you track lands here: <b>Active</b> while it plays, <b>Graded</b> once it settles.</p><div class="row"><button type="button" class="btn" data-go="me">Sign in or create an account</button></div>${footHtml()}`; return; }
   const all = tixItems(), nA = all.filter(x => x.on).length, R = tixStats(all);
-  el.innerHTML = `<h1 class="title">My tickets</h1>${AC.me && (R.c + R.l || R.n) ? `<div class="mystats m3"><span><b>${R.c}</b>cashed</span><span><b>${R.l}</b>lost</span><span><b>${R.legs != null ? R.legs + '%' : '—'}</b>legs hit</span></div>${R.rate != null ? `<p class="tix-sum">${R.rate}% of your graded tickets cashed · ${R.h} of ${R.n} legs hit</p>` : ''}` : ''}
+  el.innerHTML = `<h1 class="title">My tickets</h1>${AC.me && (R.c + R.l || R.n) ? `<div class="mystats m3"><span><b>${R.c}</b>cashed</span><span><b>${R.l}</b>lost</span><span><b>${R.legs != null ? R.legs + '%' : '—'}</b>legs hit</span></div>${R.rate != null ? `<p class="tix-sum">${R.rate}% of your graded tickets cashed${R.p ? ` · ${R.p} push${R.p > 1 ? 'es' : ''}` : ''} · ${R.h} of ${R.n} legs hit</p>` : ''}${tixByTxt(R.by) ? `<p class="note tix-by">${tixByTxt(R.by)}</p>` : ''}` : ''}
     <div class="pview tixtabs" role="tablist" aria-label="My tickets">${[['active', 'Active', nA], ['graded', 'Graded', all.length - nA]].map(([v, l, n]) => `<button type="button" role="tab" aria-selected="${S.tixTab === v}" class="${S.tixTab === v ? 'on' : ''}" data-act="tixtab" data-v="${v}">${l} <b>${n}</b></button>`).join('')}</div>
     <p class="chat-err" role="alert">${esc(AC.err)}</p>${S.tixTab === 'active' && AC.me && boardOf() ? qpDoor() : ''}${S.tixTab === 'active' && nA ? `<button type="button" class="paper tixgo" data-go="sweat"><span class="tg-i">📡</span><span class="tg-t"><b>Sweat Board</b><small>Your ${nA} open live</small></span><span class="tg-a">Open →</span></button>` : ''}<div id="tixList">${AC.me ? tixListHtml() : '<div class="shimmer"></div>'}</div>${S.tixTab === 'active' ? newTkHtml(AC.open) : ''}${footHtml()}`;
   AC.open = false; }
@@ -2499,7 +2499,7 @@ function adMembers(St) { const q = AD.q.toLowerCase(); let U = St.users.filter(u
 function adUserPanel() { const D = AD.user; if (!AD.sel) return ''; if (!D) return '<div class="adpanel"><div class="shimmer"></div></div>'; const u = D.user, w = u.wallet;
   return `<div class="sheet-bg" data-act="adclose"></div><section class="adpanel" role="dialog" aria-label="${esc(u.name)}"><button type="button" class="cs-x" data-act="adclose" aria-label="Close">✕</button>
     <h2>${esc(u.name)} ${u.sus ? '<em class="sus">suspended</em>' : ''}</h2><p class="note">Joined ${new Date(u.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · last seen ${ago(u.seen)} · ${u.visits} visits · ${u.sessions} signed-in device${u.sessions === 1 ? '' : 's'}${u.src ? ' · came from ' + esc(SRC_LAB[u.src] || u.src) : ''}${u.pub || u.cap ? ' · record public' : ''}</p>
-    <div class="adgrid sm">${adTile(dd$(w.bal), 'Balance')}${adTile(`${w.w}-${w.l}${w.p ? '-' + w.p : ''}`, 'Record')}${adTile(u.xp, u.rank.name + ' · XP')}${adTile(dd$(w.prize || 0), 'Prizes')}${adTile(dd$(w.bought || 0), 'Added')}${adTile(dd$(w.staked || 0), 'Staked')}</div>
+    <div class="adgrid sm">${adTile(dd$(w.bal), 'Balance')}${adTile(recTxt(u.rec || w), 'Record')}${adTile(u.xp, u.rank.name + ' · XP')}${adTile(dd$(w.prize || 0), 'Prizes')}${adTile(dd$(w.bought || 0), 'Added')}${adTile(dd$(w.staked || 0), 'Staked')}</div>
     <h3 class="adh">Actions</h3>
     <form class="adact" data-form="admoney"><input name="amt" inputmode="decimal" placeholder="D$ amount" required><select name="kind"><option value="prize">Give as a prize (earned)</option><option value="bought">Add (counts as bought)</option><option value="take">Take away</option></select><button class="btn sm" type="submit">Apply</button></form>
     <form class="adact" data-form="adxp"><input name="amt" inputmode="numeric" placeholder="XP (use − to remove)" required><button class="btn sm" type="submit">Give XP</button></form>
@@ -2832,7 +2832,7 @@ document.addEventListener('click', async e => {
   else if (act === 'tixtab') { S.tixTab = a.dataset.v === 'graded' ? 'graded' : 'active'; store.set('tixtab', S.tixTab); viewTix(); }
   else if (act === 'aclogout') { const P = acctPass(); store.set('acct', null); AC.me = null; cardLoad(); acctBadge(); viewMe(); if (P) acctApi('/acct/logout', { token: P.token }).catch(() => { }); }
   else if (act === 'tkmark') { const t = ((AC.me && AC.me.tickets) || []).find(x => x.id === a.dataset.id); if (t) { const l = t.legs[+a.dataset.i]; l.res = l.res === a.dataset.v ? null : a.dataset.v; render(); tkSave(t); } }
-  else if (act === 'tkdel') { const P = acctPass(); if (P && AC.me) { AC.me.tickets = AC.me.tickets.filter(x => x.id !== a.dataset.id); render(); acctApi('/acct/del', { token: P.token, id: a.dataset.id }).catch(e => toast(e.message)); } }
+  else if (act === 'tkdel') { const P = acctPass(); if (P && AC.me) { const ids = String(a.dataset.ids || a.dataset.id).split(',').filter(Boolean); AC.me.tickets = AC.me.tickets.filter(x => !ids.includes(x.id)); render(); ids.forEach(id => acctApi('/acct/del', { token: P.token, id }).catch(e => toast(e.message))); } }
   else if (act === 'trackpick') { const d = a.dataset; tkSave({ id: tid(), ts: Date.now(), title: '', legs: [{ src: 'pick', sp: d.sp, game: d.game, pick: d.pick, price: d.price ? +d.price : null, start: d.start || '' }] }, 'Tracking it — see Your tickets'); }
   else if (act === 'pslipcopy') { copyText(slipText(), 'Slip copied — paste it into your book'); }
   else if (act === 'bf') { const k = a.dataset.k, v = a.dataset.v;
