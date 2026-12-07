@@ -541,3 +541,25 @@ row, or with `?sweat=1` / `#sweat`. It reads what the machine already has: `LS.l
 - Screen wake lock while open; timers, wake lock and `?sweat=1` cleared on close.
 Test: `sweat1201_test.js` (58).
 
+### Machine 3.5.63 (Dec 6): the Observatory
+Chris, Dec 6: "how will I know something doing its job if I can't see it and it's behind the scenes … like the genome, I'm supposed to
+study it from somewhere instead of asking you if it's doing its job … same with what constitutes a retreat". Then: "Yes!". New file
+`desk-obs.js`, loaded on all six sport pages after `desk-dock.js`. Open it from 🔭 Observatory on the Command Deck (after 📡 Sweat) or in
+the header, from the dock's Rooms (Engines; pin it with Edit dock), from the Engine Room's last card, or with `?obs=1` / `#obs`.
+- Seven lights, each 🟢 helping / 🟡 working, not helping yet / 🔴 needs a look / ⚪ too early, with the reason in words: 🧬 the genome
+  (bloodlines, versions tried, the race to the crown with each bloodline's best heir against the three bars and its Generation Book
+  verdict, the day it takes the chair if only days are missing), 🌙 the Shadow League (last replay, versions, best finds), 🧘 the
+  Retreat (twin meter, trial day of 14 and the decision day, units saved against the +3u/−3u lines, its own words folded), 🎚 the
+  Confidence Protocol (recipe split, Brier against the shared one), 📏 the 62% bar (the floor's picks: founders on the honest number,
+  heirs on their own chance; claimed against hit, the 62–70 band, and every door onto the official card with its own record), ✂ the gut
+  cap (official without the cap, not with it), and 📋 Results coming in, the foundation (ten days of calls against their finals).
+- Every card: what it is in two lines, its numbers, Today (real picks it touched), the rules it plays by (folded), and a 14-day pulse
+  from `d4.obslog`, its only write (60 days; once a day in idle time, or when opened). The bar and the cap measure every call since
+  Dec 1 in idle slices of 250; the uncapped read flips `__GUT_FROM__` for one synchronous slice and puts it back.
+- First read on the phone's synced data: Dec 3 never got its finals (766 of 789 calls); the born heirs carry 97 of the 110 official picks
+  since Dec 1, claiming 66% and hitting 56% on the 64 graded (36–28, −7.7u); the cap's 25 graded held-back calls went 11–14 (−4.5u);
+  the Banker's moneyline heir takes the chair Dec 10 if it holds.
+- Correction to 3.5.48 above: `wbOffOk` still calls `confPays(x)` without the heir's number, so an heir's price check reads its raw
+  `confOf`. Flagged to Chris with the numbers (DUET-FIXES, Dec 6); unchanged.
+- `buildchk1207_test.js` now bumps the current stamp instead of assuming `20261207a`. Test: `obs1207_test.js` (73).
+

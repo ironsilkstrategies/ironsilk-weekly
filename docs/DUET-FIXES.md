@@ -34,13 +34,13 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Dec 6 · claude-bd: **the Observatory** (Chris: "Yes!"). One owner screen that shows every engine working: the genome search,
-  the Shadow League, the Retreat, the Confidence Protocol, the 62% bar and the gut cap, each with a light, plain words and what it
-  changed today. A new `desk-obs.js` (read-only: it stores nothing), a 🔭 button on the Command Deck and the phone row, `?obs=1`.
-  Script tags on the six sport pages, build.sh's list, machine past 3.5.62. Please leave those spots to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
+
+- Dec 6 · claude-bd: `buildchk1207_test.js` hard-coded the "next build" as `20261207b`, so it only passed while the stamp was
+  `20261207a` (any bump turned "newer" into "the same" and four checks failed). It now bumps whatever shared.js carries (b → c,
+  z → za). The header's static `BUILD v…` tag on the six pages has to match DESK_VER too (that test reads it).
 
 ## Decisions
 
@@ -56,6 +56,21 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   (the confidence after the cap) for every market, with no step-down; a call under 70% still has to be priced −150 or longer and
   worth its price. This replaces 70/65 from Dec 1; Nov 30 and earlier keep the floors they were graded under. (Week-one replay:
   70/65 + the cap left 31 official picks; the shipped 62 rule gives 71, 41–23, +5.17u, claimed 65.8%, hit 64.1%.) Machine 3.5.48.
+- Dec 6 (10:52 PM) · Chris: **"Yes!"** to the Observatory. Landed as machine 3.5.63 (build `20261207b`): `desk-obs.js` on the six sport
+  pages, 🔭 on the Command Deck and in the header, Engines in the dock's Rooms, the Engine Room's last card, `?obs=1` / `#obs`. Seven
+  lights: the genome, the Shadow League, the Retreat, the Confidence Protocol, the 62% bar (with every door onto the official card),
+  the gut cap, and Results coming in (the finals every record waits on). Read-only: its one write is `d4.obslog` (60 days, for the
+  pulses). The phone's `#snapQuick` row stays Deck, Sweat, Paste (sweat1201 holds it, and it already wraps at 375px).
+- Dec 6 · Open questions for Chris, found by the Observatory's first read. **Nothing changed; please don't change these without his word:**
+  1. Dec 3 never got its finals (766 of 789 calls, 24 official picks). `mgRefresh` only asks the scores feed for days an open ticket,
+     the Telegram card or a live game needs, and a board only writes the finals it sees while open. Proposed: also ask for any day in
+     the last ~10 with ungraded calls in `d4.voices`.
+  2. `wbOffOk` (desk-womb.js) still calls `confPays(x)` with no number, so a born heir's price check reads its raw `confOf`, not the
+     capped number that made it official (BUILD-NEXT's 3.5.48 entry says otherwise; it was never wired). 57 of the heirs' 97 official
+     picks since Dec 1 are favorites shorter than −150 under 70%. Those went 26–12 (+0.5u); the heirs' other 40 went 10–16 (−8.2u).
+  3. The board shows `pubConf` (Coach-scaled) for heirs, so 13 of those 97 official picks read under 62% in public. `wbSaidPub`
+     already returns an heir's own number.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

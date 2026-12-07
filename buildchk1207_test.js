@@ -33,7 +33,9 @@ function box(o) {
   if (o.age) vm.runInContext('BUILDCHK.t0=Date.now()-' + o.age, ctx);
   return { ctx, store, timers, intervals, docL, winL, nav, fetched, tag, appended };
 }
-const NEXT = { build: VER[0].slice(0, 8) === '20261207' ? '20261207b' : VER[0].replace(/[a-z]+$/, m => m + 'a'), ver: '9.9.9' };
+/* v3.5.63 · the next build after whatever shared.js carries now (b → c, z → za), so a version bump never turns "newer" into "the same" */
+const bumpB = b => { const m = String(b).match(/^(\d{8})([a-z]+)$/); if (!m) return b + 'a'; const s = m[2], z = s.slice(-1); return m[1] + (z === 'z' ? s + 'a' : s.slice(0, -1) + String.fromCharCode(z.charCodeAt(0) + 1)); };
+const NEXT = { build: bumpB(VER[0]), ver: '9.9.9' };
 
 (async () => {
   try {
