@@ -34,13 +34,6 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Dec 7 · claude-bd: **the Film Room** (Chris, 12:54 AM: "It should've been able to research the data history and records and scores
-  etc to create their best versions of themselves in a very in depth generative critical think way"; then "Build it") and **the line
-  check, testing quietly** ("Test it quietly first"). A new `desk-film.js` after `desk-retreat.js`: each character studies its whole
-  ledger (situations and pairs of them, its score calls against the finals, the closing line, its calibration), keeps only ideas that
-  hold on days it never saw, and runs its best version through the Retreat's 14-day trial rules. It wraps `isOfficial` (adopted fixes
-  only), `retreatHtml` and `retreatPub` (adds a `film` block); the Observatory gets two cards. Machine past 3.5.63. Please leave
-  desk-retreat.js's exports, the six pages' script lists and desk-obs.js to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
@@ -81,6 +74,18 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
      picks since Dec 1 are favorites shorter than −150 under 70%. Those went 26–12 (+0.5u); the heirs' other 40 went 10–16 (−8.2u).
   3. The board shows `pubConf` (Coach-scaled) for heirs, so 13 of those 97 official picks read under 62% in public. `wbSaidPub`
      already returns an heir's own number.
+- Dec 7 (12:54 AM) · Chris: "It should've been able to research the data history and records and scores etc to create their best
+  versions of themselves in a very in depth generative critical think way". Then **"Build it"** (the Film Room) and **"Test it quietly
+  first"** (the line check). Landed as machine 3.5.64 (build `20261207c`): `desk-film.js` after `desk-retreat.js` on the six pages. Each
+  character studies its own film (lanes, price and confidence bands, the Sim against the market, every lock-time situation tag alone
+  and in pairs, its score calls against the finals, the closing line), keeps only ideas that hold on calls it never saw (BH at 10% or a
+  p < 0.01 lead, 30+ calls, 5%+ either way), and stacks the survivors into a best version that runs the Retreat's 14-day trial rules
+  (adopt +3u over 12+ skipped, drop −3u, revert −5u, 28-day rest, Sniper/Steady locked, the Brain notes only). State `d4.film`. It
+  wraps `isOfficial` (adopted fixes only, calls dated after adoption), `retreatHtml` and `retreatPub` (a `film` block in the feed; the
+  app's character page doesn't draw it yet). The Observatory gets 🎞 the Film Room and 📉 the Line Check (official picks split by where
+  the line closed from the Dec 7 card; nothing on the card changes). First run on the Dec 7 sync: 13 characters, 15,794 calls, 636
+  ideas, 3 best versions on trial (the Simulator and the Judge sit out NCAAB overs; the Scorekeeper sits out NCAAB totals under 50%),
+  first verdicts Dec 21.
 
 ---
 

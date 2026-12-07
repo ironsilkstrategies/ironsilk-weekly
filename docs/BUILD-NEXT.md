@@ -563,3 +563,24 @@ the header, from the dock's Rooms (Engines; pin it with Edit dock), from the Eng
   `confOf`. Flagged to Chris with the numbers (DUET-FIXES, Dec 6); unchanged.
 - `buildchk1207_test.js` now bumps the current stamp instead of assuming `20261207a`. Test: `obs1207_test.js` (73).
 
+### Machine 3.5.64 (Dec 7): the Film Room and the line check
+Chris, Dec 7, 12:54 AM: "It should've been able to research the data history and records and scores etc to create their best versions
+of themselves in a very in depth generative critical think way…". Then: "Build it" and, for the line check, "Test it quietly first".
+New file `desk-film.js`, after `desk-retreat.js` on the six sport pages; state `d4.film`; runs once a day the Desk is open (170 s after
+load, then every 45 minutes, after the Retreat's pass), in idle slices (about a second on the full ledger).
+- The study, per character: every lane (sport, bet type, favorite/dog, over/under, home/road), moneyline price bands, confidence bands,
+  how far the Sim sat from the market, and every situation tagged at lock time (rest, back-to-backs, 3-in-4s, goalies, quarterbacks,
+  talent, mismatches, head-to-head, key numbers, altitude, weather), alone and in pairs; its score calls against the finals (how far off
+  its totals and home ratings run, and the picks that only clear the line because of that bias); the closing line; its calibration.
+- Critical, not credulous: each idea is found on its own older 70% of calls and must hold on the newest 30%; proven = past a
+  Benjamini–Hochberg bar at 10% across everything it tried; strong lead = p < 0.01 and 10%+ either way; 30+ calls; a leak has to keep
+  losing 3+ points on the new calls. Ideas that flip are written down as noise. The team film studies the cast's unique picks; a cast-wide
+  leak only becomes a character's fix if its own calls lost on both sides too.
+- Its best version: fixes stacked strongest first, each kept only if it adds 10+ losing calls no stronger fix already sits out; never a
+  Sniper or Steady lane, never more than half its calls, never 3+ points more twinning. Then the Retreat's own lines for the trial.
+- Where it shows: the Observatory (🎞 the Film Room: every character's numbers, its best version and the evidence, its film session in
+  its own words; 📉 the Line Check), each character's page in the Bloodlines (DNA tab), and a `film` block in the public feed.
+- First run on the Dec 7 sync: 15,794 calls, 636 ideas tested, 4 held, 4 caught as noise; the Simulator and the Judge sit out NCAAB
+  overs (their totals run 2+ points high), the Scorekeeper sits out NCAAB totals under 50%; first verdicts Dec 21. Tests:
+  `film1207_test.js` (48), `obs1207_test.js` (74).
+
