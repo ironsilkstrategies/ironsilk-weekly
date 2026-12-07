@@ -1,16 +1,17 @@
-name: Copy new tracks to the private repo
+name: Copy new tracks to the soundtrack branch
 
-# Dec 7 · Chris: "Use the private repo." Every new MP3 in the Drive "Production" folder is copied to the private soundtrack
-# repo (ironsilkstrategies/ironsilk-soundtrack, branch main, where the daily video reads them). It adds files only, never deletes or overwrites,
-# and it stops unless GitHub says that repo is private, so the tracks never land in this public repo (autopilot/synctracks.mjs).
-# The posts read the folder straight from Drive, so a new track plays the same day either way.
+# Dec 7 · Chris: "No then just put the music in the public repo" … "I don't feel like setting up keys and tokens right now."
+# Every new MP3 in the Drive "Production" folder is copied to this repo's `soundtrack` branch (music only, kept off main), where
+# the daily video and the post videos read them, with the run's built-in token. It adds files only, never deletes or overwrites,
+# and never writes to main (autopilot/synctracks.mjs). Reading the folder needs the read-only Drive key (GDRIVE_SA_JSON); without it
+# this run says so and does nothing. Until then, an MP3 added to the soundtrack branch by hand joins the rotation the same way.
 on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # only to add new tracks to the soundtrack branch
 
 concurrency:
   group: sync-tracks
@@ -24,13 +25,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: autopilot
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '20'
       - run: node autopilot/synctracks.mjs
         env:
-          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}      # the read-only Drive key (the same one the posts use)
+          GITHUB_TOKEN: ${{ github.token }}                  # built in: adds the new tracks to the soundtrack branch
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}      # the read-only Drive key (the same one the posts use); blank = nothing to read
           GDRIVE_FOLDER: ${{ vars.GDRIVE_FOLDER }}           # default: the Production folder
-          SOUNDTRACK_REPO: ${{ vars.SOUNDTRACK_REPO }}       # optional: another private repo (default ironsilkstrategies/ironsilk-soundtrack)
-          SOUNDTRACK_REF: ${{ vars.SOUNDTRACK_REF }}         # optional: its branch (default main)
-          SOUNDTRACK_SYNC_TOKEN: ${{ secrets.SOUNDTRACK_SYNC_TOKEN }}  # a token for that one repo, Contents: read and write (the daily video's SOUNDTRACK_TOKEN stays read-only)
+          SOUNDTRACK_REPO: ${{ vars.SOUNDTRACK_REPO }}       # optional: another repo (default this one)
+          SOUNDTRACK_REF: ${{ vars.SOUNDTRACK_REF }}         # optional: its branch (default soundtrack)
