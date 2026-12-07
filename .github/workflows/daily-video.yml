@@ -1,6 +1,7 @@
 name: Daily video
 # v3.3 · the growth playbook's noon slot: a 15–20 second vertical video of the day's debate (or yesterday's receipts),
 # DMed to the owner with a caption, ready for TikTok, Reels and Shorts. Public data only; the bot token is the one secret.
+# Dec 7: scored with one of Chris's own tracks a day (from the private ironsilk-soundtrack repo) and machine sounds on every move.
 on:
   schedule:
     - cron: '40 16 * * *'   # 10:40 AM Central in winter (11:40 AM in summer): after the morning debate posts
@@ -26,6 +27,18 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: autopilot/package-lock.json
+      # Dec 7 · Chris's own tracks, scored under the video (autopilot/soundtrack.mjs). They live in a PRIVATE repo of their own
+      # (ironsilkstrategies/ironsilk-soundtrack, his pick), never in this public one; drop an MP3 there and it joins the daily
+      # rotation. SOUNDTRACK_TOKEN is a read-only token for that one repo, used by this step alone and never handed to the
+      # script. If it's missing or the repo can't be read, this step is skipped and the video gets the machine sounds only.
+      - uses: actions/checkout@v5
+        continue-on-error: true
+        with:
+          repository: ${{ vars.SOUNDTRACK_REPO || 'ironsilkstrategies/ironsilk-soundtrack' }}
+          ref: ${{ vars.SOUNDTRACK_REF || 'main' }}
+          token: ${{ secrets.SOUNDTRACK_TOKEN || github.token }}
+          path: soundtrack
+          persist-credentials: false
       - run: npm ci --prefix autopilot --no-audit --no-fund   # the frame renderer (satori + resvg) and its fonts (Plex Mono + Barlow Condensed for the SRO look)
       - name: ffmpeg (a pinned static build from npm, seconds; apt only if that fails — its mirrors took 7 minutes on Nov 19)
         run: |
@@ -38,3 +51,10 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}               # the address on the last frame (default ironsilkweekly.com/desk)
           VIDEO_TO: ${{ vars.VIDEO_TO }}             # "channel" also posts it on the free channel; unset = only the owner's DM
           VIDEO_OWNER_ID: ${{ vars.VIDEO_OWNER_ID }} # optional: the owner's Telegram id (else the creator of the free channel)
+          MUSIC_DIR: soundtrack                      # where the tracks were checked out (empty or missing = a silent video)
+          VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}       # optional: part of a file name to pin one track, "random", or "off" for silence
+          VIDEO_MUSIC_CREDIT: ${{ vars.VIDEO_MUSIC_CREDIT }}   # optional: "on" puts "MUSIC · <TRACK> (INSTRUMENTAL) / PRODUCED BY RICKEYTRU" on screen (off by default)
+          VIDEO_MUSIC_LUFS: ${{ vars.VIDEO_MUSIC_LUFS }}       # optional: how loud the music sits (default -14 LUFS)
+          VIDEO_MUSIC_START: ${{ vars.VIDEO_MUSIC_START }}     # optional: blank = from the top (the drop plays), "hook" = the loudest stretch, or a second
+          VIDEO_SFX: ${{ vars.VIDEO_SFX }}                     # optional: "off" drops the machine sounds on every move
+          VIDEO_SFX_DB: ${{ vars.VIDEO_SFX_DB }}               # optional: move the machine sounds up or down (-12..6 dB)
