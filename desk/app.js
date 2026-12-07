@@ -4,7 +4,7 @@ import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=4';
 import { pickCard, cardApi } from './card.js?v=3';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
-import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml } from './rec.js?v=1';
+import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
