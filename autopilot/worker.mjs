@@ -8,6 +8,7 @@
 import { webcrypto as crypto, createHash } from 'node:crypto';
 import * as Soc from './social.mjs';
 import * as Mega from './megaphone.mjs';
+import * as Reels from './reels.mjs';
 import * as F3 from './free3.mjs';   /* v3.3.2 · the daily Free 3 promo post (free3.mjs) */
 import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widgets read the public card from the chat worker */
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
@@ -635,6 +636,13 @@ export function weekLeader(state, today) { const U = {};
       const nm = baseName(c.name); const u = U[nm] = U[nm] || { name: nm, u: 0, n: 0, w: 0, days: new Set() }; u.n++; u.days.add(d);
       if (m.includes('L')) u.u -= 1; else { const D = c.keys.filter(k => st[k] === 'W').reduce((a, k) => a * toDec(by[k] && by[k].price), 1); u.u += D - 1; if (m.includes('W')) u.w++; } } }
   const L = Object.values(U).filter(x => x.n >= 2 && x.u > 0).sort((a, b) => b.u - a.u || b.w - a.w || a.name.localeCompare(b.name)); return L[0] ? { ...L[0], days: L[0].days.size } : null; }
+/* Dec 7 · the Reel Desk's "Hot hands": every character's graded parlays over the days on file (weekLeader, above, stays as it is) */
+export function castTable(state, today) { const U = {};
+  for (const [d, p] of Object.entries(state.posts || {})) { if (d > today || !p || !p.recapPlan) continue; const st = p.st || {}; const by = {}; (p.legs || []).forEach(l => { by[l.k] = l; });
+    for (const c of p.recapPlan.chars || []) { if (/\((props|strong suit)\)$/.test(c.name)) continue; const m = (c.keys || []).map(k => st[k]); if (!m.length || m.some(s => !s)) continue;
+      const nm = baseName(c.name); const u = U[nm] = U[nm] || { name: nm, u: 0, n: 0, w: 0, days: new Set() }; u.n++; u.days.add(d);
+      if (m.includes('L')) u.u -= 1; else { const D = c.keys.filter(k => st[k] === 'W').reduce((a, k) => a * toDec(by[k] && by[k].price), 1); u.u += D - 1; if (m.includes('W')) u.w++; } } }
+  return Object.values(U).map(x => ({ ...x, days: x.days.size })); }
 export function spotlights(state, p, today) { const chars = (p.recapPlan && p.recapPlan.chars) || []; const out = [];
   const lead = weekLeader(state, today); const pc = lead && chars.find(c => c.name === lead.name && (c.keys || []).length); if (pc) out.push({ tag: 'potw', c: pc, lead });
   const dog = chars.find(c => c.name === 'The Underdog Spotter' && (c.keys || []).length); if (dog) { if (pc === dog) out[0].dog = true; else out.push({ tag: 'dog', c: dog }); }
@@ -729,6 +737,17 @@ export async function runMegaphone(state, M, today, deps) { if (String(deps?.meg
   if (post.kind === 'question') M.q[post.key.slice(2)] = 1; else if (post.kind === 'streak') M.st[post.key.slice(3)] = 1; else if (post.kind === 'movers') { M.mv = (M.mv || 0) + 1; M.mvAt = now; } else if (post.kind === 'record') M.rec = 1;
   else if (post.kind === 'goal') M.goal = r.fbId ? { d: today, id: r.fbId, n: gn, at: now, until: post.until } : { d: today, done: 'noid' };
   log('megaphone ·', post.kind, '·', post.key.slice(0, 60)); return acted + 1; }
+/* ══ Dec 7 · THE REEL DESK (reels.mjs): overnight, early-morning and game-time videos around the Megaphone ══════════════════
+   Quiet 2–6 AM Central. Paid picks only once graded; at their start only "N members' picks just locked" with the sports. */
+const reelsOpt = deps => ({ quiet: deps?.quiet ?? env.REELS_QUIET, every: deps?.reelEvery ?? env.REELS_EVERY, max: deps?.reelMax ?? env.REELS_MAX });
+export async function runReels(state, S, today, deps) { if (String(deps?.reels ?? env.REELS ?? '').trim().toLowerCase() === 'off') return 0;
+  const now = deps?.now || Date.now(), T = deps?.tg || tg; const R = Reels.roll(S.reels = S.reels || {}, today); const opt = reelsOpt(deps);
+  if (!Reels.due(R, S.mega, now, opt)) return 0;
+  const dests = pubDests(state); if (!dests.length && !Soc.anyOn(deps)) return 0;
+  const F = await feedsNow(deps).catch(() => null);
+  const post = Reels.candidates({ state, R, M: S.mega, now, today, F, table: castTable(state, today), opt })[0]; if (!post) return 0;
+  const r = await sendMega(dests, T, deps, post); if (!r.ok) return 0;
+  Reels.mark(R, post, now, today); log('reel desk ·', post.kind, '·', post.key.slice(0, 60)); return 1; }
 /* ══ v3.3 · THE GROWTH DESK (Nov 19, the playbook: "Let's execute it all") ═══════════════════════════════════════════
    growth.mjs writes the words; this sends them. Everything here reads only what's already public: the live public page
    (picks.json on the site, the same file anyone can open) and the worker's own grades. */
@@ -976,6 +995,7 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
    The chain rests once every pick on today's card is graded — and it's capped. */
 export function relayPending(state, now, lounge) { const today = chicagoDay(now);
   if (loungeOpen(now, lounge)) return true;   /* v2.82 · lounge hours: up and listening, so /commands answer in seconds */
+  if (String(env.REELS || '').trim().toLowerCase() !== 'off' && Reels.awake(now, { quiet: env.REELS_QUIET })) return true;   /* Dec 7 · the Reel Desk's overnight and early-morning posts (quiet 2–6 AM) */
   if (state.cmdTs && now - state.cmdTs < 45 * 60e3) return true;   /* v2.62.1 · someone is using the commands: stay awake 45 minutes after the last one */
   for (const d of Object.keys(state.posts || {})) { const p = state.posts[d]; if (!p || p.worker === false || p.recap || d !== today) continue; const st = p.st || {}, sent = p.sent || {};
     const vip = (p.legs || []).filter(l => !st[l.k]); const pub = ((p.pub && p.pub.legs) || []).filter(l => !st[l.k]);
@@ -1012,7 +1032,7 @@ let SOCMEM = null;
 async function socialBoot() { if (!GH || !REPO) return;
   try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${SOCFILE}?ref=${BRANCH}`, { headers: ghH }); let S = {}, sha = null;
     if (r.ok) { const j = await r.json(); sha = j.sha; S = await decrypt(Buffer.from(j.content, 'base64').toString('utf8')) || {}; } else if (r.status !== 404) { log('social memory: HTTP', r.status); return; }
-    S.mega = S.mega || {}; SOCMEM = { S, sha };
+    S.mega = S.mega || {}; SOCMEM = { S, sha }; Soc.igMem(S);
     if ((env.THREADS_TOKEN || '').trim()) { Soc.useSocial(S); if (await Soc.thRefresh(S)) await socialSave(); } } catch (e) { log('social memory:', String(e && e.message || e).slice(0, 60)); } }
 async function socialSave() { if (!SOCMEM) return;
   try { const w = await fetch(`https://api.github.com/repos/${REPO}/contents/${SOCFILE}`, { method: 'PUT', headers: { ...ghH, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'autopilot social ' + new Date().toISOString(), branch: BRANCH, content: Buffer.from(await encrypt(SOCMEM.S), 'utf8').toString('base64'), ...(SOCMEM.sha ? { sha: SOCMEM.sha } : {}) }) });
@@ -1169,6 +1189,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       try { acted += await loungeWatch(state); } catch (e) { log('lounge watch', e.message || e); }
       try { acted += await fbInvite(state); } catch (e) { log('lounge easter egg', e.message || e); }
       if (SOCMEM) try { const a = await runMegaphone(state, SOCMEM.S.mega, today); if (a) { acted += a; await socialSave(); } } catch (e) { log('megaphone', e.message || e); }
+      if (SOCMEM) try { const a = await runReels(state, SOCMEM.S, today); if (a) { acted += a; await socialSave(); } } catch (e) { log('reel desk', e.message || e); }
       /* v3.3 · the growth desk: the debate (and its settle), Receipts Sunday, the recruiters' shout-out */
       if (SOCMEM) try { const a = (await runDebate(state, SOCMEM.S, today)) + (await runWeekly(state, SOCMEM.S, today)) + (await runFree3(state, SOCMEM.S, today)) + (await runFamily(state, SOCMEM.S, today)); if (a) { acted += a; await socialSave(); } } catch (e) { log('growth', e.message || e); }
       if (SOCMEM) try { if (await runGamePages(state, SOCMEM.S, today)) await socialSave(); } catch (e) { log('game pages', e.message || e); }

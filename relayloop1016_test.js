@@ -12,7 +12,7 @@ const card = () => ({ v: 1, lastRun: Date.now() - 10 * 60e3, runs: 7, pubSig: {}
 function run(name, envx, files) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-' + name + '-'));
   const F = files || { 'init.json': card() }; for (const [f, v] of Object.entries(F)) if (v) fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
   const env = { PATH: process.env.PATH, AUTOPILOT_KEY: KEY, TG_BOT_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'g', GITHUB_EVENT_NAME: 'schedule', STATE_REPO: 's/site',
-    RELAY_BUDGET_MS: '1300', RELAY_STEP_MS: '110', RELAY_MARGIN_MS: '40', LOUNGE: 'off', MOCK_DIR: dir, ...envx };
+    RELAY_BUDGET_MS: '1300', RELAY_STEP_MS: '110', RELAY_MARGIN_MS: '40', LOUNGE: 'off', REELS: 'off', MOCK_DIR: dir, ...envx };
   const r = spawnSync(process.execPath, ['-r', path.join(W, 'relayloop_mock.cjs'), path.join(W, 'autopilot/worker.mjs')], { env, encoding: 'utf8', timeout: 30000 });
   let o = null; try { o = JSON.parse(fs.readFileSync(path.join(dir, 'out.json'), 'utf8')); } catch (e) { }
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
