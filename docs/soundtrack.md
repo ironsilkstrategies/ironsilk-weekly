@@ -1,13 +1,14 @@
 # The daily video's soundtrack
 
 The Daily video job (`.github/workflows/daily-video.yml`, about 10:40 AM Central) scores each video with one of Chris's own
-tracks. The code is `autopilot/soundtrack.mjs`; the tests are `soundtrack1207_test.mjs`.
+tracks and a machine sound on every move. The code is `autopilot/soundtrack.mjs` (the music and the mix) and
+`autopilot/soundfx.mjs` (the machine sounds, timed from `motion.mjs`'s cue sheet); the tests are `soundtrack1207_test.mjs`.
 
 ## Where the tracks live
 
 On their own branch, `soundtrack`, never on `main` (main is the public site, and every page deploy would carry them).
 The workflow checks that branch out into `./soundtrack` before it draws the video. If the branch is missing or empty, the
-video goes out silent, exactly as before.
+video still gets the machine sounds, with no music.
 
 To keep the tracks out of this public repo, put them in a private repo instead and set the repository variable
 `SOUNDTRACK_REPO` (and `SOUNDTRACK_REF` if the branch isn't called `soundtrack`). A private repo also needs a read token
@@ -22,29 +23,40 @@ to add it.
 `tracks.json` beside the files is optional:
 
 ```json
-{ "by": "Chris Fleming / D-Link",
-  "tracks": { "The Formula.mp3": { "title": "The Formula", "start": 99, "gain": 0 },
+{ "by": "RickeyTru",
+  "tracks": { "The Formula.mp3": { "title": "The Formula", "start": 0, "gain": 0 },
+              "Vocal Cut.mp3": { "instrumental": false },
               "Old One.mp3": { "off": true } } }
 ```
 
-- `title`: the name in the DM and the on-screen credit (default: the file name)
-- `start`: the second to start from (default: the job finds the track's hook itself)
-- `gain`: dB up or down after the loudness match (-12 to +6)
+- `title`: the name in the DM and the on-screen credit (default: the file name), shown as "The Formula (Instrumental)"
+- `instrumental`: false leaves "(Instrumental)" off that title
+- `by`: who produced it (default `RickeyTru`)
+- `start`: the second to start from (default: the top, with the drop found)
+- `gain`: dB up or down after the level match (-12 to +6)
 - `off`: true benches a track without deleting it
 
 ## Switches (repository variables, all optional)
 
 | Variable | What it does |
 | --- | --- |
-| `VIDEO_TRACK` | part of a file name to pin one track, `random`, or `off` for a silent video |
-| `VIDEO_MUSIC_CREDIT` | `on` puts `MUSIC · <TRACK> · CHRIS FLEMING / D-LINK` on screen for a few seconds (off by default) |
-| `VIDEO_MUSIC_LUFS` | how loud the music sits, default `-16` |
+| `VIDEO_TRACK` | part of a file name to pin one track, `random`, or `off` for no music |
+| `VIDEO_MUSIC_CREDIT` | `on` puts `MUSIC · THE FORMULA (INSTRUMENTAL)` over `PRODUCED BY RICKEYTRU` on screen for a few seconds (off by default) |
+| `VIDEO_MUSIC_START` | blank: from the top so the drop plays; `hook`: the loudest stretch; a number: that second |
+| `VIDEO_MUSIC_LUFS` | how loud the music sits, default `-14` (where TikTok, Reels and Shorts play) |
+| `VIDEO_SFX` | `off` drops the machine sounds |
+| `VIDEO_SFX_DB` | the machine sounds up or down, -12 to +6 dB |
 
 ## How a video is scored
 
 1. One track a day, in turn by file name.
-2. The loudest stretch the length of the video, with no dead second inside it, starting on the nearest hit. Close calls
-   rotate by day, so a track opens on a different part each time it comes round.
-3. Matched to -16 LUFS (true peak -1.5 dB), 0.6 s fade in, 1.8 s fade out, cut to the video's exact length (a short track loops).
-4. The video picture is copied untouched (redrawn only when the credit is on).
-5. Anything that goes wrong hands back the silent video, so the post still goes out.
+2. From the top of the track, so the build and the drop play. Leading silence is skipped. The first drop is found (the first
+   second that jumps 8 dB over the 4 s before it); if it would land in the closing fade, just enough intro is cut that it hits
+   with 2.5 s of video left.
+3. One fixed gain per track, from the loudness of the whole track, so the build stays quiet and the drop still hits; a
+   limiter keeps the peaks under -1 dB. A click-free start, a 1.8 s fade out, cut to the video's exact length (a short track loops).
+4. The machine: a synthesised hit for every move (the boot on the opening sting, ratchets and servos as parts lock in, slides,
+   stamps, counters ticking, a wipe between parts), timed from the motion's own cue sheet. The music ducks a few dB under each hit.
+5. The video picture is copied untouched (redrawn only when the credit is on).
+6. Anything that goes wrong falls back a step: music and machine, then music alone, then machine alone, then the silent
+   video, so the post still goes out.

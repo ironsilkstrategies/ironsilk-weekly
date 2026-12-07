@@ -4,7 +4,8 @@
      · the day's debate when the board has one (the open beta), worded as sports talk so TikTok doesn't read it as gambling
        (no odds, no lines, no "bet", no units) — or yesterday's receipts from the public record
      · 4–5 frames, 4 seconds each, crossfaded (ffmpeg: H.264, 30 fps); since Dec 7 scored with one of Chris's own tracks
-       (soundtrack.mjs, a different one each day), silent only if no track can be laid under it
+       (soundtrack.mjs, a different one each day, from the top so the drop plays) and machine sounds on every move
+       (soundfx.mjs, timed from motion.mjs's cue sheet); silent only if neither can be laid under it
    and DMs it to the owner with a caption, ready to post to TikTok, Reels and Shorts. VIDEO_TO=channel also posts it on the free
    channel. Only public data (the public picks.json and the public feeds); the bot token is the only secret, never printed. */
 import { spawnSync } from 'node:child_process';
@@ -78,12 +79,13 @@ export async function main(deps = {}) { const now = deps.now || Date.now(), toda
   let mp4 = deps.encode ? null : await (deps.motion || Mo.renderVideo)(spec), how = 'motion';
   if (!mp4) { const pngs = await renderFrames(spec, deps); if (!pngs) { log('no picture renderer installed'); return 0; } mp4 = (deps.encode || encode)(pngs); how = 'stills'; }
   if (!mp4) return 0;
-  /* Dec 7 · scored with one of Chris's tracks (a different one each day, from the soundtrack store); silent if that can't be done */
-  let music = null; try { const sc = await (deps.score || St.score)(mp4, { day: today }); if (sc && sc.mp4 && sc.mp4.length) { mp4 = sc.mp4; music = sc.track || null; } } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
-  log('video ·', how, '·', spec.kind, '·', spec.title, '·', (mp4.length / 1e6).toFixed(2), 'MB ·', spec.frames.length, 'parts', music ? '· ♪ ' + music.title : '· silent');
+  /* Dec 7 · scored with one of Chris's tracks (a different one each day, from the soundtrack store) and a machine hit on every move; silent if that can't be done */
+  let cues = []; try { cues = how === 'motion' ? Mo.cues(spec) : Mo.stillCues(spec.frames.length); } catch (e) { cues = []; }
+  let music = null, sfx = false; try { const sc = await (deps.score || St.score)(mp4, { day: today, cues }); if (sc && sc.mp4 && sc.mp4.length) { mp4 = sc.mp4; music = sc.track || null; sfx = !!sc.sfx; } } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
+  log('video ·', how, '·', spec.kind, '·', spec.title, '·', (mp4.length / 1e6).toFixed(2), 'MB ·', spec.frames.length, 'parts', music ? '· ♪ ' + (music.label || music.title) : '· no music', sfx ? '· machine sounds' : '');
   const chan = ((feed.social && feed.social.tg) || '').match(/t\.me\/([A-Za-z0-9_]{4,})/); const chanAt = chan ? '@' + chan[1] : null;
   const ids = String(env.VIDEO_OWNER_ID || '').split(/[\s,]+/).filter(x => /^\d{3,20}$/.test(x)); const who = ids.length ? ids : await owners([chanAt].filter(Boolean), F);
-  const cap = `🎬 Today's video: ${spec.kind === 'debate' ? 'the debate' : 'yesterday\'s receipts'} (${spec.title}). Save it, then post it to TikTok, Reels and Shorts.${music ? `\n🎵 Music: ${music.title} (${music.by})` : ''}\n\nCaption:\n${spec.caption}`;
+  const cap = `🎬 Today's video: ${spec.kind === 'debate' ? 'the debate' : 'yesterday\'s receipts'} (${spec.title}). Save it, then post it to TikTok, Reels and Shorts.${music ? `\n🎵 ${music.line || `Music: ${music.title} · Produced by ${music.by}`}` : ''}\n\nCaption:\n${spec.caption}`;
   let sent = 0; for (const id of who) if (await sendVideo(id, mp4, cap, F)) sent++;
   if (/channel/.test(String(env.VIDEO_TO || '').toLowerCase()) && chanAt && await sendVideo(chanAt, mp4, spec.caption, F)) sent++;
   log(sent ? `sent to ${sent} chat(s)` : 'couldn\'t send it (has the owner pressed Start on the bot?)'); return sent; }

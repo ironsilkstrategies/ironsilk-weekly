@@ -7,24 +7,36 @@
        tracks.json beside them is optional (a title, a start second, a gain, "off": true to bench one)
      · rotation: one track a day, in turn by file name (day 1 the first, day 2 the next…), so every track gets its day.
        VIDEO_TRACK=<part of a file name> pins one, VIDEO_TRACK=random draws one, VIDEO_TRACK=off keeps the video silent
-     · the cut: the video is ~15–21 s and the tracks are minutes, so it finds the track's hook itself: the loudest stretch the
-       length of the video (energy windows), then snaps the start to the nearest hit (an onset), so it comes in on the beat
-       rather than mid-note. Close calls rotate by day, so the same track opens on a different part each time it comes round
-     · the mix: loudness-matched to -16 LUFS (VIDEO_MUSIC_LUFS; true peak -1.5 dB) so every track sits at the same level,
-       a short fade in, a 1.8 s fade out on the last frame, cut to the video's exact length (a short track loops)
-     · optional on-screen credit ("MUSIC · THE FORMULA · CHRIS FLEMING / D-LINK", VIDEO_MUSIC_CREDIT=on), off by default
+     · the cut (Dec 7, Chris: "use the beginning of the tracks so they can have the drops"): from the top, so the build and
+       the drop play. Leading silence is skipped, and the first drop is found (the first second that jumps 8 dB over the 4 s
+       before it); if it would land in the closing fade, just enough of the intro is cut that it hits with 2.5 s of the video
+       left to ride. VIDEO_MUSIC_START=hook brings back the older cut (the loudest stretch, snapped to a hit, rotating by day);
+       a number of seconds starts there; tracks.json's "start" pins one track
+     · the mix: one fixed gain per track, from the loudness of the whole track (-14 LUFS, where TikTok, Reels and Shorts play; VIDEO_MUSIC_LUFS), so every track
+       sits at the same level and the build stays quiet and the drop still hits (a limiter keeps the peaks under -1 dB);
+       a click-free start, a 1.8 s fade out on the last frame, cut to the video's exact length (a short track loops, inside the filter)
+     · the machine (Dec 7, Chris: "futuristic sound fx for how the video is transitioning moving parts like a machine or
+       robot"): soundfx.mjs synthesises a hit for every move (boot, ratchets, servos, slides, stamps, counters, wipes), timed
+       from motion.mjs's own cue sheet; the music ducks a few dB under each hit. VIDEO_SFX=off drops them, VIDEO_SFX_DB
+       moves them (-12..+6 dB). With no tracks at all the video still gets the machine sounds
+     · optional on-screen credit ("MUSIC · THE FORMULA (INSTRUMENTAL)" over "PRODUCED BY RICKEYTRU", VIDEO_MUSIC_CREDIT=on), off by default
      · never in the way: anything that goes wrong (no store, no ffmpeg, a bad file, a check on the result) hands back the
-       silent video untouched, so the post still goes out. score() never throws. */
+       silent video untouched, so the post still goes out (music and machine → music alone → machine alone → silent).
+       score() never throws. */
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import * as Fx from './soundfx.mjs';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const log = (...a) => console.log('[soundtrack]', ...a);
 export const AUDIO = /\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i;
-export const DEFAULT_BY = 'Chris Fleming / D-Link';
+export const DEFAULT_BY = 'RickeyTru';   /* Dec 7, Chris: "it'll always be produced by RickeyTru" */
+/* Dec 7, Chris: "the title should be followed with 'instrumental'": The Formula → "The Formula (Instrumental)" ("instrumental": false in tracks.json skips it) */
+export const label = t => { const ti = String(t.title || '').trim(); return t.instrumental === false || /instrumental/i.test(ti) ? ti : `${ti} (Instrumental)`; };
+export const creditLine = t => `Music: ${label(t)} · Produced by ${t.by || DEFAULT_BY}`;
 export const W = 1080, H = 1920;
 
 /* ── the store: every audio file in the folder, with tracks.json's notes on top ── */
@@ -35,7 +47,7 @@ export function listTracks(dir) {
   const notes = (man && typeof man.tracks === 'object' && man.tracks) || {}, by = typeof man.by === 'string' && man.by.trim() ? man.by.trim() : DEFAULT_BY;
   return names.filter(n => AUDIO.test(n) && !n.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
     .map(n => { const o = notes[n] && typeof notes[n] === 'object' ? notes[n] : {}; let size = 0; try { size = statSync(path.join(dir, n)).size; } catch (e) {}
-      return { file: path.join(dir, n), name: n, title: String(o.title || n.replace(AUDIO, '')).trim(), by: String(o.by || by).trim(),
+      return { file: path.join(dir, n), name: n, title: String(o.title || n.replace(AUDIO, '')).trim(), by: String(o.by || by).trim(), instrumental: o.instrumental !== false,
         start: Number.isFinite(o.start) ? Math.max(0, o.start) : null, gain: Number.isFinite(o.gain) ? Math.max(-12, Math.min(6, o.gain)) : 0, off: o.off === true, size }; })
     .filter(t => !t.off && t.size > 1024); }
 
@@ -76,27 +88,61 @@ export function chooseStart(e, len, day = '', block = BLOCK) {
   for (let i = Math.max(1, i0 - r); i <= Math.min(lastStart, i0 + r); i++) { const f = db(e[i]) - db(e[i - 1]); if (f > bf) { bf = f; bi = i; } }
   return Math.max(0, +(bi * block).toFixed(2)); }
 
+/* the cut from the top: skip the leading silence, find the first drop, and only trim the intro if the drop would fall in the fade */
+export function findDrop(e, block = BLOCK, from = 0) {
+  if (!e || e.length < 4 / block) return null; const db = x => 10 * Math.log10(x + 1e-10), sec = Math.round(1 / block), back = Math.round(4 / block);
+  const pre = new Float64Array(e.length + 1); for (let i = 0; i < e.length; i++) pre[i + 1] = pre[i] + e[i];
+  const win = (i, n) => db((pre[Math.min(e.length, i + n)] - pre[i]) / Math.max(1, Math.min(n, e.length - i)));
+  const all = []; for (let i = 0; i + sec <= e.length; i += sec) all.push(win(i, sec)); all.sort((a, b) => a - b);
+  const body = all[Math.floor(all.length * 0.75)];   /* how loud the track's body runs: a drop reaches near it */
+  for (let i = Math.max(back, Math.round(from / block)); i + sec <= e.length; i++) {
+    const after = win(i, sec), before = win(i - back, back);
+    if (after >= before + 8 && after >= body - 6) { let bk = i, bf = -Infinity;   /* snap to the hit itself: the biggest jump inside that second */
+      for (let k = Math.max(1, i - 2); k <= Math.min(e.length - 1, i + sec); k++) { const f = db(e[k]) - db(e[k - 1]); if (f > bf) { bf = f; bk = k; } }
+      return +(bk * block).toFixed(2); } }
+  return null; }
+export function topStart(e, len, block = BLOCK, opt = {}) {
+  const fade = opt.fadeOut ?? 1.8, ride = opt.ride ?? 2.5; if (!e || !e.length) return { start: 0, drop: null };
+  const db = x => 10 * Math.log10(x + 1e-10); let peak = -Infinity; for (const v of e) peak = Math.max(peak, db(v));
+  let lead = 0; while (lead < e.length - 1 && db(e[lead]) < peak - 40) lead++; const s0 = +(lead * block).toFixed(2);
+  const drop = findDrop(e, block, s0); if (drop == null) return { start: s0, drop: null };
+  const latest = Math.max(0, len - fade - ride);   /* the drop should hit by here */
+  const start = drop - s0 > latest ? +(drop - latest).toFixed(2) : s0;
+  return { start, drop: +(drop - start).toFixed(2) }; }
+
+/* the gain: the whole track's loudness, measured once, so one fixed gain sets its level without flattening the build */
+export function loudness(file, ff) { const r = spawnSync(ff, ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], { encoding: 'utf8', timeout: 90000 });
+  const m = /"input_i"\s*:\s*"(-?[\d.]+|-inf)"/.exec(String(r.stderr || '')); const v = m ? +m[1] : NaN; return Number.isFinite(v) && v > -60 ? v : null; }
+
 /* the mix: video copied as is (or redrawn with the credit laid over), the track cut, matched, faded and fitted to the video */
-export function mixArgs({ video, track, out, start = 0, len, lufs = -16, gain = 0, credit = null, loop = false, fadeIn = 0.6, fadeOut = 1.8 }) {
-  const L = Math.max(1, +len), fo = Math.min(fadeOut, L / 3), fi = Math.min(fadeIn, L / 4);
-  const a = ['-y', '-hide_banner', '-loglevel', 'error', '-i', video];
-  if (loop) a.push('-stream_loop', '-1'); a.push('-ss', String(start), '-i', track);
-  if (credit) a.push('-loop', '1', '-framerate', '30', '-t', L.toFixed(2), '-i', credit.png);
-  const af = `[1:a]atrim=0:${L.toFixed(3)},asetpts=PTS-STARTPTS,loudnorm=I=${lufs}:TP=-1.5:LRA=11,aresample=48000,volume=${gain}dB,`
-    + `afade=t=in:st=0:d=${fi.toFixed(2)},afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo.toFixed(2)},apad[a]`;
+export function mixArgs({ video, track = null, sfx = null, out, start = 0, len, lufs = -14, gain = 0, measured = null, sfxDb = 0, credit = null, loop = false, trackDur = 0, fadeIn = 0.04, fadeOut = 1.8 }) {
+  const L = Math.max(1, +len), fo = Math.min(fadeOut, L / 3), fi = Math.min(fadeIn, L / 4), a = ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', video]; let n = 1, ti = -1, si = -1, ci = -1;
+  if (track) { a.push('-ss', String(loop ? 0 : start), '-i', track); ti = n++; }   /* a short track loops in the filter (aloop): ffmpeg 6's -stream_loop hangs here */
+  if (sfx) { a.push('-i', sfx); si = n++; }
+  if (credit) { a.push('-loop', '1', '-framerate', '30', '-t', L.toFixed(2), '-i', credit.png); ci = n++; }
+  const f = [], st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+  if (ti >= 0) f.push(`[${ti}:a]${loop ? `aresample=48000,aloop=loop=-1:size=${Math.ceil((Math.max(1, +trackDur || L) + 1) * 48000)},` : ''}atrim=0:${L.toFixed(3)},asetpts=PTS-STARTPTS,`
+    + (measured != null ? `volume=${(lufs - measured + gain).toFixed(2)}dB,` : `loudnorm=I=${lufs}:TP=-1.5:LRA=11,volume=${gain}dB,`)
+    + `${st},afade=t=in:st=0:d=${fi.toFixed(2)},afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo.toFixed(2)}[m]`);
+  if (si >= 0) f.push(`[${si}:a]atrim=0:${L.toFixed(3)},asetpts=PTS-STARTPTS,${st},volume=${sfxDb}dB${ti >= 0 ? ',asplit=2[s1][s2]' : '[s1]'}`);
+  const lim = 'alimiter=limit=0.89:attack=4:release=60:level=0,apad[a]';
+  if (ti >= 0 && si >= 0) f.push('[m][s2]sidechaincompress=threshold=0.05:ratio=3.5:attack=4:release=220:knee=4[md]', `[md][s1]amix=inputs=2:duration=first:normalize=0,${lim}`);
+  else f.push(`[${ti >= 0 ? 'm' : 's1'}]${lim}`);
   if (credit) { const s = credit.from, e = credit.to;
-    a.push('-filter_complex', `${af};[2:v]format=rgba,fade=t=in:st=${s}:d=0.5:alpha=1,fade=t=out:st=${(e - 0.6).toFixed(2)}:d=0.6:alpha=1[cr];[0:v][cr]overlay=0:0:enable='between(t,${s},${e})',format=yuv420p[v]`,
-      '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-r', '30'); }
-  else a.push('-filter_complex', af, '-map', '0:v', '-map', '[a]', '-c:v', 'copy');
-  a.push('-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-t', L.toFixed(3), '-shortest', '-movflags', '+faststart', out); return a; }
+    f.push(`[${ci}:v]format=rgba,fade=t=in:st=${s}:d=0.5:alpha=1,fade=t=out:st=${(e - 0.6).toFixed(2)}:d=0.6:alpha=1[cr]`, `[0:v][cr]overlay=0:0:enable='between(t,${s},${e})',format=yuv420p[v]`);
+    a.push('-filter_complex', f.join(';'), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-r', '30'); }
+  else a.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy');
+  a.push('-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-t', L.toFixed(3), '-movflags', '+faststart', out); return a; }   /* -t, never -shortest: with a seek into the track it drops the audio */
 
 /* the credit: a clear 1080×1920 sheet with one line under the "FOR ENTERTAINMENT · 21+" footer, drawn with the video's own type */
 export function creditTree(track) { const h = (type, style, ...c) => ({ type, props: { style: { display: 'flex', ...style }, children: c.flat().filter(Boolean) } });
-  const line = `MUSIC · ${String(track.title).toUpperCase()} · ${String(track.by).toUpperCase()}`.slice(0, 64);
+  const one = `MUSIC · ${label(track).toUpperCase()}`.slice(0, 46), two = `PRODUCED BY ${String(track.by || DEFAULT_BY).toUpperCase()}`.slice(0, 46);
   return h('div', { width: W, height: H, position: 'relative' },
-    h('div', { position: 'absolute', left: 84, top: 1432, alignItems: 'center', gap: 14 },
-      h('div', { width: 10, height: 10, borderRadius: 5, background: '#F2C94C' }),
-      h('div', { fontFamily: 'Mono', fontWeight: 500, fontSize: 22, letterSpacing: 4, color: '#C9D2DE' }, line))); }
+    h('div', { position: 'absolute', left: 84, top: 1426, flexDirection: 'column', gap: 8 },
+      h('div', { alignItems: 'center', gap: 14 },
+        h('div', { width: 10, height: 10, borderRadius: 5, background: '#F2C94C' }),
+        h('div', { fontFamily: 'Mono', fontWeight: 500, fontSize: 22, letterSpacing: 4, color: '#C9D2DE' }, one)),
+      h('div', { paddingLeft: 24, fontFamily: 'Mono', fontWeight: 500, fontSize: 18, letterSpacing: 4, color: '#8D9AAE' }, two))); }
 async function creditPng(track, dir) { try { const Soc = await import('./social.mjs'); const R = await Soc.renderer(); if (!R) return null;
     let mono = null; try { mono = readFileSync(path.join(HERE, 'node_modules', '@fontsource', 'ibm-plex-mono', 'files', 'ibm-plex-mono-latin-500-normal.woff')); } catch (e) {}
     const fonts = mono ? [...R.fonts, { name: 'Mono', data: mono, weight: 500, style: 'normal' }] : R.fonts;
@@ -105,30 +151,50 @@ async function creditPng(track, dir) { try { const Soc = await import('./social.
 
 /* ── score(): the silent MP4 in, the scored MP4 out (or the silent one back, untouched, if anything at all goes wrong) ── */
 export async function score(mp4, opt = {}) {
-  const env = opt.env || process.env, silent = { mp4, track: null };
+  const env = opt.env || process.env, silent = { mp4, track: null, sfx: false };
   if (!mp4 || !mp4.length) return silent; let dir = null;
   try {
-    const tracks = opt.tracks || listTracks(opt.dir || musicDir(env)); if (!tracks.length) { log('no tracks in the store — the video stays silent'); return silent; }
-    const t = pickTrack(tracks, opt.day, opt.choice ?? env.VIDEO_TRACK); if (!t) { log('music off for today'); return silent; }
     const ff = opt.ffmpeg || FF(env); dir = mkdtempSync(path.join(os.tmpdir(), 'tds-'));
     const vin = path.join(dir, 'in.mp4'), out = path.join(dir, 'out.mp4'); writeFileSync(vin, mp4);
-    const vp = probe(vin, ff); if (!vp.video || vp.dur < 1) { log('couldn\'t read the video'); return silent; }
-    const tp = probe(t.file, ff); if (!tp.audio || tp.dur < 1) { log('couldn\'t read', t.name); return silent; }
-    const len = vp.dur, loop = tp.dur < len + 0.5;
-    const start = loop ? 0 : t.start != null ? Math.min(t.start, Math.max(0, tp.dur - len - 0.5)) : chooseStart(envelope(t.file, ff), len, opt.day);
-    const lufs = Number.isFinite(+env.VIDEO_MUSIC_LUFS) && env.VIDEO_MUSIC_LUFS !== '' && env.VIDEO_MUSIC_LUFS != null ? Math.max(-30, Math.min(-9, +env.VIDEO_MUSIC_LUFS)) : -16;
-    const wantCredit = opt.credit ?? /^(on|yes|true|1)$/i.test(String(env.VIDEO_MUSIC_CREDIT || '').trim());
-    const cpng = wantCredit ? await creditPng(t, dir) : null, credit = cpng ? { png: cpng, from: 1.6, to: Math.min(len - 0.5, 6.6) } : null;
-    const r = spawnSync(ff, mixArgs({ video: vin, track: t.file, out, start, len, lufs, gain: t.gain, credit, loop }), { encoding: 'utf8', timeout: 180000 });
-    if (r.status !== 0) { log('mix failed:', String(r.stderr || (r.error && r.error.message) || '').slice(0, 200)); return silent; }
-    const op = probe(out, ff); if (!op.audio || !op.video || Math.abs(op.dur - len) > 0.6) { log('the mixed file didn\'t check out (audio', op.audio, '· video', op.video, '·', op.dur.toFixed(2), 's of', len.toFixed(2), ')'); return silent; }
-    const res = readFileSync(out); if (res.length < mp4.length * 0.5) { log('the mixed file came out too small'); return silent; }
-    log(`♪ ${t.title} · from ${start.toFixed(1)} s${loop ? ' (looped)' : ''} · ${len.toFixed(1)} s · ${lufs} LUFS${credit ? ' · credit on' : ''} · ${(res.length / 1e6).toFixed(2)} MB`);
-    return { mp4: res, track: { name: t.name, title: t.title, by: t.by, start, credit: !!credit } };
+    const vp = probe(vin, ff); if (!vp.video || vp.dur < 1) { log('couldn\'t read the video'); return silent; } const len = vp.dur;
+
+    /* the machine: a hit for every move, from the video's own cue sheet */
+    const sfxOn = !/^(off|no|false|0|none)$/i.test(String(opt.sfx ?? env.VIDEO_SFX ?? '').trim()), cues = Array.isArray(opt.cues) ? opt.cues : [];
+    let sfx = null; if (sfxOn && cues.length) { try { const r = Fx.render(cues, len, { seed: dayNumber(opt.day) || 1207 }); if (r && r.wav && r.events) { sfx = path.join(dir, 'sfx.wav'); writeFileSync(sfx, r.wav); } } catch (e) { log('no machine sounds:', String(e && e.message || e).slice(0, 120)); } }
+    const sfxDb = Number.isFinite(+env.VIDEO_SFX_DB) && env.VIDEO_SFX_DB !== '' && env.VIDEO_SFX_DB != null ? Math.max(-12, Math.min(6, +env.VIDEO_SFX_DB)) : 0;
+
+    /* the music */
+    let t = null; const tracks = opt.tracks || listTracks(opt.dir || musicDir(env));
+    if (!tracks.length) log('no tracks in the store'); else { t = pickTrack(tracks, opt.day, opt.choice ?? env.VIDEO_TRACK); if (!t) log('music off for today'); }
+    let tp = null; if (t) { tp = probe(t.file, ff); if (!tp.audio || tp.dur < 1) { log('couldn\'t read', t.name); t = null; } }
+    let start = 0, drop = null, measured = null, loop = false, credit = null;
+    if (t) { loop = tp.dur < len + 0.5; const mode = String(opt.start ?? env.VIDEO_MUSIC_START ?? '').trim().toLowerCase();
+      if (loop) start = 0;
+      else if (t.start != null) start = Math.min(t.start, Math.max(0, tp.dur - len - 0.5));
+      else if (mode && Number.isFinite(+mode)) start = Math.min(Math.max(0, +mode), Math.max(0, tp.dur - len - 0.5));
+      else if (mode === 'hook') start = chooseStart(envelope(t.file, ff), len, opt.day);
+      else ({ start, drop } = topStart(envelope(t.file, ff, Math.min(tp.dur, len + 60)), len));
+      measured = loudness(t.file, ff);
+      const wantCredit = opt.credit ?? /^(on|yes|true|1)$/i.test(String(env.VIDEO_MUSIC_CREDIT || '').trim());
+      const cpng = wantCredit ? await creditPng(t, dir) : null; credit = cpng ? { png: cpng, from: 1.6, to: Math.min(len - 0.5, 6.6) } : null; }
+    if (!t && !sfx) return silent;
+    const lufs = Number.isFinite(+env.VIDEO_MUSIC_LUFS) && env.VIDEO_MUSIC_LUFS !== '' && env.VIDEO_MUSIC_LUFS != null ? Math.max(-30, Math.min(-9, +env.VIDEO_MUSIC_LUFS)) : -14;
+
+    /* music and machine → music alone → machine alone; each checked, the first that checks out wins */
+    const tries = []; if (t && sfx) tries.push({ track: t.file, sfx }); if (t) tries.push({ track: t.file, sfx: null }); if (sfx) tries.push({ track: null, sfx });
+    for (const k of tries) { try { rmSync(out, { force: true }); } catch (e) {}
+      const r = spawnSync(ff, mixArgs({ video: vin, track: k.track, sfx: k.sfx, out, start, len, lufs, gain: t ? (+t.gain || 0) : 0, measured, sfxDb, credit: k.track ? credit : null, loop, trackDur: tp ? tp.dur : 0 }), { encoding: 'utf8', timeout: 180000 });
+      if (r.status !== 0) { log('mix failed', k.track ? (k.sfx ? '(music + machine)' : '(music)') : '(machine)', String(r.stderr || (r.error && r.error.message) || '').slice(0, 200)); continue; }
+      const op = probe(out, ff); if (!op.audio || !op.video || Math.abs(op.dur - len) > 0.6) { log('the mixed file didn\'t check out (audio', op.audio, '· video', op.video, '·', op.dur.toFixed(2), 's of', len.toFixed(2), ')'); continue; }
+      const res = readFileSync(out); if (res.length < mp4.length * 0.5) { log('the mixed file came out too small'); continue; }
+      const music = k.track ? { name: t.name, title: t.title, label: label(t), line: creditLine(t), by: t.by, start, drop, credit: !!credit } : null;
+      log(`${music ? `♪ ${music.label} · from ${start.toFixed(1)} s${drop != null ? ` · drop at ${drop.toFixed(1)} s` : ''}${loop ? ' (looped)' : ''} · ${measured != null ? `gain ${(lufs - measured + (+t.gain || 0)).toFixed(1)} dB` : 'loudnorm'}${credit ? ' · credit on' : ''}` : 'no music'}${k.sfx ? ` · machine sounds (${cues.length} hits)` : ''} · ${len.toFixed(1)} s · ${(res.length / 1e6).toFixed(2)} MB`);
+      return { mp4: res, track: music, sfx: !!k.sfx }; }
+    return silent;
   } catch (e) { log('skipped:', String(e && e.message || e).slice(0, 160)); return silent; }
   finally { if (dir) try { rmSync(dir, { recursive: true, force: true }); } catch (e) {} } }
 
 /* `node autopilot/soundtrack.mjs in.mp4 out.mp4 [day] [track]`: score a video by hand (for a quick listen) */
 if (import.meta.url === 'file://' + process.argv[1]) { const [, , inp, outp, day, choice] = process.argv;
   if (!inp || !outp || !existsSync(inp)) { console.log('usage: node autopilot/soundtrack.mjs in.mp4 out.mp4 [YYYY-MM-DD] [track]'); process.exit(1); }
-  score(readFileSync(inp), { day: day || '', choice }).then(r => { writeFileSync(outp, r.mp4); console.log(r.track ? `scored with ${r.track.title}` : 'left silent'); }); }
+  score(readFileSync(inp), { day: day || '', choice }).then(r => { writeFileSync(outp, r.mp4); console.log(r.track ? `scored with ${r.track.label}` : r.sfx ? 'machine sounds only' : 'left silent'); }); }

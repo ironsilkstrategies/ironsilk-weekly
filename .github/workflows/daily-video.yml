@@ -51,5 +51,8 @@ jobs:
           VIDEO_OWNER_ID: ${{ vars.VIDEO_OWNER_ID }} # optional: the owner's Telegram id (else the creator of the free channel)
           MUSIC_DIR: soundtrack                      # where the tracks were checked out (empty or missing = a silent video)
           VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}       # optional: part of a file name to pin one track, "random", or "off" for silence
-          VIDEO_MUSIC_CREDIT: ${{ vars.VIDEO_MUSIC_CREDIT }}   # optional: "on" puts "MUSIC · <TRACK> · CHRIS FLEMING / D-LINK" on screen (off by default)
-          VIDEO_MUSIC_LUFS: ${{ vars.VIDEO_MUSIC_LUFS }}       # optional: how loud the music sits (default -16 LUFS)
+          VIDEO_MUSIC_CREDIT: ${{ vars.VIDEO_MUSIC_CREDIT }}   # optional: "on" puts "MUSIC · <TRACK> (INSTRUMENTAL) / PRODUCED BY RICKEYTRU" on screen (off by default)
+          VIDEO_MUSIC_LUFS: ${{ vars.VIDEO_MUSIC_LUFS }}       # optional: how loud the music sits (default -14 LUFS)
+          VIDEO_MUSIC_START: ${{ vars.VIDEO_MUSIC_START }}     # optional: blank = from the top (the drop plays), "hook" = the loudest stretch, or a second
+          VIDEO_SFX: ${{ vars.VIDEO_SFX }}                     # optional: "off" drops the machine sounds on every move
+          VIDEO_SFX_DB: ${{ vars.VIDEO_SFX_DB }}               # optional: move the machine sounds up or down (-12..6 dB)

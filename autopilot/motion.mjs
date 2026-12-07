@@ -314,3 +314,39 @@ export async function renderVideo(spec, opt = {}) { if (!spec || !spec.frames ||
 /* a single still (for a quick look, and the tests) */
 export async function still(spec, t) { if (!await assets()) return null; const svg = await A.R.satori(frameAt(t, spec, plan(spec)), { width: W, height: H, fonts: A.fonts });
   return Buffer.from(new A.R.Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng()); }
+
+/* ── Dec 7 · the cue sheet: every move in the video, timed off the same numbers that draw it, so soundfx.mjs can put a
+   machine sound on each one (the sting powering up, teeth ratcheting, the badge docking, kickers typing, lines servoing
+   in, chips spinning down and locking, stamps slamming, numbers ticking, the beam sweeping between parts). Times in
+   seconds from the first frame; `d` is how long a move runs, `n` how many ticks or letters, `p` a pitch hint (0–1). ── */
+const STAMP_HIT = 0.16;   /* slam(): the stamp is down (scale back to 1) about this far into its 0.42 s */
+export function cues(spec) { if (!spec || !spec.frames || !spec.frames.length) return [];
+  const P = plan(spec), out = [], at = (t, kind, o = {}) => { if (t >= 0 && t < P.total) out.push({ t: +t.toFixed(3), kind, ...o }); };
+  const kick = (s, i, text) => { const n = `${String(i + 1).padStart(2, '0')} · ${up(text)}`.length; at(s, 'type', { d: 0.55, n }); };
+  const lines = (s, text, start = 0.2) => stack(text).forEach((_, i) => at(s + start + i * 0.13, 'servo', { d: 0.4, p: 0.35 + i * 0.15 }));
+  /* the intro sting */
+  at(0, 'boot', { d: 0.75 }); at(0.15, 'ratchet', { d: 0.5, n: 30 }); at(0.42, 'lock', { p: 0.2 });
+  'THEDESK'.split('').forEach((_, i) => at(0.35 + i * 0.045, 'blip', { p: 0.3 + i * 0.08 }));
+  const line = up(`${spec.kind === 'debate' ? 'The Desk Debate' : 'Receipts'} · ${spec.day || ''}`); at(0.55, 'type', { d: 0.5, n: line.length });
+  at(INTRO - 0.5, 'servo', { d: 0.5, p: 0.15 }); at(INTRO - 0.04, 'lock', { p: 0.55 });
+  let sideN = 0;
+  P.parts.forEach((p, idx) => { const s = p.start, f = p.f, last = idx === P.parts.length - 1;
+    if (idx > 0) at(s - 0.22, 'sweep', { d: 0.46 });
+    if (!last) at(p.end - 0.32, 'hiss', { d: 0.32 });
+    kick(s, f.k === 'side' ? sideN + 1 : idx, f.kicker);
+    if (f.k === 'hook') { lines(s, f.big); at(s + 0.75, 'slide', { d: 0.5 }); at(s + 1.2 + STAMP_HIT, 'stamp'); }
+    else if (f.k === 'side') { at(s + 0.15, 'slide', { d: 0.5 }); at(s + 0.3, 'spin', { d: 0.6 }); at(s + 0.95, 'lock', { p: 0.35 });
+      at(s + 1.15, 'servo', { d: 0.45, p: 0.6 });
+      if (f.rank && f.rank.of > 1) { at(s + 1.45, 'slide', { d: 0.4 }); at(s + 1.6, 'count', { d: 0.9, n: Math.max(2, Math.min(14, f.rank.of - f.rank.rk + 1)) }); at(s + 2.5, 'chime', { p: 0.6 }); }
+      sideN++; }
+    else if (f.k === 'count') { at(s + 0.2, 'servo', { d: 0.5, p: 0.25 }); const debate = !(spec.kind === 'receipts' || f.rec);
+      if (debate) { const m = String(f.gold || '').match(/^(\d+)\s+of/); at(s + 0.35, 'count', { d: 1.0, n: Math.max(2, Math.min(16, m ? +m[1] : 6)) }); at(s + 0.9, 'charge', { d: 0.9 });
+        const S = f.split || {}; (S.a || []).slice(0, 9).forEach((_, j) => at(s + 1.27 + j * 0.09, 'blip', { p: 0.5 + j * 0.04 })); (S.b || []).slice(0, 9).forEach((_, j) => at(s + 1.67 + j * 0.09, 'blip', { p: 0.3 + j * 0.04 })); }
+      else { const R = f.rec || { w: 0, l: 0 }; at(s + 0.35, 'count', { d: 1.0, n: Math.max(2, Math.min(16, (R.w || 0) + (R.l || 0))) });
+        const seq = (R.seq || []).slice(0, 24); seq.forEach((r, j) => at(s + 0.9 + j * 0.07 + 0.1, 'blip', { p: r === 'W' ? 0.75 : r === 'L' ? 0.2 : 0.45 }));
+        at(s + 1.4, 'slide', { d: 0.4 }); at(s + 2.3, 'chime', { p: 0.7 }); } }
+    else if (f.k === 'list') { (f.rows || []).slice(0, 5).forEach((r, j) => { const t0 = s + 0.3 + j * 0.24; at(t0, 'slide', { d: 0.45, p: 0.3 + j * 0.1 }); if (r.res) at(t0 + 0.4 + STAMP_HIT * 0.8, 'stamp', { p: r.res === 'W' ? 0.7 : 0.3, small: true }); }); }
+    else { lines(s, f.big); at(s + 0.95 + STAMP_HIT, 'stamp'); at(s + 1.25, 'spin', { d: 0.55 }); at(s + 1.8, 'lock', { p: 0.6 }); at(s + 1.6, 'chime', { p: 0.9, d: 1.2 }); } });
+  return out.sort((a, b) => a.t - b.t); }
+/* the stills fallback has no moves of its own, only the crossfades between its cards */
+export function stillCues(n, d = 4, t = 0.5) { const out = [{ t: 0, kind: 'boot', d: 0.75 }]; for (let i = 1; i < n; i++) out.push({ t: +(i * (d - t)).toFixed(3), kind: 'sweep', d: t }); return out; }
