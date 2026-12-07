@@ -119,7 +119,9 @@ try {
     T(p + '.html loads desk-retreat.js right after desk-draft.js, same build', /desk-draft\.js\?v=20261206f"><\/script>\n<script src="min\/desk-retreat\.js\?v=20261206f"><\/script>/.test(h) && !/20261206e/.test(h)); });
   T('min/desk-retreat.js is built', fs.existsSync(path.join(W, 'min/desk-retreat.js')));
   const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), ps = fs.readFileSync(path.join(W, 'desk/sig.js'), 'utf8');
-  T('public app v121 loads sig.js v4; the shell lists both', /app\.js\?v=121/.test(idx) && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes("'app.js?v=121'") && sw.includes("'sig.js?v=4'") && /thedesk-shell-v125/.test(sw));
+  /* v122 (Dec 7, record fix) moved the app on: any app build from v121 up, the index and the shell on the same one */
+  { const av = +((idx.match(/app\.js\?v=(\d+)/) || [])[1] || 0), sv = +((sw.match(/thedesk-shell-v(\d+)/) || [])[1] || 0);
+    T('public app v121+ loads sig.js v4; the shell lists both', av >= 121 && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sig.js?v=4'") && sv >= 125); }
   T('a character page paints The Retreat after its Signature strengths', /sigHtml\(H\.c, H\) \+ retreatHtml\(H\.c, H\) \+ licHtml/.test(ps));
 } catch (e) { T('files', false, e.stack); }
 /* 11 · the public card renders */
