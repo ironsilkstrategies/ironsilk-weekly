@@ -72,30 +72,34 @@ Dr.reset(); const [sc] = await quiet(() => St.score(readFileSync(silentV), { day
 const out1 = path.join(tmp, 'scored.mp4'); writeFileSync(out1, sc.mp4);
 T('the day\'s Drive track is brought down and laid under the video, marked as its premiere', sc.track && sc.track.name === 'Brand New.mp3' && sc.track.source === 'drive' && sc.track.premiere === true && /Audio: aac/.test(probe(out1)) && sc.sfx === true, JSON.stringify(sc.track));
 
-/* ── new tracks land in the private repo (Chris: "Use the private repo"), never a public one ── */
+/* ── new tracks land on this repo's soundtrack branch (Chris: "just put the music in the public repo", no keys or tokens) ── */
 const Sy = await import(ROOT + '/autopilot/synctracks.mjs');
-let REPO = { private: true }, PUTS = [], HAVE = ['The Formula.mp3', 'tracks.json'];
+let REPO = { default_branch: 'main' }, PUTS = [], HAVE = ['The Formula.mp3', 'tracks.json'];
 const ghf = async (u, o = {}) => { u = String(u); if (!u.startsWith('https://api.github.com')) return google(u, o);
   const R = (code, body) => ({ ok: code < 300, status: code, json: async () => body });
-  if (!/Bearer ghp_TEST/.test(o.headers && o.headers.Authorization)) return R(401, {});
-  if (/\/repos\/ironsilkstrategies\/ironsilk-soundtrack$/.test(u)) return R(200, { full_name: 'ironsilkstrategies/ironsilk-soundtrack', ...REPO });
-  if (/\/contents\?ref=main$/.test(u)) return R(200, HAVE.map(n => ({ type: 'file', name: n })));
+  if (!/Bearer ghs_BUILTIN/.test(o.headers && o.headers.Authorization)) return R(401, {});
+  if (/\/repos\/ironsilkstrategies\/ironsilk-weekly$/.test(u)) return R(200, { full_name: 'ironsilkstrategies/ironsilk-weekly', ...REPO });
+  if (/\/contents\?ref=soundtrack$/.test(u)) return R(200, HAVE.map(n => ({ type: 'file', name: n })));
   if (/\/contents\?ref=nobranch$/.test(u)) return R(404, { message: 'No commit found for the ref nobranch' });
   if (o.method === 'PUT') { const b = JSON.parse(o.body); PUTS.push({ path: decodeURIComponent(u.split('/contents/')[1]), ...b, content: b.content.length }); return R(201, {}); }
   return R(404, {}); };
-const senv = { ...env, SOUNDTRACK_SYNC_TOKEN: 'ghp_TEST', GITHUB_REPOSITORY: 'ironsilkstrategies/ironsilk-weekly' };
+const senv = { ...env, GITHUB_TOKEN: 'ghs_BUILTIN', GITHUB_REPOSITORY: 'ironsilkstrategies/ironsilk-weekly' };
 Dr.reset(); let [sy, syl] = await quiet(() => Sy.sync({ env: senv, fetch: ghf }));
-T('a new track in the folder is copied to the private ironsilk-soundtrack repo (main); one already there is left alone', sy.added.sort().join('|') === 'Brand New.mp3|SMURFIN & SURFIN.mp3' && sy.had.join() === 'The Formula.mp3' && PUTS.length === 2 && PUTS.every(p => p.branch === 'main' && p.content > 100 && !p.sha) && PUTS.some(p => p.path === 'SMURFIN & SURFIN.mp3'), JSON.stringify(sy) + syl.join(' / '));
-PUTS = []; Dr.reset(); REPO = { private: false }; [sy, syl] = await quiet(() => Sy.sync({ env: senv, fetch: ghf })); REPO = { private: true };
-T('…a repo GitHub says is public gets nothing', PUTS.length === 0 && /public/.test(sy.why));
-Dr.reset(); [sy] = await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_REPO: 'IronSilkStrategies/ironsilk-weekly' }, fetch: ghf }));
-T('…nor this public repo; no write token or an unreachable repo copies nothing', PUTS.length === 0 && /this public repo/.test(sy.why) && /no write token/.test((await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_SYNC_TOKEN: '' }, fetch: ghf })))[0].why) && /not reach|can't reach/.test((await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_REPO: 'someone/else' }, fetch: ghf })))[0].why));
+T('a new track in the folder is added to this repo\'s soundtrack branch with the built-in token; one already there is left alone', sy.added.sort().join('|') === 'Brand New.mp3|SMURFIN & SURFIN.mp3' && sy.had.join() === 'The Formula.mp3' && PUTS.length === 2 && PUTS.every(p => p.branch === 'soundtrack' && p.content > 100 && !p.sha) && PUTS.some(p => p.path === 'SMURFIN & SURFIN.mp3'), JSON.stringify(sy) + syl.join(' / '));
+PUTS = []; Dr.reset();
+for (const ref of ['main', 'MASTER', '']) { [sy] = await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_REF: ref || ' ' }, fetch: ghf })); }
+T('…never to main or master', PUTS.length === 0 && /won't write tracks/.test(sy.why));
+Dr.reset(); REPO = { default_branch: 'soundtrack' }; [sy] = await quiet(() => Sy.sync({ env: senv, fetch: ghf })); REPO = { default_branch: 'main' };
+T('…nor to whatever the default branch is', PUTS.length === 0 && /default branch/.test(sy.why));
+T('…no token or an unreachable repo copies nothing', PUTS.length === 0 && /no GITHUB_TOKEN/.test((await quiet(() => Sy.sync({ env: { ...senv, GITHUB_TOKEN: '' }, fetch: ghf })))[0].why) && /can't reach/.test((await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_REPO: 'someone/else' }, fetch: ghf })))[0].why));
 Dr.reset(); [sy] = await quiet(() => Sy.sync({ env: { ...senv, SOUNDTRACK_REF: 'nobranch' }, fetch: ghf }));
 T('…no branch yet: says so, copies nothing', PUTS.length === 0 && /no "nobranch" branch/.test(sy.why));
+Dr.reset(); [sy] = await quiet(() => Sy.sync({ env: { ...senv, GDRIVE_SA_JSON: '' }, fetch: ghf }));
+T('…no Drive key: says so, copies nothing', PUTS.length === 0 && /no tracks in the Production folder/.test(sy.why));
 Dr.reset(); HAVE = ['the formula.mp3', 'smurfin & surfin.mp3', 'brand new.mp3']; [sy] = await quiet(() => Sy.sync({ env: senv, fetch: ghf }));
 T('…everything already there: nothing written, nothing overwritten', PUTS.length === 0 && sy.had.length === 3 && sy.added.length === 0);
 const syw = readFileSync(ROOT + '/.github/workflows/sync-tracks.yml', 'utf8');
-T('the copy job: every 6 hours, read-only on this repo, the Drive key and its own write token for the private repo only', /cron: '17 \*\/6 \* \* \*'/.test(syw) && /contents: read/.test(syw) && [...new Set(syw.match(/secrets\.\w+/g))].sort().join() === 'secrets.GDRIVE_SA_JSON,secrets.SOUNDTRACK_SYNC_TOKEN');
+T('the copy job: every 6 hours, write only for the soundtrack branch, the built-in token and the Drive key, no other secret', /cron: '17 \*\/6 \* \* \*'/.test(syw) && /contents: write/.test(syw) && /GITHUB_TOKEN: \$\{\{ github\.token \}\}/.test(syw) && [...new Set(syw.match(/secrets\.\w+/g))].sort().join() === 'secrets.GDRIVE_SA_JSON');
 
 /* ── the card plan and its machine ── */
 const card = { kicker: 'Results · Sun, Dec 7', title: 'Results', big: { value: '4-1', label: 'on the day' }, rows: [1, 2, 3, 4, 5].map(i => ({ label: 'Pick ' + i, meta: 'Best 3', res: i === 3 ? 'L' : 'W' })) };
@@ -184,5 +188,7 @@ T('…the Free 3 poster goes through it too, and the owner\'s X kit says "attach
 const wf = readFileSync(ROOT + '/.github/workflows/tg-autopilot.yml', 'utf8'), sp = readFileSync(ROOT + '/.github/workflows/social-post.yml', 'utf8'), dv = readFileSync(ROOT + '/.github/workflows/daily-video.yml', 'utf8');
 T('the autopilot gets ffmpeg (cached, never failing the run) and the video and music switches', /ffmpeg-static@5\.2\.0/.test(wf) && /actions\/cache@v4/.test(wf) && /continue-on-error: true\n\s+run: \|\n\s+D="\$HOME\/\.cache\/thedesk-ffmpeg"/.test(wf) && /POST_VIDEO: \$\{\{ vars\.POST_VIDEO \}\}/.test(wf) && /GDRIVE_SA_JSON: \$\{\{ secrets\.GDRIVE_SA_JSON \}\}/.test(wf) && /GDRIVE_FOLDER: \$\{\{ vars\.GDRIVE_FOLDER \}\}/.test(wf));
 T('the welcome post and the daily video read the same Drive folder', /GDRIVE_SA_JSON/.test(sp) && /ffmpeg-static/.test(sp) && /GDRIVE_SA_JSON: \$\{\{ secrets\.GDRIVE_SA_JSON \}\}/.test(dv));
+const stk = y => /- uses: actions\/checkout@v5\n\s+continue-on-error: true\n\s+with:\n\s+repository: \$\{\{ vars\.SOUNDTRACK_REPO \|\| github\.repository \}\}\n\s+ref: \$\{\{ vars\.SOUNDTRACK_REF \|\| 'soundtrack' \}\}\n\s+path: soundtrack\n\s+persist-credentials: false/.test(y);
+T('the post videos read Chris\'s tracks from the soundtrack branch like the daily video: built-in token, no secret, never failing the run', stk(wf) && stk(sp) && stk(dv) && !/SOUNDTRACK_TOKEN|SOUNDTRACK_SYNC_TOKEN/.test(wf + sp));
 T('the key never lands in a log line in the code', !/log\([^)]*(sa\.key|private_key|GDRIVE_SA_JSON)/.test(readFileSync(ROOT + '/autopilot/drive.mjs', 'utf8')));
 console.log(`${pass} pass / ${fail} fail`); process.exit(fail ? 1 : 0);

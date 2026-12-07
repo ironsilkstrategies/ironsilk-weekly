@@ -24,6 +24,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: autopilot
+      # Dec 7 · Chris's own tracks under the post videos too, from this repo's `soundtrack` branch (the same place the daily video
+      # reads), with the run's built-in token: nothing to set up. If it can't be read, the posts get the machine sounds only.
+      - uses: actions/checkout@v5
+        continue-on-error: true
+        with:
+          repository: ${{ vars.SOUNDTRACK_REPO || github.repository }}
+          ref: ${{ vars.SOUNDTRACK_REF || 'soundtrack' }}
+          path: soundtrack
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '20'
