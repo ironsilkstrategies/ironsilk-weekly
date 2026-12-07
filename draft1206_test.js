@@ -110,9 +110,9 @@ try {
   T('co-signs and the Signature SGP are sealed like every call off the beta', /cosign:c\.cosign\.map\(seal\)/.test(core) && /sgp:draftSgpSeal\(c\.sgp,now\)/.test(core));
   T('pubSig watches co-signs, the SGP and the recap', /c\.cosign\|\|\[\]\)\.map\(p=>p\.hidden\?'h':p\.hit\)/.test(core) && /F\.draft\?F\.draft\.picks/.test(core));
   ['nfl', 'cfb', 'nba', 'ncaab', 'nhl', 'mlb'].forEach(p => { const h = fs.readFileSync(path.join(W, p + '.html'), 'utf8');
-    T(p + '.html loads desk-draft.js after desk-sig.js, build 20261206b or later (same build on both), v3.5.57 or later', /desk-sig\.js\?v=(20261206[b-z])"><\/script>\n<script src="min\/desk-draft\.js\?v=\1"><\/script>/.test(h) && /BUILD v3\.5\.(5[7-9]|[6-9]\d)/.test(h) && !/20261206a/.test(h)); });
+    T(p + '.html loads desk-draft.js after desk-sig.js, build 20261206b or later (same build on both), v3.5.57 or later', /desk-sig\.js\?v=(20261206[b-z]|202612(0[7-9]|[1-3]\d)[a-z])"><\/script>\n<script src="min\/desk-draft\.js\?v=\1"><\/script>/.test(h) && /BUILD v3\.5\.(5[7-9]|[6-9]\d)/.test(h) && !/20261206a/.test(h)); });
   T('min/desk-draft.js is built', fs.existsSync(path.join(W, 'min/desk-draft.js')));
-  T('shared.js: DESK_VER 3.5.57+, PAGE_BUILD 20261206b+ (a later PR may take the next letter)', /PAGE_BUILD='20261206[b-z]',DESK_VER='3\.5\.(5[7-9]|[6-9]\d)'/.test(fs.readFileSync(path.join(W, 'shared.js'), 'utf8')));
+  T('shared.js: DESK_VER 3.5.57+, PAGE_BUILD 20261206b+ (a later PR may take the next letter)', /PAGE_BUILD='(20261206[b-z]|202612(0[7-9]|[1-3]\d)[a-z])',DESK_VER='3\.5\.(5[7-9]|[6-9]\d)'/.test(fs.readFileSync(path.join(W, 'shared.js'), 'utf8')));
   const sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
   { const av = +((idx.match(/app\.js\?v=(\d+)/) || [])[1]), shv = +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]);   /* v114 · a later app moves both on together */
     { const sv = (app.match(/import\('\.\/sig\.js\?v=(\d+)'\)/) || [])[1]; T('app v113+: index, shell v117+ and the lazy sig.js (v2 or later) agree', av >= 113 && shv >= 117 && sw.includes(`'app.js?v=${av}'`) && +sv >= 2 && sw.includes(`'sig.js?v=${sv}'`)); } }
