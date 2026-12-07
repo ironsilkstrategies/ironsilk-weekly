@@ -52,6 +52,9 @@ export function layout(card) { const title = txt(card.title); let fs = title.len
   const fit = Math.max(1, Math.floor((room - 44 + DENS.tight.gap) / DENS.tight.pitch)); return { fs, tl, dens: 'tight', rows: all.slice(0, fit), more: all.length - fit }; }
 export const loungeUrl = deps => (deps?.lounge || env.LOUNGE_URL || '').trim() || 'https://t.me/TheDeskLounge';
 /* a card = { kicker, title, sub?, big?: { value, label }, rows: [{ label, meta?, res?: 'W'|'L'|'P', lock?: a locked leg }], foot? } */
+/* Dec 7 · card.__stage draws a card part-way through its reveal, for the video posts (clip.mjs): 0 = the headline alone, 1 = + the
+   sub line and the big number, 1 + n = + the first n rows. Hidden parts keep their place (opacity 0), so nothing shifts as they land. */
+export const seen = (card, part, i = 0) => { const s = card && card.__stage; if (s == null) return 1; return part === 'top' ? (s >= 1 ? 1 : 0) : (s >= 2 + i ? 1 : 0); };
 export function cardTree(card, deps) { const L = layout(card), D = DENS[L.dens];
   return h('div', { width: 1080, height: 1350, flexDirection: 'column', background: C.bg, color: C.ink, fontFamily: 'Plex', padding: '64px 70px 56px', position: 'relative' },
     h('div', { position: 'absolute', left: 0, top: 0, width: 1080, height: 14, background: `linear-gradient(90deg, ${C.gold2}, ${C.gold} 45%, ${C.bg} 90%)` }),
@@ -61,15 +64,15 @@ export function cardTree(card, deps) { const L = layout(card), D = DENS[L.dens];
       h('div', { fontFamily: 'Archivo', fontWeight: 900, fontSize: 30, letterSpacing: 2 }, 'THEDESK')),
     h('div', { marginTop: 70, fontSize: 26, fontWeight: 600, letterSpacing: 6, color: C.gold }, clip(card.kicker, 40).toUpperCase()),
     h('div', { marginTop: 14, fontFamily: 'Archivo', fontWeight: 900, fontSize: L.fs, lineHeight: 1.04, letterSpacing: -2 }, clip(card.title, L.tl)),
-    card.sub ? h('div', { marginTop: 18, fontSize: 30, color: C.soft, lineHeight: 1.35 }, clip(card.sub, 58)) : null,
-    card.big ? h('div', { marginTop: 40, alignItems: 'baseline', gap: 22 }, h('div', { fontFamily: 'Archivo', fontWeight: 900, fontSize: 150, color: C.gold, lineHeight: 1 }, clip(card.big.value, 9)), h('div', { fontSize: 32, color: C.mute }, clip(card.big.label, 34))) : null,
+    card.sub ? h('div', { marginTop: 18, fontSize: 30, color: C.soft, lineHeight: 1.35, opacity: seen(card, 'top') }, clip(card.sub, 58)) : null,
+    card.big ? h('div', { marginTop: 40, alignItems: 'baseline', gap: 22, opacity: seen(card, 'top') }, h('div', { fontFamily: 'Archivo', fontWeight: 900, fontSize: 150, color: C.gold, lineHeight: 1 }, clip(card.big.value, 9)), h('div', { fontSize: 32, color: C.mute }, clip(card.big.label, 34))) : null,
     h('div', { flexDirection: 'column', gap: D.gap, marginTop: 44 },
-      L.rows.map(r => h('div', { alignItems: 'center', gap: 24, background: C.panel, border: `2px solid ${C.rule}`, borderLeft: `8px solid ${PILL[r.res] ? PILL[r.res][1] : r.lock ? '#3A4A60' : C.gold}`, borderRadius: 22, padding: D.pad },
+      L.rows.map((r, ri) => h('div', { opacity: seen(card, 'row', ri), alignItems: 'center', gap: 24, background: C.panel, border: `2px solid ${C.rule}`, borderLeft: `8px solid ${PILL[r.res] ? PILL[r.res][1] : r.lock ? '#3A4A60' : C.gold}`, borderRadius: 22, padding: D.pad },
         h('div', { flexDirection: 'column', flexGrow: 1, flexShrink: 1 },
           h('div', { fontFamily: 'Archivo', fontWeight: 800, fontSize: D.lab, lineHeight: 1.1, color: r.lock ? C.mute : C.ink }, clip(r.label, D.cl[PILL[r.res] ? 1 : 0])),
           r.meta ? h('div', { marginTop: 6, fontSize: D.meta, color: C.mute }, clip(r.meta, D.cm)) : null),
         PILL[r.res] ? h('div', { fontFamily: 'Archivo', fontWeight: 900, fontSize: 24, letterSpacing: 2, color: C.bg, background: PILL[r.res][1], borderRadius: 14, padding: '9px 16px' }, PILL[r.res][0]) : null)),
-      L.more ? h('div', { fontSize: 24, color: C.mute, paddingLeft: 8 }, `+${L.more} more in the post`) : null),
+      L.more ? h('div', { fontSize: 24, color: C.mute, paddingLeft: 8, opacity: seen(card, 'row', L.rows.length - 1) }, `+${L.more} more in the post`) : null),
     h('div', { position: 'absolute', left: 70, right: 70, bottom: 52, justifyContent: 'space-between', alignItems: 'flex-end', borderTop: `2px solid ${C.rule}`, paddingTop: 22 },
       h('div', { flexDirection: 'column' }, h('div', { fontSize: 26, fontWeight: 600, color: C.ink }, clip(card.foot || appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, ''), 50)), h('div', { marginTop: 6, fontSize: 21, color: C.mute }, 'Every pick locked before the games, graded at the final')),
       h('div', { fontSize: 21, color: C.mute }, '21+ · 1-800-MY-RESET'))); }
@@ -108,8 +111,16 @@ async function call(F, url, body, toks, what) { toks.forEach(t => t && KNOWN.add
   catch (e) { log(what + ':', hide(e && e.message || e, toks).slice(0, 60)); return null; } }
 const form = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) { if (v == null) continue; if (v.buf) f.append(k, new Blob([v.buf], { type: v.type }), v.name); else f.append(k, String(v)); } return f; };
 
-/* Telegram: the picture with the words as its caption (a caption holds 1024 characters; a longer post sends the words after) */
+/* Telegram: the picture with the words as its caption (a caption holds 1024 characters; a longer post sends the words after).
+   Dec 7 · a picture that carries its video (clip.mjs) goes out as the video, with the music credit under the words; if Telegram
+   won't take the video, the photo goes as before. */
+const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const creditOf = img => (img && img.mp4 && img.music && img.music.line) ? '🎵 ' + img.music.line : '';
 export async function tgPhoto(token, chat, img, html, deps) { if (!token || !img) return false; const F = deps?.fetch || fetch; const url = m => `https://api.telegram.org/bot${token}/${m}`;
+  if (img.mp4) { const cr = creditOf(img), full = cr ? `${html}\n\n${escH(cr)}` : html, vfits = full.length <= 1000;
+    const v = await call(F, url('sendVideo'), form({ chat_id: chat, video: { buf: img.mp4, type: 'video/mp4', name: 'thedesk.mp4' }, caption: vfits ? full : html.split('\n')[0], parse_mode: 'HTML', supports_streaming: 'true', width: '1080', height: '1350' }), [token], 'telegram video');
+    if (v) { if (!vfits) await call(F, url('sendMessage'), new URLSearchParams({ chat_id: chat, text: full, parse_mode: 'HTML', disable_web_page_preview: 'true' }), [token], 'telegram text'); return true; }
+    log('telegram: the video didn\'t take — sending the photo'); }
   const fits = html.length <= 1000; const j = await call(F, url('sendPhoto'), form({ chat_id: chat, photo: { buf: img.png, type: 'image/png', name: 'thedesk.png' }, caption: fits ? html : html.split('\n')[0], parse_mode: 'HTML' }), [token], 'telegram photo');
   if (!j) return false; if (!fits) await call(F, url('sendMessage'), new URLSearchParams({ chat_id: chat, text: html, parse_mode: 'HTML', disable_web_page_preview: 'true' }), [token], 'telegram text');
   return true; }
@@ -118,26 +129,42 @@ export async function fbSend(html, img, deps, opt) { const c = cfg(deps).fb; if 
   const message = plain(html) + (opt && opt.bare ? '' : foot(deps));
   const words = async () => { const j = await call(F, `${G}/${encodeURIComponent(c.page)}/feed`, new URLSearchParams({ message, access_token: c.tok }), [c.tok], 'facebook'); if (j) log('facebook ✓', message.split('\n')[0].slice(0, 70)); return j ? { ok: true, url: null, id: j.id || null } : null; };
   if (!img) return words();
+  /* Dec 7 · the video first (a page video, the words and the music credit as its description); its public copy is what
+     Instagram and Threads fetch. If the video won't take, the photo post, as before. */
+  if (img.mp4) { const cr = creditOf(img), desc = cr ? `${message}\n\n${cr}` : message;
+    const v = await call(F, `https://graph-video.facebook.com/${c.v || 'v24.0'}/${encodeURIComponent(c.page)}/videos`, form({ source: { buf: img.mp4, type: 'video/mp4', name: 'thedesk.mp4' }, description: desc, published: 'true', access_token: c.tok }), [c.tok], 'facebook video');
+    if (v && v.id) { log('facebook ✓ video ·', message.split('\n')[0].slice(0, 64)); const vurl = opt && opt.needUrl ? await fbVideoUrl(v.id, deps) : null; return { ok: true, url: null, vurl, id: v.id, video: true }; }
+    log('facebook: the video didn\'t take — posting the photo'); }
   const j = await call(F, `${G}/${encodeURIComponent(c.page)}/photos`, form({ source: { buf: img.jpg, type: 'image/jpeg', name: 'thedesk.jpg' }, message, published: 'true', access_token: c.tok }), [c.tok], 'facebook photo');
   if (!j) { log('facebook: the picture didn\'t take — posting the words'); return words(); } log('facebook ✓ photo ·', message.split('\n')[0].slice(0, 64));
   let url = null; if (j.id) { const g = await call(F, `${G}/${j.id}?fields=images&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'facebook picture'); url = (g && g.images && g.images[0] && g.images[0].source) || null; }
   return { ok: true, url, id: j.post_id || j.id || null }; }
+/* Dec 7 · a page video's public copy (Facebook hands it out once the video is processed): Instagram's Reels and Threads fetch it */
+export async function fbVideoUrl(id, deps) { const c = cfg(deps).fb; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  for (let i = 0; i < 8; i++) { const g = await call(F, `${G}/${id}?fields=source,status&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'facebook video copy');
+    const st = g && g.status && g.status.video_status; if (g && g.source && (!st || st === 'ready')) return g.source; if (st === 'error') return null; await w(4000); }
+  log('facebook: the video\'s public copy wasn\'t ready in time'); return null; }
+/* Dec 7 · a picture's public address without a post (an unpublished page photo): Instagram's and Threads' photo fallback when the video can't go */
+export async function fbPicUrl(img, deps) { const c = cfg(deps).fb; if (!c.page || !c.tok || !img || !img.jpg) return null; const F = deps?.fetch || fetch; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  const j = await call(F, `${G}/${encodeURIComponent(c.page)}/photos`, form({ source: { buf: img.jpg, type: 'image/jpeg', name: 'thedesk.jpg' }, published: 'false', access_token: c.tok }), [c.tok], 'facebook picture copy'); if (!j || !j.id) return null;
+  const g = await call(F, `${G}/${j.id}?fields=images&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'facebook picture'); return (g && g.images && g.images[0] && g.images[0].source) || null; }
 /* v2.99 · how many reactions a page post has (the "100 reactions and we drop the card" goal) — null when unknown */
 export async function fbReactions(id, deps) { const c = cfg(deps).fb; if (!c.page || !c.tok || !id) return null; const F = deps?.fetch || fetch;
   const j = await call(F, `https://graph.facebook.com/${c.v || 'v24.0'}/${id}?fields=reactions.summary(total_count).limit(0)&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'facebook reactions');
   const n = j && j.reactions && j.reactions.summary && j.reactions.summary.total_count; return Number.isFinite(+n) ? +n : null; }
 /* Instagram: a picture post from that public address, the words as its caption (Instagram's links don't click: the lounge goes by name) */
-export async function igSend(html, imgUrl, deps, opt) { const c = cfg(deps).ig; if (!c.user || !c.tok || !imgUrl) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
-  const caption = cut(plain(html) + (opt && opt.bare ? '' : `\n\n📲 The full card, live scores and every result · link in bio · ${appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, '')}`) + '\n\n#TheDesk #sportspicks #sportsbetting', 2150);
-  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams({ image_url: imgUrl, caption, access_token: c.tok }), [c.tok], 'instagram'); if (!m || !m.id) return false;
-  for (let i = 0; i < 6; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log('instagram: the picture was refused'); return false; } await w(3000); }
+export async function igSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(imgUrl || vurl)) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  const caption = cut(plain(html) + (opt && opt.bare ? '' : `\n\n📲 The full card, live scores and every result · link in bio · ${appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, '')}`) + (vurl && opt && opt.credit ? `\n\n${opt.credit}` : '') + '\n\n#TheDesk #sportspicks #sportsbetting', 2150);
+  /* Dec 7 · a video goes up as a Reel (shared to the feed too); Reels take longer to process, so it waits longer */
+  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams(vurl ? { media_type: 'REELS', video_url: vurl, share_to_feed: 'true', caption, access_token: c.tok } : { image_url: imgUrl, caption, access_token: c.tok }), [c.tok], vurl ? 'instagram reel' : 'instagram'); if (!m || !m.id) return false;
+  for (let i = 0; i < (vurl ? 18 : 6); i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log(vurl ? 'instagram: the reel was refused' : 'instagram: the picture was refused'); return false; } if (vurl && i === 17) { log('instagram: the reel was still processing'); return false; } await w(vurl ? 4000 : 3000); }
   const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', caption.split('\n')[0].slice(0, 70)); return !!p; }
 /* Threads: the picture and the words (500 characters), or the words alone */
-export async function thSend(html, imgUrl, deps, opt) { const c = cfg(deps).th; if (!c.tok) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const B = 'https://graph.threads.net/v1.0';
-  const tail = opt && opt.bare ? '' : `\n\n📲 ${appUrl(deps)}`; const text = cut(plain(html), 495 - tail.length) + tail;
-  const q = imgUrl ? { media_type: 'IMAGE', image_url: imgUrl, text, access_token: c.tok } : { media_type: 'TEXT', text, access_token: c.tok };
+export async function thSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).th; if (!c.tok) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const B = 'https://graph.threads.net/v1.0';
+  const tail = (opt && opt.bare ? '' : `\n\n📲 ${appUrl(deps)}`) + (vurl && opt && opt.credit ? `\n${opt.credit}` : ''); const text = cut(plain(html), 495 - tail.length) + tail;
+  const q = vurl ? { media_type: 'VIDEO', video_url: vurl, text, access_token: c.tok } : imgUrl ? { media_type: 'IMAGE', image_url: imgUrl, text, access_token: c.tok } : { media_type: 'TEXT', text, access_token: c.tok };
   const m = await call(F, `${B}/${encodeURIComponent(c.user)}/threads`, new URLSearchParams(q), [c.tok], 'threads'); if (!m || !m.id) return false;
-  for (let i = 0; i < 6; i++) { const s = await call(F, `${B}/${m.id}?fields=status&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'threads status'); if (!s || s.status === 'FINISHED' || !s.status) break; if (s.status === 'ERROR' || s.status === 'EXPIRED') { log('threads: the post was refused'); return false; } await w(5000); }
+  for (let i = 0; i < (vurl ? 12 : 6); i++) { const s = await call(F, `${B}/${m.id}?fields=status&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'threads status'); if (!s || s.status === 'FINISHED' || !s.status) break; if (vurl && i === 11) { log('threads: the video was still processing'); return false; } if (s.status === 'ERROR' || s.status === 'EXPIRED') { log('threads: the post was refused'); return false; } await w(5000); }
   const p = await call(F, `${B}/${encodeURIComponent(c.user)}/threads_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'threads publish'); if (p) log('threads ✓', text.split('\n')[0].slice(0, 70)); return !!p; }
 /* v3.1.3 · X: the words (280 characters, a link counts as 23), signed with the account's own keys (OAuth 1.0a).
    X_API_KEY + X_API_SECRET (the app) and X_ACCESS_TOKEN + X_ACCESS_SECRET (the account, made with Read and Write) as repo secrets. */
@@ -167,10 +194,20 @@ export async function thRefresh(S, deps) { const envTok = (deps?.thSeed ?? env.T
 
 /* ── one post to every outlet that's on. done = what already has it (retries skip those). Each value: true posted,
    false tried and missed (retry next pass), 'skip' won't go there (Instagram without a picture, or not a kind it takes). */
-export async function mirror(html, img, deps, opt = {}, done = {}) { const out = {}; let url = null;
-  if (on(deps, 'fb') && !done.fb) { const r = await fbSend(html, img, deps, opt); out.fb = !!r; url = (r && r.url) || null; out.fbId = (r && r.id) || null; }
+export async function mirror(html, img, deps, opt = {}, done = {}) { const out = {}; let url = null, vurl = null;
+  const vid = !!(img && img.mp4), credit = creditOf(img);
+  /* Dec 7 · a video post: Facebook's copy of the video is what Instagram (as a Reel) and Threads fetch; if that can't be had, they
+     get the photo (an unpublished page photo's address), and Threads the words if even that fails */
+  const needUrl = vid && opt.only !== 'fb' && ((on(deps, 'ig') && !done.ig && igWants(opt.kind, deps)) || (on(deps, 'th') && !done.th));
+  if (on(deps, 'fb') && !done.fb) { const r = await fbSend(html, img, deps, { ...opt, needUrl }); out.fb = !!r; url = (r && r.url) || null; vurl = (r && r.vurl) || null; out.fbId = (r && r.id) || null; if (r && r.video) out.video = true; }
   if (opt.only === 'fb') return out;   /* v2.99 · a Facebook-only post (the reactions goal lives there) */
-  if (on(deps, 'ig') && !done.ig) out.ig = !igWants(opt.kind, deps) ? 'skip' : url ? await igSend(html, url, deps, opt) : (done.fb || !on(deps, 'fb') || (out.fb && !img)) ? 'skip' : false;
-  if (on(deps, 'th') && !done.th) out.th = await thSend(html, url, deps, opt);
+  let picUrl = url; const pic = async () => picUrl || (picUrl = vid && on(deps, 'fb') ? await fbPicUrl(img, deps) : null);
+  const vo = { ...opt, credit };
+  if (on(deps, 'ig') && !done.ig) out.ig = !igWants(opt.kind, deps) ? 'skip'
+    : vurl ? ((await igSend(html, null, deps, vo, vurl)) || ((await pic()) ? await igSend(html, picUrl, deps, opt) : false))
+    : url ? await igSend(html, url, deps, opt)
+    : vid && on(deps, 'fb') && img ? ((await pic()) ? await igSend(html, picUrl, deps, opt) : false)
+    : (done.fb || !on(deps, 'fb') || (out.fb && !img)) ? 'skip' : false;
+  if (on(deps, 'th') && !done.th) out.th = vurl ? ((await thSend(html, null, deps, vo, vurl)) || await thSend(html, await pic(), deps, opt)) : await thSend(html, url || (vid ? await pic() : null), deps, opt);
   if (on(deps, 'x') && !done.x) out.x = xWants(opt.kind, deps) ? await xSend(html, deps, opt) : 'skip';
   return out; }

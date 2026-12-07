@@ -11,6 +11,7 @@ import * as Mega from './megaphone.mjs';
 import * as F3 from './free3.mjs';   /* v3.3.2 · the daily Free 3 promo post (free3.mjs) */
 import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widgets read the public card from the chat worker */
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
+import * as Clip from './clip.mjs';   /* Dec 7 · every picture post goes out as a video of that card (clip.mjs); the photo stays as the fallback */
 import * as PV from './proof.mjs';   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
 const env = process.env;
 const REPO = env.GITHUB_REPOSITORY, GH = env.GITHUB_TOKEN, TG = (env.TG_BOT_TOKEN || '').trim(), KEY = (env.AUTOPILOT_KEY || '').trim();
@@ -204,7 +205,11 @@ export function cashCard(p, g) { const st = p.st || {}; const by = {}; (p.legs |
     rows: g.keys.map(k => ({ label: (by[k] && by[k].label) || k, meta: (by[k] && by[k].__fin) || '', res: st[k] })) }; }
 /* v2.98 · pictures. In a real run (no deps) the real renderer and Telegram's sendPhoto; a test hands in its own, or none
    (then it's words only, exactly as before). A post whose picture can't be made or sent still goes out as words. */
-const picOf = async (card, deps) => { const R = deps ? deps.render : Soc.renderCard; if (!R || !card) return null; try { return await R(card, deps); } catch (e) { return null; } };
+const picOf = async (card, deps) => { const R = deps ? deps.render : Soc.renderCard; if (!R || !card) return null; let img = null; try { img = await R(card, deps); } catch (e) { return null; }
+  return vidOf(img, card, deps); };
+/* Dec 7 · the same picture as a video (clip.mjs: the card built part by part, scored with the day's track and the machine sounds).
+   A test hands in its own clip (or none: photos, exactly as before); no ffmpeg, POST_VIDEO=off or a long run leaves the photo. */
+const vidOf = async (img, card, deps) => { const V = deps ? deps.clip : Clip.withVideo; if (!V || !img) return img; try { return (await V(img, card, deps)) || img; } catch (e) { log('video skipped:', String(e && e.message || e).slice(0, 80)); return img; } };
 async function say(T, chat, text, img, deps) { const P = deps ? deps.tgPhoto : (c, i, t) => Soc.tgPhoto(TG, c, i, t);
   if (img && P && await P(chat, img, text)) return true; return !!(await T('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: 'true' })); }
 
@@ -755,7 +760,7 @@ export async function runDebate(state, S, today, deps) { if (String(deps?.debate
   S.deb = { d: today, k: C.k, sp: C.sp, game: C.game, start: C.start, pa: C.la.pick, pb: C.lb.pick, wa: post.wa, wb: post.wb, matchup: post.matchup, fullM: post.fullM, ts: now }; acted++; log('debate ·', C.k);
   /* the owner's kit for X (manual: X bills per post) — the card plus the words, ready to paste */
   try { const p = newestChatCard(state); const owners = p ? await ownersOf(state, T, p) : []; const img = owners.length ? await picOf(post.card, deps) : null;
-    for (const id of owners) await say(T, String(id), `🗞 <b>Today's debate is live</b> on Telegram, Facebook and Instagram.\n\n<b>For X</b> (copy it, attach this picture, pin it):\n\n${esc(post.x)}`, img, deps); } catch (e) { log('debate kit:', String(e && e.message || e).slice(0, 60)); }
+    for (const id of owners) await say(T, String(id), `🗞 <b>Today's debate is live</b> on Telegram, Facebook and Instagram.\n\n<b>For X</b> (copy it, attach this ${img && img.mp4 ? 'video' : 'picture'}, pin it):\n\n${esc(post.x)}`, img, deps); } catch (e) { log('debate kit:', String(e && e.message || e).slice(0, 60)); }
   return acted; }
 /* 🧾 Receipts Sunday: Sundays from 9 AM Central, the week that ended Saturday, from the public record */
 export async function runWeekly(state, S, today, deps) { if (String(deps?.weekly ?? env.WEEKLY ?? '').trim().toLowerCase() === 'off') return 0; const now = deps?.now || Date.now();
@@ -773,7 +778,7 @@ export async function runFree3(state, S, today, deps) { if (String(deps?.free3 ?
   const F = await pubFeedNow(deps); if (!F || !F.today || F.today.d !== today || !(F.today.picks || []).length) return 0;
   const D = await F3.free3Of(F, deps); if (!D || !D.open) return 0;
   if (!D.picks.some(x => !x.hidden && x.start && now < Date.parse(x.start))) { S.f3 = today; return 1; }   /* every open pick has started: today's post would be late */
-  const text = F3.free3Caption(D, { app: appUrl(deps), dm: deps?.dm }); const R = deps ? deps.renderFree3 : F3.renderFree3; let img = null; try { img = R ? await R(D) : null; } catch (e) { }
+  const text = F3.free3Caption(D, { app: appUrl(deps), dm: deps?.dm }); const R = deps ? deps.renderFree3 : F3.renderFree3; let img = null; try { img = R ? await R(D) : null; } catch (e) { } img = await vidOf(img, null, deps);   /* Dec 7 · the poster prints in, as a video */
   let ok = false; for (const c of dests) ok = (await say(deps?.tg || tg, c, text, img, deps)) || ok;
   if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind: 'free3', bare: true }); if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); }
   if (!ok) return 0; S.f3 = today; log('free 3 ·', D.n, 'pick' + (D.n === 1 ? '' : 's'), '·', D.picks.map(x => x.hidden ? 'locked' : x.pick).join(' | ')); return 1; }

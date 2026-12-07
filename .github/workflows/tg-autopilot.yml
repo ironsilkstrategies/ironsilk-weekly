@@ -28,6 +28,19 @@ jobs:
           cache-dependency-path: autopilot/package-lock.json
       - run: npm ci --prefix autopilot --no-audit --no-fund   # v2.98 · the picture-card renderer (satori + resvg) and its fonts
         continue-on-error: true   # no renderer → the posts still go out, as words
+      # Dec 7 · every picture post goes out as a video (autopilot/clip.mjs), drawn with ffmpeg: a pinned static build, cached so the
+      # 10-minute runs don't download it each time. If it can't be had, the posts go out as photos, exactly as before.
+      - uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/.cache/thedesk-ffmpeg
+          key: ffmpeg-static-5.2.0-${{ runner.os }}-${{ runner.arch }}
+      - name: ffmpeg (for the video posts; skipped quietly if it can't be had)
+        continue-on-error: true
+        run: |
+          D="$HOME/.cache/thedesk-ffmpeg"; FF="$D/node_modules/ffmpeg-static/ffmpeg"
+          [ -x "$FF" ] || npm install --no-save --no-audit --no-fund --prefix "$D" ffmpeg-static@5.2.0 >/dev/null 2>&1 || true
+          if [ -x "$FF" ]; then echo "FFMPEG_PATH=$FF" >> "$GITHUB_ENV"; elif command -v ffmpeg >/dev/null; then echo "ffmpeg from the runner"; else echo "no ffmpeg: photos this run"; fi
       - run: node autopilot/worker.mjs
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -63,3 +76,9 @@ jobs:
           FB_DM: ${{ vars.FB_DM }}                     # v3.3.2 · the Free 3 says "Comment FREE 3…" only once the Facebook inbox answers the public — "on"
           CHAT_ADMIN_CODE: ${{ secrets.CHAT_ADMIN_CODE }}  # v88 · only to sign the pulse for device alerts (an HMAC of it is sent, never the code); masked, never printed
           SITE_TOKEN: ${{ secrets.SITE_TOKEN }}        # v3.3 · optional: a fine-grained token with Contents write on ironsilk-weekly-site only (else the card's own)
+          POST_VIDEO: ${{ vars.POST_VIDEO }}           # Dec 7 · every picture post as a video (blank or "on"); "off" goes back to photos
+          VIDEO_BUDGET_S: ${{ vars.VIDEO_BUDGET_S }}   # seconds of a run that may go to drawing videos before the rest go as photos (300 when unset)
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}  # Dec 7 · the music: a Google service account's JSON key, shared on the Production folder as a Viewer (docs/video-posts.md)
+          GDRIVE_FOLDER: ${{ vars.GDRIVE_FOLDER }}     # the Drive folder the tracks come from (Chris's Production folder when unset)
+          VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}         # the same switches as the daily video: pin a track, "random", or "off" for no music
+          VIDEO_SFX: ${{ vars.VIDEO_SFX }}             # "off" drops the machine sounds
