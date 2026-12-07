@@ -102,12 +102,13 @@ export const on = (deps, which) => { const c = cfg(deps)[which]; return which ==
 export const anyOn = deps => on(deps, 'fb') || on(deps, 'ig') || on(deps, 'th') || on(deps, 'x');
 /* X charges per post (about $0.20 with a link): by default only the daily recap, the easter eggs and Receipts Sunday (v3.3) go there. X_KINDS widens it. */
 export const xWants = (kind, deps) => { const k = (cfg(deps).x.kinds || 'recap,egg,weekly').toLowerCase(); return k === 'all' || k.split(/[\s,]+/).includes(String(kind || '').toLowerCase()); };
-export const igWants = (kind, deps) => { const k = (cfg(deps).ig.kinds || 'unlock,recap,cash,invite,spotlight,drop,egg,welcome,weekly,debate,free3,family').toLowerCase(); return k === 'all' || k.split(/[\s,]+/).includes(String(kind || '').toLowerCase()); };
+export const igWants = (kind, deps) => { const k = (cfg(deps).ig.kinds || 'unlock,recap,cash,invite,spotlight,drop,egg,welcome,weekly,debate,free3,family,today,nightcap').toLowerCase(); return k === 'all' || k.split(/[\s,]+/).includes(String(kind || '').toLowerCase()); };
 if (env.GITHUB_ACTIONS === 'true') for (const t of [env.FB_PAGE_TOKEN, env.IG_TOKEN, env.THREADS_TOKEN, env.X_API_SECRET, env.X_ACCESS_TOKEN, env.X_ACCESS_SECRET]) if ((t || '').trim()) console.log('::add-mask::' + t.trim());
 const KNOWN = new Set();   /* every token this run has used: each log line is scrubbed of all of them, not just its own */
 const hide = (s, toks) => { s = String(s || ''); for (const t of toks) if (t) KNOWN.add(t); for (const t of [...KNOWN, env.TG_BOT_TOKEN, env.FB_PAGE_TOKEN, env.IG_TOKEN, env.THREADS_TOKEN, SOC.thTok, env.X_API_SECRET, env.X_ACCESS_TOKEN, env.X_ACCESS_SECRET]) if (t && String(t).trim().length > 3) s = s.split(String(t).trim()).join('…'); return s; };
+let LASTERR = '';   /* Dec 7 · the last refusal's words (Instagram's "Application request limit reached" puts it on hold) */
 async function call(F, url, body, toks, what) { toks.forEach(t => t && KNOWN.add(t)); try { const r = await F(url, body ? { method: 'POST', body } : {}); let j = {}; try { j = await r.json(); } catch (e) { }
-    if (!r.ok || (j && j.error)) { log(what + ':', r.status, hide((j && j.error && (j.error.message || j.error.description)) || (j && j.description) || '', toks).slice(0, 90)); return null; } return j || {}; }
+    if (!r.ok || (j && j.error)) { LASTERR = String((j && j.error && (j.error.message || j.error.description)) || (j && j.description) || r.status); log(what + ':', r.status, hide((j && j.error && (j.error.message || j.error.description)) || (j && j.description) || '', toks).slice(0, 90)); return null; } return j || {}; }
   catch (e) { log(what + ':', hide(e && e.message || e, toks).slice(0, 60)); return null; } }
 const form = o => { const f = new FormData(); for (const [k, v] of Object.entries(o)) { if (v == null) continue; if (v.buf) f.append(k, new Blob([v.buf], { type: v.type }), v.name); else f.append(k, String(v)); } return f; };
 
@@ -153,12 +154,26 @@ export async function fbReactions(id, deps) { const c = cfg(deps).fb; if (!c.pag
   const j = await call(F, `https://graph.facebook.com/${c.v || 'v24.0'}/${id}?fields=reactions.summary(total_count).limit(0)&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'facebook reactions');
   const n = j && j.reactions && j.reactions.summary && j.reactions.summary.total_count; return Number.isFinite(+n) ? +n : null; }
 /* Instagram: a picture post from that public address, the words as its caption (Instagram's links don't click: the lounge goes by name) */
+/* Dec 7 · Instagram's hold. On Dec 6 every Instagram post came back "Application request limit reached" (Meta's limit on how many
+   calls the app makes, not the 100-posts-a-day limit): each Reel was checked up to 18 times while it processed. Now it waits before
+   the first check and checks less often, and when Meta says the limit is reached, Instagram rests 3 hours (IG_HOLD_HOURS) and
+   every other outlet carries on. The hold lives in the social memory, so the next run knows. */
+const IGH = { S: null, v: 0 };
+export const igMem = S => { IGH.S = S || null; };
+export const igHoldUntil = () => +((IGH.S ? IGH.S.igHold : IGH.v) || 0);
+export const setIgHold = until => { if (IGH.S) IGH.S.igHold = until; else IGH.v = until; };
+export const limitHit = msg => /request limit|rate limit|too many calls|too many requests|limit reached/i.test(String(msg || ''));
+const igHours = deps => { const h = +(deps?.igHoldHours ?? env.IG_HOLD_HOURS); return h > 0 ? h : 3; };
+const igLimited = deps => { if (!limitHit(LASTERR)) return false; const until = (deps?.now || Date.now()) + igHours(deps) * 36e5; setIgHold(until); LASTERR = ''; log(`instagram: Meta's request limit reached — Instagram rests ${igHours(deps)} hours; the other outlets carry on`); return true; };
 export async function igSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(imgUrl || vurl)) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram: resting (Meta\'s request limit) — skipped'); return false; }
   const caption = cut(plain(html) + (opt && opt.bare ? '' : `\n\n📲 The full card, live scores and every result · link in bio · ${appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, '')}`) + (vurl && opt && opt.credit ? `\n\n${opt.credit}` : '') + '\n\n#TheDesk #sportspicks #sportsbetting', 2150);
   /* Dec 7 · a video goes up as a Reel (shared to the feed too); Reels take longer to process, so it waits longer */
-  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams(vurl ? { media_type: 'REELS', video_url: vurl, share_to_feed: 'true', caption, access_token: c.tok } : { image_url: imgUrl, caption, access_token: c.tok }), [c.tok], vurl ? 'instagram reel' : 'instagram'); if (!m || !m.id) return false;
-  for (let i = 0; i < (vurl ? 18 : 6); i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log(vurl ? 'instagram: the reel was refused' : 'instagram: the picture was refused'); return false; } if (vurl && i === 17) { log('instagram: the reel was still processing'); return false; } await w(vurl ? 4000 : 3000); }
-  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', caption.split('\n')[0].slice(0, 70)); return !!p; }
+  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams(vurl ? { media_type: 'REELS', video_url: vurl, share_to_feed: 'true', caption, access_token: c.tok } : { image_url: imgUrl, caption, access_token: c.tok }), [c.tok], vurl ? 'instagram reel' : 'instagram'); if (!m || !m.id) { igLimited(deps); return false; }
+  /* Dec 7 · fewer checks: a Reel gets 12 seconds before the first look, then at most 10 looks 6 seconds apart; a picture 3 seconds, then 4 */
+  const N = vurl ? 10 : 4; await w(vurl ? 12000 : 3000);
+  for (let i = 0; i < N; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (!s && igLimited(deps)) return false; if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log(vurl ? 'instagram: the reel was refused' : 'instagram: the picture was refused'); return false; } if (vurl && i === N - 1) { log('instagram: the reel was still processing'); return false; } await w(vurl ? 6000 : 3000); }
+  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', caption.split('\n')[0].slice(0, 70)); else igLimited(deps); return !!p; }
 /* Threads: the picture and the words (500 characters), or the words alone */
 export async function thSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).th; if (!c.tok) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const B = 'https://graph.threads.net/v1.0';
   const tail = (opt && opt.bare ? '' : `\n\n📲 ${appUrl(deps)}`) + (vurl && opt && opt.credit ? `\n${opt.credit}` : ''); const text = cut(plain(html), 495 - tail.length) + tail;
