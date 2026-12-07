@@ -3620,7 +3620,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261207c',DESK_VER='3.5.64';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261207d',DESK_VER='3.5.65';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -24159,7 +24159,7 @@ function tgwPayload(p){if(p&&p.feedOnly)return{d:p.d,st:{},sent:{},recap:false,w
   const seen=new Set();const legs=[];tgAllLegs(C).forEach(({x,kind})=>{const k=tgLegKey(x);if(seen.has(k))return;seen.add(k);
     /* k = the result slot; a prop's stat type travels as "stat" */
     legs.push({k,kind,sp:x.sp,game:x.game||null,pick:x.pick||null,price:x.price!=null?+x.price:null,player:x.player||null,team:x.team||null,thr:x.thr!=null?+x.thr:null,
-      stat:x.player?(x.k||null):null,label:x.player?`${charName(x.v)}: ${cpropLine(x)}${typeof propWhere==='function'?propWhere(x):''}`:`${x.pick}${x.price!=null?' ('+tcSgn(x.price)+')':''}`});});
+      stat:x.player?(x.k||null):null,label:x.player?`${charName(x.v)}: ${cpropLine(x)}${typeof propWhere==='function'?propWhere(x):''}`:`${x.pick}${/^(Over|Under)\b/i.test(x.pick||'')&&x.game?' · '+String(x.game).replace('@',' at '):''}${x.price!=null?' ('+tcSgn(x.price)+')':''}`});});
   const recapPlan={day:new Date(C.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),
     best:(C.best||[]).map(x=>({k:tgLegKey(x),price:x.price!=null?+x.price:null})),top10:(C.top10||[]).map(x=>({k:tgLegKey(x),price:x.price!=null?+x.price:null})),
     banker:C.banker?{keys:C.banker.legs.map(tgLegKey),price:decimalToAmerican(C.banker.dec)}:null,

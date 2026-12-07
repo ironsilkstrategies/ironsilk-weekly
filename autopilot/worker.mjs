@@ -449,7 +449,13 @@ async function ownerApp(state, T, p, m, arg) { const owners = await ownersOf(sta
   if (id && m.chat.type !== 'private') { const pin = await T('pinChatMessage', { chat_id: String(m.chat.id), message_id: String(id), disable_notification: 'true' });
     if (!pin) await T('sendMessage', { chat_id: String(m.chat.id), text: 'Posted, but I couldn\'t pin it: make me an admin with "Pin messages" on.' }); }
   return 1; }
-export async function runOnce(state, today, deps) { const T = deps?.tg || tg; let acted = 0; const now = deps?.now || Date.now(); loungeRoute(state);
+/* Dec 7, Chris: "When it grades over unders it sometimes leaves off the teams that were playing… I noticed it on the worker videos as well".
+   A total's label is just "Over 7 (+108)": give it its matchup, once, on every card (idempotent, so stored cards heal too) */
+export function withTeams(l) { if (!l || l.player || !l.game || !/^\s*(over|under)\b/i.test(String(l.label || ''))) return l;
+  const [a, h] = String(l.game).split('@'); if (!a || !h) return l; const lab = String(l.label); if (lab.includes(a) && lab.includes(h)) return l;
+  l.label = `${lab} · ${a} at ${h}`; return l; }
+export function teamsOnCards(state) { for (const p of Object.values((state && state.posts) || {})) { if (!p) continue; (p.legs || []).forEach(withTeams); ((p.pub && p.pub.legs) || []).forEach(withTeams); } return state; }
+export async function runOnce(state, today, deps) { const T = deps?.tg || tg; let acted = 0; const now = deps?.now || Date.now(); loungeRoute(state); teamsOnCards(state);
   for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.recap || p.worker === false || !p.chat) continue;
     p.st = p.st || {}; p.sent = p.sent || {};
     if (isHistory(p, d, today, now)) { await retireQuiet(p, deps, T); state.posts[d] = p; acted++; log('closed', d, 'quietly ·', (p.legs || []).filter(l => p.st[l.k]).length + '/' + (p.legs || []).length, 'graded into the original post'); continue; }

@@ -1914,9 +1914,9 @@ async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg
 /* the worker gets the public side too: who's where, what unlocks when, and the full page to publish */
 if(typeof tgwPayload==='function'){const TGW_PAYLOAD0=tgwPayload;tgwPayload=function(p){const o=TGW_PAYLOAD0(p);try{const B=bcCfg();o.bc={pub:B.pub||'',vipLounge:B.vipLounge||'',pubLounge:B.pubLounge||''};
     const F=publicFeedCore(true,true);o.feed=F;const pubLegs=[];const T=F.today||{};
-    (T.picks||[]).forEach((x,i)=>pubLegs.push({k:tgLegKey(x),kind:'Best 3',n:i+1,label:`${x.pick} (${tcSgn(x.price)})`,sp:x.sp,game:x.game,pick:x.pick,price:x.price,start:x.start,unlockAt:x.unlockAt}));
+    (T.picks||[]).forEach((x,i)=>pubLegs.push({k:tgLegKey(x),kind:'Best 3',n:i+1,label:`${x.pick}${/^(Over|Under)\b/i.test(x.pick||'')&&x.game?' · '+String(x.game).replace('@',' at '):''} (${tcSgn(x.price)})`,sp:x.sp,game:x.game,pick:x.pick,price:x.price,start:x.start,unlockAt:x.unlockAt}));
     (T.props||[]).forEach((x,i)=>pubLegs.push({k:'pprop|'+x.sp+'|'+x.player+'|'+x.stat+'|'+x.thr,kind:'Prop',n:i+1,label:x.label,sp:x.sp,player:x.player,team:x.team,stat:x.k||'',thr:x.thr,side:x.side,start:x.start,unlockAt:x.unlockAt,prop:true}));
-    ((F.parlay||{}).legs||[]).forEach((l,i)=>pubLegs.push({k:tgLegKey(l),kind:"Banker's parlay",n:i+1,label:`${l.pick} (${tcSgn(l.price)})`,sp:l.sp,game:l.game,pick:l.pick,price:l.price,start:l.start,unlockAt:l.unlockAt}));
+    ((F.parlay||{}).legs||[]).forEach((l,i)=>pubLegs.push({k:tgLegKey(l),kind:"Banker's parlay",n:i+1,label:`${l.pick}${/^(Over|Under)\b/i.test(l.pick||'')&&l.game?' · '+String(l.game).replace('@',' at '):''} (${tcSgn(l.price)})`,sp:l.sp,game:l.game,pick:l.pick,price:l.price,start:l.start,unlockAt:l.unlockAt}));
     if(!p.feedOnly)o.pub={legs:pubLegs,parlay:F.parlay?{price:F.parlay.price,keys:F.parlay.legs.map(l=>tgLegKey(l))}:null,day:o.recapPlan&&o.recapPlan.day};
     const tok=B.siteByWorker?(get(LS.ghtoken,'')||get(SYNC.token,'')):'';o.site={repo:pubRepo(),path:'public/picks.json',tok:tok||''};o.feedTs=Date.now();}catch(e){console.warn('worker public payload',e);}return o;};}
 /* keep the worker's copy of the page current whenever the app publishes */

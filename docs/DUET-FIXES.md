@@ -87,6 +87,12 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   ideas, 3 best versions on trial (the Simulator and the Judge sit out NCAAB overs; the Scorekeeper sits out NCAAB totals under 50%),
   first verdicts Dec 21.
 
+- Dec 7 (10:03 AM) · Chris: graded over/unders "leave off the teams… on the calendar… on the worker videos as well". A total's leg label
+  was just "Over 7 (+108)". Fixed three ways (machine 3.5.65, app v124 / shell v128): the worker heals every stored card's over/under
+  legs once per run (`withTeams` / `teamsOnCards` in autopilot/worker.mjs, idempotent), the machine words new cards' totals with the
+  matchup (desk-core.js pub legs, shared.js Telegram legs), and the app's calendar row shows the matchup under every pick. app.js sits
+  at 459,990 bytes against its 460,000 budget: the next app change needs room. Test: teams1207_test.mjs.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

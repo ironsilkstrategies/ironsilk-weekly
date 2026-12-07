@@ -730,7 +730,8 @@ const tapeMark = x => (x.push ? ['p', '='] : x.hit === true ? ['w', '✓'] : x.h
 function liRow(x) {
   if (x.hidden) return `<div class="li"><span class="mk">•</span><span class="pk">Sealed pick<small>${esc(LEAGUE[x.sp] || '')}</small></span><span class="u">${x.unlockAt ? 'opens ' + esc(clock(x.unlockAt)) : ''}</span></div>`;
   const [c, m] = tapeMark(x);
-  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc(LEAGUE[x.sp] || '')}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
+  const mu = String(x.gl || x.game || '').replace('@', ' at ');
+  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc([LEAGUE[x.sp] || '', mu].filter(Boolean).join(' · '))}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
 }
 function calData(F) {
   const M = new Map(), C = F.cal && Array.isArray(F.cal.d) ? F.cal : null;
