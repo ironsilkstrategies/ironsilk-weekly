@@ -71,7 +71,7 @@ function top5Picks(v,V,d){const out=[];(V||[]).forEach(c=>{if(c.voice!==v||Strin
     const cf=confOf(c);if(cf==null)return;try{if(typeof pubHeavy==='function'&&pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))return;}catch(e){}
     const ln=sigLaneOf(v,c),b=ln&&ln.badge;const sc=cf+(b==='sniper'?0.03:b==='steady'?0.01:b==='noise'||b==='trap'?-0.02:0);
     out.push({kind:'game',sp:c.sp,game:c.game,gl:(()=>{try{return gameLabel(c.sp,c.game);}catch(e){return c.game;}})(),pick:c.pick||charPickText(c),price:+c.price,p:+(+(typeof pubConf==='function'?pubConf(c):cf)).toFixed(3),
-      off:(()=>{try{return!!isOfficial(c);}catch(e){return false;}})(),lane:ln?ln.lab:null,b:b||null,start:(()=>{try{return deskGameStart(c.sp,c.game)||'';}catch(e){return'';}})(),hit:c.hit==null?null:c.hit,push:!!c.push,sc});});
+      off:(()=>{try{return!!isOfficial(c);}catch(e){return false;}})(),why:(()=>{try{return typeof cpWhy==='function'?cpWhy(c):[];}catch(e){return[];}})(),lane:ln?ln.lab:null,b:b||null,start:(()=>{try{return deskGameStart(c.sp,c.game)||'';}catch(e){return'';}})(),hit:c.hit==null?null:c.hit,push:!!c.push,sc});});
   const seen=new Set();return out.sort((a,b)=>b.sc-a.sc).filter(x=>{const k=x.sp+'|'+x.game+'|'+x.pick;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5).map(x=>{delete x.sc;return x;});}
 function top5Props(v,d,todayProps,CP){const key=x=>[x.sp,x.player,x.k,x.thr,x.side==='under'?'under':'over'].join('|');const logged=new Map((CP||[]).filter(x=>x.voice===v&&String(x.d).slice(0,10)===d).map(x=>[key(x),x]));
   return(todayProps||[]).filter(x=>x.voice===v&&x.fav!=='fade').sort((a,b)=>(b.cal||b.p)-(a.cal||a.p)).slice(0,5).map(x=>{const g=logged.get(key(x));const p=+(+(x.cal||x.p)).toFixed(3);
