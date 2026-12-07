@@ -93,6 +93,11 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   matchup (desk-core.js pub legs, shared.js Telegram legs), and the app's calendar row shows the matchup under every pick. app.js sits
   at 459,990 bytes against its 460,000 budget: the next app change needs room. Test: teams1207_test.mjs.
 
+- Dec 7 (11:47 AM) · Chris: "grade December 3rd". Open question 1 above is answered: `mgHoleDays()` (shared.js) adds any day in the last 10
+  with a hole in `d4.voices` (10+ calls, 5%+ ungraded) and the next day to `mgRefresh`'s list, at most once per 30 minutes (machine
+  3.5.66). Checked on the Dec 7 sync with ESPN's Dec 3 finals: all 789 calls grade; the 24 official picks go 13–11, −3.62u. The phone
+  grades itself on its next open. Test: mghole1207_test.js.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

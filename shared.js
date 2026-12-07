@@ -3620,7 +3620,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261207d',DESK_VER='3.5.65';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261207e',DESK_VER='3.5.66';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -20139,6 +20139,10 @@ function mgFetchJSON(u){const ctl=typeof AbortController!=='undefined'?new Abort
 function mgCfbWeek(){try{if(typeof NCAAF_SEASON!=='undefined'&&typeof NCAAF_WEEK!=='undefined'&&NCAAF_SEASON&&+NCAAF_WEEK)return{S:NCAAF_SEASON,W:+NCAAF_WEEK};}catch(e){}
   try{const G=roGet('d4.ncaafgames',{},120e3)||{};let best=null;Object.values(G).forEach(w=>{if(w&&w.season&&+w.week&&(!best||(+w.ts||0)>(+best.ts||0)))best=w;});
     if(best&&Date.now()-(+best.ts||0)<9*864e5)return{S:best.season,W:+best.week};}catch(e){}return null;}
+let MG_HOLE_TS=0;
+function mgHoleDays(now){now=now||Date.now();if(now-MG_HOLE_TS<30*60e3)return[];const lo=dayShift(today(),-10),td=today(),by={};
+  (roGet(VOICES_KEY,[],30e3)||[]).forEach(x=>{if(!x||!x.sp)return;const d=String(x.date||'').slice(0,10);if(d<lo||d>=td)return;const k=x.sp+'|'+d;const o=by[k]||(by[k]={n:0,w:0});o.n++;if(!x.graded)o.w++;});
+  const out=Object.entries(by).filter(([k,o])=>o.n>=10&&o.w>=Math.max(1,o.n*0.05)).map(([k])=>k.split('|'));if(out.length)MG_HOLE_TS=now;return out;}
 async function mgRefresh(force,deep){
   if(MG_BUSY&&Date.now()-MG_BUSY_AT>45e3)MG_BUSY=false;
   if(MG_BUSY||(!force&&Date.now()-MG_TS<40e3))return;MG_BUSY=true;MG_BUSY_AT=Date.now();
@@ -20157,6 +20161,11 @@ async function mgRefresh(force,deep){
       else{try{const st=x.l.start||(typeof boardStart==='function'?boardStart(x.sp,x.l.game,d):null);
         if(st){const et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(st));if(et!==d)S.add(et);}
         if(d<today())S.add(dayShift(d,1));}catch(e){}}});
+    /* v3.5.66 · Dec 7, Chris: "grade December 3rd". The sweep only asked for days a ticket, the Telegram card or a live game needed, so a
+       day whose games ended with no board open never got its finals (Dec 3: 766 of 789 calls). Now any day in the last 10 with a hole in
+       the character ledger (10+ calls and 5%+ of them ungraded) is asked for too, with the next day for late starts; at most once per
+       30 minutes, so a postponed game can't keep the phone knocking. */
+    try{for(const[sp,d]of mgHoleDays())if(MG_URL[sp]){const S=(need[sp]=need[sp]||new Set());S.add(d);S.add(dayShift(d,1));}}catch(e){}
     const jobs=Object.entries(need).map(async([sp,ds])=>{
       const arr=[...ds].filter(d=>d<=dayShift(today(),1)).sort().slice(deep?-150:-21);
       try{const urls=arr.map(d=>MG_URL[sp]+'?dates='+fbpYmd(d)+(sp==='ncaaf'?'&groups=80&limit='+CFB_LIM:sp==='ncaab'?'&groups=50&limit=900':'&limit=400'));
