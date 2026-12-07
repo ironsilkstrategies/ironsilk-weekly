@@ -114,9 +114,9 @@ try {
   T('the feed carries each character\'s retreat', /top5,top5p,retreat,/.test(core));
   T('Top 5 rows carry "why this %"', /why:\(\(\)=>\{try\{return typeof cpWhy==='function'\?cpWhy\(c\):\[\];/.test(sg));
   T('the Desk character page shows the Retreat', /retreatHtml\(v\)/.test(womb));
-  T('build 20261206f, v3.5.61', /PAGE_BUILD='20261206f',DESK_VER='3\.5\.61'/.test(sh));
+  T('build 20261206f+, v3.5.61+ (a later PR may take the next build)', /PAGE_BUILD='202612(06[f-z]|0[7-9][a-z]|[1-3]\d[a-z])',DESK_VER='3\.5\.(6[1-9]|[7-9]\d)'/.test(sh));
   ['nfl', 'ncaab', 'nba', 'mlb', 'nhl', 'cfb'].forEach(p => { const h = fs.readFileSync(path.join(W, p + '.html'), 'utf8');
-    T(p + '.html loads desk-retreat.js right after desk-draft.js, same build', /desk-draft\.js\?v=20261206f"><\/script>\n<script src="min\/desk-retreat\.js\?v=20261206f"><\/script>/.test(h) && !/20261206e/.test(h)); });
+    T(p + '.html loads desk-retreat.js right after desk-draft.js, same build', /desk-draft\.js\?v=(\d{8}[a-z])"><\/script>\n<script src="min\/desk-retreat\.js\?v=\1"><\/script>/.test(h) && !/20261206e/.test(h)); });
   T('min/desk-retreat.js is built', fs.existsSync(path.join(W, 'min/desk-retreat.js')));
   const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), ps = fs.readFileSync(path.join(W, 'desk/sig.js'), 'utf8');
   T('public app v121 loads sig.js v4; the shell lists both', /app\.js\?v=121/.test(idx) && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes("'app.js?v=121'") && sw.includes("'sig.js?v=4'") && /thedesk-shell-v125/.test(sw));

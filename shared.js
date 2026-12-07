@@ -3620,7 +3620,52 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261206f',DESK_VER='3.5.61';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261207a',DESK_VER='3.5.62';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+/* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
+   Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
+   page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
+   home-screen iPhone app that's only been sent to the background wakes up on the page it already had: nothing ever asked the site
+   whether a newer build was out, so a phone could sit on an old build until it was swiped away.
+   Now the tag is written from DESK_VER, and the page asks build.json (no cache; build.sh writes it from this line) on open, each time
+   the app comes back to the screen, and every 15 minutes while it's up. A page that opened seconds ago moves to the new build at once
+   (nothing to lose yet); one you're using gets a gold bar: "Build v… is ready · Update". Update goes to the same sport page with the new
+   ?b= tag, so Safari fetches it fresh; your saved data is never touched (it lives in this app's storage, not in the page). Never during
+   a relay hop or a background frame, never while a box has the keyboard, and never twice in a row for the same build. */
+const BUILDCHK={url:'build.json',every:15*60e3,fresh:25e3,t0:Date.now(),last:0,seen:null,bar:false,later:null,K:'d4.buildjump'};
+const buildNewer=(a,b)=>typeof a==='string'&&/^\d{8}[a-z]+$/.test(a)&&typeof b==='string'&&(a.length!==b.length?a.length>b.length:a>b);
+function buildTagPaint(){try{const el=document.getElementById('buildTag');if(el)el.textContent='BUILD v'+DESK_VER;}catch(e){}}
+function buildUrl(b){const q=(location.search||'').replace(/^\?/,'').split('&').filter(x=>x&&!/^(b|refresh|moved|snap|v)=/.test(x));
+  return location.pathname+'?'+['b='+encodeURIComponent(b)].concat(q).join('&');}
+function buildQuiet(){try{if(/[?&](bg|eval|chain|evaldone|loaddone)=/.test(location.search||''))return true;if(window.__RELAY_LEAVING)return true;
+    if(typeof CHAIN_LEAVING!=='undefined'&&CHAIN_LEAVING)return true;}catch(e){}return false;}
+function buildGo(b,why){try{localStorage.setItem(BUILDCHK.K,JSON.stringify({to:b,ts:Date.now(),from:PAGE_BUILD,why:why||''}));}catch(e){}
+  const u=buildUrl(b);try{location.replace(u);}catch(e){location.href=u;}}
+function buildBarHide(){try{const d=document.getElementById('buildBar');if(d)d.remove();}catch(e){}BUILDCHK.bar=false;}
+function buildBar(j){try{if(BUILDCHK.bar||BUILDCHK.later===j.build||!document.body)return;const d=document.createElement('div');d.id='buildBar';
+    d.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:99998;display:flex;align-items:center;gap:10px;'+
+      'background:#1a1406;color:#fde68a;border:1px solid #f5c542;border-radius:12px;padding:10px 12px;font:600 13px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.55)';
+    const v=j.ver?'v'+String(j.ver).replace(/[^0-9.]/g,''):'';
+    d.innerHTML='<span style="flex:1">🆕 Build '+v+' is ready</span>'+
+      '<button type="button" data-a="go" style="background:#f5c542;color:#000;border:0;border-radius:8px;padding:7px 12px;font:700 13px system-ui">Update</button>'+
+      '<button type="button" data-a="later" style="background:none;color:#fde68a;border:0;padding:7px 4px;font:600 12px system-ui">Later</button>';
+    d.addEventListener('click',e=>{const a=e.target&&e.target.getAttribute&&e.target.getAttribute('data-a');if(a==='go')buildGo(j.build,'tap');else if(a==='later'){BUILDCHK.later=j.build;buildBarHide();}});
+    document.body.appendChild(d);BUILDCHK.bar=true;}catch(e){}}
+async function buildCheck(why){try{if(typeof fetch!=='function'||typeof document==='undefined'||document.hidden)return null;if(buildQuiet())return null;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return null;const now=Date.now();if(why!=='load'&&now-BUILDCHK.last<60e3)return null;BUILDCHK.last=now;
+    const r=await fetch(BUILDCHK.url+'?t='+now,{cache:'no-store'});if(!r.ok)return null;const j=await r.json();
+    if(!j||!buildNewer(j.build,PAGE_BUILD)){buildBarHide();return null;}BUILDCHK.seen=j;
+    /* tried this exact build in the last 10 minutes and still landed here (a stale CDN copy): don't loop, offer the bar instead */
+    let J=null;try{J=JSON.parse(localStorage.getItem(BUILDCHK.K)||'null');}catch(e){}const tried=!!(J&&J.to===j.build&&now-(J.ts||0)<10*60e3);
+    const typing=typeof deskTyping==='function'&&deskTyping();
+    if(!tried&&!typing&&now-BUILDCHK.t0<BUILDCHK.fresh&&!buildQuiet()){buildGo(j.build,why);return j;}
+    buildBar(j);return j;}catch(e){return null;}}
+if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol||'')&&!/[?&]bg=1/.test(location.search||'')){
+  (function(){let inFrame=false;try{inFrame=window.top!==window;}catch(e){inFrame=true;}
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildTagPaint);else buildTagPaint();if(inFrame)return;
+    setTimeout(()=>buildCheck('load'),1500);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>buildCheck('wake'),1200);});
+    window.addEventListener('pageshow',e=>{if(e&&e.persisted)setTimeout(()=>buildCheck('wake'),1200);});
+    setInterval(()=>buildCheck('tick'),BUILDCHK.every);})();}
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -4406,20 +4451,24 @@ async function pullFromGitHubIfEmpty(){
     console.log('Auto-restored',keys.length,'items from GitHub backup — this device had no history.');
   }catch(e){}
 }
+/* v3.5.62 · Hard reload only clears what the machine owns. The public app (/desk/) shares this site: its offline shell and widget caches
+   ('thedesk-…') and its service worker, which carries the phone's device alerts, stay put. Saved data (localStorage, IndexedDB) is never
+   touched. It lands on the newest build build.json names, with a fresh ?b= so Safari can't hand back the old page. */
 async function hardReload(){
   try{
     if('caches' in window){
       const keys=await caches.keys();
-      await Promise.all(keys.map(k=>caches.delete(k)));
+      await Promise.all(keys.filter(k=>!/^thedesk-/.test(k)).map(k=>caches.delete(k)));
     }
   }catch(e){}
   try{
     if('serviceWorker' in navigator){
       const regs=await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r=>r.unregister()));
+      await Promise.all(regs.filter(r=>!/\/desk\//.test(String(r&&r.scope||''))).map(r=>r.unregister()));
     }
   }catch(e){}
-  location.href=location.pathname+'?refresh='+Date.now();
+  let b=PAGE_BUILD;try{const r=await fetch('build.json?t='+Date.now(),{cache:'no-store'});const j=r.ok?await r.json():null;if(j&&buildNewer(j.build,b))b=j.build;}catch(e){}
+  location.href=location.pathname+'?b='+encodeURIComponent(b)+'&refresh='+Date.now();
 }
 function saveGhSettings(){
   set(LS.ghrepo,document.getElementById('ghrepoIn').value.trim());
