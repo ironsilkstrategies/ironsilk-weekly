@@ -6,25 +6,19 @@ tracks and a machine sound on every move. The code is `autopilot/soundtrack.mjs`
 
 ## Where the tracks live
 
-In a private repo of their own, `ironsilkstrategies/ironsilk-soundtrack` (branch `main`), never in this public repo, so the
-full masters can't be downloaded. The workflow checks it out into `./soundtrack` before it draws the video, using
-`SOUNDTRACK_TOKEN`: a fine-grained token with read-only Contents access to that one repo, used by the checkout step alone
-(the script never sees it). If the token is missing or the repo can't be read, the video still gets the machine sounds,
-with no music.
+On this repo's own `soundtrack` branch: music only, kept off `main` so the code stays light. Chris's pick (Dec 7): "just put
+the music in the public repo", with no keys or tokens to set up. The workflow checks the branch out into `./soundtrack`
+before it draws the video, with the run's built-in token. Because the repo is public, anyone can download the tracks from
+that branch; the branch's README marks them all rights reserved. If the branch can't be read, the video still gets the
+machine sounds, with no music.
 
-`SOUNDTRACK_REPO` and `SOUNDTRACK_REF` (repository variables) can point it somewhere else.
-
-### Adding the token (once)
-
-1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
-2. Repository access: Only select repositories → `ironsilk-soundtrack`. Permissions: Contents → Read-only. Pick an expiry.
-3. In `ironsilk-weekly`: Settings → Secrets and variables → Actions → New repository secret, name `SOUNDTRACK_TOKEN`, paste it.
+`SOUNDTRACK_REPO` and `SOUNDTRACK_REF` (repository variables) can point it somewhere else, such as the old private
+`ironsilk-soundtrack` repo, which would then need a token of its own.
 
 ## Adding a track
 
-Drop the file in `ironsilk-soundtrack` on GitHub (Add file, Upload files, commit to `main`). Any `.mp3 .m4a .aac .wav
-.flac .ogg .opus` works. It joins the rotation the next day. Or put it in the Production folder in Drive and ask Claude
-to add it.
+On GitHub, switch to the `soundtrack` branch, then Add file, Upload files, and commit to `soundtrack`. Any `.mp3 .m4a .aac
+.wav .flac .ogg .opus` works. It joins the rotation the next day.
 
 `tracks.json` beside the files is optional:
 
