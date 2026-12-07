@@ -28,6 +28,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync, statSync
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import * as Fx from './soundfx.mjs';
+import * as Dr from './drive.mjs';   /* Dec 7 · the tracks straight from Chris's Drive folder (drive.mjs), ahead of the branch */
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
@@ -41,15 +42,26 @@ export const W = 1080, H = 1920;
 
 /* ── the store: every audio file in the folder, with tracks.json's notes on top ── */
 export function musicDir(env = process.env) { return path.resolve(env.MUSIC_DIR || path.join(ROOT, 'soundtrack')); }
+const noteOf = man => ({ notes: (man && typeof man.tracks === 'object' && man.tracks) || {}, by: man && typeof man.by === 'string' && man.by.trim() ? man.by.trim() : DEFAULT_BY });
+function dress(n, base, N) { const o = N.notes[n] && typeof N.notes[n] === 'object' ? N.notes[n] : {};
+  return { ...base, name: n, title: String(o.title || n.replace(AUDIO, '')).trim(), by: String(o.by || N.by).trim(), instrumental: o.instrumental !== false,
+    start: Number.isFinite(o.start) ? Math.max(0, o.start) : null, gain: Number.isFinite(o.gain) ? Math.max(-12, Math.min(6, o.gain)) : 0, off: o.off === true }; }
+const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 export function listTracks(dir) {
   let names; try { names = readdirSync(dir); } catch (e) { return []; }
   let man = {}; try { man = JSON.parse(readFileSync(path.join(dir, 'tracks.json'), 'utf8')) || {}; } catch (e) { man = {}; }
-  const notes = (man && typeof man.tracks === 'object' && man.tracks) || {}, by = typeof man.by === 'string' && man.by.trim() ? man.by.trim() : DEFAULT_BY;
+  const N = noteOf(man);
   return names.filter(n => AUDIO.test(n) && !n.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
-    .map(n => { const o = notes[n] && typeof notes[n] === 'object' ? notes[n] : {}; let size = 0; try { size = statSync(path.join(dir, n)).size; } catch (e) {}
-      return { file: path.join(dir, n), name: n, title: String(o.title || n.replace(AUDIO, '')).trim(), by: String(o.by || by).trim(), instrumental: o.instrumental !== false,
-        start: Number.isFinite(o.start) ? Math.max(0, o.start) : null, gain: Number.isFinite(o.gain) ? Math.max(-12, Math.min(6, o.gain)) : 0, off: o.off === true, size }; })
+    .map(n => { let size = 0; try { size = statSync(path.join(dir, n)).size; } catch (e) {} return dress(n, { file: path.join(dir, n), size, added: 0, source: 'branch' }, N); })
     .filter(t => !t.off && t.size > 1024); }
+/* Dec 7 · the whole store: Chris's Drive folder first (drive.mjs; brought down only when a track is the one playing), then any
+   track on the soundtrack branch that the folder doesn't have. Same names, same notes (a tracks.json in the folder works too). */
+export async function storeTracks(opt = {}) { const env = opt.env || process.env;
+  const local = listTracks(opt.dir || musicDir(env)); let remote = [];
+  try { remote = await (opt.drive || Dr.tracks)({ env, fetch: opt.fetch }) || []; } catch (e) { remote = []; }
+  const N = noteOf(remote.notes || null), seen = new Set();
+  const fromDrive = remote.map(r => { seen.add(r.name.toLowerCase()); return dress(r.name, { file: null, fetch: r.fetch, size: r.size, added: r.added || 0, source: 'drive', id: r.id }, N); }).filter(t => !t.off);
+  return [...fromDrive, ...local.filter(t => !seen.has(t.name.toLowerCase()))].sort(byName); }
 
 /* ── the rotation: one a day, in turn ── */
 export const dayNumber = day => { const m = String(day || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; };
@@ -58,7 +70,14 @@ export function pickTrack(tracks, day, choice = '', rnd = Math.random) {
   if (/^(off|none|silent|no|false|0)$/.test(c)) return null;
   if (c === 'random') return tracks[Math.floor(rnd() * tracks.length) % tracks.length];
   if (c) { const hit = tracks.find(t => t.name.toLowerCase().includes(c) || t.title.toLowerCase().includes(c)); if (hit) return hit; }
+  /* Dec 7 · a new track gets its premiere: dropped in the folder today or yesterday (Chicago), the newest one plays, then it joins the turn */
+  const fresh = newest(tracks, day); if (fresh) return fresh;
   const n = dayNumber(day); return tracks[((n % tracks.length) + tracks.length) % tracks.length]; }
+const ctDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+export function newest(tracks, day) { const d = dayNumber(day); if (!d) return null;
+  const f = (tracks || []).filter(t => t.added > 0 && (dn => dn <= d && d - dn <= 1)(dayNumber(ctDay(t.added)))).sort((a, b) => b.added - a.added);
+  return f[0] || null; }
+export const isPremiere = (t, day) => !!(t && newest([t], day));
 
 /* ── ffmpeg helpers ── */
 const FF = env => env.FFMPEG_PATH || 'ffmpeg';
@@ -150,6 +169,7 @@ async function creditPng(track, dir) { try { const Soc = await import('./social.
     writeFileSync(f, Buffer.from(new R.Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng())); return f; } catch (e) { log('no credit:', String(e && e.message || e).slice(0, 120)); return null; } }
 
 /* ── score(): the silent MP4 in, the scored MP4 out (or the silent one back, untouched, if anything at all goes wrong) ── */
+const LOUD = new Map();
 export async function score(mp4, opt = {}) {
   const env = opt.env || process.env, silent = { mp4, track: null, sfx: false };
   if (!mp4 || !mp4.length) return silent; let dir = null;
@@ -164,8 +184,9 @@ export async function score(mp4, opt = {}) {
     const sfxDb = Number.isFinite(+env.VIDEO_SFX_DB) && env.VIDEO_SFX_DB !== '' && env.VIDEO_SFX_DB != null ? Math.max(-12, Math.min(6, +env.VIDEO_SFX_DB)) : 0;
 
     /* the music */
-    let t = null; const tracks = opt.tracks || listTracks(opt.dir || musicDir(env));
+    let t = null; const tracks = opt.tracks || await storeTracks({ env, dir: opt.dir, drive: opt.drive, fetch: opt.fetch });
     if (!tracks.length) log('no tracks in the store'); else { t = pickTrack(tracks, opt.day, opt.choice ?? env.VIDEO_TRACK); if (!t) log('music off for today'); }
+    if (t && !t.file && t.fetch) { try { t.file = await t.fetch(); } catch (e) { t.file = null; } if (!t.file) { log('couldn\'t bring down', t.name); t = null; } }   /* a Drive track comes down only now */
     let tp = null; if (t) { tp = probe(t.file, ff); if (!tp.audio || tp.dur < 1) { log('couldn\'t read', t.name); t = null; } }
     let start = 0, drop = null, measured = null, loop = false, credit = null;
     if (t) { loop = tp.dur < len + 0.5; const mode = String(opt.start ?? env.VIDEO_MUSIC_START ?? '').trim().toLowerCase();
@@ -174,7 +195,7 @@ export async function score(mp4, opt = {}) {
       else if (mode && Number.isFinite(+mode)) start = Math.min(Math.max(0, +mode), Math.max(0, tp.dur - len - 0.5));
       else if (mode === 'hook') start = chooseStart(envelope(t.file, ff), len, opt.day);
       else ({ start, drop } = topStart(envelope(t.file, ff, Math.min(tp.dur, len + 60)), len));
-      measured = loudness(t.file, ff);
+      const lk = t.file + '|' + (t.size || 0); measured = LOUD.has(lk) ? LOUD.get(lk) : LOUD.set(lk, loudness(t.file, ff)).get(lk);   /* measured once a run: every post in a run plays the same track */
       const wantCredit = opt.credit ?? /^(on|yes|true|1)$/i.test(String(env.VIDEO_MUSIC_CREDIT || '').trim());
       const cpng = wantCredit ? await creditPng(t, dir) : null; credit = cpng ? { png: cpng, from: 1.6, to: Math.min(len - 0.5, 6.6) } : null; }
     if (!t && !sfx) return silent;
@@ -187,7 +208,7 @@ export async function score(mp4, opt = {}) {
       if (r.status !== 0) { log('mix failed', k.track ? (k.sfx ? '(music + machine)' : '(music)') : '(machine)', String(r.stderr || (r.error && r.error.message) || '').slice(0, 200)); continue; }
       const op = probe(out, ff); if (!op.audio || !op.video || Math.abs(op.dur - len) > 0.6) { log('the mixed file didn\'t check out (audio', op.audio, '· video', op.video, '·', op.dur.toFixed(2), 's of', len.toFixed(2), ')'); continue; }
       const res = readFileSync(out); if (res.length < mp4.length * 0.5) { log('the mixed file came out too small'); continue; }
-      const music = k.track ? { name: t.name, title: t.title, label: label(t), line: creditLine(t), by: t.by, start, drop, credit: !!credit } : null;
+      const music = k.track ? { name: t.name, title: t.title, label: label(t), line: creditLine(t), by: t.by, start, drop, credit: !!credit, source: t.source || 'branch', premiere: isPremiere(t, opt.day) } : null;
       log(`${music ? `♪ ${music.label} · from ${start.toFixed(1)} s${drop != null ? ` · drop at ${drop.toFixed(1)} s` : ''}${loop ? ' (looped)' : ''} · ${measured != null ? `gain ${(lufs - measured + (+t.gain || 0)).toFixed(1)} dB` : 'loudnorm'}${credit ? ' · credit on' : ''}` : 'no music'}${k.sfx ? ` · machine sounds (${cues.length} hits)` : ''} · ${len.toFixed(1)} s · ${(res.length / 1e6).toFixed(2)} MB`);
       return { mp4: res, track: music, sfx: !!k.sfx }; }
     return silent;
