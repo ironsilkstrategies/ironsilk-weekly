@@ -41,6 +41,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 - Dec 6 · claude-bd: `buildchk1207_test.js` hard-coded the "next build" as `20261207b`, so it only passed while the stamp was
   `20261207a` (any bump turned "newer" into "the same" and four checks failed). It now bumps whatever shared.js carries (b → c,
   z → za). The header's static `BUILD v…` tag on the six pages has to match DESK_VER too (that test reads it).
+- Heads-up: on clean main (7e847e2) these also fail in claude-bd's container, before the Observatory: pubapp1112 (3, a `page.fill`
+  timeout), whop1130app (app.js at 459,891 bytes against its budget), lounge1201app (6), frontdoor1201app (2), relayloop1016 (1),
+  video1119 / free3_1120 / social1108 (the card renders), dock1201 (crashes in deckPasteShots, like snap1130's Blob gap), and
+  store1115 / store1127 / perf1023 (fake-indexeddb and lz-string aren't installed here).
 
 ## Decisions
 
