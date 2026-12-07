@@ -1,4 +1,4 @@
-/* v119 · The Retreat on a character's page (twin meter, its new walk in life, its confidence recipe, its life story) and "Why 66%" on its Top 5.
+/* v120 · The Retreat on a character's page (twin meter, its new walk in life, its confidence recipe, its life story) and "Why 66%" on its Top 5.
    v116 · live score, clock, live chance, 📺 Gamecast and the final on every open row (see liveOf below).
    v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
    and Duels) and on each character's page (the calls it co-signs, its Duels, its Signature Game SGP).
@@ -57,7 +57,7 @@ function sigHtml(c, H) {
   return `<h2 class="h2">Signature strengths</h2><p class="note">${sn ? `<b>${sn}</b> Sniper lane${sn === 1 ? '' : 's'}` : 'No Sniper lane yet'}${tr ? `, <b>${tr}</b> trap` : ''}. Ranked by units after shrinking each record toward break-even, not by hit rate. A Noise lane wins often at short prices and still loses money, so it never goes in a slip.</p><div class="paper tix">${L.map(row).join('')}</div>`;
 }
 
-/* v119 · machine v3.5.61 · THE RETREAT (Dec 6, Chris: "a life coach simulator… a new walk in life meets mid life crisis resolved"; "All 3 of
+/* v120 · machine v3.5.61 · THE RETREAT (Dec 6, Chris: "a life coach simulator… a new walk in life meets mid life crisis resolved"; "All 3 of
    them!"; and the confidence %). Its twin meter (how often it lands where its closest twin does), the outlook it is trying or now walks by,
    how it sets its own confidence, and the last chapters of its life story in its own words. Shadow first: the machine decides. */
 function retreatHtml(c, H) {

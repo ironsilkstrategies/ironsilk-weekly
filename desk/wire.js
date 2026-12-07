@@ -64,7 +64,9 @@ async function getNews(force) { if (X.busy || (!force && Date.now() - X.newsAt <
   X.newsAt = Date.now(); X.busy = false; }
 async function getChat(force) { if (!force && Date.now() - X.chatAt < 20e3) return; try { const r = await fetch(X.ctx.chatUrl + '/chat/history', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); X.chat = (j.messages || []).filter(m => m && m.text && !m.gone).slice(-30).reverse(); X.chatAt = Date.now(); } } catch (e) { } }
 /* drawn at once from what's loaded; fresh news and chat fill it in a moment later */
-export function box() { if (!X.boxing && (Date.now() - X.newsAt > 3 * 60e3 || Date.now() - X.chatAt > 20e3)) { X.boxing = true; Promise.all([getNews(), getChat()]).then(() => { X.boxing = false; const n = document.getElementById('wbox'); if (n) n.innerHTML = box(); }); }
+/* v2 · Dec 6: the fill-in goes through the app (put), which waits out a finger and holds the page still; one try per 20 s if the chat is down */
+export function box() { if (!X.boxing && Date.now() - (X.boxAt || 0) > 20e3 && (Date.now() - X.newsAt > 3 * 60e3 || Date.now() - X.chatAt > 20e3)) { X.boxing = true; X.boxAt = Date.now();
+  Promise.all([getNews(), getChat()]).then(() => { X.boxing = false; if (X.ctx.put) X.ctx.put(); else { const n = document.getElementById('wbox'); if (n) n.innerHTML = box(); } }); }
   const G = games(), live = G.filter(g => g.st === 'in'), N = Object.values(X.news).flat().sort((a, b) => b.ts - a.ts), C = X.chat[0];
   const rows = [live.length ? `<li><span class="wb-i">📺</span><span><b>${live.length} game${live.length === 1 ? '' : 's'} on now</b><small>${live.slice(0, 2).map(g => `${esc(g.a)} ${g.as}–${g.hs} ${esc(g.h)}`).join(' · ')}</small></span></li>` : '',
     C ? `<li><span class="wb-i">💬</span><span><b>${esc(C.name)}</b> in the chat<small>“${esc(String(C.text).slice(0, 110))}”</small></span></li>` : '',
