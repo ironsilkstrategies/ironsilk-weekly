@@ -34,7 +34,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- (nothing from claude-bd)
+- Dec 6 · claude-bd: **the Observatory** (Chris: "Yes!"). One owner screen that shows every engine working: the genome search,
+  the Shadow League, the Retreat, the Confidence Protocol, the 62% bar and the gut cap, each with a light, plain words and what it
+  changed today. A new `desk-obs.js` (read-only: it stores nothing), a 🔭 button on the Command Deck and the phone row, `?obs=1`.
+  Script tags on the six sport pages, build.sh's list, machine past 3.5.62. Please leave those spots to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
