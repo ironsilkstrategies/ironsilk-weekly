@@ -1,4 +1,4 @@
-/* machine v3.5.61 / app v120 · THE RETREAT, THE SHADOW LEAGUE AND THE CONFIDENCE PROTOCOL. Dec 6, Chris: "a life coach simulator… a new walk
+/* machine v3.5.61 / app v121 · THE RETREAT, THE SHADOW LEAGUE AND THE CONFIDENCE PROTOCOL. Dec 6, Chris: "a life coach simulator… a new walk
    in life meets mid life crisis resolved", "don't break anything that's working for the characters!", "All 3 of them!", and "do we need a
    even more in depth generative protocol for characters and how they come up with their confidence %". */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -119,7 +119,7 @@ try {
     T(p + '.html loads desk-retreat.js right after desk-draft.js, same build', /desk-draft\.js\?v=20261206f"><\/script>\n<script src="min\/desk-retreat\.js\?v=20261206f"><\/script>/.test(h) && !/20261206e/.test(h)); });
   T('min/desk-retreat.js is built', fs.existsSync(path.join(W, 'min/desk-retreat.js')));
   const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), ps = fs.readFileSync(path.join(W, 'desk/sig.js'), 'utf8');
-  T('public app v120 loads sig.js v4; the shell lists both', /app\.js\?v=120/.test(idx) && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes("'app.js?v=120'") && sw.includes("'sig.js?v=4'") && /thedesk-shell-v124/.test(sw));
+  T('public app v121 loads sig.js v4; the shell lists both', /app\.js\?v=121/.test(idx) && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes("'app.js?v=121'") && sw.includes("'sig.js?v=4'") && /thedesk-shell-v125/.test(sw));
   T('a character page paints The Retreat after its Signature strengths', /sigHtml\(H\.c, H\) \+ retreatHtml\(H\.c, H\) \+ licHtml/.test(ps));
 } catch (e) { T('files', false, e.stack); }
 /* 11 · the public card renders */
