@@ -34,6 +34,13 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
+- Dec 7 · claude-bd: **the Film Room** (Chris, 12:54 AM: "It should've been able to research the data history and records and scores
+  etc to create their best versions of themselves in a very in depth generative critical think way"; then "Build it") and **the line
+  check, testing quietly** ("Test it quietly first"). A new `desk-film.js` after `desk-retreat.js`: each character studies its whole
+  ledger (situations and pairs of them, its score calls against the finals, the closing line, its calibration), keeps only ideas that
+  hold on days it never saw, and runs its best version through the Retreat's 14-day trial rules. It wraps `isOfficial` (adopted fixes
+  only), `retreatHtml` and `retreatPub` (adds a `film` block); the Observatory gets two cards. Machine past 3.5.63. Please leave
+  desk-retreat.js's exports, the six pages' script lists and desk-obs.js to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
