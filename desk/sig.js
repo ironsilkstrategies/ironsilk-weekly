@@ -1,4 +1,5 @@
-/* v116 · live score, clock, live chance, 📺 Gamecast and the final on every open row (see liveOf below).
+/* v119 · The Retreat on a character's page (twin meter, its new walk in life, its confidence recipe, its life story) and "Why 66%" on its Top 5.
+   v116 · live score, clock, live chance, 📺 Gamecast and the final on every open row (see liveOf below).
    v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
    and Duels) and on each character's page (the calls it co-signs, its Duels, its Signature Game SGP).
    v112 · machine v3.5.56 · CHARACTER PARLAYS, WAVES 1 AND 2 (Dec 6, Chris: "Build Waves 1 and 2"). Loaded only when the Cast tab opens.
@@ -11,7 +12,7 @@ const CSS = `.sg-b{display:inline-block;font-size:.72em;font-weight:700;letter-s
 .sg-x{text-decoration:line-through;opacity:.7}.sg-sum{display:flex;flex-wrap:wrap;gap:.4em 1em;margin:.4em 0 .6em}.sg-sum b{font-variant-numeric:tabular-nums}
 .sg-dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:-.05em}.sg-lic{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
 .sg-lic>div{padding:.55em .6em}.sg-lic b{display:block;font-size:1.35em}.sg-lic small{display:block;opacity:.75;line-height:1.3}
-#sigx .sg-gc{width:100%;margin:2px 0 8px}#sigx .sg-on{color:#d93025}#sigx .pc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}#sigx .pc small{display:block;font-weight:400;opacity:.7;font-size:.75em}`;
+#sigx .sg-gc{width:100%;margin:2px 0 8px}#sigx .sg-why{display:block;font-size:.85em;opacity:.8;margin-top:2px}.sg-tw{margin:.3em 0 .6em}.sg-twl{font-size:.95em}.sg-twb{height:.5em;border-radius:.25em;background:rgba(127,127,127,.18);overflow:hidden;margin:.3em 0}.sg-twb i{display:block;height:100%}.sg-tw small{opacity:.75}#sigx .sg-on{color:#d93025}#sigx .pc{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}#sigx .pc small{display:block;font-weight:400;opacity:.7;font-size:.75em}`;
 let styled = false;
 const pctS = p => Math.round((+p || 0) * 100) + '%';
 const signed = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(+x || 0).toFixed(d);
@@ -56,6 +57,19 @@ function sigHtml(c, H) {
   return `<h2 class="h2">Signature strengths</h2><p class="note">${sn ? `<b>${sn}</b> Sniper lane${sn === 1 ? '' : 's'}` : 'No Sniper lane yet'}${tr ? `, <b>${tr}</b> trap` : ''}. Ranked by units after shrinking each record toward break-even, not by hit rate. A Noise lane wins often at short prices and still loses money, so it never goes in a slip.</p><div class="paper tix">${L.map(row).join('')}</div>`;
 }
 
+/* v119 · machine v3.5.61 · THE RETREAT (Dec 6, Chris: "a life coach simulator… a new walk in life meets mid life crisis resolved"; "All 3 of
+   them!"; and the confidence %). Its twin meter (how often it lands where its closest twin does), the outlook it is trying or now walks by,
+   how it sets its own confidence, and the last chapters of its life story in its own words. Shadow first: the machine decides. */
+function retreatHtml(c, H) {
+  const R = c.retreat; if (!R || (!R.twin && !R.trying && !R.walk && !(R.story || []).length)) return '';
+  const tw = R.twin ? Math.round(R.twin.pct * 100) : null;
+  const meter = tw == null ? '' : `<div class="sg-tw"><div class="sg-twl">Twin meter <b>${tw}%</b> with ${H.esc(R.twin.with)}</div><div class="sg-twb"><i style="width:${Math.max(4, Math.min(100, tw))}%;background:${tw > 85 ? '#d93025' : tw > 70 ? '#e8a33d' : '#16a34a'}"></i></div><small>${tw > 85 ? 'Close to a copy. The Retreat is working on it.' : tw > 70 ? 'Leans the same way often.' : 'Thinks for itself.'}</small></div>`;
+  const now = R.walk ? `<p class="note"><b>New walk in life:</b> ${H.esc(R.walk.lab)} since ${H.esc(R.walk.since)}.</p>` : R.trying ? `<p class="note"><b>Trying quietly:</b> ${H.esc(R.trying.lab)}, day ${R.trying.day} of ${R.trying.of}. Its live picks don't change unless the trial holds.</p>` : R.watch ? `<p class="note">Winning as it is, so it only takes notes.</p>` : '';
+  const cf = R.conf ? `<p class="note"><b>Its confidence:</b> ${R.conf.own ? 'its own recipe' : `testing its own recipe (day ${R.conf.day} of ${R.conf.of})`}, ${Math.round(R.conf.w * 100)}% the Sim's chance and ${Math.round((1 - R.conf.w) * 100)}% the price, checked against how often its own calls hit.</p>` : '';
+  const st = (R.story || []).map(x => `<div class="leg"><div class="li"><span class="mk o">📖</span><span class="pk">${H.esc(x.t)}<small>${H.esc(x.d)}</small></span></div></div>`).join('');
+  return `<h2 class="h2">The Retreat</h2>${meter}${now}${cf}${st ? `<div class="paper tix">${st}</div>` : ''}`;
+}
+
 function licHtml(c, H) {
   const A = c.lic; if (!A) return '';
   const box = k => { const L = A[k]; if (!L) return ''; const N = L.next;
@@ -67,7 +81,8 @@ function licHtml(c, H) {
 
 function topHtml(c, H) {
   const P = c.top5 || [], Q = c.top5p || []; if (!P.length && !Q.length) return '';
-  return `${P.length ? `<h2 class="h2">Top 5 picks today</h2><p class="note">Its five best calls of the day, official or not.</p><div class="paper tix">${P.map(p => pickRow(p, H)).join('')}</div>` : ''}${Q.length ? `<h2 class="h2">Top 5 props today</h2><div class="paper tix">${Q.map(p => pickRow(p, H)).join('')}</div>` : ''}`;
+  const why = p => (p && !p.hidden && (p.why || []).length ? `<span class="sg-why">Why ${pctS(p.p)}: ${H.esc(p.why.join(', '))}</span>` : '');
+  return `${P.length ? `<h2 class="h2">Top 5 picks today</h2><p class="note">Its five best calls of the day, official or not.</p><div class="paper tix">${P.map(p => pickRow(p, H, why(p))).join('')}</div>` : ''}${Q.length ? `<h2 class="h2">Top 5 props today</h2><div class="paper tix">${Q.map(p => pickRow(p, H)).join('')}</div>` : ''}`;
 }
 
 function slipHtml(F, H) {
@@ -117,7 +132,7 @@ function draftHtml(F, H) {
 export function paint(H) {
   const el = H.el; if (!el) return;
   if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
-  el.innerHTML = H.c ? sigHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) + sgpHtml(H.c, H) + coHtml(H.c, H) : slipHtml(H.F || {}, H) + draftHtml(H.F || {}, H);
+  el.innerHTML = H.c ? sigHtml(H.c, H) + retreatHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) + sgpHtml(H.c, H) + coHtml(H.c, H) : slipHtml(H.F || {}, H) + draftHtml(H.F || {}, H);
   /* the live scores repaint this page every few seconds: the round-by-round list stays open (or shut) the way it was left */
   const d = el.querySelector && el.querySelector('details.sg-rounds'); if (d) d.addEventListener('toggle', () => { draftOpen = d.open; });
 }

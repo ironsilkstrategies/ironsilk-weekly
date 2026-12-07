@@ -55,8 +55,8 @@ T('a sealed SGP stays sealed, no score, no Gamecast', /Sealed ticket/.test(el.in
 el = { innerHTML: '' }; m.paint({ ...H0, withGame: undefined, legState: undefined, liveLine: undefined, el, c: null, F });
 T('without the live reader the rows still paint, just without live lines', /GB -6/.test(el.innerHTML) && !/data-go/.test(el.innerHTML));
 /* wiring */
-T('app.js hands the Cast tab its live reader (withGame, legState, liveLine)', /import\('\.\/sig\.js\?v=3'\)\.then\(m => m\.paint\(\{.*withGame, legState, liveLine \}\)\)/.test(app));
+T('app.js hands the Cast tab its live reader (withGame, legState, liveLine)', /import\('\.\/sig\.js\?v=([3-9]|\d\d+)'\)\.then\(m => m\.paint\(\{.*withGame, legState, liveLine \}\)\)/.test(app));
 T('the Cast tab repaints on live score updates', /S\.tab === 'cast'\) render\(\)/.test(app));
 T('the Gamecast route takes the button (gc=<sport>:<id>)', /tab\.startsWith\('gc='\)/.test(app));
-{ const av = +(idx.match(/app\.js\?v=(\d+)/) || [])[1]; T('versions agree: index app v117+, shell lists the same app and sig.js?v=3', av >= 117 && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sig.js?v=3'") && +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 121); }
+{ const av = +(idx.match(/app\.js\?v=(\d+)/) || [])[1]; const sv = +(app.match(/sig\.js\?v=(\d+)/) || [])[1]; T('versions agree: index app v117+, shell lists the same app and the same sig.js (v3+)', av >= 117 && sw.includes(`'app.js?v=${av}'`) && sv >= 3 && sw.includes(`'sig.js?v=${sv}'`) && +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 121); }
 console.log(`\n${pass} passed, ${fail} failed${fail ? ': ' + bad.join('; ') : ''}`); process.exit(fail ? 1 : 0);

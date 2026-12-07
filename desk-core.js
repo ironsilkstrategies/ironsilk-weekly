@@ -94,6 +94,7 @@ function confKnobOk(x){try{const K=get('d4.ideoknobs',null)||{};const o=K[x.voic
   if(o.mk&&o.mk[x.market]===false)return false;if(o.sp&&o.sp[x.sp]===false)return false;return true;}catch(e){return true;}}
 function confFor(x,sim){const M=confModel();const base=confBase(x,sim);if(base==null)return null;const R=confRaw(x,base,M.skill||{});
   let cf=confCalApply((M.cal||{})[x.market],R.raw);const flags=[];
+  try{if(typeof cpAdjust==='function'){const a=cpAdjust(x,sim,base,cf);if(a!=null){cf=a;flags.push('its own confidence recipe');}}}catch(e){}   /* v3.5.61 · the Confidence Protocol (desk-retreat.js): only once adopted, only for calls after that day */
   try{const lk=laneKey(x.sp,x.market,x.side,x.price,x.line);if(lk&&laneStatus(lk,x.voice)==='blocked'){cf=Math.min(cf,0.55);flags.push('lane blocked: '+laneName(lk));}}catch(e){}
   try{const F=charFeel(x);if(F&&F.black){cf=Math.min(cf,0.55);flags.push('blacklisted: '+F.black.lab+' '+F.black.rec);}}catch(e){}
   if(!confKnobOk(x))flags.push('switched off in its ideology');
@@ -1514,7 +1515,9 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
       let lanes=[];try{Object.entries(prTable()).forEach(([k,L])=>{if(k.split('|').length!==3)return;const i=L.findIndex(x=>x.v===v);if(i<0)return;const x=L[i];lanes.push([k,x.w,x.n-x.w,+(+x.u).toFixed(1),i+1,L.length]);});lanes.sort((a,b)=>b[3]-a[3]);}catch(e){}
       /* v3.5.56 · Signature Strengths, the Leg License and the day's Top 5 picks and props (desk-sig.js) */
       let sig=[],lic=null,top5=[],top5p=[];if(typeof sigPub==='function'){try{sig=sigPub(v);}catch(e){}try{lic=licPub(v,d);}catch(e){}try{top5=top5Picks(v,L,d);}catch(e){}try{top5p=top5Props(v,d,todayProps,CP);}catch(e){}}
-      return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,sig,lic,top5,top5p,
+      /* v3.5.61 · The Retreat (desk-retreat.js): its twin meter, the outlook it's trying or walks by, its confidence recipe, its last chapters */
+      let retreat=null;try{retreat=typeof retreatPub==='function'?retreatPub(v):null;}catch(e){}
+      return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,sig,lic,top5,top5p,retreat,
         record:{w,l,pu,u:+u.toFixed(2)},week:{w:ww,l:wl,u:+wu.toFixed(2),br:pubBookWeek(wkB)},props:pr,par:(()=>{try{return pubParRec(v,from,d,CPA,CPXA);}catch(e){return null;}})(),picks:picks.sort((a,b)=>(a.kind===b.kind?0:a.kind==='game'?-1:1)||(b.p||0)-(a.p||0)).slice(0,16),
         recent:recent.sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),teams:pubTeamRows(v,new Set(picks.filter(x=>x.kind==='game'&&x.game).flatMap(x=>String(x.game).split('@').map(t=>x.sp+'|'+t))),10),players:top(players,8)};});}catch(e){console.warn('pub characters',e);return[];}}
 /* v3.5.19 · the teams it backs and fades, now every sport and three ways (Nov 24, Chris: "who they hit over unders with or against… who

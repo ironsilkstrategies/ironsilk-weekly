@@ -3620,7 +3620,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261206e',DESK_VER='3.5.60';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261206f',DESK_VER='3.5.61';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 function doSportSwitch(sport){
   /* The app is now split across three pages, each loading only the engine it
      needs — mlb.html never loads football-engine.js at all, and nfl.html /
@@ -19226,6 +19226,7 @@ function cparLegScore(V,c){const h=charHist(V,c);let sw=0,sr=0;['sport','team','
     const lk=laneKey(c.sp,c.market,c.side,c.price,c.line);
     gate=!x?'not on today\'s card':!(x.unan||crowdAllAgree(c.sp,c.game,c.market,c.side,c.date))?'crowd split':laneStatus(lk,c.voice)==='blocked'?'lane blocked: '+laneName(lk):pickDisagrees(x,c.sp)?'model fighting the market':null;}catch(e){}
   if(!gate){const lo=ideoLow(c);if(lo)gate='below its own proven confidence floor';}   /* v2.28 */
+  if(!gate&&typeof rtGate==='function'){const rg=rtGate(c);if(rg)gate=rg;}   /* v3.5.61 · The Retreat (desk-retreat.js): an adopted outlook skips the call */
   let F=null;try{F=charFeel(c,V);}catch(e){}const T=roGet(FEEL_TUNE_KEY,null,60e3);const hr2=F&&T&&T.trusted?F.p:hr;
   if(F&&F.black)why.unshift(`🚫 ${F.black.lab} ${F.black.rec}`);
   /* v2.27 · chemistry: a proven partner on the same side helps, a nemesis on the other side hurts (±3 pts max) */
