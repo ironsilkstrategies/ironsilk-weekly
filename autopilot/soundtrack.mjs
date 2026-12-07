@@ -1,9 +1,9 @@
 /* ═══ THE DAILY VIDEO · CHRIS'S SOUNDTRACK (Dec 7) ═══════════════════════════════════════════════════════════════════
    Dec 7, Chris: "How can I upload some mp3s of my original compositions and have … the worker that creates the videos for
    thedesk promo … use them as background music". So the daily video stops being silent and gets scored with his own tracks:
-     · the tracks live in their own store, never on main (main is the public site): by default the `soundtrack` branch of this
-       repo, checked out by the Daily video workflow into ./soundtrack (vars.SOUNDTRACK_REPO / SOUNDTRACK_REF and
-       secrets.SOUNDTRACK_TOKEN point it at a private repo instead). Any .mp3 .m4a .aac .wav .flac .ogg dropped there plays;
+     · the tracks live in their own PRIVATE repo, never in this public one (Chris's pick): ironsilkstrategies/ironsilk-soundtrack,
+       checked out by the Daily video workflow into ./soundtrack with a read-only token (secrets.SOUNDTRACK_TOKEN, on that step
+       alone; vars.SOUNDTRACK_REPO / SOUNDTRACK_REF repoint it). Any .mp3 .m4a .aac .wav .flac .ogg dropped there plays;
        tracks.json beside them is optional (a title, a start second, a gain, "off": true to bench one)
      · rotation: one track a day, in turn by file name (day 1 the first, day 2 the next…), so every track gets its day.
        VIDEO_TRACK=<part of a file name> pins one, VIDEO_TRACK=random draws one, VIDEO_TRACK=off keeps the video silent

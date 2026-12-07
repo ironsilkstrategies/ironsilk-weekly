@@ -6,17 +6,23 @@ tracks and a machine sound on every move. The code is `autopilot/soundtrack.mjs`
 
 ## Where the tracks live
 
-On their own branch, `soundtrack`, never on `main` (main is the public site, and every page deploy would carry them).
-The workflow checks that branch out into `./soundtrack` before it draws the video. If the branch is missing or empty, the
-video still gets the machine sounds, with no music.
+In a private repo of their own, `ironsilkstrategies/ironsilk-soundtrack` (branch `main`), never in this public repo, so the
+full masters can't be downloaded. The workflow checks it out into `./soundtrack` before it draws the video, using
+`SOUNDTRACK_TOKEN`: a fine-grained token with read-only Contents access to that one repo, used by the checkout step alone
+(the script never sees it). If the token is missing or the repo can't be read, the video still gets the machine sounds,
+with no music.
 
-To keep the tracks out of this public repo, put them in a private repo instead and set the repository variable
-`SOUNDTRACK_REPO` (and `SOUNDTRACK_REF` if the branch isn't called `soundtrack`). A private repo also needs a read token
-added to the checkout step.
+`SOUNDTRACK_REPO` and `SOUNDTRACK_REF` (repository variables) can point it somewhere else.
+
+### Adding the token (once)
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
+2. Repository access: Only select repositories → `ironsilk-soundtrack`. Permissions: Contents → Read-only. Pick an expiry.
+3. In `ironsilk-weekly`: Settings → Secrets and variables → Actions → New repository secret, name `SOUNDTRACK_TOKEN`, paste it.
 
 ## Adding a track
 
-Drop the file on the `soundtrack` branch (GitHub: switch to the branch, Add file, Upload files). Any `.mp3 .m4a .aac .wav
+Drop the file in `ironsilk-soundtrack` on GitHub (Add file, Upload files, commit to `main`). Any `.mp3 .m4a .aac .wav
 .flac .ogg .opus` works. It joins the rotation the next day. Or put it in the Production folder in Drive and ask Claude
 to add it.
 
