@@ -1,6 +1,6 @@
 /* v3.6.2 · Dec 1, Chris: "Yeah start all 6" (Next Level Kit #10, the machine dock). On a phone the machine gets the public app's
    dock: four rooms he picks + Rooms (everything else). The old bottom bar's buttons stay in the page and the dock drives them. */
-const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');const W='/home/claude/work';
+const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');const W=path.resolve(__dirname);
 const out=[];const T=(n,ok,d)=>out.push(`${ok?'PASS':'FAIL'}  ${n}${ok||d==null?'':'  — '+String(d).slice(0,600)}`);
 const NOW='2026-12-01T15:00:00Z';
 const D=require(path.join(W,'desk-dock.js'));
