@@ -65,6 +65,25 @@ T('app: My tickets counts D$ with the one record', /const tixStats = all => tixT
 T('app: the account My tickets button counts pushes as graded', /\$\{R\.c \+ R\.l \+ R\.p\} graded/.test(app));
 T('app: a ticket whose every leg pushed reads as a push', /done \? \(R\.includes\('hit'\) \? 'cashed' : 'push'\)/.test(app));
 T('app: no view still prints the wallet counters as the record', !/\$\{W\.w\}-\$\{W\.l\}/.test(app) && !/adTile\(`\$\{w\.w\}-\$\{w\.l\}/.test(app));
-T('rec.js is imported by the app and kept in the offline shell', /from '\.\/rec\.js\?v=1'/.test(app) && sw.includes("'rec.js?v=1'"));
+{ const v = (app.match(/from '\.\/rec\.js\?v=(\d+)'/) || [])[1]; T('rec.js is imported by the app and kept in the offline shell, same version', v && sw.includes(`'rec.js?v=${v}'`), v); }
+
+/* v123 · Dec 7, 2:40 AM: v122 went live with My tickets blank. Moving the helpers to rec.js dropped tkDec (a ticket's odds), so drawing
+   any tracked ticket threw. Every name the ticket and account views call must still be declared in app.js or imported. */
+const declared = new Set();
+for (const m of app.matchAll(/^(?:async\s+)?(?:function\*?\s+([A-Za-z_$][\w$]*)|(?:const|let|var|class)\s+([A-Za-z_$][\w$]*))/gm)) declared.add(m[1] || m[2]);
+for (const m of app.matchAll(/^(?:const|let|var)\s+[^;\n]*/gm)) for (const n of m[0].matchAll(/(?:^|,)\s*(?:const|let|var)?\s*([A-Za-z_$][\w$]*)\s*=/g)) declared.add(n[1]);
+for (const m of app.matchAll(/^import\s*\{([^}]*)\}/gm)) m[1].split(',').forEach(x => { const q = x.trim().split(/\s+as\s+/); if (q[0]) declared.add((q[1] || q[0]).trim()); });
+const bodyOf = name => { const i = app.search(new RegExp(`^(?:async\\s+)?(?:function\\s+${name}\\b|const\\s+${name}\\s*=)`, 'm')); if (i < 0) return null; const j = app.slice(i + 1).search(/^(?:async\s+)?(?:function |const |let |\/\*)/m); return app.slice(i, j < 0 ? undefined : i + 1 + j); };
+const GLOBALS = new Set('String Number Math Object Array Boolean Date JSON Set Map Promise RegExp Error parseInt parseFloat isFinite isNaN encodeURIComponent decodeURIComponent setTimeout clearTimeout fetch if for while switch return catch function typeof new await'.split(' '));
+for (const f of ['myTicketHtml', 'viewTix', 'tixListHtml', 'tixCard', 'tixItems', 'tixStats', 'tixBadge', 'walletHtml', 'tkState', 'tkSave', 'ddRec']) {
+  const b = bodyOf(f), miss = [];
+  if (b) for (const m of b.replace(/'(?:[^'\\]|\\.)*'/g, "''").matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) { const n = m[2]; if (!declared.has(n) && !GLOBALS.has(n) && !new RegExp(`\\b${n}\\s*=>|\\(\\s*${n}\\b|,\\s*${n}\\s*[,)]`).test(b) && !miss.includes(n)) miss.push(n); }
+  T(`app: ${f} calls only names that exist`, b && !miss.length, b ? miss : 'not found'); }
+/* and a tracked ticket really draws: myTicketHtml run with its own helpers from app.js */
+{ const lines = ['const esc =', 'const odds =', 'const LEAGUE =', 'const decAm ='].map(k => app.split('\n').find(l => l.startsWith(k)));
+  let html = '', err = '';
+  try { const run = new Function('RC', 'legAuto', `const { tkDelHtml, tkDec } = RC;\n${lines.join('\n')}\n${bodyOf('tkState')}\n${bodyOf('myTicketHtml')}\nreturn t => myTicketHtml(t, { ids: [t.id, t.id + '2'] });`)(R, () => null);
+    html = run({ id: 'a', legs: [{ src: 'pick', sp: 'nba', game: 'GS@LAL', pick: 'GS ML', price: -185, res: 'push' }, { src: 'own', pick: 'Over 221.5', price: -110, res: 'push' }] }); } catch (e) { err = e.message; }
+  T('a tracked ticket draws: all legs pushed reads ↺ Push, its odds show, and its copies delete together', /↺ Push/.test(html) && /\+\d/.test(html) && /Delete all 2/.test(html), err || html.slice(0, 300)); }
 T('app.js stays under its size budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

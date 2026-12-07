@@ -38,3 +38,5 @@ export function tixMine(tickets, res, sig) { const out = [], SG = new Map();
 export const ddRecHtml = R => `<span>${recTxt(R)} on settled D$ bets${R.roi != null ? ' · ' + roiTxt(R) : ''}</span></div>${ddByTxt(R) ? `<p class="note w-by">${ddByTxt(R)}</p>` : ''}`;
 /* a folded ticket's note and its Delete button (deletes every copy); esc escapes for HTML */
 export const tkDelHtml = (ids, esc) => `${ids.length > 1 ? `<p class="note">Tracked ${ids.length} times · counted once</p>` : ''}<div class="row"><button type="button" class="btn ghost sm" data-act="tkdel" data-id="${esc(ids[0])}" data-ids="${esc(ids.join(','))}">${ids.length > 1 ? `Delete all ${ids.length}` : 'Delete'}</button></div>`;
+/* a tracked ticket's decimal odds: its own odds, else the legs' prices multiplied (null when a leg has no price) */
+export const tkDec = t => { if (t.odds) return t.odds > 0 ? 1 + t.odds / 100 : 1 + 100 / -t.odds; const P = t.legs.map(l => l.price); return P.every(x => x != null) ? P.reduce((a, x) => a * (x > 0 ? 1 + x / 100 : 1 + 100 / -x), 1) : null; };
