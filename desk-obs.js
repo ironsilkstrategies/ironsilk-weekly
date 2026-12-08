@@ -33,7 +33,7 @@
 
 const OBS_LOG_KEY='d4.obslog',OBS_LOG_MAX=60,OBS_CHUNK=250,OBS_PULSE=14,OBS_JOURNAL_DAYS=14;
 const OBS={memo:null,busy:null,open:new Set(),boxScroll:0,last:null,timer:null,daily:null,booted:false};
-const OBS_ENG=[['genome','🧬','The Genome'],['shadow','🌙','The Shadow League'],['retreat','🧘','The Retreat'],['film','🎞','The Film Room'],['protocol','🎚','The Confidence Protocol'],['bar','📏','The 62% Bar'],['gut','✂','The Gut Cap'],['line','📉','The Line Check']];
+const OBS_ENG=[['genome','🧬','The Genome'],['shadow','🌙','The Shadow League'],['retreat','🧘','The Retreat'],['film','🎞','The Film Room'],['protocol','🎚','The Confidence Protocol'],['bar','📏','The 62% Bar'],['gut','✂','The Gut Cap'],['line','📉','The Line Check'],['memory','🧠','The Memory']];
 const OBS_ALL=[...OBS_ENG,['grader','📋','Results coming in']];
 const OBS_LAMP={g:{col:'#34D399',word:'Working · helping'},y:{col:'#F5B83D',word:'Working · not helping yet'},r:{col:'#FF5A5F',word:'Needs a look'},w:{col:'#7B8794',word:'Too early to tell'}};
 const OBS_MK={ml:'moneylines',spread:'spreads',total:'totals'};
@@ -111,6 +111,14 @@ function obsLightGut(f){if(!f||!f.on)return{c:'w',why:'It starts with the Dec 1 
   if((H.u||0)>2)return{c:'r',why:`The ${g} held-back calls went ${H.w}–${H.l}, ${obsSgn(H.u)}u: the cap is costing money.`};
   return{c:'y',why:`The ${g} held-back calls went ${H.w}–${H.l}, ${obsSgn(H.u)}u: about even so far.`};}
 /* v3.5.64 · the Film Room: every character's own study, its best version on the Retreat's 14-day trial */
+/* 🧠 the Memory (desk-mem.js): its read on trial beside the honest one, the standings, the bite */
+function obsLightMemory(f){if(!f||!f.ranD)return{c:'w',why:'The first read of every character\'s memory runs the first time the Desk sits idle.'};
+  const gap=obsDays(f.ranD,f.d);if(gap>2)return{c:'r',why:`It last ran ${gap} days ago.`};const T=f.trial||{},fw=T.fw||{},L=T.live||{},N=n=>(n||0).toLocaleString('en-US');
+  if(T.st==='adopted'){if((L.n||0)>=3000&&(L.gain||0)<0)return{c:'y',why:`Its read is live; over the last 30 days it's ${obsSgn((L.gain||0)*1e4)} points of Brier against the plain read (z ${(L.z||0).toFixed(1)}).`};
+    return{c:'g',why:`Its read is live since ${obsShort(T.adopted)}: every character's number carries its record with the team it backs.`};}
+  if((fw.n||0)<500)return{c:'w',why:`Too early: its read is on trial beside the honest one since ${obsShort(T.since)}. It takes over after 14 days and 3,000 new graded calls, and only if it's ahead by more than luck.`};
+  if((fw.gain||0)>0&&(fw.z||0)>=2)return{c:'g',why:`On trial and ahead beyond luck: ${N(fw.n)} new graded calls, ${obsSgn(fw.gain*1e4)} points of Brier better (z ${(fw.z||0).toFixed(1)}).`};
+  return{c:'y',why:`On trial: ${N(fw.n)} new graded calls, ${obsSgn((fw.gain||0)*1e4)} points of Brier ${(fw.gain||0)>0?'ahead of':'against'} the plain read (z ${(fw.z||0).toFixed(1)}; it needs 2).`};}
 function obsLightFilm(f){if(!f||!f.ranD)return{c:'w',why:'The first film session runs the first time the Desk sits idle.'};
   const gap=obsDays(f.ranD,f.d);if(gap>2)return{c:'r',why:`Its last film session was ${gap} days ago.`};const T=f.trials||[],A=f.walks||[];
   if(A.some(x=>x.livePass>=3&&x.liveDelta<=-3))return{c:'r',why:'An adopted best version is giving units back. It reverts on its own at −5u.'};
@@ -271,6 +279,16 @@ function obsGut(d,M){const on=d>=(typeof wbGutFrom==='function'?wbGutFrom():'202
   return{light:obsLightGut({on,held:M.held}),on,M};}
 
 /* 🎞 the Film Room (desk-film.js keeps d4.film) */
+function obsMemory(d){const S=obsGet(typeof MEM_KEY!=='undefined'?MEM_KEY:'d4.mem',null);const rows=[];
+  if(S&&S.by)obsOrder(Object.keys(S.by)).forEach(v=>{const r=S.by[v];if(!r)return;const st=Object.entries(r.standing||{});
+    rows.push({v,name:obsName(v),n:r.n,benched:st.filter(([k,x])=>x.st==='benched').map(([k,x])=>({k,...x})),notice:st.filter(([k,x])=>x.st==='notice').map(([k,x])=>({k,...x})),back:st.filter(([k,x])=>x.st==='back').map(([k,x])=>({k,...x})),
+      habits:r.habits||[],earned:r.earned||[],moments:r.moments||{},heirs:r.heirs||[],words:r.words||[]});});
+  rows.sort((a,b)=>(b.benched.length-a.benched.length)||(b.notice.length-a.notice.length)||(b.n-a.n));
+  /* today: the calls memory moves the most (needs the beliefs from obsMeasure) */
+  let moves=[];try{if(S&&typeof memMoves==='function')moves=memMoves(d,8).map(o=>({...o,name:obsName(o.v)}));}catch(e){}
+  const T=S&&S.trial||null;const B=S&&S.bite||null;const G=S&&S.gates||{};
+  return{light:obsLightMemory({ranD:S&&S.d,d,trial:T}),ranD:S&&S.d||null,rows,moves,trial:T,bite:B,gates:G,tot:S&&S.tot||null,
+    K:{bench:typeof MEM_BENCH!=='undefined'?MEM_BENCH:0.06,notice:typeof MEM_NOTICE!=='undefined'?MEM_NOTICE:0.04,lane:typeof MEM_LANE_N!=='undefined'?MEM_LANE_N:40}};}
 function obsFilm(d,V){const FS=obsGet(typeof FR_KEY!=='undefined'?FR_KEY:'d4.film',null);const rows=[],events=[];const from=obsShift(d,-OBS_JOURNAL_DAYS);const TD=typeof FR_TRIAL_DAYS!=='undefined'?FR_TRIAL_DAYS:14;
   if(FS&&FS.by)obsOrder(Object.keys(FS.by)).forEach(v=>{const x=FS.by[v];if(!x||!x.film)return;const F=x.film;
     const trial=x.trial?{since:x.trial.since,day:Math.max(1,Math.min(TD,obsDays(x.trial.since,d)+1)),of:TD,decide:obsShift(x.trial.since,TD),fixes:x.trial.fixes||[],fw:x.trial.fw||null}:null;
@@ -291,7 +309,7 @@ function obsLine(d,M){const LF=typeof LC_FROM!=='undefined'?LC_FROM:'2026-12-07'
   return{light:obsLightLine(M.line),L:M.line,from:LF};}
 /* everything at once (the bar and the cap from the last measure, or pending) */
 function obsCollect(){const d=obsToday(),now=Date.now(),V=obsVoices(),S=obsRtState();const M=OBS.memo&&OBS.memo.d===d?OBS.memo:null;
-  const E={genome:obsGenome(d,now,V),shadow:obsShadow(d,S),retreat:obsRetreat(d,S,V),film:obsFilm(d,V),protocol:obsProtocol(d,S,V),bar:obsBar(d,M),gut:obsGut(d,M),line:obsLine(d,M),grader:obsGrader(d,V)};
+  const E={genome:obsGenome(d,now,V),shadow:obsShadow(d,S),retreat:obsRetreat(d,S,V),film:obsFilm(d,V),protocol:obsProtocol(d,S,V),bar:obsBar(d,M),gut:obsGut(d,M),line:obsLine(d,M),memory:obsMemory(d),grader:obsGrader(d,V)};
   const L={};OBS_ALL.forEach(([k])=>{L[k]=E[k].light;});return{d,now,E,L,verdict:obsVerdict(L),log:obsLog(),measured:!!M};}
 /* the daily log: what each light read (the last read of the day wins) and a few numbers */
 function obsLog(){const L=obsGet(OBS_LOG_KEY,[]);return Array.isArray(L)?L:[];}
@@ -486,6 +504,38 @@ function obsGraderHtml(Gr,D){const d=D.d;const mx=Math.max(1,...Gr.days.map(x=>x
     `The light: 🟢 every call through the day before yesterday has its result · 🟡 yesterday's results are still coming in · 🔴 a day two or more days back is missing more than 5% of its results (at least 10 calls).`])}
   <div class="obFoot">${obsPulseHtml(D.log,'grader',d)}</div></section>`;}
 
+function obsMemoryHtml(Me,D){const d=D.d,K=Me.K,T=Me.trial||{},Bt=Me.bite,lab=k=>typeof memLaneLab==='function'?memLaneLab(k):k;const ran=Me.ranD?`read ${obsShort(Me.ranD)}`:'not run yet';
+  const N=n=>(n||0).toLocaleString('en-US'),fw=T.fw||{};
+  const gates=Object.entries(Me.gates||{}).filter(([k,g])=>g.n>=50).map(([k,g])=>`${(typeof MEM_SP!=='undefined'&&MEM_SP[k])||k.toUpperCase()} ${g.on?'on':'off'} (${obsSgn(g.gain*1e4)} bp)`).join(' · ');
+  const row=r=>{const chips=[...r.benched.map(x=>`<span class="obChip bad">Benched: ${obsEsc(lab(x.k))} · reads ${Math.round(x.gap*100)} pts high</span>`),...r.notice.map(x=>`<span class="obChip trial">On notice: ${obsEsc(lab(x.k))}</span>`),...r.back.map(x=>`<span class="obChip walk">Back: ${obsEsc(lab(x.k))}</span>`)].join(' ');
+    const known=[...r.habits.map(h=>h.t),...r.earned.slice(0,3).map(x=>x.t)];const w=(r.moments.reads||[])[0];
+    return`<div class="obRt"><div class="obRtH"><b>${obsEsc(r.name)}</b><small class="dim">${N(r.n)} calls remembered</small></div>${chips?`<div>${chips}</div>`:''}
+      ${known.length?`<div class="dim">${known.map(obsEsc).join(' · ')}</div>`:''}
+      ${w&&(w.k==='emb'||w.k==='bad')?`<div class="dim">Worst read this week: ${obsEsc(w.pick||'')}${w.p!=null?` at ${obsPct(w.p)}`:''}, final ${obsEsc(String(w.game||'').replace('@',' at '))} ${w.fa}–${w.fh}, missed by ${Math.abs(w.mg)}</div>`:''}
+      ${(r.heirs||[]).slice(0,1).map(h=>`<div class="dim">${obsEsc(h.t)}</div>`).join('')}
+      ${r.words.length?`<details class="obIn" data-k="mem-${obsEsc(r.v)}"${OBS.open.has('mem-'+r.v)?' open':''} ontoggle="obsToggle(this)"><summary>In its own words</summary>${r.words.map(t=>`<div class="obStory">“${obsEsc(t)}”</div>`).join('')}</details>`:''}</div>`;};
+  const nB=Me.rows.reduce((s,r)=>s+r.benched.length,0),nN=Me.rows.reduce((s,r)=>s+r.notice.length,0);
+  const pc=x=>x==null?'—':obsSgn(x*100)+'%';
+  const bite=Bt?(Bt.on?`Benching bites: over the last 14 days, calls in lanes that were benched when they were made went ${pc(Bt.roi)} a call (${N(Bt.n)}) against ${pc(Bt.rest)} for the rest. Their calls stay off the card${Bt.since?` (since ${obsShort(Bt.since)})`:''}.`
+    :`Benching shows but doesn't bite: over the last 14 days, calls in lanes that were benched when they were made went ${pc(Bt.roi)} a call (${N(Bt.n)}) against ${pc(Bt.rest)} for the rest. It takes calls off the card only while benched lanes run 5+ points worse (30+ calls).`):'';
+  const recTxt=o=>o.rec?` · ${o.rec.w}–${o.rec.l} on ${obsEsc(o.rec.team)} ${o.rec.m==='ml'?'moneylines':'spreads'}, read at ${obsPct(o.rec.read)}`:'';
+  return`<section class="obCard" id="ob-memory">${obsCardTop('memory','🧠','The Memory',Me.light,ran,D.now)}
+  <p class="obWhat">Every character remembers every call it made and how the read looked from the final. Its record on each team it backs, against its own read, moves its number before the standard has its say, so two characters with the same read on the same game land on different numbers. The hallway remembers the rest: habits, what it owns, what it can't read, its worst reads, the lanes it's benched in.</p>
+  <div class="obStats"><div><b>${T.st==='adopted'?'Live':'Trial'}</b><small>its read ${T.st==='adopted'?`since ${obsShort(T.adopted)}`:`since ${obsShort(T.since)}`}</small></div><div><b>${N(fw.n)}</b><small>new graded calls · ${obsSgn((fw.gain||0)*1e4)} bp · z ${(fw.z||0).toFixed(1)}</small></div><div><b>${nB}</b><small>lanes benched${nN?` · ${nN} on notice`:''}</small></div></div>
+  ${gates?`<div class="dim" style="margin:-4px 0 10px">By sport, last 30 days: ${obsEsc(gates)}</div>`:''}
+  ${Me.tot&&Me.tot.n?`<div class="dim" style="margin:-4px 0 10px">Totals by team (watched, not in the number): ${obsSgn(Me.tot.gain*1e4)} bp over the last 30 days (${N(Me.tot.n)} calls, z ${(Me.tot.z||0).toFixed(1)})</div>`:''}
+  ${bite?`<p class="obNote">${obsEsc(bite)}</p>`:''}
+  ${obsToday2(Me.moves.length?`<p>Where memory moves today's numbers the most${T.st==='adopted'?'':' (on trial: the card still shows the plain number)'}:</p><ul class="obPicks">${Me.moves.map(o=>`<li><b>${obsEsc(o.name)}</b> · ${obsEsc(o.pick||'')} <span class="dim">${obsPct(o.p0)} → ${obsPct(o.pm)}${recTxt(o)}</span></li>`).join('')}</ul>`:(Me.ranD===d?'<p>Nothing memory would move on today\'s card yet, or its read of today fills in on its next run (every 45 minutes).</p>':'<p>Its read of today\'s calls fills in once the Memory has run today (a few minutes after the Desk opens).</p>'))}
+  ${Me.rows.length?Me.rows.map(row).join(''):'<p class="obNone">No character has been read yet.</p>'}
+  ${obsRules('memory','What it learned before it was built (the deep dive)',[`How a call went says nothing about the lane's next day: after an embarrassing loss the lane went −1.8% a call the next day it played (162 calls), after a bad beat −5.8%, after a call it nailed by a mile −9.9%; the cast's average −6.0%. A bad read is a moment the room remembers, not a reason to bench.`,
+    `Hot and cold streaks turn around: the coldest fifth of character-lanes over 14 days went −0.5% the next week, the hottest −7.2%. Nothing here benches on a streak.`,
+    `Badges won on past units don't carry: lanes went −4.2% a call after earning Sniper (369 calls), about the cast's −4.8%.`,
+    `What carries is its history with a team: on the team it backs, a character's worst fifth hit 53% on a 54% read (−13.1% a call), its best fifth 69% on a 56% read (+10.2%). In its read (0.45 × that record, shrunk until 30 calls pile up) it was 2.2 points of Brier better on Nov 10–23 and again on Nov 24–Dec 7. A sport only uses it while it's ahead there (30 days, 150+ calls).`,
+    `What doesn't: its record in a lane. The Coach's clipboard and the weather already set every lane, so counting it again read worse (−3.1 points). Totals by team helped one week and hurt the other: the hallway shows them, the number leaves them alone.`,
+    `A first cut against the published number looked 7.5 points better: that was memory learning to undo the standard's margin. So it reads the number before the standard, and the standard keeps the last word.`,
+    `Benched = ${K.lane}+ calls in a lane read ${Math.round(K.bench*100)}+ points higher than they hit; on notice at ${Math.round(K.notice*100)}; back after two weeks within 3. Right now benched lanes run like everyone else (−5.8% against −5.3%), so a bench is public and only takes calls off the card while it pays. A Sniper lane is never benched.`,
+    `The light: 🟢 its read is live, or ahead on trial beyond luck · 🟡 on trial, not there yet · 🔴 hasn't run in 3+ days · ⚪ too early.`])}
+  <div class="obFoot">${obsPulseHtml(D.log,'memory',d)}</div></section>`;}
 function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,...D.E.film.events,...D.E.protocol.events];
   if(D.E.shadow.ranD)E.push({d:D.E.shadow.ranD,e:'shadow',t:`🌙 The Shadow League replayed ${(D.E.shadow.n||0).toLocaleString('en-US')} versions; ${D.E.shadow.qual} character${D.E.shadow.qual===1?'':'s'} had a better walk.`});
   const f62=typeof conf62From==='function'?conf62From():null;if(f62&&f62>=obsShift(D.d,-OBS_JOURNAL_DAYS)&&f62<=D.d)E.push({d:f62,e:'bar',t:'📏 The 62% bar and the gut cap took effect with this card.'});
@@ -495,12 +545,12 @@ function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,.
 
 function obsHtml(D){const E=D.E,V=D.verdict;const tm=new Date(D.now).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return`<div class="ob"><div class="obHead"><div class="obTitle"><small>THE ENGINES BEHIND THE PICKS</small><span>The Observatory</span></div><button class="obX" onclick="obsClose()" aria-label="Close the Observatory">✕</button></div>
-  <p class="obLede">Eight engines work behind every pick, on top of the results coming in. Each light says whether it ran on time and whether it's helping, and why. Tap one to study it.</p>
+  <p class="obLede">Nine engines work behind every pick, on top of the results coming in. Each light says whether it ran on time and whether it's helping, and why. Tap one to study it.</p>
   <div class="obPanel">${OBS_ENG.map(([k,ico,name])=>`<button class="obLamp ${D.L[k].c}" onclick="obsJump('${k}')"><i class="obL ${D.L[k].c} big" aria-hidden="true"></i><b>${ico} ${obsEsc(name.replace(/^The /,''))}</b><small>${obsEsc(obsWord(D.L[k].c))}</small></button>`).join('')}
     <button class="obBase ${D.L.grader.c}" onclick="obsJump('grader')"><i class="obL ${D.L.grader.c} big" aria-hidden="true"></i><b>📋 Results</b><small>the foundation · ${obsEsc(obsWord(D.L.grader.c))}</small></button></div>
   <div class="obVerdict">${obsEsc(V.text)} <span class="dim">Read ${tm}${D.measured?'':' · still measuring the bar and the cap'}</span></div>
   <div class="obLegend">${['g','y','r','w'].map(c=>`<span>${obsLampHtml(c)}${obsEsc(c==='g'?'ran on time and helping':c==='y'?'ran, not helping yet':c==='r'?'didn\'t run, or hurting':'too early to tell')}</span>`).join('')}</div>
-  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
+  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsMemoryHtml(E.memory,D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
   <p class="obEnd">Read only: the Observatory watches the engines and changes nothing they do. It keeps one small daily log so the pulses can fill in.</p></div>`;}
 
 function obsCss(){if(typeof document==='undefined'||document.getElementById('obsCss'))return;const s=document.createElement('style');s.id='obsCss';s.textContent=`
@@ -580,7 +630,7 @@ body.bnav.mdock-on #obsLayer .ob{padding-bottom:calc(112px + env(safe-area-inset
 #obsLayer .obRtH{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-bottom:6px}#obsLayer .obRtH>b{font-size:14.5px}
 #obsLayer .obTw{display:flex;align-items:center;gap:8px;min-width:150px;flex:1;max-width:260px}#obsLayer .obTw .obBar{flex:1}#obsLayer .obTw small{font:10.5px 'IBM Plex Mono',monospace;color:#C9D4DE;white-space:nowrap}
 #obsLayer .obChip{display:inline-block;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.04em;padding:4px 8px;border-radius:8px;margin:2px 0 6px;background:rgba(255,255,255,.05);color:#C9D4DE;border:1px solid rgba(255,255,255,.08)}
-#obsLayer .obChip.trial{color:#FFD27A;border-color:rgba(245,184,61,.45);background:rgba(245,184,61,.08)}#obsLayer .obChip.walk{color:#7CF0B4;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+#obsLayer .obChip.bad{color:#FF8A8D;border-color:rgba(255,90,95,.45);background:rgba(255,90,95,.08)}#obsLayer .obChip.trial{color:#FFD27A;border-color:rgba(245,184,61,.45);background:rgba(245,184,61,.08)}#obsLayer .obChip.walk{color:#7CF0B4;border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
 #obsLayer .obMeter{position:relative;display:block;height:16px;margin:4px 0 6px;border-radius:8px;background:linear-gradient(90deg,rgba(255,90,95,.14),rgba(255,255,255,.03) 45%,rgba(52,211,153,.14))}
 #obsLayer .obMeter i{position:absolute;top:2px;bottom:2px;width:2px;border-radius:1px}#obsLayer .obMeter .z{background:#4B5563}#obsLayer .obMeter .a{background:#34D399}#obsLayer .obMeter .dr{background:#FF5A5F}
 #obsLayer .obMeter b{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#F2D067;box-shadow:0 0 10px rgba(242,208,103,.6)}
@@ -605,7 +655,7 @@ body.bnav.mdock-on #obsLayer .ob{padding-bottom:calc(112px + env(safe-area-inset
 #obsLayer .obJl li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:8px 0;border-top:1px solid #161D26}
 #obsLayer .obJl li span{font:600 10.5px 'IBM Plex Mono',monospace;color:#F2D067;padding-top:2px}#obsLayer .obJl li p{margin:0;font-size:13px;line-height:1.45;color:#C9D4DE}
 #obsLayer .obEnd{margin:18px 4px 0;font:11px/1.5 'IBM Plex Mono',monospace;color:#6F7C8A;text-align:center}
-#obsLayer .obBase{display:grid;justify-items:center;gap:5px;padding:12px 6px 10px;border-radius:14px;border:1px dashed rgba(242,208,103,.4);background:rgba(242,208,103,.04);color:#E6EDF3;cursor:pointer;text-align:center;min-width:0}
+#obsLayer .obBase{grid-column:1/-1;display:grid;justify-items:center;gap:5px;padding:12px 6px 10px;border-radius:14px;border:1px dashed rgba(242,208,103,.4);background:rgba(242,208,103,.04);color:#E6EDF3;cursor:pointer;text-align:center;min-width:0}
 #obsLayer .obBase b{font:800 12.5px Inter,sans-serif;line-height:1.15}#obsLayer .obBase small{font:600 9.5px/1.25 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#9AA7B4}
 #obsLayer .obFix{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.45}#obsLayer .obFix li{margin:3px 0}
 #obsLayer .obFix .tier{display:inline-block;margin-left:4px;font:700 9.5px 'IBM Plex Mono',monospace;letter-spacing:.04em;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:#C9D4DE;vertical-align:1px}

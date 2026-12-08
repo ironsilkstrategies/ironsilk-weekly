@@ -584,3 +584,21 @@ load, then every 45 minutes, after the Retreat's pass), in idle slices (about a 
   overs (their totals run 2+ points high), the Scorekeeper sits out NCAAB totals under 50%; first verdicts Dec 21. Tests:
   `film1207_test.js` (48), `obs1207_test.js` (74).
 
+### Machine 3.5.67 (Dec 7): the Memory
+Chris, Dec 7, 9:07 PM: "treat them as individuals who lose and win and remember!!! And how they lose and how stupid they look when they
+have a bad read… think of how high school stigma happens… deal with the consequences if it doesn't learn from its mistakes". 9:16 PM:
+"Do a deeper dive but its already a great idea just capitalize in the best ways you can figure out how that make sense that can breed
+success". New file `desk-mem.js`, after `desk-film.js` on the six sport pages; state `d4.mem`.
+- Memory: every graded call with its final and how the read looked (called it, won, won ugly, bad beat, lost, bad read, embarrassing),
+  measured in that sport's own spread of finals.
+- Its number: its own read + 0.45 × its record on the team a side backs (shrunk until 30 calls, never ±8+), then the standard. Lanes stay
+  out (already set by the Coach and the weather); totals by team ride in the shadows. On trial from its first run; it takes over after
+  14 days and 3,000 graded calls only if it's ahead beyond luck, sport by sport while each sport is ahead.
+- The standing: on notice / benched / back, by how much higher it reads a lane than the lane hits. Public always; off the card only
+  while benching pays (benched lanes 5+ points worse than the rest over 14 days), never a Sniper lane.
+- The hallway: habits against the cast, what it owns and can't read, its worst read and bad nights, an heir coming for its seat, in its
+  own words. Shows in the Observatory (🧠), on each character's page, and as a `mem` block in the public feed.
+- First run on the Dec 7 sync: 15 characters, 18,770 graded calls; 29 lanes benched (the Coach 10), 12 on notice, no bite (benched
+  lanes −4.8% a call, the rest −4.8%); the NHL, the NBA, college hoops and college football on, the NFL off. Replayed live over Nov 24–
+  Dec 7 it changes 1 official pick. Test: `mem1207_test.js` (67).
+

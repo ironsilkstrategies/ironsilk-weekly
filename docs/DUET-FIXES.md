@@ -34,11 +34,6 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Dec 7 · claude-bd: **the Memory** (Chris, 9:07 PM: "treat them as individuals who lose and win and remember… how they lose and how stupid
-  they look when they have a bad read… high school stigma"; 9:16: "do a deeper dive… capitalize in the best ways"). A new `desk-mem.js`:
-  every graded call remembered with how bad the read was (from the final), beliefs per team/matchup/lane built from those memories,
-  reputation labels and a standing ladder with a watch period. Script tags on the six sport pages, build.sh, machine past 3.5.66,
-  the Observatory's panel. Please leave those spots to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
@@ -113,6 +108,32 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   lane (feed `characters[].sig`, matched on the call's `r.k`); for a character source, that character's own call. A feed with no sig
   lanes skips it. app.js 459,369 bytes: three long history comments (v68, v76, v81) were cut to one line each to make room. Test:
   qpsniper1207app_test.js.
+
+- Dec 7 (9:16 PM) · Chris on the Memory (his 9:07 PM ask: "treat them as individuals who lose and win and remember… how stupid they look
+  when they have a bad read… high school stigma… deal with the consequences if it doesn't learn"): **"Do a deeper dive but its already a
+  great idea just capitalize in the best ways you can figure out how that make sense that can breed success"**. Landed as machine 3.5.67
+  (build `20261207f`): `desk-mem.js` after `desk-film.js` on the six pages; state `d4.mem` (v2, about 34 KB, syncs); 190 s after load,
+  then every 45 minutes, in idle slices (about 2 s on the full ledger).
+  - The deep dive (Dec 7 sync, 18,794 graded calls with finals), against each character's own read (the number before the standard):
+    its record on the team a side backs carries (worst fifth hit 53% on a 54% read, −13.1% a call; best fifth 69% on 56%, +10.2%). In
+    the read at 0.45 × r/(n+30): +2.2 bp of Brier on Nov 10–23 and again on Nov 24–Dec 7 (z 1.9, 2.6). Its lane record doesn't (−3.1 bp:
+    the Coach's clipboard and the weather already set lanes); totals by team flip week to week (in the shadows, scored, never used);
+    streaks turn around; how a call went says nothing about the lane's next day; Sniper badges don't carry (−4.2% a call after earning,
+    the cast −4.8%); benching overclaiming lanes doesn't pay right now (−5.8% against −5.3%).
+  - A first cut scored against the published number looked +7.5 bp: that was memory undoing the standard's margin. So memory sits
+    between the read and the standard: it wraps the womb's `WB_CC0` on DOMContentLoaded (after `wbLegHook`; desk-coach.js loads after
+    it), so `coachConf` = standard(read + memory). Beliefs are walked to today (`until`) and each call reads its own day's row, so a
+    posted number never moves. Live only after its trial: 14+ days, 3,000+ graded calls, ahead beyond luck (z ≥ 2), scored as if live
+    with each day's per-sport gate (30 days, 150+ calls, ahead; the NFL is off now). Replayed, a trial from Nov 23 takes over on Dec 7;
+    from today, about Dec 21 if it holds. Live over Nov 24–Dec 7 it would have changed 1 official pick: it's about every character's
+    number reading true by team, not the card.
+  - The standing (on notice 4+, benched 6+ points over 40+ calls, back) is public; it takes calls off the card only while benched
+    lanes run 5+ points worse than the rest over 14 days (30+ calls), never a Sniper lane (now −4.8% against −4.8%: no bite). The
+    hallway: habits that stand out from the cast, owns / can't read (teams, overs/unders in a team's games, lanes: record and read), the
+    worst read (the number the card showed), bad nights, an heir coming for its seat, its own words. Wraps `isOfficial` (the bench),
+    `wbOffOk` (an heir's read + memory, still under the standard; its price check unchanged), `retreatHtml` / `retreatPub` (a `mem` block:
+    the app's character page doesn't draw it yet). The Observatory gets 🧠 the Memory and reads only what the Memory already built (it
+    never builds beliefs itself: obsMeasure stays write-free). Tests: mem1207_test.js (67); obs1207_test.js counts 10 lights, 11 cards.
 
 ---
 
