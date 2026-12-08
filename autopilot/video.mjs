@@ -81,7 +81,7 @@ export async function main(deps = {}) { const now = deps.now || Date.now(), toda
   if (!mp4) return 0;
   /* Dec 7 · scored with one of Chris's tracks (a different one each day, from the soundtrack store) and a machine hit on every move; silent if that can't be done */
   let cues = []; try { cues = how === 'motion' ? Mo.cues(spec) : Mo.stillCues(spec.frames.length); } catch (e) { cues = []; }
-  let music = null, sfx = false; try { const sc = await (deps.score || St.score)(mp4, { day: today, cues }); if (sc && sc.mp4 && sc.mp4.length) { mp4 = sc.mp4; music = sc.track || null; sfx = !!sc.sfx; } } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
+  let music = null, sfx = false; try { const sc = await (deps.score || St.score)(mp4, { day: today, cues, seq: 'daily' }); if (sc && sc.mp4 && sc.mp4.length) { mp4 = sc.mp4; music = sc.track || null; sfx = !!sc.sfx; } } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
   log('video ·', how, '·', spec.kind, '·', spec.title, '·', (mp4.length / 1e6).toFixed(2), 'MB ·', spec.frames.length, 'parts', music ? '· ♪ ' + (music.label || music.title) : '· no music', sfx ? '· machine sounds' : '');
   const chan = ((feed.social && feed.social.tg) || '').match(/t\.me\/([A-Za-z0-9_]{4,})/); const chanAt = chan ? '@' + chan[1] : null;
   const ids = String(env.VIDEO_OWNER_ID || '').split(/[\s,]+/).filter(x => /^\d{3,20}$/.test(x)); const who = ids.length ? ids : await owners([chanAt].filter(Boolean), F);

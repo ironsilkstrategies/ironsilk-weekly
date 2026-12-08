@@ -68,7 +68,7 @@ export function silenceArgs(inp, out) { return ['-nostdin', '-y', '-hide_banner'
 
 function run(ff, args, what) { const r = spawnSync(ff, args, { encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024 }); if (r.status !== 0) { log(what, 'failed:', String(r.stderr || (r.error && r.error.message) || '').slice(0, 200)); return false; } return true; }
 async function finish(mp4, cues, opt, dir, ff) { const env = opt.env || process.env;
-  let sc = { mp4, track: null, sfx: false }; try { sc = await (opt.score || St.score)(mp4, { day: opt.day || chicagoDay(opt.now), cues, credit: false, env, ...(opt.fetch ? { fetch: opt.fetch } : {}), ...(opt.dir ? { dir: opt.dir } : {}) }); } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
+  let sc = { mp4, track: null, sfx: false }; try { sc = await (opt.score || St.score)(mp4, { day: opt.day || chicagoDay(opt.now), cues, credit: false, env, seq: typeof opt.musicSeq === 'function' ? opt.musicSeq() : opt.seq, ...(opt.fetch ? { fetch: opt.fetch } : {}), ...(opt.dir ? { dir: opt.dir } : {}) }); } catch (e) { log('soundtrack skipped:', String(e && e.message || e).slice(0, 120)); }
   let out = sc && sc.mp4 && sc.mp4.length ? sc.mp4 : mp4;
   if (!(sc && (sc.track || sc.sfx))) { const a = path.join(dir, 'a.mp4'), b = path.join(dir, 'b.mp4'); writeFileSync(a, out); if (run(ff, silenceArgs(a, b), 'silence')) out = readFileSync(b); }
   return { mp4: out, music: (sc && sc.track) || null, sfx: !!(sc && sc.sfx) }; }

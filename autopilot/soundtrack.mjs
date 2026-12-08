@@ -65,14 +65,19 @@ export async function storeTracks(opt = {}) { const env = opt.env || process.env
 
 /* ── the rotation: one a day, in turn ── */
 export const dayNumber = day => { const m = String(day || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; };
-export function pickTrack(tracks, day, choice = '', rnd = Math.random) {
+/* Dec 7, Chris: "the videos the worker delivers to Facebook etc all used the same instrumental today instead of going one by one thru
+   them". A video that hands in its place in the day's line (seq: 0, 1, 2…) gets the next track in the turn; a new track still premieres
+   on the day's first video. The daily video takes seq 'daily' (half the shelf away). No seq: one track for the day, as before. */
+export function pickTrack(tracks, day, choice = '', rnd = Math.random, seq) {
   if (!tracks || !tracks.length) return null; const c = String(choice || '').trim().toLowerCase();
   if (/^(off|none|silent|no|false|0)$/.test(c)) return null;
   if (c === 'random') return tracks[Math.floor(rnd() * tracks.length) % tracks.length];
   if (c) { const hit = tracks.find(t => t.name.toLowerCase().includes(c) || t.title.toLowerCase().includes(c)); if (hit) return hit; }
   /* Dec 7 · a new track gets its premiere: dropped in the folder today or yesterday (Chicago), the newest one plays, then it joins the turn */
-  const fresh = newest(tracks, day); if (fresh) return fresh;
-  const n = dayNumber(day); return tracks[((n % tracks.length) + tracks.length) % tracks.length]; }
+  const fresh = newest(tracks, day); const L = tracks.length, n = dayNumber(day), at = k => tracks[(((n + k) % L) + L) % L];
+  if (seq === 'daily') return at(Math.floor(L / 2) || 0);
+  if (Number.isFinite(seq) && seq >= 0) { if (fresh && seq === 0) return fresh; return at(fresh ? seq - 1 : seq); }
+  if (fresh) return fresh; return at(0); }
 const ctDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 export function newest(tracks, day) { const d = dayNumber(day); if (!d) return null;
   const f = (tracks || []).filter(t => t.added > 0 && (dn => dn <= d && d - dn <= 1)(dayNumber(ctDay(t.added)))).sort((a, b) => b.added - a.added);
@@ -189,7 +194,7 @@ export async function score(mp4, opt = {}) {
 
     /* the music */
     let t = null; const tracks = opt.tracks || await storeTracks({ env, dir: opt.dir, drive: opt.drive, fetch: opt.fetch });
-    if (!tracks.length) log('no tracks in the store'); else { t = pickTrack(tracks, opt.day, opt.choice ?? env.VIDEO_TRACK); if (!t) log('music off for today'); }
+    if (!tracks.length) log('no tracks in the store'); else { t = pickTrack(tracks, opt.day, opt.choice ?? env.VIDEO_TRACK, Math.random, opt.seq); if (!t) log('music off for today'); }
     if (t && !t.file && t.fetch) { try { t.file = await t.fetch(); } catch (e) { t.file = null; } if (!t.file) { log('couldn\'t bring down', t.name); t = null; } }   /* a Drive track comes down only now */
     let tp = null; if (t) { tp = probe(t.file, ff); if (!tp.audio || tp.dur < 1) { log('couldn\'t read', t.name); t = null; } }
     let start = 0, drop = null, measured = null, loop = false, credit = null;

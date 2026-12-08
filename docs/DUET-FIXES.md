@@ -98,6 +98,11 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   3.5.66). Checked on the Dec 7 sync with ESPN's Dec 3 finals: all 789 calls grade; the 24 official picks go 13–11, −3.62u. The phone
   grades itself on its next open. Test: mghole1207_test.js.
 
+- Dec 7 (5:57 PM) · Chris: the worker's videos "all used the same instrumental today instead of going one by one thru them". By design it
+  was one track a day. Now `pickTrack(…, seq)` (soundtrack.mjs) gives each video the next track in the turn; the worker counts the day's
+  videos in its saved state (`state.music = {d, n}`, kept by `mergeState`), clip.mjs passes it through, the daily video takes `'daily'`
+  (half the shelf away). A new track still premieres on the day's first video. Test: music1207_test.mjs.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

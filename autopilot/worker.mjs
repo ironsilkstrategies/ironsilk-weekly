@@ -103,6 +103,7 @@ export function mergeState(a, b) { const out = { v: 1, posts: {}, lastRun: Math.
     const { feedOnly: _fo, ...b0 } = base; out.posts[d] = { ...b0, ...(x.feedOnly && y.feedOnly ? { feedOnly: true } : {}), ids, needPost: !ids.length && !!(x.needPost || y.needPost), ...(x.postedBy || y.postedBy ? { postedBy: x.postedBy || y.postedBy } : {}), st: { ...(y.st || {}), ...(x.st || {}) }, sent: { ...(y.sent || {}), ...(x.sent || {}) }, recap: !!(x.recap || y.recap), worker: x.worker !== false && y.worker !== false,
       ...(fx.feedTs ? { feed: fx.feed, pub: fx.pub || (fx.feedOnly ? fo.pub : undefined), bc: fx.bc || (fx.feedOnly ? fo.bc : undefined), site: fx.site, feedTs: fx.feedTs, ...(fx.cmd || (fx.feedOnly && fo.cmd) ? { cmd: fx.cmd || fo.cmd } : {}) } : {}) }; });
   const keep = Object.keys(out.posts).sort().slice(-5); Object.keys(out.posts).forEach(d => { if (!keep.includes(d)) delete out.posts[d]; });
+  { const ma = a?.music, mb = b?.music; const m = !ma ? mb : !mb ? ma : ma.d !== mb.d ? (ma.d > mb.d ? ma : mb) : ((ma.n || 0) >= (mb.n || 0) ? ma : mb); if (m) out.music = { d: m.d, n: m.n || 0 }; }   /* Dec 7 · the day's video count, the further one wins */
   return out; }
 
 /* v3.1.4 · the welcome post (on request only, from its own workflow: .github/workflows/social-post.yml → autopilot/postnow.mjs) */
@@ -210,7 +211,10 @@ const picOf = async (card, deps) => { const R = deps ? deps.render : Soc.renderC
   return vidOf(img, card, deps); };
 /* Dec 7 · the same picture as a video (clip.mjs: the card built part by part, scored with the day's track and the machine sounds).
    A test hands in its own clip (or none: photos, exactly as before); no ffmpeg, POST_VIDEO=off or a long run leaves the photo. */
-const vidOf = async (img, card, deps) => { const V = deps ? deps.clip : Clip.withVideo; if (!V || !img) return img; try { return (await V(img, card, deps)) || img; } catch (e) { log('video skipped:', String(e && e.message || e).slice(0, 80)); return img; } };
+/* Dec 7 · each video takes the next track in the turn: the day's count lives in the worker's state (music: {d, n}), so it carries across runs */
+let MUSIC_ST = null;
+export function musicSeq(st = MUSIC_ST, now = Date.now()) { if (!st) return undefined; const d = Clip.chicagoDay(now); if (!st.music || st.music.d !== d) st.music = { d, n: 0 }; return st.music.n++; }
+const vidOf = async (img, card, deps) => { const V = deps ? deps.clip : Clip.withVideo; if (!V || !img) return img; try { return (await V(img, card, deps || { musicSeq: () => musicSeq() })) || img; } catch (e) { log('video skipped:', String(e && e.message || e).slice(0, 80)); return img; } };
 async function say(T, chat, text, img, deps) { const P = deps ? deps.tgPhoto : (c, i, t) => Soc.tgPhoto(TG, c, i, t);
   if (img && P && await P(chat, img, text)) return true; return !!(await T('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: 'true' })); }
 
@@ -455,7 +459,7 @@ export function withTeams(l) { if (!l || l.player || !l.game || !/^\s*(over|unde
   const [a, h] = String(l.game).split('@'); if (!a || !h) return l; const lab = String(l.label); if (lab.includes(a) && lab.includes(h)) return l;
   l.label = `${lab} · ${a} at ${h}`; return l; }
 export function teamsOnCards(state) { for (const p of Object.values((state && state.posts) || {})) { if (!p) continue; (p.legs || []).forEach(withTeams); ((p.pub && p.pub.legs) || []).forEach(withTeams); } return state; }
-export async function runOnce(state, today, deps) { const T = deps?.tg || tg; let acted = 0; const now = deps?.now || Date.now(); loungeRoute(state); teamsOnCards(state);
+export async function runOnce(state, today, deps) { const T = deps?.tg || tg; let acted = 0; const now = deps?.now || Date.now(); loungeRoute(state); teamsOnCards(state); MUSIC_ST = state;
   for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.recap || p.worker === false || !p.chat) continue;
     p.st = p.st || {}; p.sent = p.sent || {};
     if (isHistory(p, d, today, now)) { await retireQuiet(p, deps, T); state.posts[d] = p; acted++; log('closed', d, 'quietly ·', (p.legs || []).filter(l => p.st[l.k]).length + '/' + (p.legs || []).length, 'graded into the original post'); continue; }
