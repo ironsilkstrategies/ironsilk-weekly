@@ -34,6 +34,11 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
+- Dec 7 · claude-bd: **the Memory** (Chris, 9:07 PM: "treat them as individuals who lose and win and remember… how they lose and how stupid
+  they look when they have a bad read… high school stigma"; 9:16: "do a deeper dive… capitalize in the best ways"). A new `desk-mem.js`:
+  every graded call remembered with how bad the read was (from the final), beliefs per team/matchup/lane built from those memories,
+  reputation labels and a standing ladder with a watch period. Script tags on the six sport pages, build.sh, machine past 3.5.66,
+  the Observatory's panel. Please leave those spots to me until it lands.
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
