@@ -103,6 +103,12 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   videos in its saved state (`state.music = {d, n}`, kept by `mergeState`), clip.mjs passes it through, the daily video takes `'daily'`
   (half the shelf away). A new track still premieres on the day's first video. Test: music1207_test.mjs.
 
+- Dec 7 (9:16 PM) · Chris: "make the filter on create a ticket look for nothing but sniper calls". Quick Pick (app v125 / shell v129) has
+  a new first chip, 🎯 Sniper calls only, on by default (QPF0.sn): a side qualifies only if a call on it sits in that character's Sniper
+  lane (feed `characters[].sig`, matched on the call's `r.k`); for a character source, that character's own call. A feed with no sig
+  lanes skips it. app.js 459,369 bytes: three long history comments (v68, v76, v81) were cut to one line each to make room. Test:
+  qpsniper1207app_test.js.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

@@ -19,5 +19,5 @@ const core = fs.readFileSync(path.join(W, 'desk-core.js'), 'utf8'), sh = fs.read
 T('the machine words new cards\' totals with the matchup (Best 3, the Banker\'s legs, the Telegram card)', (core.match(/\(Over\|Under\)\\b\/i\.test\([xl]\.pick\|\|''\)&&[xl]\.game\?' · '\+String\([xl]\.game\)\.replace\('@',' at '\)/g) || []).length === 2 && /\(Over\|Under\)\\b\/i\.test\(x\.pick\|\|''\)&&x\.game\?' · '/.test(sh));
 const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
 T('the calendar row carries the matchup under every graded pick', /const mu = String\(x\.gl \|\| x\.game \|\| ''\)\.replace\('@', ' at '\)/.test(app) && /\[LEAGUE\[x\.sp\] \|\| '', mu\]/.test(app));
-T('a new app build (v124, shell v128)', /app\.js\?v=124/.test(idx) && /thedesk-shell-v128/.test(sw) && /'app\.js\?v=124'/.test(sw));
+T('a new app build (v124 or later)', +(idx.match(/app\.js\?v=(\d+)/) || [])[1] >= 124 && +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 128);
 const p = out.filter(x => x.startsWith('PASS')).length; console.log(out.join('\n')); console.log(`${p} pass / ${out.length - p} fail`); process.exit(out.length - p ? 1 : 0);

@@ -543,11 +543,7 @@ function viewMe() {
   if (AC.me && !AC.me.owner) vipLoad().then(m => m.slot($('#vipSlot'), AC.me, CAPI(), (S.feed || {}).beta === false ? joinUrl(S.feed) : ''), () => { });
   if (!LB) lbLoad();
 }
-/* ── v76 · Nov 26, 12:46 PM, Chris: "a tab or easier spot … (maybe at the top by profile and join..) we can have a “my tickets” section.
-   With a tab for graded and a tab for active once you’ve clicked in it… so it leaves quick access for subscribers", and "the founder long
-   shot tickets I want in my TheDesk profile as picks I made". One tap from the top bar: Active (still playing) and Graded (settled) —
-   the tickets you track, your D$ bets and, on the owner's account, the founder's LongShots as his own picks. (One day the founder is a
-   character of his own — "I play God of the characters" — not yet.) ── */
+/* ── v76 · Nov 26 (HISTORY.md): ‘my tickets’ from the top bar: Active and Graded, your tracked tickets, D$ bets, the founder's LongShots ── */
 S.tixTab = store.get('tixtab') === 'graded' ? 'graded' : 'active';
 function tixItems() { const M = AC.me || {}, out = tixMine(M.tickets, t => tkState(t).res, tkSig);
   (M.bets || []).forEach(b => out.push({ k: 'dd', t: b, on: b.status === 'open', ts: +b.ts || 0, r: b.status === 'won' ? 'cashed' : b.status }));
@@ -1531,10 +1527,7 @@ function viewCast() {
       ${lines.length ? `<h2 class="h2">Bloodlines</h2>${lines.map(x => blRow(x, need)).join('')}` : ''}</article>${footHtml()}`; sigX(c);
 }
 
-/* v68 · Nov 24, 9:42 PM, Chris: "I'd like the characters to be aware of not only who they win with or against etc.. but who they hit over
-   unders with or against… who they hit spreads with or against… all sports for all characters". Its book on each team three ways: the
-   moneyline with the team and against it, the spread with it and against it, the overs and unders in its games. From every call it has
-   made (official or not), every sport; the teams on today's card first. An older feed (with and against only) keeps its two columns. */
+/* v68 · Nov 24 (HISTORY.md): its book on each team three ways (moneyline, spread, overs/unders, with and against), today's teams first */
 function teamsHtml(T, wl) {
   if (!T.some(t => t.ml || t.ats || t.ou)) return `<h2 class="h2">Teams it backs and fades</h2><div class="paper tbl"><table><thead><tr><th scope="col">Team</th><th scope="col">Backed</th><th scope="col">Against</th></tr></thead><tbody>${T.map(t => `<tr><th scope="row">${esc(teamName(t.sp, t.team))}<small>${esc(LEAGUE[t.sp] || '')}</small></th><td>${wl(t.for)}</td><td>${wl(t.vs)}</td></tr>`).join('')}</tbody></table></div>`;
   const one = (lab, w, l, tip) => (w + l ? `<span class="tbc ${w > l ? 'up' : w < l ? 'dn' : ''}" title="${esc(tip)}"><em>${lab}</em> ${w}–${l}</span>` : '');
@@ -1875,10 +1868,7 @@ function ghostPath(c, r, L) { const G = GH.data, days = (G && G.days) || [], rou
     out.strip.push({ d, r: res });
     if (out.b + out.safe >= c.goal) out.done = Math.round((Date.parse(d) - Date.parse(d0)) / 864e5) + 1; else if (out.b + out.safe < 1 && !out.open) out.bust = true; });
   out.bal = Math.round((out.b + out.safe) * 100) / 100; out.proj = Math.round((out.b + out.safe + out.open) * 100) / 100; return out; }
-/* ── v81 · Nov 26, 7:30 PM, Chris: "the option to also tail a separate character ghost than the one you're going against …. Where you are
-   on the challenge vs all characters…. I also want to see what the character record was in the challenge!" Every character with 8+ graded
-   calls in the run's lane now has a ghost (the desk publishes them all): race any of them, tail a second one (its ticket a tap away), and
-   see the whole field — every character's run in this challenge from your start, its record in it, where you stand among them. ── */
+/* ── v81 · Nov 26 (HISTORY.md): every character with 8+ graded calls in the run's lane has a ghost: race one, tail another, see the field ── */
 const ghUnpack = s0 => String(s0 || '').split(',').map(x => { if (!x) return null; const i = x.indexOf(':'); return [+x.slice(0, i), +x.slice(i + 1)]; });
 const GHC = new Map();
 function ghChars(c) { const G = GH.data, L = ghLane(c); if (!G || !L) return []; const key = (G.gen || 0) + '|' + c.rule + '|' + c.sport; if (GHC.has(key)) return GHC.get(key);
@@ -2011,7 +2001,7 @@ const qpRuleOk = (c, l) => { if (c.sport !== 'any' && l.sp !== c.sport) return f
    itself (QP.held), so any filter or leg count leaves it on; only free seats refill. 🎛 Filters: the Slate's and more (day, leagues, time,
    strength, bet types, side, odds, how sure, character count, one character, 👑, 💰, ⭐, Forecast, mixing, skipping games you're on, and
    what free seats go by); each chip counts what it leaves, and a build saves as a chip. ── */
-const QPF0 = { day: 'both', lg: [], win: 'any', tier: 'all', mk: ['ml', 'spread', 'total'], side: [], odds: [], cf: 0, n: 0, ch: 'all', top: false, up: false, fav: false, fc: 'all', mix: false, skip: false, sort: 'best' };
+const QPF0 = { sn: true, day: 'both', lg: [], win: 'any', tier: 'all', mk: ['ml', 'spread', 'total'], side: [], odds: [], cf: 0, n: 0, ch: 'all', top: false, up: false, fav: false, fc: 'all', mix: false, skip: false, sort: 'best' };
 const qpF0 = () => JSON.parse(JSON.stringify(QPF0)); QP.f = qpF0();
 const QPF_DAY = [['both', 'Today + tomorrow'], ['today', 'Today'], ['tomorrow', 'Tomorrow']];
 const QPF_WIN = [['any', 'Any time'], ['early', 'Before 1 PM'], ['afternoon', '1–5 PM'], ['evening', '5–8 PM'], ['late', '8 PM +']];
@@ -2020,7 +2010,7 @@ const QPF_ODDS = [['heavy', '−300 or shorter'], ['fav', '−299 to −131'], [
 const QPF_N = [[0, 'Any'], [2, '2+'], [3, '3+'], [4, '4+'], [5, '5+'], ['all', 'Every one']];
 const QPF_SORT = [['best', 'Best for this build'], ['sure', 'Most sure'], ['room', 'Most characters'], ['pay', 'Biggest payout'], ['safe', 'Safest price'], ['soon', 'Soonest start']];
 const QPF_MK = [['ml', 'Moneyline'], ['spread', 'Spread'], ['total', 'Total']];
-const QPF_TOG = [['top', '👑 #1s only'], ['up', '💰 Winning & up'], ['fav', '⭐ My favs'], ['mix', '🌐 Mix the leagues'], ['skip', '🎟 Skip games I’m on']];
+const QPF_TOG = [['sn', '🎯 Sniper calls only'], ['top', '👑 #1s only'], ['up', '💰 Winning & up'], ['fav', '⭐ My favs'], ['mix', '🌐 Mix the leagues'], ['skip', '🎟 Skip games I’m on']];
 const QPF_MULTI = ['lg', 'side', 'odds', 'mk'], QPF_LINE = ['day', 'lg', 'win', 'mk', 'side', 'odds'];
 const qpOdds = p => p <= -300 ? 'heavy' : p <= -131 ? 'fav' : p <= 130 ? 'even' : p <= 300 ? 'dog' : 'long';
 const qpSideCls = x => x.mk === 'total' ? x.side : x.mk === 'spread' && fin(x.line) && x.line !== 0 ? (x.line < 0 ? 'fav' : 'dog') : (x.price < 0 ? 'fav' : 'dog');
@@ -2058,12 +2048,15 @@ function qpElig(pool, src, who, sp) { const out = [], callWhy = cl => [`${castOf
 /* the games already on your open D$ tickets (🎟 Skip games I'm on) */
 const qpMine = () => { const M = new Set(); for (const b of (AC.me && AC.me.bets) || []) if (b && b.status === 'open') for (const l of b.legs || []) if (l && l.k) M.add(l.k); return M; };
 /* does a leg pass the filters (skip = one filter left out, for its own chips' counts) */
+/* v125 · Dec 7, Chris: "make the filter on create a ticket look for nothing but sniper calls": a call in one of its Sniper lanes (feed sig) */
+let QSN = null; const qpSN = () => { const F = S.feed; if (QSN && QSN.f === F) return QSN.s; let s = new Set(), any = 0; for (const c of (F && F.characters) || []) for (const x of c.sig || []) { any = 1; if (x.b === 'sniper') s.add(c.v + '|' + x.k); } if (!any) s = null; QSN = { f: F, s }; return s; };
 function qpPass(x, F, mine) { const d = deskDay(x.t), t0 = deskDay();
   if (F.day === 'today' && d !== t0) return false; if (F.day === 'tomorrow' && d <= t0) return false;
   if (F.lg.length && !F.lg.includes(x.sp)) return false; if (F.win !== 'any' && winOf(x.t) !== F.win) return false; if (!F.mk.includes(x.mk)) return false;
   if (F.side.length && !F.side.some(sd => sd === 'home' || sd === 'away' || sd === 'over' || sd === 'under' ? x.side === sd : qpSideCls(x) === sd)) return false;
   if (F.odds.length && !F.odds.includes(qpOdds(x.price))) return false;
   if (!x.calls) return true;   /* a line off the Slate (✍️ Pick my own): the line filters only */
+  const N = F.sn && qpSN(); if (N) { const on = c => c.r && N.has(c.v + '|' + c.r.k); if (!(x.v ? x.calls.some(c => c.v === x.v && on(c)) : x.calls.some(on))) return false; }
   const pk = x.pk; if (F.tier !== 'all') { if (!pk) return false; if (F.tier === 'top' ? !(pk.unan || pk.tier === 'supreme' || pk.tier === 'strong') : F.tier === 'play' ? !pk.off : F.tier === 'unan' ? !pk.unan : pk.tier !== F.tier) return false; }
   const pp = x.pp !== undefined ? x.pp : x.p; if (+F.cf && !(fin(pp) && pp >= F.cf / 100 - 1e-9)) return false;
   if (F.n === 'all' ? !(x.on >= 2 && x.on === x.all) : +F.n && x.on < +F.n) return false;
@@ -2082,7 +2075,7 @@ function qpFWords(F) { const w = [], lab = (L, v) => (L.find(x => String(x[0]) =
   if (F.day !== 'both') w.push(lab(QPF_DAY, F.day)); if (F.lg.length) w.push(F.lg.map(x => LEAGUE[x] || x).join(', ')); if (F.win !== 'any') w.push(lab(QPF_WIN, F.win));
   if (F.tier !== 'all') w.push(lab(TIERS, F.tier)); if (F.mk.length < 3) w.push(F.mk.map(m => lab(QPF_MK, m)).join(' + ')); if (F.side.length) w.push(F.side.map(x => lab(QPF_SIDE, x)).join(' or '));
   if (F.odds.length) w.push(F.odds.map(x => lab(QPF_ODDS, x)).join(' or ')); if (+F.cf) w.push(F.cf + '%+ sure'); if (F.n) w.push(F.n === 'all' ? 'every character on it' : F.n + '+ characters on it');
-  if (F.ch !== 'all') w.push('with ' + castOf(F.ch).name); QPF_TOG.forEach(([k, l]) => { if (F[k]) w.push(l); }); if (F.fc !== 'all') w.push(lab(FCF, F.fc)); if (F.sort !== 'best') w.push('by ' + lab(QPF_SORT, F.sort).toLowerCase());
+  if (F.ch !== 'all') w.push('with ' + castOf(F.ch).name); QPF_TOG.forEach(([k, l]) => { if (F[k] && (k !== 'sn' || qpSN())) w.push(l); }); if (F.fc !== 'all') w.push(lab(FCF, F.fc)); if (F.sort !== 'best') w.push('by ' + lab(QPF_SORT, F.sort).toLowerCase());
   return w; }
 const qpFOn = F => qpFWords(F).length;
 /* the ticket: held legs stay put, the best of the rest fill it; v83 shuffle swaps every unlocked seat (HISTORY.md) */
