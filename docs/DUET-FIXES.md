@@ -135,6 +135,33 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
     the app's character page doesn't draw it yet). The Observatory gets 🧠 the Memory and reads only what the Memory already built (it
     never builds beliefs itself: obsMeasure stays write-free). Tests: mem1207_test.js (67); obs1207_test.js counts 10 lights, 11 cards.
 
+- Dec 8 (4:16 PM) · Chris: **"Do a forensic and surgical audit with the focus being how you can create a generative system that can
+  take our complete history and data and see an ideology that has worked over 2+ months that our app hasn't grasped due to lack of
+  inquiring…. This is where we take things to the stratosphere!!"** Landed as machine 3.5.68 (build `20261208a`): `desk-lab.js` after
+  `desk-mem.js` on the six pages; state `d4.lab` (~10 KB), `d4.labarc` (one entry per day, ~75 K compressed chars for the first 40
+  days; kept 120 days), `d4.labdict` (voice and tag indexes). 230 s after load, then every 90 minutes; asks on Mondays (or when a
+  week has passed); about 1.4 s on the full board in the harness, in idle slices.
+  - The audit (Dec 8 sync): every game the market priced since Oct 29 (15,137 bets, 13,830 graded from the finals book plus the
+    sport archives), every bet the cast backed since Oct 15 (`d4.mcalrows`). Betting every side at the close: −4.5% on spreads and
+    totals in every lane (the cut), moneylines worse (college hoops road dogs −19.5%). The cast adds nothing to the market's no-vig
+    chance on held-out weeks (+0.2 bp Brier with its edge, −0.4 with edge, agreement and opposition; 5,292 bets). A naive search
+    (top 10 of 7,522 patterns each week, bet the next week) went −9.7% a bet; shrunk first, −13.6%. Luck's best over 7,522 questions:
+    t 3.16 median, 3.99 at the 95th; the best real answer 3.47 (the Scout's college football totals, 80–39, which then went 33–26).
+  - The Lab: archives every priced game (open, close, final, the cast on each side, the Simulator's picks, the Judge's projection,
+    the cast's tags); generates questions per lane × five families (structure, moves, cast, models, situations), alone and crossed
+    with a side or role, deduped by the bets they pick (2,645 on Dec 8); sets each family's bar from 200 simulated exactly-right
+    markets (Gumbel 95th percentile; 1,000 seasons in Python agreed within ±0.1); names candidates on Mondays (top 3 per family that
+    were up in 60%+ of 4+ weeks, plus anything over its bar); keeps each one's forward record on games after it was named (frozen
+    rule, close prices); proven at 50+ forward bets, +2%, z ≥ 1.65; busted at 50+ and −5% or z ≤ −1.65; retired at 60 days. The
+    process's own record (all forward bets, each once) is kept beside it: replayed since Nov 9 it went 631–597, −5.8%.
+  - Nothing touches the card: no wraps on `isOfficial` / `coachConf`; today's plays of trial and proven ideologies are a shadow list
+    in the Observatory (from `d4.closes[today]`, else the line watcher `d4.clv[today]`). A proven ideology becomes a door only on
+    Chris's word. Observatory: 🔬 the Lab, a wide lamp above the foundation (11 lights, 12 cards). Tests: lab1208_test.js (38);
+    obs1207_test.js counts 10 lamps, 11 lights, 12 cards.
+  - Found on the way, not touched: the itemized history of Chris's imported tickets is purged after a few days and only the
+    lifetime counters stay (`d4.lifetimelog` "mine": 2,575–1,603, +1,065.7u on 4,274 legs); the 154 legs still itemized (Dec 5–7)
+    went 90–63 at a median −145, −4.6% as straight bets, so the counter can't be checked against anything.
+
 ---
 
 ## 1 · Prove device alerts on real phones (with Chris)

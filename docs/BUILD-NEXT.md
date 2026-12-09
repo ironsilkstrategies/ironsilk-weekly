@@ -602,3 +602,17 @@ success". New file `desk-mem.js`, after `desk-film.js` on the six sport pages; s
   lanes −4.8% a call, the rest −4.8%); the NHL, the NBA, college hoops and college football on, the NFL off. Replayed live over Nov 24–
   Dec 7 it changes 1 official pick. Test: `mem1207_test.js` (67).
 
+### Machine 3.5.68 (Dec 8): the Lab
+Chris, Dec 8, 4:16 PM: "a generative system that can take our complete history and data and see an ideology that has worked over 2+
+months that our app hasn't grasped due to lack of inquiring…. This is where we take things to the stratosphere!!" New file
+`desk-lab.js`, after `desk-mem.js` on the six sport pages; state `d4.lab`, `d4.labarc`, `d4.labdict`.
+- The archive: every game the market priced, one compact row a day (open and close on all six sides, the final, the cast on each
+  side, the Simulator's picks, the Judge's projection, the cast's situation tags). Kept 120 days, where the market's own store kept 40.
+- The questions: generated per lane (sport × bet), five families (market structure, line moves, the cast, the models, situations),
+  alone and crossed with a side or a role. 2,645 on the first run, over 13,830 graded bets since Oct 29.
+- Luck's bar per family, from 200 simulated markets that are exactly right. Candidates every Monday; each one's record on games
+  after it was named decides it: proven, busted or retired. The process's own forward record sits beside them.
+- Shadow only: today's plays of ideologies on trial show in the Observatory (🔬, a wide lamp), never on the card.
+- First run on the Dec 8 sync: nothing over its family's bar; 15 ideologies on trial, led by NHL road favorites on the moneyline
+  (65–25, up 6 of 7 weeks) and the Scout's college football totals (80–39). Test: `lab1208_test.js` (38).
+

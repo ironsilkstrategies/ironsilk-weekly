@@ -130,13 +130,13 @@ setTimeout(async()=>{try{
   T('opens over everything: a dialog layer above the Sweat Board',!!box&&box.getAttribute('role')==='dialog'&&/z-index:9200/.test(w.document.getElementById('obsCss').textContent));
   const txt=box.textContent;
   T('every instrument and the journal are on it',['ob-genome','ob-shadow','ob-retreat','ob-film','ob-protocol','ob-bar','ob-gut','ob-line','ob-grader','ob-journal'].every(k=>!!w.document.getElementById(k)),[...box.querySelectorAll('.obCard')].map(x=>x.id).join(','));
-  T('nine lamps (v3.5.67: + the Memory) and the foundation as the tenth cell, each a button that jumps to its card',box.querySelectorAll('.obPanel .obLamp').length===9&&!!box.querySelector('.obPanel .obBase')&&/obsJump\('genome'\)/.test(box.querySelector('.obLamp').getAttribute('onclick'))&&/obsJump\('grader'\)/.test(box.querySelector('.obPanel .obBase').getAttribute('onclick')));
+  T('ten lamps (v3.5.67: + the Memory; v3.5.68: + the Lab, wide) and the foundation, each a button that jumps to its card',box.querySelectorAll('.obPanel .obLamp').length===10&&!!box.querySelector('.obPanel .obBase')&&/obsJump\('genome'\)/.test(box.querySelector('.obLamp').getAttribute('onclick'))&&/obsJump\('grader'\)/.test(box.querySelector('.obPanel .obBase').getAttribute('onclick')));
   T('each card has its light, its why, what it is, today, the rules and a pulse',[...box.querySelectorAll('.obCard:not(.obJ)')].every(cd=>cd.querySelector('.obL')&&cd.querySelector('.obWhy')&&cd.querySelector('.obWhat')&&cd.querySelector('.obToday')&&cd.querySelector('.obRules')&&cd.querySelector('.obPulse')),[...box.querySelectorAll('.obCard:not(.obJ)')].filter(cd=>!cd.querySelector('.obToday')).map(x=>x.id).join(','));
   T('the bar card names today\'s 62–70 pick and the door table',/Dallas|DAL/.test(box.querySelector('#ob-bar .obToday').textContent)&&!!box.querySelector('#ob-bar .obDoors')&&/The whole official card/.test(box.querySelector('#ob-bar').textContent));
   T('the gut card names today\'s held call with gut → honest against the bar',/gut 78% → honest 60%, needs 75%/.test(box.querySelector('#ob-gut .obToday').textContent),box.querySelector('#ob-gut .obToday').textContent.slice(0,300));
   T('the Retreat card shows the trial day, the decision day and the Judge\'s own words (folded)',/day 6 of 14 · decides Dec 15/.test(box.querySelector('#ob-retreat').textContent)&&!!box.querySelector('#ob-retreat details.obIn')&&/I pick like The Banker 90%/.test(box.querySelector('#ob-retreat').textContent));
   T('the pulse shows yesterday\'s logged light and today\'s',(()=>{const p=box.querySelector('#ob-genome .obPulse');const d=[...p.querySelectorAll('.pd')];return d.length===14&&d[12].classList.contains('g')&&!d[13].classList.contains('none');})());
-  T('the verdict line counts ten lights',/^10 lights:/.test(box.querySelector('.obVerdict').textContent.trim()),box.querySelector('.obVerdict').textContent);
+  T('the verdict line counts eleven lights',/^11 lights:/.test(box.querySelector('.obVerdict').textContent.trim()),box.querySelector('.obVerdict').textContent);
   T('it says it changes nothing',/Read only: the Observatory watches the engines and changes nothing they do/.test(txt));
   /* a folded rule stays open across a redraw */
   const det=box.querySelector('#ob-genome .obRules');det.open=true;w.eval(`obsToggle(document.querySelector('#ob-genome .obRules'))`);w.eval('obsRender()');
@@ -165,6 +165,6 @@ setTimeout(async()=>{try{
   T('?obs=1 opens it on load',!!eb);
   await e.eval('obsMeasure(true)');const ED=e.eval('obsCollect()');
   T('an empty phone: no crash, every light ⚪ or 🔴-with-a-reason, nothing invented',['genome','shadow','retreat','film','protocol','bar','gut','line','grader'].every(k=>ED.L[k]&&['w','r'].includes(ED.L[k].c)&&ED.L[k].why),JSON.stringify(Object.fromEntries(Object.entries(ED.L).map(([k,v])=>[k,v.c]))));
-  e.eval('obsRender()');T('an empty phone renders every card',e.document.querySelectorAll('#obsLayer .obCard').length===11);
+  e.eval('obsRender()');T('an empty phone renders every card',e.document.querySelectorAll('#obsLayer .obCard').length===12);
 }catch(err){T('no crash',false,err.stack);}
 const p=out.filter(x=>x.startsWith('PASS')).length;console.log(out.join('\n'));console.log(`${p} pass / ${out.length-p} fail`);process.exit(out.length-p?1:0);},3500);

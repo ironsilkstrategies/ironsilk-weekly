@@ -33,7 +33,7 @@
 
 const OBS_LOG_KEY='d4.obslog',OBS_LOG_MAX=60,OBS_CHUNK=250,OBS_PULSE=14,OBS_JOURNAL_DAYS=14;
 const OBS={memo:null,busy:null,open:new Set(),boxScroll:0,last:null,timer:null,daily:null,booted:false};
-const OBS_ENG=[['genome','🧬','The Genome'],['shadow','🌙','The Shadow League'],['retreat','🧘','The Retreat'],['film','🎞','The Film Room'],['protocol','🎚','The Confidence Protocol'],['bar','📏','The 62% Bar'],['gut','✂','The Gut Cap'],['line','📉','The Line Check'],['memory','🧠','The Memory']];
+const OBS_ENG=[['genome','🧬','The Genome'],['shadow','🌙','The Shadow League'],['retreat','🧘','The Retreat'],['film','🎞','The Film Room'],['protocol','🎚','The Confidence Protocol'],['bar','📏','The 62% Bar'],['gut','✂','The Gut Cap'],['line','📉','The Line Check'],['memory','🧠','The Memory'],['lab','🔬','The Lab']];
 const OBS_ALL=[...OBS_ENG,['grader','📋','Results coming in']];
 const OBS_LAMP={g:{col:'#34D399',word:'Working · helping'},y:{col:'#F5B83D',word:'Working · not helping yet'},r:{col:'#FF5A5F',word:'Needs a look'},w:{col:'#7B8794',word:'Too early to tell'}};
 const OBS_MK={ml:'moneylines',spread:'spreads',total:'totals'};
@@ -111,6 +111,13 @@ function obsLightGut(f){if(!f||!f.on)return{c:'w',why:'It starts with the Dec 1 
   if((H.u||0)>2)return{c:'r',why:`The ${g} held-back calls went ${H.w}–${H.l}, ${obsSgn(H.u)}u: the cap is costing money.`};
   return{c:'y',why:`The ${g} held-back calls went ${H.w}–${H.l}, ${obsSgn(H.u)}u: about even so far.`};}
 /* v3.5.64 · the Film Room: every character's own study, its best version on the Retreat's 14-day trial */
+/* 🔬 the Lab (desk-lab.js): questions the whole board, makes luck prove itself, puts what survives on a forward trial */
+function obsLightLab(f){if(!f||!f.ranD)return{c:'w',why:'The Lab files the history and asks its first questions the first time the Desk sits idle.'};
+  const gap=obsDays(f.ranD,f.d);if(gap>2)return{c:'r',why:`It last ran ${gap} days ago.`};const C=f.cands||[],pr=C.filter(c=>c.st==='proven'),tr=C.filter(c=>c.st==='trial');
+  if(pr.length)return{c:'g',why:`${pr.length} ${pr.length===1?'ideology has':'ideologies have'} proven ${pr.length===1?'itself':'themselves'} on games ${pr.length===1?'it':'they'} never saw: ${pr.slice(0,2).map(c=>c.say).join('; ')}.`};
+  const ripe=tr.filter(c=>c.fw&&c.fw.n>=50);
+  if(!ripe.length)return{c:'w',why:`Too early: ${tr.length} ${tr.length===1?'ideology is':'ideologies are'} on trial since ${obsShort(f.first||f.ranD)}. Proof takes 50 bets on games ${tr.length===1?'it':'they'} never saw, +2% a bet, beyond luck.`};
+  return{c:'y',why:`${ripe.length} ${ripe.length===1?'ideology has':'ideologies have'} 50+ forward bets and none has proven ${ripe.length===1?'itself':'itself yet'}; the process so far ${f.proc?`${f.proc.w}–${f.proc.l}, ${obsSgn(f.proc.u)}u`:'—'}.`};}
 /* 🧠 the Memory (desk-mem.js): its read on trial beside the honest one, the standings, the bite */
 function obsLightMemory(f){if(!f||!f.ranD)return{c:'w',why:'The first read of every character\'s memory runs the first time the Desk sits idle.'};
   const gap=obsDays(f.ranD,f.d);if(gap>2)return{c:'r',why:`It last ran ${gap} days ago.`};const T=f.trial||{},fw=T.fw||{},L=T.live||{},N=n=>(n||0).toLocaleString('en-US');
@@ -308,8 +315,12 @@ function obsFilm(d,V){const FS=obsGet(typeof FR_KEY!=='undefined'?FR_KEY:'d4.fil
 function obsLine(d,M){const LF=typeof LC_FROM!=='undefined'?LC_FROM:'2026-12-07';if(!M||!M.line)return{light:{c:'w',why:'Reading every official pick and its closing line…'},pending:true,from:LF};
   return{light:obsLightLine(M.line),L:M.line,from:LF};}
 /* everything at once (the bar and the cap from the last measure, or pending) */
+function obsLab(d){const L=obsGet(typeof LAB_KEY!=='undefined'?LAB_KEY:'d4.lab',null);const say=c=>{try{return typeof labSay==='function'?labSay(c):c.key;}catch(e){return c.key;}};
+  const cands=L&&L.cands?Object.values(L.cands).map(c=>({...c,say:say(c)})):[];const run=L&&L.runs&&L.runs.length?L.runs[L.runs.length-1]:null;
+  const first=cands.reduce((m,c)=>!m||c.found<m?c.found:m,null);const today=(L&&L.d===d&&L.today)||[];
+  return{light:obsLightLab({ranD:L&&L.d,d,cands,first,proc:L&&L.process}),ranD:L&&L.d||null,run,cands,proc:L&&L.process||null,arc:L&&L.arc||null,today,first};}
 function obsCollect(){const d=obsToday(),now=Date.now(),V=obsVoices(),S=obsRtState();const M=OBS.memo&&OBS.memo.d===d?OBS.memo:null;
-  const E={genome:obsGenome(d,now,V),shadow:obsShadow(d,S),retreat:obsRetreat(d,S,V),film:obsFilm(d,V),protocol:obsProtocol(d,S,V),bar:obsBar(d,M),gut:obsGut(d,M),line:obsLine(d,M),memory:obsMemory(d),grader:obsGrader(d,V)};
+  const E={genome:obsGenome(d,now,V),shadow:obsShadow(d,S),retreat:obsRetreat(d,S,V),film:obsFilm(d,V),protocol:obsProtocol(d,S,V),bar:obsBar(d,M),gut:obsGut(d,M),line:obsLine(d,M),memory:obsMemory(d),lab:obsLab(d),grader:obsGrader(d,V)};
   const L={};OBS_ALL.forEach(([k])=>{L[k]=E[k].light;});return{d,now,E,L,verdict:obsVerdict(L),log:obsLog(),measured:!!M};}
 /* the daily log: what each light read (the last read of the day wins) and a few numbers */
 function obsLog(){const L=obsGet(OBS_LOG_KEY,[]);return Array.isArray(L)?L:[];}
@@ -504,6 +515,38 @@ function obsGraderHtml(Gr,D){const d=D.d;const mx=Math.max(1,...Gr.days.map(x=>x
     `The light: 🟢 every call through the day before yesterday has its result · 🟡 yesterday's results are still coming in · 🔴 a day two or more days back is missing more than 5% of its results (at least 10 calls).`])}
   <div class="obFoot">${obsPulseHtml(D.log,'grader',d)}</div></section>`;}
 
+function obsLabSayKey(k){try{const i=String(k).indexOf(' · ');const c={lane:i<0?k:k.slice(0,i),cond:i<0?[]:k.slice(i+3).split(' & ')};return typeof labSay==='function'?labSay(c):k;}catch(e){return k;}}
+function obsLabHtml(Lb,D){const d=D.d,N=n=>(n||0).toLocaleString('en-US'),ran=Lb.ranD?`read ${obsShort(Lb.ranD)}`:'not run yet',R=Lb.run,P=Lb.proc;
+  const FN={structure:'Market structure',moves:'Line moves',cast:'The cast',models:'The models',situations:'Situations'};
+  const pc=x=>x==null?'—':obsSgn(x*100)+'%',rec=(w,l)=>`${w}–${l}`;
+  const fams=R?Object.entries(R.fam).map(([f,x])=>`<li><b>${obsEsc(FN[f]||f)}</b> · ${N(x.q)} questions · luck's bar t ${x.floor!=null?x.floor.toFixed(2):'—'} · best ${x.best?`t ${x.best.t.toFixed(2)} (${obsEsc(obsLabSayKey(x.best.key))}, ${rec(x.best.w,x.best.l)}, ${pc(x.best.roi)})`:'—'}${x.beyond?` · <b>${x.beyond} over the bar</b>`:''}</li>`).join(''):'';
+  const ST={proven:['Proven','walk'],trial:['On trial','trial'],busted:['Busted','bad'],retired:['Retired','']};
+  const tod=new Map((Lb.today||[]).map(x=>[x.key,x.picks]));
+  const row=c=>{const fw=c.fw||{n:0,w:0,l:0,u:0,roi:0,z:0},now=c.now;const tp=tod.get(c.key)||[];const s=ST[c.st]||ST.trial;
+    return`<div class="obRt"><div class="obRtH"><b>${obsEsc(c.say)}</b><small class="dim">found ${obsShort(c.found)}</small></div>
+      <div><span class="obChip ${s[1]}">${s[0]}</span>${c.beyond?' <span class="obChip walk">over luck\'s bar when found</span>':''}</div>
+      <div class="dim">When found: ${rec(c.w0,c.l0)}, ${pc(c.roi0)} a bet, up ${c.wk0} weeks (t ${(+c.t0).toFixed(2)}; luck's bar ${c.floor0!=null?(+c.floor0).toFixed(2):'—'})</div>
+      <div>${fw.n?`On games it never saw: <b>${rec(fw.w,fw.l)}</b>, ${obsSgn(fw.u)}u, ${pc(fw.roi)} a bet (z ${(+fw.z).toFixed(1)}; proof at 50)`:'On games it never saw: none yet'}</div>
+      ${tp.length?`<div class="dim">Today: ${tp.slice(0,4).map(p=>obsEsc(`${p.game.replace('@',' at ')} ${p.mk==='total'?(p.side==='over'?'Over':'Under')+' '+p.line:p.mk==='spread'?(p.side==='home'?'home':'road')+' '+(p.line>0?'+':'')+p.line:(p.side==='home'?'home':'road')+' ML'} (${p.price>0?'+':''}${p.price})`)).join(' · ')}${tp.length>4?` · +${tp.length-4} more`:''}</div>`:''}</div>`;};
+  const order={proven:0,trial:1,busted:2,retired:3};const C=Lb.cands.slice().sort((a,b)=>(order[a.st]??1)-(order[b.st]??1)||(b.beyond?1:0)-(a.beyond?1:0)||(+b.t0)-(+a.t0));
+  const nP=C.filter(c=>c.st==='proven').length,nT=C.filter(c=>c.st==='trial').length,nB=C.filter(c=>c.st==='busted').length;
+  const todayN=(Lb.today||[]).reduce((s,x)=>s+x.picks.length,0);
+  return`<section class="obCard" id="ob-lab">${obsCardTop('lab','🔬','The Lab',Lb.light,ran,D.now)}
+  <p class="obWhat">Every other engine asks the cast about itself. The Lab asks the whole board: every game the market priced, all six sides, open and close, the final, who in the cast backed it, what the Sim and the Judge saw, the situation. It generates every question it can (each lane, crossed with five families of evidence), then makes luck answer the same questions with a market that's exactly right. What beats its family's bar, or holds up week after week, goes on trial against games it never saw. Only that record can prove it.</p>
+  <div class="obStats"><div><b>${N(R&&R.q)}</b><small>questions asked ${R?obsShort(R.d):''}</small></div><div><b>${N(Lb.arc&&Lb.arc.bets)}</b><small>bets on file${Lb.arc&&Lb.arc.from?` since ${obsShort(Lb.arc.from)}`:''}</small></div><div><b>${nT}</b><small>on trial · ${nP} proven${nB?` · ${nB} busted`:''}</small></div></div>
+  ${fams?`<ul class="obPicks">${fams}</ul>`:''}
+  ${P&&P.n?`<p class="obNote">The process itself: every ideology's bets after it was named, together, each bet once: ${rec(P.w,P.l)}, ${obsSgn(P.u)}u (${pc(P.roi)} a bet). Naming candidates proves nothing; this record has to.</p>`:''}
+  ${obsToday2(todayN?`<p>The ideologies on trial point at ${todayN} bet${todayN===1?'':'s'} today (shadow only: nothing here touches the card).</p>`:'<p>No ideology on trial has a bet on today\'s board yet.</p>')}
+  ${C.length?C.slice(0,5).map(row).join('')+(C.length>5?`<details class="obIn" data-k="lab-more"${OBS.open.has('lab-more')?' open':''} ontoggle="obsToggle(this)"><summary>${C.length-5} more ideolog${C.length-5===1?'y':'ies'}</summary>${C.slice(5).map(row).join('')}</details>`:''):'<p class="obNone">No ideology named yet: the first questions run the first time the Desk sits idle.</p>'}
+  ${obsRules('lab','What the audit found before the Lab was built',[`Betting every side of every game at the close since Oct 29 lost −4.5% on spreads and totals: the house's cut, to the decimal. Moneylines cost more, long shots the most (college hoops road dogs −19.5%).`,
+    `The cast knows nothing the price doesn't: fit on the older weeks, its edge, agreement and opposition added +0.2 points of Brier to the market's own chance on the newest two weeks (5,292 backed bets).`,
+    `Copying what worked is a trap: the ten best-looking patterns each week, bet the next week, went −9.7% a bet (569 bets). Shrunk toward the market first: −13.6%.`,
+    `Luck has a number: over 7,522 questions, luck's best answer is t 3.16 at the median and 3.99 one time in twenty. The best real answer was 3.47. By family, only the Scout's college football totals (80–39) cleared its bar, then went 33–26 after it would have been found.`,
+    `Still alive: NHL road favorites on the moneyline (65–25, +20.2% a bet, up 6 of 7 weeks, 34–12 from Nov 16 on); NFL favorites against the spread (54–31, up 7 of 7 weeks); college hoops road dogs with the points (587–502, +2.7%). Replayed with only the weeks it could have seen, the Lab named NHL road sides most of the cast backs and NFL favorites on Nov 16: +19.2% and +10.0% a bet on the games after.`,
+    `The app was throwing its history away: the market's open and close kept 40 days, the finals book about 2,000 games, the ledger 22,000 calls. The Lab files every priced game for 120 days, so two months and more can be asked about from here on.`,
+    `Proven = 50+ bets on games it never saw, +2% a bet or better, z ≥ 1.65. Busted = 50+ and −5% or worse (or z ≤ −1.65). Retired after 60 days without proof. Nothing here touches the card: a proven ideology becomes a door only on your word.`,
+    `The light: 🟢 an ideology has proven itself · 🟡 trials have 50+ forward bets, none proven · ⚪ too early · 🔴 hasn't run in 3+ days.`])}
+  <div class="obFoot">${obsPulseHtml(D.log,'lab',d)}</div></section>`;}
 function obsMemoryHtml(Me,D){const d=D.d,K=Me.K,T=Me.trial||{},Bt=Me.bite,lab=k=>typeof memLaneLab==='function'?memLaneLab(k):k;const ran=Me.ranD?`read ${obsShort(Me.ranD)}`:'not run yet';
   const N=n=>(n||0).toLocaleString('en-US'),fw=T.fw||{};
   const gates=Object.entries(Me.gates||{}).filter(([k,g])=>g.n>=50).map(([k,g])=>`${(typeof MEM_SP!=='undefined'&&MEM_SP[k])||k.toUpperCase()} ${g.on?'on':'off'} (${obsSgn(g.gain*1e4)} bp)`).join(' · ');
@@ -545,12 +588,12 @@ function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,.
 
 function obsHtml(D){const E=D.E,V=D.verdict;const tm=new Date(D.now).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   return`<div class="ob"><div class="obHead"><div class="obTitle"><small>THE ENGINES BEHIND THE PICKS</small><span>The Observatory</span></div><button class="obX" onclick="obsClose()" aria-label="Close the Observatory">✕</button></div>
-  <p class="obLede">Nine engines work behind every pick, on top of the results coming in. Each light says whether it ran on time and whether it's helping, and why. Tap one to study it.</p>
-  <div class="obPanel">${OBS_ENG.map(([k,ico,name])=>`<button class="obLamp ${D.L[k].c}" onclick="obsJump('${k}')"><i class="obL ${D.L[k].c} big" aria-hidden="true"></i><b>${ico} ${obsEsc(name.replace(/^The /,''))}</b><small>${obsEsc(obsWord(D.L[k].c))}</small></button>`).join('')}
+  <p class="obLede">Ten engines work behind every pick, on top of the results coming in. Each light says whether it ran on time and whether it's helping, and why. Tap one to study it.</p>
+  <div class="obPanel">${OBS_ENG.map(([k,ico,name])=>`<button class="obLamp ${D.L[k].c}${k==='lab'?' obWide':''}" onclick="obsJump('${k}')"><i class="obL ${D.L[k].c} big" aria-hidden="true"></i><b>${ico} ${obsEsc(name.replace(/^The /,''))}</b><small>${obsEsc(obsWord(D.L[k].c))}</small></button>`).join('')}
     <button class="obBase ${D.L.grader.c}" onclick="obsJump('grader')"><i class="obL ${D.L.grader.c} big" aria-hidden="true"></i><b>📋 Results</b><small>the foundation · ${obsEsc(obsWord(D.L.grader.c))}</small></button></div>
   <div class="obVerdict">${obsEsc(V.text)} <span class="dim">Read ${tm}${D.measured?'':' · still measuring the bar and the cap'}</span></div>
   <div class="obLegend">${['g','y','r','w'].map(c=>`<span>${obsLampHtml(c)}${obsEsc(c==='g'?'ran on time and helping':c==='y'?'ran, not helping yet':c==='r'?'didn\'t run, or hurting':'too early to tell')}</span>`).join('')}</div>
-  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsMemoryHtml(E.memory,D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
+  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsMemoryHtml(E.memory,D)}${obsLabHtml(E.lab,D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
   <p class="obEnd">Read only: the Observatory watches the engines and changes nothing they do. It keeps one small daily log so the pulses can fill in.</p></div>`;}
 
 function obsCss(){if(typeof document==='undefined'||document.getElementById('obsCss'))return;const s=document.createElement('style');s.id='obsCss';s.textContent=`
@@ -655,6 +698,7 @@ body.bnav.mdock-on #obsLayer .ob{padding-bottom:calc(112px + env(safe-area-inset
 #obsLayer .obJl li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:8px 0;border-top:1px solid #161D26}
 #obsLayer .obJl li span{font:600 10.5px 'IBM Plex Mono',monospace;color:#F2D067;padding-top:2px}#obsLayer .obJl li p{margin:0;font-size:13px;line-height:1.45;color:#C9D4DE}
 #obsLayer .obEnd{margin:18px 4px 0;font:11px/1.5 'IBM Plex Mono',monospace;color:#6F7C8A;text-align:center}
+#obsLayer .obLamp.obWide{grid-column:1/-1;border-color:rgba(127,214,255,.32);background:linear-gradient(180deg,rgba(127,214,255,.07),rgba(0,0,0,.28))}
 #obsLayer .obBase{grid-column:1/-1;display:grid;justify-items:center;gap:5px;padding:12px 6px 10px;border-radius:14px;border:1px dashed rgba(242,208,103,.4);background:rgba(242,208,103,.04);color:#E6EDF3;cursor:pointer;text-align:center;min-width:0}
 #obsLayer .obBase b{font:800 12.5px Inter,sans-serif;line-height:1.15}#obsLayer .obBase small{font:600 9.5px/1.25 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#9AA7B4}
 #obsLayer .obFix{margin:2px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.45}#obsLayer .obFix li{margin:3px 0}
