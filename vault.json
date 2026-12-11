@@ -1,0 +1,35 @@
+{
+ "v": 2,
+ "at": 1796952579259,
+ "from": "ironsilkstrategies/ironsilk-weekly-site",
+ "gens": [
+  {
+   "day": "2026-12-10",
+   "ts": 1796940616179,
+   "keys": 250,
+   "bytes": 46306971,
+   "file": "vault.enc"
+  },
+  {
+   "day": "2026-12-08",
+   "ts": 1796762836113,
+   "keys": 246,
+   "bytes": 45474712,
+   "file": "vault-1.enc"
+  },
+  {
+   "day": "2026-12-06",
+   "ts": 1796625860674,
+   "keys": 245,
+   "bytes": 45256000,
+   "file": "vault-2.enc"
+  },
+  {
+   "day": "2026-12-05",
+   "ts": 1796533910062,
+   "keys": 242,
+   "bytes": 45668841,
+   "file": "vault-3.enc"
+  }
+ ]
+}
