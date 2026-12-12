@@ -237,7 +237,10 @@ const P = {
     as: ['A good team at a bad price is a bad bet.'], pref: { book: 2, bookou: 2, cons: 1.6, power: 1.4, mkt: 1.4 } },
   Brain: { op: ['This is the gray zone I live in.', 'Fair price, real edge.', 'Think about it for a second.', 'The obvious answer isn\'t always right. Here it is.', 'Strategy over noise.', 'I noticed something.', 'Let me put it together.', 'All the voices are in.', 'Weigh it, don\'t feel it.', 'Here\'s the angle.'],
     cl: ['Edges are edges.', 'Smart money.', 'Think, then bet.', 'The angle holds.', '', '', ''], and: ['and', 'plus', 'and the other piece:'],
-    as: ['I don\'t have one idea, I have all of them, weighted.'], pref: { power: 1.8, cons: 1.8, mytot: 1.5, book: 1.5, bookou: 1.5, avg: 1.4 } } };
+    as: ['I don\'t have one idea, I have all of them, weighted.'], pref: { power: 1.8, cons: 1.8, mytot: 1.5, book: 1.5, bookou: 1.5, avg: 1.4 } },
+  /* v3.5.70 · the Lab: silent until an idea has won on games it never saw, then it speaks only for that idea */
+  Lab: { op: ['The record says yes.', 'This one already won on games it never saw.', 'Luck took its turn first; this held.', 'I only talk once the numbers have.', 'Filed, tested, still standing.', 'No hunch here, a record.'],
+    cl: ['That\'s the record talking.', 'Back to the lab.', '', '', ''], and: ['and', 'plus'], as: ['I speak only for what has already won.'], pref: {} } };
 /* the heirs: their kind's attitude, with a parent's voice mixed in */
 const KIND = {
   Steady: { op: ['No rush on this one.', 'Patience got me here.', 'I check it twice, then once more.', 'Slow and sure.', 'Same routine, same answer.', 'I don\'t chase. This one came to me.', 'Discipline first.', 'Measured read.', 'Steady hands on this one.', 'I grind these out.', 'The boring one is usually the right one.', 'Quiet pick, loud reasons.'],

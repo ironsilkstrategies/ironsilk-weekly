@@ -104,7 +104,10 @@ T('…the planted edge is named, over its bar',!!LS.cands['nhl ml · role:road f
 T('…the shadow board: today\'s road favorite from the line watcher',(LS.today||[]).some(x=>x.key==='nhl ml · role:road fav'&&x.picks.some(p=>p.game==='R0T@H0T'&&p.side==='away'&&p.price===-160)),JSON.stringify(LS.today).slice(0,300));
 T('…written to d4.lab, and the heal log says what it did',!!w.eval('get(LAB_KEY,null)')&&/Lab/.test(w.eval('JSON.stringify(get(HEAL_KEY,[]))')));
 T('…a second tick the same day doesn\'t ask again',(await w.eval('labTick()')).runs.length===1);
-T('nothing touches the card: the official rules don\'t know the Lab exists',!/lab/i.test(w.eval('String(isOfficial)'))&&!/lab/i.test(w.eval('String(coachConf)')));
+/* v3.5.70 (Chris, Dec 11: "Auto"): the Lab has a door now, but only for its own calls, and only for a proven ideology */
+T('the card: only the Lab\'s own calls go through its door; a Lab call with nothing proven behind it isn\'t official',/labOfficial\(x\)/.test(w.eval('String(isOfficial)'))&&/IO3\(x\)/.test(w.eval('String(isOfficial)'))
+  &&w.eval("isOfficial({voice:'Lab',sp:'nhl',date:'2026-12-07',game:'A@B',market:'ml',side:'away',price:-150})")===false
+  &&w.eval("isOfficial({voice:'Lab',sp:'nhl',date:'2026-12-07',game:'A@B',market:'ml',side:'away',price:-150,labx:{k:'nhl ml · role:road fav',st:'trial'}})")===false);
 /* the Observatory */
 w.eval('obsOpen()');await new Promise(r=>setTimeout(r,300));
 const lc=w.document.getElementById('ob-lab');

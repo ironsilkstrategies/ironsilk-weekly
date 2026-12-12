@@ -224,15 +224,16 @@ const obsRow=(x,p,path)=>({v:x.voice,name:obsName(x.voice),d:obsDay(x.date),p:p=
 /* which door an official pick came through, in isOfficial's own order (desk-core.js): a born heir's own chance at the floor, the Brain's
    value rule, the Sim at 80%, a gut call (75/70 on the capped number), the Underdog Spotter's price edge, the 62% bar, or a counter-punch */
 const OBS_PATH={heir:['Born heirs','their own measured chance, at the same 62% floor'],bar:['The 62% bar','the honest number at 62% or higher'],gut:['Gut calls','75% on a moneyline, 70% on a side or total, after the cap'],
-  brain:['The Brain','its own value rule'],sim:['The Sim','80% or higher'],dog:['Underdog Spotter','its price edge'],cp:['Counter-punches','under the bar, 3+ proven characters agree']};
-function obsPath(x){try{if(typeof CHARS!=='undefined'&&CHARS[x.voice]&&CHARS[x.voice].kid)return'heir';const d=obsDay(x.date),hv=typeof HV_FROM!=='undefined'?HV_FROM:'2026-11-08';
+  brain:['The Brain','its own value rule'],sim:['The Sim','80% or higher'],dog:['Underdog Spotter','its price edge'],cp:['Counter-punches','under the bar, 3+ proven characters agree'],
+  lab:['The Lab','an ideology proven on games it never saw, 3 a day at most']};
+function obsPath(x){try{if(x&&x.voice==='Lab')return'lab';if(typeof CHARS!=='undefined'&&CHARS[x.voice]&&CHARS[x.voice].kid)return'heir';const d=obsDay(x.date),hv=typeof HV_FROM!=='undefined'?HV_FROM:'2026-11-08';
     if(d>=hv){if(x.voice==='Brain'&&x.bG!=null)return'brain';if(x.voice==='Sim'&&!(typeof isHeavyML==='function'&&isHeavyML(x)))return'sim';}
     if(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null||x.voice==='Dog'&&x.dG!=null)return'gut';
     if(x.voice==='Dog')return'dog';const c=typeof coachOk==='function'?coachOk(x):null;
     if(c!=null&&typeof confFloorFor==='function'&&c>=confFloorFor(x)-1e-9&&(typeof confPays!=='function'||confPays(x,c)))return'bar';return'cp';}catch(e){return'bar';}}
 /* the number that put it on the card: a born heir's is its own chance (wbOffOk: wbLegCap on confOf, no Coach scaling), a counter-punch's
    its raw read, everyone else's the honest number the board shows */
-function obsClaim(x,path){try{if(path==='heir'){const c0=confOf(x);return typeof wbLegCap==='function'?wbLegCap(x,c0):c0;}if(path==='cp')return confOf(x);
+function obsClaim(x,path){try{if(path==='lab')return confOf(x);if(path==='heir'){const c0=confOf(x);return typeof wbLegCap==='function'?wbLegCap(x,c0):c0;}if(path==='cp')return confOf(x);
     return typeof pubConf==='function'?pubConf(x):(typeof coachOk==='function'?coachOk(x):x.cf);}catch(e){return null;}}
 async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+d;}catch(e){sig=V.length+'|'+d;}
   if(!force&&OBS.memo&&OBS.memo.sig===sig)return OBS.memo;if(OBS.busy)return OBS.busy;
@@ -318,7 +319,10 @@ function obsLine(d,M){const LF=typeof LC_FROM!=='undefined'?LC_FROM:'2026-12-07'
 function obsLab(d){const L=obsGet(typeof LAB_KEY!=='undefined'?LAB_KEY:'d4.lab',null);const say=c=>{try{return typeof labSay==='function'?labSay(c):c.key;}catch(e){return c.key;}};
   const cands=L&&L.cands?Object.values(L.cands).map(c=>({...c,say:say(c)})):[];const run=L&&L.runs&&L.runs.length?L.runs[L.runs.length-1]:null;
   const first=cands.reduce((m,c)=>!m||c.found<m?c.found:m,null);const today=(L&&L.d===d&&L.today)||[];
-  return{light:obsLightLab({ranD:L&&L.d,d,cands,first,proc:L&&L.process}),ranD:L&&L.d||null,run,cands,proc:L&&L.process||null,arc:L&&L.arc||null,today,first};}
+  const door=L&&L.door&&L.door.d===d?L.door.picks||[]:[];const ev=(L&&Array.isArray(L.events)?L.events:[]).filter(e=>e&&e.d&&obsDays(e.d,d)<=OBS_JOURNAL_DAYS);
+  const tell=e=>{try{return typeof labEventSay==='function'?labEventSay(e,L):String(e.k||e.e);}catch(_){return String(e.k||e.e);}};
+  const events=ev.map(e=>({d:e.d,e:'lab',door:typeof labDoorEvent==='function'&&labDoorEvent(e),t:`🔬 The Lab ${e.e==='run'?'':'· '}${tell(e)}.`}));
+  return{light:obsLightLab({ranD:L&&L.d,d,cands,first,proc:L&&L.process}),ranD:L&&L.d||null,run,cands,proc:L&&L.process||null,arc:L&&L.arc||null,today,first,door,events};}
 function obsCollect(){const d=obsToday(),now=Date.now(),V=obsVoices(),S=obsRtState();const M=OBS.memo&&OBS.memo.d===d?OBS.memo:null;
   const E={genome:obsGenome(d,now,V),shadow:obsShadow(d,S),retreat:obsRetreat(d,S,V),film:obsFilm(d,V),protocol:obsProtocol(d,S,V),bar:obsBar(d,M),gut:obsGut(d,M),line:obsLine(d,M),memory:obsMemory(d),lab:obsLab(d),grader:obsGrader(d,V)};
   const L={};OBS_ALL.forEach(([k])=>{L[k]=E[k].light;});return{d,now,E,L,verdict:obsVerdict(L),log:obsLog(),measured:!!M};}
@@ -517,7 +521,7 @@ function obsGraderHtml(Gr,D){const d=D.d;const mx=Math.max(1,...Gr.days.map(x=>x
 
 function obsLabSayKey(k){try{const i=String(k).indexOf(' · ');const c={lane:i<0?k:k.slice(0,i),cond:i<0?[]:k.slice(i+3).split(' & ')};return typeof labSay==='function'?labSay(c):k;}catch(e){return k;}}
 function obsLabHtml(Lb,D){const d=D.d,N=n=>(n||0).toLocaleString('en-US'),ran=Lb.ranD?`read ${obsShort(Lb.ranD)}`:'not run yet',R=Lb.run,P=Lb.proc;
-  const FN={structure:'Market structure',moves:'Line moves',cast:'The cast',models:'The models',situations:'Situations'};
+  const FN={structure:'Market structure',moves:'Line moves',cast:'The cast',models:'The models',situations:'Situations',yours:'Your picks'};
   const pc=x=>x==null?'—':obsSgn(x*100)+'%',rec=(w,l)=>`${w}–${l}`;
   const fams=R?Object.entries(R.fam).map(([f,x])=>`<li><b>${obsEsc(FN[f]||f)}</b> · ${N(x.q)} questions · luck's bar t ${x.floor!=null?x.floor.toFixed(2):'—'} · best ${x.best?`t ${x.best.t.toFixed(2)} (${obsEsc(obsLabSayKey(x.best.key))}, ${rec(x.best.w,x.best.l)}, ${pc(x.best.roi)})`:'—'}${x.beyond?` · <b>${x.beyond} over the bar</b>`:''}</li>`).join(''):'';
   const ST={proven:['Proven','walk'],trial:['On trial','trial'],busted:['Busted','bad'],retired:['Retired','']};
@@ -532,11 +536,17 @@ function obsLabHtml(Lb,D){const d=D.d,N=n=>(n||0).toLocaleString('en-US'),ran=Lb
   const nP=C.filter(c=>c.st==='proven').length,nT=C.filter(c=>c.st==='trial').length,nB=C.filter(c=>c.st==='busted').length;
   const todayN=(Lb.today||[]).reduce((s,x)=>s+x.picks.length,0);
   return`<section class="obCard" id="ob-lab">${obsCardTop('lab','🔬','The Lab',Lb.light,ran,D.now)}
-  <p class="obWhat">Every other engine asks the cast about itself. The Lab asks the whole board: every game the market priced, all six sides, open and close, the final, who in the cast backed it, what the Sim and the Judge saw, the situation. It generates every question it can (each lane, crossed with five families of evidence), then makes luck answer the same questions with a market that's exactly right. What beats its family's bar, or holds up week after week, goes on trial against games it never saw. Only that record can prove it.</p>
+  <p class="obWhat">Every other engine asks the cast about itself. The Lab asks the whole board: every game the market priced, all six sides, open and close, the final, who in the cast backed it, what the Sim and the Judge saw, the situation. It generates every question it can (each lane, crossed with six families of evidence, your own picks among them), then makes luck answer the same questions with a market that's exactly right. What beats its family's bar, or holds up week after week, goes on trial against games it never saw. Only that record can prove it.</p>
   <div class="obStats"><div><b>${N(R&&R.q)}</b><small>questions asked ${R?obsShort(R.d):''}</small></div><div><b>${N(Lb.arc&&Lb.arc.bets)}</b><small>bets on file${Lb.arc&&Lb.arc.from?` since ${obsShort(Lb.arc.from)}`:''}</small></div><div><b>${nT}</b><small>on trial · ${nP} proven${nB?` · ${nB} busted`:''}</small></div></div>
   ${fams?`<ul class="obPicks">${fams}</ul>`:''}
+  ${(()=>{const dp=Lb.door||[],nPr=C.filter(c=>c.st==='proven').length;const pk=p=>`${p.game.replace('@',' at ')} ${p.mk==='total'?(p.side==='over'?'Over':'Under')+' '+p.line:p.mk==='spread'?(p.side==='home'?'home':'road')+' '+(p.line>0?'+':'')+p.line:(p.side==='home'?'home':'road')+' ML'}`;
+    const doorTxt=dp.length?`🚪 The door is open: ${dp.length} pick${dp.length===1?'':'s'} on today's card through the Lab's voice: ${dp.map(p=>obsEsc(pk(p))).join(' · ')}.`
+      :nPr?`🚪 The door is open for ${nPr} proven ideolog${nPr===1?'y':'ies'}; none of ${nPr===1?'its':'their'} bets is on today's board yet.`
+      :`🚪 The door is shut. The Lab speaks only for an ideology proven on games it never saw: the day one proves itself, its bets go on the card (${typeof LAB_DOOR_MAX!=='undefined'?LAB_DOOR_MAX:3} a day at most) and you're told; the day its record slips, it comes off and you're told.`;
+    const ev=(Lb.events||[]).slice().reverse().slice(0,4);
+    return`<p class="obNote">${doorTxt}</p>${ev.length?`<ul class="obPicks">${ev.map(e=>`<li><b>${obsShort(e.d)}</b> · ${obsEsc(e.t.replace(/^🔬 The Lab ·? ?/,''))}</li>`).join('')}</ul>`:''}`;})()}
   ${P&&P.n?`<p class="obNote">The process itself: every ideology's bets after it was named, together, each bet once: ${rec(P.w,P.l)}, ${obsSgn(P.u)}u (${pc(P.roi)} a bet). Naming candidates proves nothing; this record has to.</p>`:''}
-  ${obsToday2(todayN?`<p>The ideologies on trial point at ${todayN} bet${todayN===1?'':'s'} today (shadow only: nothing here touches the card).</p>`:'<p>No ideology on trial has a bet on today\'s board yet.</p>')}
+  ${obsToday2(todayN?`<p>The ideologies on trial point at ${todayN} bet${todayN===1?'':'s'} today (shadow only: only a proven ideology's bets go on the card).</p>`:'<p>No ideology on trial has a bet on today\'s board yet.</p>')}
   ${C.length?C.slice(0,5).map(row).join('')+(C.length>5?`<details class="obIn" data-k="lab-more"${OBS.open.has('lab-more')?' open':''} ontoggle="obsToggle(this)"><summary>${C.length-5} more ideolog${C.length-5===1?'y':'ies'}</summary>${C.slice(5).map(row).join('')}</details>`:''):'<p class="obNone">No ideology named yet: the first questions run the first time the Desk sits idle.</p>'}
   ${obsRules('lab','What the audit found before the Lab was built',[`Betting every side of every game at the close since Oct 29 lost −4.5% on spreads and totals: the house's cut, to the decimal. Moneylines cost more, long shots the most (college hoops road dogs −19.5%).`,
     `The cast knows nothing the price doesn't: fit on the older weeks, its edge, agreement and opposition added +0.2 points of Brier to the market's own chance on the newest two weeks (5,292 backed bets).`,
@@ -544,7 +554,8 @@ function obsLabHtml(Lb,D){const d=D.d,N=n=>(n||0).toLocaleString('en-US'),ran=Lb
     `Luck has a number: over 7,522 questions, luck's best answer is t 3.16 at the median and 3.99 one time in twenty. The best real answer was 3.47. By family, only the Scout's college football totals (80–39) cleared its bar, then went 33–26 after it would have been found.`,
     `Still alive: NHL road favorites on the moneyline (65–25, +20.2% a bet, up 6 of 7 weeks, 34–12 from Nov 16 on); NFL favorites against the spread (54–31, up 7 of 7 weeks); college hoops road dogs with the points (587–502, +2.7%). Replayed with only the weeks it could have seen, the Lab named NHL road sides most of the cast backs and NFL favorites on Nov 16: +19.2% and +10.0% a bet on the games after.`,
     `The app was throwing its history away: the market's open and close kept 40 days, the finals book about 2,000 games, the ledger 22,000 calls. The Lab files every priced game for 120 days, so two months and more can be asked about from here on.`,
-    `Proven = 50+ bets on games it never saw, +2% a bet or better, z ≥ 1.65. Busted = 50+ and −5% or worse (or z ≤ −1.65). Retired after 60 days without proof. Nothing here touches the card: a proven ideology becomes a door only on your word.`,
+    `Proven = 50+ bets on games it never saw, +2% a bet or better, z ≥ 1.65. Busted = 50+ and −5% or worse (or z ≤ −1.65). Retired after 60 days without proof. Proven goes on the card through the Lab's own door, 3 picks a day at most, and comes off the day its record slips; you're told either way (Dec 11: "Auto but let me know if a change").`,
+    `Your picks are a family of their own: every game-line leg you've played since Nov 3 (the settled ledger keeps them all), asked the same questions against the same luck.`,
     `The light: 🟢 an ideology has proven itself · 🟡 trials have 50+ forward bets, none proven · ⚪ too early · 🔴 hasn't run in 3+ days.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'lab',d)}</div></section>`;}
 function obsMemoryHtml(Me,D){const d=D.d,K=Me.K,T=Me.trial||{},Bt=Me.bite,lab=k=>typeof memLaneLab==='function'?memLaneLab(k):k;const ran=Me.ranD?`read ${obsShort(Me.ranD)}`:'not run yet';
@@ -579,7 +590,7 @@ function obsMemoryHtml(Me,D){const d=D.d,K=Me.K,T=Me.trial||{},Bt=Me.bite,lab=k=
     `Benched = ${K.lane}+ calls in a lane read ${Math.round(K.bench*100)}+ points higher than they hit; on notice at ${Math.round(K.notice*100)}; back after two weeks within 3. Right now benched lanes run like everyone else (−5.8% against −5.3%), so a bench is public and only takes calls off the card while it pays. A Sniper lane is never benched.`,
     `The light: 🟢 its read is live, or ahead on trial beyond luck · 🟡 on trial, not there yet · 🔴 hasn't run in 3+ days · ⚪ too early.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'memory',d)}</div></section>`;}
-function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,...D.E.film.events,...D.E.protocol.events];
+function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,...D.E.film.events,...D.E.protocol.events,...((D.E.lab&&D.E.lab.events)||[])];
   if(D.E.shadow.ranD)E.push({d:D.E.shadow.ranD,e:'shadow',t:`🌙 The Shadow League replayed ${(D.E.shadow.n||0).toLocaleString('en-US')} versions; ${D.E.shadow.qual} character${D.E.shadow.qual===1?'':'s'} had a better walk.`});
   const f62=typeof conf62From==='function'?conf62From():null;if(f62&&f62>=obsShift(D.d,-OBS_JOURNAL_DAYS)&&f62<=D.d)E.push({d:f62,e:'bar',t:'📏 The 62% bar and the gut cap took effect with this card.'});
   E.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);const L=E.slice(0,40);

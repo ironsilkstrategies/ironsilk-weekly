@@ -26,7 +26,7 @@ function tmFirst2(L,d,all){const o=[];if(L)for(const c of L){if(tmOk(c,d,all)){o
 /* ── 1 · the race ── */
 function lgChaseFrac(c,off){const cf=confOf(c);if(!off)return 0.025;return Math.max(0.05,Math.min(0.08,0.05+((cf||0.7)-0.70)*0.3));}
 function lgChaseWeek(ws,BYV,CP,CPX){const we=dayShift(ws,6);const days=[];for(let i=0;i<7;i++)days.push(dayShift(ws,i));const S={};
-  const roster=CHAR_ORDER.filter(v=>CHARS[v]);
+  const roster=CHAR_ORDER.filter(v=>CHARS[v]&&(v!=='Lab'||(BYV[v]||[]).length));   /* v3.5.70 · the Lab only once it has spoken */
   roster.forEach(v=>{const B={};(BYV[v]||[]).forEach(x=>{const d=String(x.date).slice(0,10);if(d<ws||d>we||x.price==null||confPre(x))return;const off=isOfficial(x);const cf=confOf(x);
       if(!off&&!(cf!=null&&cf>=0.60))return;(B[d]=B[d]||[]).push({kind:'single',x,off});});
     [[CP,'parlay'],[CPX,'prop parlay']].forEach(([M,lab])=>Object.entries(M||{}).forEach(([d,D])=>{if(d<ws||d>we||!D||!D.locked)return;const P=(D.by||{})[v];if(!P||!P.done)return;(B[d]=B[d]||[]).push({kind:'parlay',P,lab});}));
@@ -47,7 +47,7 @@ function lgChaseWeek(ws,BYV,CP,CPX){const we=dayShift(ws,6);const days=[];for(le
    folded into the Brain on Nov 9, was drafted on its old form and gave Team Scout nothing — a 6-leg "8-legger". This week's teams stay. */
 const TM_ROSTER_FROM='2026-11-24';
 const tmActive=(v,ws)=>{const T=tmTop2();for(let i=1;i<=7;i++){const L=(T[dayShift(ws,-i)]||{})[v];if(L&&L.length)return true;}return false;};
-const TM_ROSTER=ws=>CHAR_ORDER.filter(v=>CHARS[v]&&v!=='Books'&&(!ws||ws<TM_ROSTER_FROM||tmActive(v,ws)));
+const TM_ROSTER=ws=>CHAR_ORDER.filter(v=>CHARS[v]&&v!=='Books'&&v!=='Lab'&&(!ws||ws<TM_ROSTER_FROM||tmActive(v,ws)));   /* v3.5.70 · the Lab (3 picks a day at most, only when proven) never joins a team, and past teams stay as they were */
 /* each character's 2 best priced calls per day (one per game), from the ledger */
 let TM_TOP=null;
 function tmTop2(){const V=roGet(VOICES_KEY,[],30e3)||[];if(TM_TOP&&TM_TOP.n===V.length&&Date.now()-TM_TOP.ts<120e3)return TM_TOP.m;const g={};

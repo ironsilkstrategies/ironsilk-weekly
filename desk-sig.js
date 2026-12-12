@@ -100,7 +100,7 @@ function surgMath(legs){const P=legs.reduce((a,x)=>a*x.p,1),D=legs.reduce((a,x)=
     return{k,n:cs.length,each:+Math.max(0.01,stake/cs.length*2).toFixed(2),any:+surgAtLeast(legs.map(x=>x.p),k).toFixed(4),ev:+e.toFixed(3)};};
   return{p:+P.toFixed(5),dec:+D.toFixed(2),price:+decimalToAmerican(D),ev:+ev.toFixed(3),stake:+stake.toFixed(2),oneIn:P>0?Math.round(1/P):null,rr3:rr(3),rr4:rr(4)};}
 function surgBuild(V,d){const legs=surgPick(surgCands(V,d));const who=new Set(legs.map(x=>x.v));
-  const shy=CHAR_ORDER.filter(v=>v!=='Blend'&&CHARS[v]&&!who.has(v)&&!(sigTable()[v]||[]).some(x=>x.badge==='sniper'));
+  const shy=CHAR_ORDER.filter(v=>v!=='Blend'&&v!=='Lab'&&CHARS[v]&&!who.has(v)&&!(sigTable()[v]||[]).some(x=>x.badge==='sniper'));
   if(legs.length<SURG_MIN)return{d,ok:false,n:legs.length,why:`only ${legs.length} character${legs.length===1?' has':'s have'} a Sniper-lane call worth its price today (it takes ${SURG_MIN})`,noLane:shy};
   return{d,ok:true,legs,...surgMath(legs),noLane:shy,builtAt:Date.now()};}
 /* grade its legs from the ledger; a slip is frozen once any leg's game has started or the card has locked */

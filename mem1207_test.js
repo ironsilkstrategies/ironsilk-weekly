@@ -128,7 +128,7 @@ const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com
   w.localStorage.setItem('d4.setupDone','1');w.localStorage.setItem('d4.voices',JSON.stringify(PAGE));}}).window;
 setTimeout(async()=>{try{
   T('wired once, and the version is 3.5.67 or later',w.eval('window.__MEM_WIRED__')===1&&(()=>{const v=w.eval('DESK_VER').split('.').map(Number);return v[0]===3&&v[1]===5&&v[2]>=67;})(),w.eval('DESK_VER'));
-  T('memory sits between a character\'s own read and the standard (the womb\'s hand holds memory, the standard wraps both)',w.eval('!!MEM_RAW')&&w.eval('String(WB_CC0).includes("memLive")')&&w.eval('String(coachConf).includes("wbLegCap")'));
+  T('memory sits between a character\'s own read and the standard (the womb\'s hand holds memory, the standard wraps both)',w.eval('!!MEM_RAW')&&w.eval('String(WB_CC0).includes("memLive")')&&w.eval('String(coachConf).includes("wbLegCap")||(/voice===.Lab./.test(String(coachConf))&&String(coachConf).includes("CC1.apply"))'));   /* v3.5.70 · the Lab's own calls step around both (their number is their record); everyone else's go through */
   /* a planted read and a planted standard, through the same hands */
   w.eval(`MEM_RAW=x=>x.__r!=null?x.__r:0.55;WB_CC0=memNudge(MEM_RAW);wbLegCap=(x,c)=>c==null?c:(x.__cap!=null?Math.min(c,x.__cap):c);WB_LEGM=WB_LEGM||{};`);
   const X=k=>`get(VOICES_KEY,[]).find(x=>x.id==='${k}')`;const cc=k=>w.eval(`coachConf(${X(k)})`);const off=k=>w.eval(`isOfficial(${X(k)})`);

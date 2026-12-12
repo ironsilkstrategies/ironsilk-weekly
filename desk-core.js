@@ -193,7 +193,7 @@ function confBackfill(d){d=d||today();const V=get(VOICES_KEY,[])||[];const sims=
 let PCI_C=null;
 function pickConfIdx(d){d=d||today();const V=roGet(VOICES_KEY,[],30e3)||[];const sig=d+'|'+V.length+'|'+(V.length?V[V.length-1].id+(V[V.length-1].cf||''):'');
   if(PCI_C&&PCI_C.sig===sig&&Date.now()-PCI_C.ts<30e3)return PCI_C.M;const M=new Map();
-  V.forEach(c=>{if(String(c.date).slice(0,10)!==d||!CHARS[c.voice]||META_VOICES.has(c.voice))return;const cf=confOf(c);if(cf==null)return;
+  V.forEach(c=>{if(String(c.date).slice(0,10)!==d||!CHARS[c.voice]||META_VOICES.has(c.voice)&&!(typeof SHOWN_META!=='undefined'&&SHOWN_META.has(c.voice)))return;const cf=confOf(c);if(cf==null)return;   /* v3.5.70 · a shown meta voice (the Lab) counts: its official picks carry its proven number */
     const k=c.sp+'|'+c.game+'|'+c.market+'|'+c.side;let o=M.get(k);if(!o){o={cf:0,n:0,who:[],mx:0,best:null,mk:0,mkBy:null};M.set(k,o);}if(cf>o.mx)o.mx=cf;
     if(!c.kof&&cf>o.mk&&confPriced(c)&&!confPre(c)){o.mk=cf;o.mkBy=c.voice;}   /* v2.81 · best priced, switched-on confidence (the 📏 floor admission) */
     if(isOfficial(c)){o.n++;o.who.push(c.voice);if(cf>o.cf){o.cf=cf;o.best=c.voice;}}});

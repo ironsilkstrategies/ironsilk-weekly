@@ -165,6 +165,23 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
     and the next tick asked again (the phone, Friday Dec 11: 2,724 questions, 4 more on trial, 19 in all). `labStep` carries it now
     (falling back to `runs`), and `labDue(L0,d,force)` is the one schedule. The Friday candidates stay on trial: same frozen rules,
     forward only from Dec 11. Forward so far (Dec 8–10): the process 21–25, −5.57u; NHL road favorites 4–3, −0.48u.
+  - Dec 11, 6:31 PM, Chris on the audit's three calls: **"1. Auto but let me know if a change.. 2. Yes 3. Yes"**, and "yes replay".
+    Landed as machine 3.5.70 (build `20261211b`, public app v126):
+    1 · Auto: a proven ideology's bets go on the card through the Lab's own voice (3 a day at most, strongest forward record first,
+        opposite sides cancel, steady through the day) and come off the day its record slips; judged by its status on the call's date
+        (`c.hist`, `labStOn`). Every door change is a toast, a "Lab door" heal-log line and an engine-journal entry, told once.
+    2 · Yes (your legs): CORRECTION to the Dec 8 note above. The itemized legs were never lost: `d4.settled` keeps every settled
+        ticket's legs for good (2,160 of Chris's legs since Nov 3; it only changes on a manual override or a confirmed delete). The
+        lifetime counter is a separate rollup of purged tickets. So nothing new had to be kept; the Lab now asks about them: family
+        `yours` ("you played it", "on 2+ tickets"). His game-line legs at the close since Nov 3: 1,226 bets, 661–564, −6.9%; as played
+        at his own prices 928–662, −6.5% a leg as straight bets; college hoops spreads 92–64 (+12.9%), now on trial.
+    3 · Yes (a voice): "The Lab" (`CHARS.Lab`), a meta voice that is shown (`SHOWN_META` in shared.js, `shownV`), never votes, never
+        courts, never feeds the Banker; calls only the door's picks; no final scores or halves; its number is its record (price's chance
+        + half the proven edge; `coachConf` wrapped outermost on DOMContentLoaded, so no Coach scaling, memory or womb standard).
+        `pickConfIdx` (desk-core.js) now counts shown meta voices, so a Lab pick can reach Best 3.
+    The replay of the 62% floor (Dec 1–10, distinct picks, no heavy moneylines): the cast's number 101 picks, 53–48, −16.9u (said 66%,
+    market 60%, hit 52.5%; 90 of them from born heirs, 45–45, −19.4u); the market's no-vig number 179 picks, 126–53, −2.9u (said 69%,
+    hit 70.4%, median −240, ~18 a day); market + the −150 rule 75 picks, −0.8u. The floor stays as is until Chris picks.
 
 ---
 

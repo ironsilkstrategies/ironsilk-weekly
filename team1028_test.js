@@ -5,7 +5,7 @@ const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com
  x.__NO_GRADELOOP__=true;x.__NO_REOPEN__=true;x.__NO_BACKFILL__=true;x.__NO_SYNC_LOOP__=true;x.fetch=()=>Promise.resolve({ok:false,status:404,json:()=>Promise.resolve({}),text:()=>Promise.resolve('')});x.scrollTo=()=>{};x.alert=()=>{};x.confirm=()=>true;x.localStorage.setItem('d4.setupDone','1');}}).window;
 setTimeout(()=>{try{
  /* 3 weeks of calls: every character, 3 games a day; "Judge" and "Covers" hit 80%, "Coach" 30%, everyone else 55% */
- w.eval(`(()=>{const V=[];const ch=CHAR_ORDER.filter(v=>CHARS[v]);let r=1;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;};
+ w.eval(`(()=>{const V=[];const ch=CHAR_ORDER.filter(v=>CHARS[v]&&v!=='Lab');let r=1;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;};
   for(let i=1;i<=21;i++){const d=dayShift('2026-10-27',-22+i);ch.forEach((v,ci)=>{for(let g=0;g<3;g++){const hr=v==='Judge'||v==='Covers'?0.8:v==='Coach'?0.3:0.55;
     V.push({id:[v,d,g].join('|'),voice:v,sp:'nhl',game:'G'+((g+ci)%9)+'@H'+i,date:d,market:'ml',side:'home',price:-110,cf:0.72-0.01*g,graded:true,hit:rnd()<hr,units:0});}});}
   V.forEach(x=>x.units=x.hit?0.91:-1);

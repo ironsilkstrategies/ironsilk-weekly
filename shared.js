@@ -2643,7 +2643,10 @@ const META_VOICES=new Set(['Brain','Blend','Banker']);
    voice: it never votes (its calls come from its parents', so counting it would count them twice) — but everywhere the characters
    are SHOWN (the board, the sheet, the squares, the tickets), it's there. */
 const isKidV=v=>!!(CHARS[v]&&CHARS[v].kid),liveKidV=v=>isKidV(v)&&CHARS[v].quiet!=='retired';
-const shownV=v=>!!CHARS[v]&&(!META_VOICES.has(v)||isKidV(v));
+/* v3.5.70 · a meta voice that is still SHOWN like a character (the Lab: derived from the board, so it never votes, but its calls are
+   locked, graded and shown, and its proven picks go on the card) */
+const SHOWN_META=new Set();
+const shownV=v=>!!CHARS[v]&&(!META_VOICES.has(v)||isKidV(v)||SHOWN_META.has(v));
 /* v2.27 · on probation: a new character is logged, graded and recorded, but only votes
    (squares, unanimity, the Brain) once its record proves it — see scoutProbation, dogProbation */
 const PROBATION=new Set(['Scout','Dog']);
@@ -2663,7 +2666,7 @@ const CHAR_CACHE={};
    settings…) retires it at once; the call ledger and the logs it writes itself don't count */
 var CHAR_GEN=0;var CHAR_KEEP=new Set(['d4.voices','d4.scorecalls','d4.halfcalls','d4.syslog','d4.perf','d4.autopilot','d4.bootguard','d4.todaycard','d4.feeltune','d4.conf','d4.heirs','d4.__kts','d4.__lastsync','d4.halflines','d4.best5log','d4.evalready','d4.bgeval.nba','d4.bgeval.nhl','d4.bgeval.nfl','d4.bgeval.ncaaf','d4.bgeval.ncaab','d4.bgeval.mlb',
   /* v2.81.5 · bookkeeping that no character reads — writing it mustn't throw away every game's cached calls */
-  'd4.apsteps','d4.heallog','d4.ruletune','d4.ruleoff','d4.bolcache','d4.bolfiled','d4.bollog','d4.bolauto','d4.gradehealth','d4.best5','d4.evalchain','d4.pubstate','d4.intakedrop','d4.cred','d4.pull','d4.usage']);
+  'd4.apsteps','d4.heallog','d4.labarc','d4.labdict','d4.labseen','d4.ruletune','d4.ruleoff','d4.bolcache','d4.bolfiled','d4.bollog','d4.bolauto','d4.gradehealth','d4.best5','d4.evalchain','d4.pubstate','d4.intakedrop','d4.cred','d4.pull','d4.usage']);
 /* v3.1.4 · NO LINE, NO LISTING (Chris, Nov 20: "I don't like picks being made by any character if there's not a real line on
    them… no line no listing on game cards"). A character calls a market only when a real line is behind it: a moneyline needs
    its price, a spread or total needs the book's number (the sim's own number never stands in), and a game card draws only the
@@ -2784,6 +2787,8 @@ function characterCalls(sp,g,s){
   /* 🐕 the Underdog Spotter — v2.90: knows the dogs (desk-dog.js); the old plus-money value rule only if that module is missing */
   try{if(typeof dogCallsV2==='function')dogCallsV2(sp,g,s,Ln,hl,hlSim,add,tlSim?null:tl);else dogCharCalls(sp,g,s,Ln,hl,hlSim,add);}catch(e){}
   try{metaCalls(sp,g,calls,Ln,add);}catch(e){}
+  /* v3.5.70 · 🔬 the Lab — silent until an ideology proves itself, then only the door's picks (desk-lab.js); a write to d4.lab retires this cache */
+  try{if(typeof labVoiceCalls==='function')labVoiceCalls(sp,g,calls).forEach(c=>calls.push(c));}catch(e){}
   CHAR_CACHE[ck]={ts:Date.now(),s,calls,g:CHAR_GEN};
   return calls;
 }
@@ -2950,7 +2955,7 @@ function scoreCallsFor(sp,g,s,calls){if(!s||s.awayProj==null||s.homeProj==null)r
   try{const bp=typeof brainPredFor==='function'?brainPredFor(sp,g):null;if(bp)own('Brain',bp.a,bp.h);}catch(e){}
   try{const kp=typeof skPredFor==='function'?skPredFor(sp,g):null;if(kp)own('Most common',kp.a,kp.h);}catch(e){}   /* v2.96 · the Scorekeeper's exact final, from its parts */   /* v2.95 · the Brain's score from his own chances */   /* v2.94 · the Oracle's consensus score, every game he can read */   /* v2.93 · the Coach's own score, every game */   /* v2.91 · the Historian's score on every game he reads */
   [['Most common'],['Covers'],['Pred']].forEach(([v])=>{const c=by(v).find(x=>x.score);if(c){const m=String(c.score).match(/([\d.]+)\D+([\d.]+)/);if(m)own(v,+m[1],+m[2]);}});
-  new Set(calls.map(c=>c.voice)).forEach(v=>{if(out[v]||v==='Books')return;const C=by(v);if(!C.length)return;out[v]=scBend(sp,+s.awayProj,+s.homeProj,C);});
+  new Set(calls.map(c=>c.voice)).forEach(v=>{if(out[v]||v==='Books'||v==='Lab')return;   /* v3.5.70 · the Lab speaks only for its proven bets: no score, so no halves */const C=by(v);if(!C.length)return;out[v]=scBend(sp,+s.awayProj,+s.homeProj,C);});
   /* v3.5.8 · and every score, its own number or a bent one, agrees with all of the character's picks */
   Object.keys(out).forEach(v=>{out[v]=scAgree(sp,out[v],by(v));});
   return Object.entries(out).map(([voice,x])=>({voice,a:x.a,h:x.h}));}
@@ -3620,7 +3625,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261211a',DESK_VER='3.5.69';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261211b',DESK_VER='3.5.70';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a

@@ -624,3 +624,25 @@ months that our app hasn't grasped due to lack of inquiring…. This is where we
 - First forward days (Dec 8–10): the process 21–25, −5.57u (46 bets); NHL road favorites 4–3, −0.48u (checked by hand against the
   archive). Test: `lab1208_test.js` (43).
 
+### Machine 3.5.70 (Dec 11): the Lab's door, its voice, your picks
+Chris, Dec 11, 6:31 PM, on the three calls in the audit: "1. Auto but let me know if a change.. 2. Yes 3. Yes" (and "yes replay").
+- The voice: `CHARS.Lab` ("The Lab", 🔬 LAB), registered by desk-lab.js the way heirs are (last in `CHAR_ORDER`, so no one's place moves; in
+  `META_VOICES` so it never votes, never courts, never feeds the Banker), and in the new `SHOWN_META` (shared.js) so `shownV` shows it
+  and its calls ride the board, the public board and its record. Public bio "The Proof"; its own phrasing in desk/voice.js (app v126).
+- Its calls: `characterCalls` is wrapped; on today's games only, the door's picks become Lab calls at the board's own line and price,
+  carrying `labx` (the ideology, its forward record) and `why`. No final score (scoreCallsFor skips it), so no halves; no props.
+- The door: `labDoorFill` takes today's bets of proven ideologies (a dated status history, `c.hist`, and `labStOn(c,d)`), strongest
+  forward z first, LAB_DOOR_MAX = 3 a day, opposite sides of one market cancel, a pick once through stays for the day. `isOfficial` is
+  wrapped: a Lab call is official when its ideology was proven on the call's date (priced, in season, not heavy, not knob-off, not
+  quarantined). Its number (`confStamp` wrapped; `coachConf` wrapped last, on DOMContentLoaded): the price's chance plus half the
+  proven edge, no Coach scaling, no memory, no womb standard. `pickConfIdx` counts shown meta voices, so Best 3 can see it.
+- Told: status changes are events (`L.events`); a door change (proven, or proof lost) is a toast, a "Lab door" heal-log line and a
+  journal entry, once (`d4.labseen`). Today's list and the door are read again every hour (`labRefresh`), not once a day.
+- Your picks: `labMineIdx` parses every game-line leg in `d4.settled` (src mine, kept for good since Nov 3) and open tickets; atoms
+  "you played it", "on 2+ tickets", family `yours` with its own luck bar. On the Dec 11 store: 1,226 bets, 22 questions, bar t 2.35,
+  best college hoops spreads you played as the dog 74–48 (+15.7%, t 1.86); three named on trial.
+- The replay (Chris: "yes replay"): Dec 1–10, distinct picks, no heavy moneylines: the cast's number at 62% 101 picks, 53–48, −16.9u
+  (said 66%, market 60%, hit 52.5%; heirs 90 of them, 45–45, −19.4u); the market's no-vig number at 62% 179 picks, 126–53, −2.9u
+  (said 69%, hit 70.4%); with the −150 rule 75 picks, −0.8u. The floor is unchanged pending Chris's call.
+- Tests: `lab1211_test.js` (33); lab1208 (43, the card test now checks the door); mem1207's layer test accepts the Lab's outer wrap.
+
