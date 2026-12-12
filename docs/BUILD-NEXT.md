@@ -616,3 +616,11 @@ months that our app hasn't grasped due to lack of inquiring…. This is where we
 - First run on the Dec 8 sync: nothing over its family's bar; 15 ideologies on trial, led by NHL road favorites on the moneyline
   (65–25, up 6 of 7 weeks) and the Scout's college football totals (80–39). Test: `lab1208_test.js` (38).
 
+### Machine 3.5.69 (Dec 11): the Lab keeps its schedule
+- On the phone the Lab ran Dec 8, 10 and 11 (14,510 bets on file since Oct 30, 42 days archived, every final in). But 3.5.68 kept the
+  day the questions were last asked only on days they ran, so Thursday's state lost it and the phone asked again on Friday Dec 11:
+  4 more ideologies on trial (19). `labStep` now carries `lastRun` (falling back to the last entry in `runs`), and `labDue` holds the
+  schedule: Mondays, a week without, or when told. The Friday names stay: same rules, forward from the day they were named.
+- First forward days (Dec 8–10): the process 21–25, −5.57u (46 bets); NHL road favorites 4–3, −0.48u (checked by hand against the
+  archive). Test: `lab1208_test.js` (43).
+

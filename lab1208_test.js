@@ -5,7 +5,8 @@
    one draw, pushes stay pushes, the expected profit of a fair market) and its bar (Gumbel), discovery on a planted edge (found and
    over the bar, noise not), the forward record (only games after it was named), the statuses (proven, busted, retired, slipping),
    the process record (each bet once), the words, the line watcher's today, and on the page: the archive from the machine's own
-   stores, the run, the shadow board, nothing on the card, and the Observatory's Lab card and wide lamp. */
+   stores, the run, the shadow board, nothing on the card, and the Observatory's Lab card and wide lamp.
+   v3.5.69: the schedule. A quiet day keeps the day the questions were last asked (3.5.68 lost it, so the phone asked again on a Friday). */
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');const W=__dirname;
 const out=[];const T=(n,ok,d)=>out.push(`${ok?'PASS':'FAIL'}  ${n}${ok||d==null?'':'  — '+String(d).slice(0,500)}`);
 const L=require(path.join(W,'desk-lab.js'));
@@ -64,6 +65,11 @@ T('…busted and retired stay; a proven ideology that loses its proof slips back
 const S1=L.labStep(null,U,A,'2026-11-30',early);const S2=L.labStep(S1,U,A,'2026-12-07',disc);const k='nhl ml · role:road fav';
 T('labStep: a candidate keeps the day it was first named; runs are kept',S2.cands[k].found==='2026-11-30'&&S2.runs.length===2&&S2.lastRun==='2026-12-07');
 T('…its forward record and status ride on every run (the planted edge: 7 days of road favorites so far)',S2.cands[k].fw.n===fw.n&&['trial','proven'].includes(S2.cands[k].st)&&S2.cands[k].now.n===st.n,JSON.stringify(S2.cands[k]));
+const S3=L.labStep(S2,U,A,'2026-12-09',null);
+T('a quiet day keeps the day the questions were last asked (3.5.68 dropped it, so the day after asked again)',S3.lastRun==='2026-12-07'&&S3.runs.length===2&&S3.d==='2026-12-09',JSON.stringify({d:S3.d,last:S3.lastRun,runs:S3.runs.length}));
+T('…a state saved without it still knows, from its runs',L.labLastRun({runs:[{d:'2026-11-30'},{d:'2026-12-07'}]})==='2026-12-07'&&L.labLastRun(null)===null&&L.labStep({...S2,lastRun:undefined},U,A,'2026-12-10',null).lastRun==='2026-12-07');
+T('the schedule: Mondays, a week without, or when told; never the days between',L.labDue(null,'2026-12-09')&&!L.labDue(S3,'2026-12-08')&&!L.labDue(S3,'2026-12-11')&&!L.labDue({runs:[{d:'2026-12-07'}]},'2026-12-11')
+  &&L.labDue(S3,'2026-12-14')&&!L.labDue({...S3,lastRun:'2026-12-14'},'2026-12-14')&&L.labDue({lastRun:'2026-12-01'},'2026-12-08')&&L.labDue(S3,'2026-12-09','run'));
 const allFw=new Set();Object.values(S2.cands).forEach(c=>L.labForward(c,U,A).ix.forEach(i=>allFw.add(i)));
 T('the process: every candidate\'s forward bets together, each bet once',S2.process.n===allFw.size&&S2.process.n>0,JSON.stringify(S2.process));
 /* words */
@@ -75,7 +81,7 @@ const G2=L.labClvGames({'nba|BOS@ATL|ml|home':{open:{line:null,price:145},close:
 T('today\'s lines from the line watcher, in the archive\'s shape',G2['nba|BOS@ATL'].ml.home.close===165&&G2['nba|BOS@ATL'].spread.home.cl===5&&G2['nba|BOS@ATL'].spread.home.ol===3.5);
 
 /* ── on the page ── */
-const NOW=Date.parse('2026-12-07T16:00:00Z'),TD='2026-12-07';
+let NOW=Date.parse('2026-12-07T16:00:00Z');const TD='2026-12-07';
 const closes={},arc={},clv={};const r2=L.labRng(7);
 for(let k=0;k<42;k++){const d=day('2026-10-26',k);closes[d]={};arc[d]={rows:[]};for(let j=0;j<10;j++){const g=`R${j}X${k}@H${j}X${k}`;const roadFav=j%2===0;const hp=roadFav?140:-140,ap=roadFav?-160:120;
     closes[d]['nhl|'+g]={src:'DraftKings',ml:{home:{open:hp,close:hp},away:{open:ap,close:ap}},spread:{home:{open:-110,close:-110,ol:roadFav?1.5:-1.5,cl:roadFav?1.5:-1.5},away:{open:-110,close:-110,ol:roadFav?-1.5:1.5,cl:roadFav?-1.5:1.5}},total:{over:{open:-110,close:-110,ol:6.5,cl:6.5},under:{open:-110,close:-110,ol:6.5,cl:6.5}}};
@@ -106,5 +112,11 @@ T('Observatory: the Lab card, its questions, its families and luck\'s bars, the 
 T('…the light: too early to tell (no forward bets yet)',w.eval('obsCollect().L.lab.c')==='w',w.eval('JSON.stringify(obsCollect().L.lab)'));
 T('…the wide lamp above the foundation',!!w.document.querySelector(".obPanel .obLamp.obWide[onclick*=\"'lab'\"]"));
 T('…the audit\'s findings fold under the card',!!lc.querySelector('details.obRules')&&/house's cut/.test(lc.querySelector('details.obRules').textContent));
+/* the days after, on the page: the phone asked again on Friday Dec 11 because Thursday's state had lost the day it last asked */
+NOW=Date.parse('2026-12-09T16:00:00Z');const Q1=await w.eval('labTick()');NOW=Date.parse('2026-12-10T16:00:00Z');const Q2=await w.eval('labTick()');
+T('on the page, the days after don\'t ask again, and keep the day it last asked',!!Q1&&Q1.d==='2026-12-09'&&Q1.runs.length===1&&Q1.lastRun==='2026-12-07'&&!!Q2&&Q2.d==='2026-12-10'&&Q2.runs.length===1&&Q2.lastRun==='2026-12-07',
+  JSON.stringify([Q1&&[Q1.d,Q1.runs.length,Q1.lastRun],Q2&&[Q2.d,Q2.runs.length,Q2.lastRun]]));
+NOW=Date.parse('2026-12-14T16:00:00Z');const Q3=await w.eval('labTick()');
+T('…and the next Monday asks again',!!Q3&&Q3.d==='2026-12-14'&&Q3.runs.length===2&&Q3.lastRun==='2026-12-14',JSON.stringify(Q3&&[Q3.d,Q3.runs.length,Q3.lastRun]));
 }catch(err){T('no crash',false,err.stack);}
 const p=out.filter(x=>x.startsWith('PASS')).length;console.log(out.join('\n'));console.log(`${p} pass / ${out.length-p} fail`);process.exit(out.length-p?1:0);})();

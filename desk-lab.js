@@ -205,7 +205,12 @@ function labAtomSay(a){const [p,v]=[a.slice(0,a.indexOf(':')),a.slice(a.indexOf(
   if(p==='judge')return v==='against it'?'the Judge\'s projection is against it':v==='edge 0+'?'the Judge\'s projection is with it':'the Judge projects a clear edge';
   if(p==='day')return v==='weekend'?'weekends':'weekdays';if(p==='tag')return LAB_TAGW[v]||`tagged “${v}”`;return a;}
 /* the state for a day: candidates carry their found date; forward records and statuses are recomputed from the archive every run */
-function labStep(L0,B,A,d,disc){const L={v:LAB_V,d,runs:(L0&&L0.runs||[]).slice(-12),cands:{...(L0&&L0.cands||{})}};
+/* the day the questions were last asked. 3.5.68 kept it only on days the questions ran, so the next day's run thought they never had
+   and asked again (Dec 11, a Friday); the runs list holds it too */
+const labLastRun=L=>L?(L.lastRun||((L.runs||[]).length?L.runs[L.runs.length-1].d:null)):null;
+/* the questions are asked on Mondays (or when a week has gone by without them, or when told to) */
+const labDue=(L0,d,force)=>{const last=labLastRun(L0);return force==='run'||!last||(new Date(d+'T12:00:00Z').getUTCDay()===1&&last!==d)||labDays(last,d)>=7;};
+function labStep(L0,B,A,d,disc){const L={v:LAB_V,d,runs:(L0&&L0.runs||[]).slice(-12),cands:{...(L0&&L0.cands||{})}};const last=labLastRun(L0);if(last)L.lastRun=last;
   if(disc){L.runs.push({d:disc.d,n:disc.n,q:disc.questions,fam:Object.fromEntries(Object.entries(disc.fam).map(([f,x])=>[f,{q:x.q,floor:x.floor,beyond:x.beyond,best:x.best}]))});
     Object.values(disc.fam).forEach(x=>x.cands.forEach(c=>{if(!L.cands[c.key])L.cands[c.key]=c;}));L.lastRun=disc.d;}
   const all=new Set();let pn=0;
@@ -251,8 +256,7 @@ async function labTick(force){if(LAB_BUSY)return null;if(typeof location!=='unde
   const idle=async()=>{try{if(typeof deskIdle==='function')await deskIdle(800);}catch(e){}};
   try{await idle();const ar=labArchive(false);await idle();const days=get(LAB_ARC,[])||[];const dict=labDict();const B=labBets(days,dict,{graded:true});if(!B.n){LAB_BUSY=false;return null;}
     await idle();const A=labAtoms(B,dict);await idle();
-    const monday=new Date(d+'T12:00:00Z').getUTCDay()===1;const due=force==='run'||!L0||!L0.lastRun||(monday&&L0.lastRun!==d)||labDays(L0.lastRun,d)>=7;
-    let disc=null;if(due){await idle();disc=await labDiscover(B,A,d,{idle});}await idle();
+    let disc=null;if(labDue(L0,d,force)){await idle();disc=await labDiscover(B,A,d,{idle});}await idle();
     const L=labStep(L0,B,A,d,disc);L.arc={days:ar.days,from:days.length?days[0].d:null,to:days.length?days[days.length-1].d:null,bets:B.n};
     try{const T=labTodayBets();if(T&&T.n){const At=labAtoms(T,dict,1);L.today=Object.values(L.cands).filter(c=>c.st==='trial'||c.st==='proven').map(c=>({key:c.key,st:c.st,picks:labPick(c,T,At).map(i=>({game:T.game[i],mk:T.mk[i],side:T.side[i],line:T.lc[i],price:T.pc[i]}))})).filter(x=>x.picks.length);}}catch(e){}
     set(LAB_KEY,L);
@@ -261,4 +265,4 @@ async function labTick(force){if(LAB_BUSY)return null;if(typeof location!=='unde
     return L;}catch(e){console.warn('lab',e);return null;}finally{LAB_BUSY=false;}}
 if(typeof window!=='undefined'&&!window.__LAB_WIRED__){window.__LAB_WIRED__=1;
   if(!window.__NO_BACKFILL__&&!window.__NO_LAB__){window.addEventListener('load',()=>setTimeout(()=>{labTick().catch(()=>{});},230e3));setInterval(()=>{labTick().catch(()=>{});},90*60e3);}}
-if(typeof module!=='undefined'&&module.exports)module.exports={labGumbel95,labClvGames,labWk,labImp,labWin,labGrade,labRowOf,labBets,labAtoms,labFam,labQuestions,labStat,labNull,labFloors,labPick,labDiscover,labSub,labSubAtoms,labForward,labStatus,labSay,labAtomSay,labStep,labRng,labKey,LAB_SIX,LAB_FAMS,LAB_PROVE,LAB_BUST};
+if(typeof module!=='undefined'&&module.exports)module.exports={labLastRun,labDue,labGumbel95,labClvGames,labWk,labImp,labWin,labGrade,labRowOf,labBets,labAtoms,labFam,labQuestions,labStat,labNull,labFloors,labPick,labDiscover,labSub,labSubAtoms,labForward,labStatus,labSay,labAtomSay,labStep,labRng,labKey,LAB_SIX,LAB_FAMS,LAB_PROVE,LAB_BUST};

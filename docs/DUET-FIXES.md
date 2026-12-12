@@ -161,6 +161,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   - Found on the way, not touched: the itemized history of Chris's imported tickets is purged after a few days and only the
     lifetime counters stay (`d4.lifetimelog` "mine": 2,575–1,603, +1,065.7u on 4,274 legs); the 154 legs still itemized (Dec 5–7)
     went 90–63 at a median −145, −4.6% as straight bets, so the counter can't be checked against anything.
+  - Dec 11 · machine 3.5.69 (build `20261211a`): 3.5.68 saved `lastRun` only on days the questions ran, so a quiet day's state lost it
+    and the next tick asked again (the phone, Friday Dec 11: 2,724 questions, 4 more on trial, 19 in all). `labStep` carries it now
+    (falling back to `runs`), and `labDue(L0,d,force)` is the one schedule. The Friday candidates stay on trial: same frozen rules,
+    forward only from Dec 11. Forward so far (Dec 8–10): the process 21–25, −5.57u; NHL road favorites 4–3, −0.48u.
 
 ---
 
