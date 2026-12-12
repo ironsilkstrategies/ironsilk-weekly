@@ -3,6 +3,8 @@ const out=[];const T=(n,ok,d)=>out.push(`${ok?'PASS':'FAIL'}  ${n}${d?'  — '+d
 let html=fs.readFileSync(path.join(W,'nhl.html'),'utf8');
 html=html.replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(W,f),'utf8')}</script>`);
 const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/nhl.html',pretendToBeVisual:true,beforeParse(w){
+    w.__CONF_MKT_FROM__='2099-12-31';   /* v3.5.71 · this card seeds −110/−120 prices, which never reach the 62% market floor from Dec 12: it runs under the Dec 1–11 rule it was written for (the switch has its own test, floor1211) */
+
   w.fetch=()=>Promise.resolve({ok:true,status:200,json:()=>Promise.resolve({}),text:()=>Promise.resolve('{}')});
   w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;w.localStorage.setItem('d4.setupDone','1');w.__NO_STANDARD__=true;   /* (v3.5.1's honest standard reads each character's history; this ledger has none) */
   }}).window;
