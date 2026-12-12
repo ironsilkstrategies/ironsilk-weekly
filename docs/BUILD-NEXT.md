@@ -640,7 +640,8 @@ Chris, Dec 11, 6:31 PM, on the three calls in the audit: "1. Auto but let me kno
   journal entry, once (`d4.labseen`). Today's list and the door are read again every hour (`labRefresh`), not once a day.
 - Your picks: `labMineIdx` parses every game-line leg in `d4.settled` (src mine, kept for good since Nov 3) and open tickets; atoms
   "you played it", "on 2+ tickets", family `yours` with its own luck bar. On the Dec 11 store: 1,226 bets, 22 questions, bar t 2.35,
-  best college hoops spreads you played as the dog 74–48 (+15.7%, t 1.86); three named on trial.
+  best college hoops spreads you played as the dog 74–48 (+15.7%, t 1.86); three named on trial in that preview run (the phone's
+  first run with this family is Monday, Dec 14).
 - The replay (Chris: "yes replay"): Dec 1–10, distinct picks, no heavy moneylines: the cast's number at 62% 101 picks, 53–48, −16.9u
   (said 66%, market 60%, hit 52.5%; heirs 90 of them, 45–45, −19.4u); the market's no-vig number at 62% 179 picks, 126–53, −2.9u
   (said 69%, hit 70.4%); with the −150 rule 75 picks, −0.8u. The floor is unchanged pending Chris's call.

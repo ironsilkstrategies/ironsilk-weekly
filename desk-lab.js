@@ -40,7 +40,7 @@
        the Lab's own voice (LAB_DOOR_MAX picks a day), comes off the day its forward record slips, and every change is told.
      · YOUR PICKS (v3.5.70): every game-line leg Chris has played (the settled ledger, d4.settled, keeps them all since Nov 3) is a
        sixth family. Dec 11: 1,226 bets since Nov 3, 661–564 at the close (−6.9%, the cut and a little); his college hoops spreads
-       92–64 (+12.9% a bet) named on trial.
+       92–64 (+12.9% a bet) were named for trial in a preview run on the Dec 11 store (the phone first asks on Monday, Dec 14).
      · THE PROCESS'S OWN RECORD: every candidate's forward bets together, each bet once. Replayed weekly since Nov 9, it went
        631–597, −5.8% (the cut): naming candidates proves nothing, the forward record does.
    Pure parts (lab*) take plain data so Node can test them; state d4.lab, d4.labarc, d4.labdict.

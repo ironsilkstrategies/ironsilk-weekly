@@ -174,7 +174,8 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
         ticket's legs for good (2,160 of Chris's legs since Nov 3; it only changes on a manual override or a confirmed delete). The
         lifetime counter is a separate rollup of purged tickets. So nothing new had to be kept; the Lab now asks about them: family
         `yours` ("you played it", "on 2+ tickets"). His game-line legs at the close since Nov 3: 1,226 bets, 661–564, −6.9%; as played
-        at his own prices 928–662, −6.5% a leg as straight bets; college hoops spreads 92–64 (+12.9%), now on trial.
+        at his own prices 928–662, −6.5% a leg as straight bets; college hoops spreads 92–64 (+12.9%), named for trial in a
+        preview run on the Dec 11 store (the phone's first run with this family is Monday, Dec 14).
     3 · Yes (a voice): "The Lab" (`CHARS.Lab`), a meta voice that is shown (`SHOWN_META` in shared.js, `shownV`), never votes, never
         courts, never feeds the Banker; calls only the door's picks; no final scores or halves; its number is its record (price's chance
         + half the proven edge; `coachConf` wrapped outermost on DOMContentLoaded, so no Coach scaling, memory or womb standard).
