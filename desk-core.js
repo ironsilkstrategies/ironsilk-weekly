@@ -141,6 +141,30 @@ const confEvOk=(x,c,d)=>{const p=+x.price;if(!d||d<CONF_EV_FROM||!isFinite(p)||M
 function confPays(x,c0){const d=String((x&&x.date)||'').slice(0,10);if(!d||d<CONF_PAY_FROM)return true;const c=c0!=null&&isFinite(+c0)&&d>=conf62From()?+c0:confOf(x);if(c==null)return true;   /* v3.5.48 · from Dec 1 the caller's honest number */
   if(!confEvOk(x,c,d))return false;if(c>=0.70-1e-9)return true;
   const p=+x.price;return isFinite(p)&&p>=CONF_PAY_MIN;}
+/* ══ v3.5.71 · Dec 11, 9:24 PM, Chris: "Go!" — THE 62% FLOOR READS THE MARKET'S NUMBER ══════════════════════════════════════════════
+   The replay of Dec 1–10 (one bet per pick, no heavy moneylines, every other gate the same): on the cast's own number the floor's picks
+   said 66%, the market said 60%, and they hit 52.5% (101 picks, 53–48, −16.9u; the born heirs put on 90 of them, 45–45, −19.4u). On the
+   market's no-vig number they said 69% and hit 70.4% (179 picks, 126–53, −2.9u). So from Dec 12 a call through the bar (a founder's)
+   or the heirs' door is official when the MARKET's no-vig chance for its side is 62% or more: no −150 rule and no EV check (no honest
+   number pays the vig; an edge has to come through the Lab's door), and the number the card shows for it is that chance. The heavy
+   lane (−500 or shorter, the Simulator's) and every other door keep their own rules; Dec 1–11 stays as it was posted.
+   The chance: stamped on the call as it's logged (x.mq, the sharp books' fair price or the book's own two sides without the vig, kept
+   current until the game starts), else the day's closing prices, else the line watcher's. No chance, no official pick. */
+const CONF_MKT_FROM='2026-12-12';
+/* a replay can hold the old rule in place (window.__CONF_MKT_FROM__, like the gut cap's __GUT_FROM__) */
+const confMktFrom=()=>{try{const o=typeof window!=='undefined'?window.__CONF_MKT_FROM__:null;return o||CONF_MKT_FROM;}catch(e){return CONF_MKT_FROM;}};
+const confMktOn=x=>!!x&&String(x.date||'').slice(0,10)>=confMktFrom()&&!isHeavyML(x);
+function confMktOf(x){try{if(!x)return null;const q0=+x.mq;if(x.mq!=null&&isFinite(q0)&&q0>0&&q0<1)return q0;
+    const d=String(x.date||'').slice(0,10),m=x.market==='moneyline'?'ml':x.market,sd=x.side,o={home:'away',away:'home',over:'under',under:'over'}[sd];if(!d||!o||!['ml','spread','total'].includes(m))return null;
+    const pair=(a,b)=>{const f=typeof fairPair==='function'?fairPair(a,b):null;return f&&f[0]>0&&f[0]<1?f[0]:null;};
+    const C=(roGet('d4.closes',null,60e3)||{})[d],g=C&&C[x.sp+'|'+x.game],M=g&&g[m];if(M&&M[sd]&&M[o]){const q=pair(M[sd].close,M[o].close);if(q!=null)return q;}
+    const W=(roGet('d4.clv',null,60e3)||{})[d];if(W){const a=W[[x.sp,x.game,m,sd].join('|')],b=W[[x.sp,x.game,m,o].join('|')];if(a&&b&&a.close&&b.close){const q=pair(a.close.price,b.close.price);if(q!=null)return q;}}
+    return null;}catch(e){return null;}}
+/* which calls the floor decides: a born heir's, and a founder's that no door of its own takes (the Simulator under the heavy lane,
+   the Brain on his edge, the gut voices on theirs, the Underdog Spotter, the Lab) */
+function confFloorPath(x){try{if(!x||!CHARS[x.voice])return false;if(CHARS[x.voice].kid)return true;if(x.voice==='Lab'||x.voice==='Dog')return false;const hv=String(x.date||'').slice(0,10)>=HV_FROM;
+    if(hv&&x.voice==='Brain'&&x.bG!=null)return false;if(hv&&x.voice==='Sim'&&!isHeavyML(x))return false;
+    if(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null)return false;return true;}catch(e){return false;}}
 /* v2.95 · THE HEAVY LANE (Nov 8: "anyone can call a -10000 bet"): a moneyline priced -500 or shorter. From Nov 8 it is never a
    character's official call except the Simulator's — now the heavy-moneyline specialist — and it never counts on a headline
    record (it keeps its own lane). The Simulator's other calls go official only at 80%+: between -350 and +350 its 70%+
@@ -156,6 +180,7 @@ function isOfficial(x){if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wb
   if(x&&(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null))return coachOk(x)*100>=(x.market==='ml'?75:70)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);   /* v2.91/v2.93 · the Historian's and the Coach's gut */
   if(x&&x.voice==='Dog'){if(x.dG!=null)return coachOk(x)*100>=(x.market==='ml'?78:70)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);   /* v2.90 · his gut, not the price */
     return!!(typeof PROB_OK!=='undefined'&&PROB_OK.Dog)&&+x.dEdge>=DOG_ML_EDGE-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}
+  if(confMktOn(x)){const q=confMktOf(x);if(q!=null&&q>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x))return true;return isCounterPunch(x);}   /* v3.5.71 · from Dec 12, the market's number */
   const c=coachOk(x);if(c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x,c))return true;
   return isCounterPunch(x);}
 /* ══ v2.73 · 🥊 THE COUNTER-PUNCH — conservative by default, aggressive when everything lines up ══════════
@@ -1444,7 +1469,11 @@ const pubLineOf=c=>{const l=c&&c.line!=null&&c.line!==''&&isFinite(+c.line)?+c.l
 const pubOff=c=>{try{return!!isOfficial(c);}catch(e){return false;}};
 /* v3.0.2 · the number shown is the character's OWN confidence — the one that made the call official: its own read, scaled by its own record
    in that lane, moved by its own chemistry with the others (desk-coach.js). Nov 13: the Coach's 70%+ under showed 51%, a different number. */
-const pubConf=c=>{try{const v=typeof coachOk==='function'?coachOk(c):confOf(c);return v!=null&&isFinite(+v)?+(+v).toFixed(3):null;}catch(e){return null;}};
+const pubConfRaw=c=>{try{const v=typeof coachOk==='function'?coachOk(c):confOf(c);return v!=null&&isFinite(+v)?+(+v).toFixed(3):null;}catch(e){return null;}};
+/* v3.5.71 · from Dec 12, a pick the floor puts on the card shows the number that put it there: the market's no-vig chance */
+let PUBCONF_IN=false;
+const pubConf=c=>{try{if(c&&!PUBCONF_IN&&confMktOn(c)&&confFloorPath(c)){PUBCONF_IN=true;let off=false;try{off=!!isOfficial(c);}finally{PUBCONF_IN=false;}
+      if(off){const q=confMktOf(c);if(q!=null)return+(+q).toFixed(3);}}}catch(e){PUBCONF_IN=false;}return pubConfRaw(c);};
 const pubUnits=(price,hit)=>hit?(+price>0?+price/100:100/Math.abs(+price||100)):-1;
 /* every character's call on a pick's game and bet type: with it or against it, how sure, and why */
 function pubVoicesOn(x,V){try{const m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=String(x.date||x.d0||x.d||today()).slice(0,10);
@@ -1705,7 +1734,7 @@ const GH_SP=['any','nfl','ncaaf','nba','ncaab','nhl','mlb'];
 const GH_KS=r=>r==='singles'?[1]:r==='two'?[2]:r==='three'?[3,4]:r==='world'?[2,4]:[1,2,4];
 function ghostBuild(V,d){const from=dayShift(d,-60),from31=dayShift(d,-30),days=[];for(let i=30;i>=0;i--)days.push(dayShift(d,-i));const DI=new Map(days.map((x,i)=>[x,i]));
   const by={};(V||[]).forEach(c=>{if(!c||!CHARS[c.voice]||c.voice==='Blend')return;const day=String(c.date||'').slice(0,10);if(day<from||day>d)return;const pr=+c.price;if(!isFinite(pr)||pr===0)return;
-    const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;const p=pubConf(c);
+    const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;const p=pubConfRaw(c);   /* v3.5.71 · its own number, so the ghosts rank as before */
     (by[c.voice]=by[c.voice]||[]).push({day,sp:c.sp,g:c.game,m,sd:c.side,pr,p:p!=null?p:0.5,pick:c.pick,r:c.push?2:c.hit===true?1:c.hit===false?0:null});});
   /* each character's record in every lane it plays: one pass over its calls */
   const rec={};Object.entries(by).forEach(([v,L])=>L.forEach(x=>{if(x.r==null||x.r===2)return;for(const sp of ['any',x.sp])for(const rule in GH_RULE){if(!GH_RULE[rule](x))continue;const k=rule+'|'+sp,R=(rec[k]=rec[k]||{}),o=(R[v]=R[v]||{w:0,l:0,u:0});if(x.r===1){o.w++;o.u+=pubUnits(x.pr,true);}else{o.l++;o.u-=1;}}}));

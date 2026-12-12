@@ -2894,6 +2894,8 @@ function voicesLog0(sp){
     // stale pre-game call from another side if the character flipped before then
     if(pre)calls.forEach(c=>{try{c.f=factorsFor(sp,g,c);}catch(e){}if(c.voice==='Sim'){try{c.f=c.f||factorsFor(sp,g,c);const b=blendProb(sp,c.market,c.simP,c.mktP>0?c.mktP:null);let q=b!=null?b+factorAdj(sp,c.f):null;if(q!=null){try{q+=pwrCalAdj(sp,g,c.market,c.side,c.line,q);}catch(e){}}c.pUsed=q!=null?Math.max(0.01,Math.min(0.99,q)):null;}catch(e){}}});
     if(pre&&typeof confStamp==='function'){try{confStamp(calls);}catch(e){console.warn('confidence',e);}}
+    /* v3.5.71 · the market's no-vig chance on every call, kept current until the game starts: the 62% floor reads it from Dec 12 */
+    if(pre)calls.forEach(c=>{try{const mf=marketFair(sp,g,c.market,c.side,c.line);if(mf&&mf.p>0&&mf.p<1)c.mq=+(+mf.p).toFixed(4);}catch(e){}});
     try{scoreCallsLog(sp,g,s,calls,pre);}catch(e){console.warn('score calls',e);}   /* v2.31 · every call gets its calibrated confidence */
     calls.forEach(c=>{if(META_VOICES.has(c.voice)&&idx[[c.voice,sp,c.game,c.date,c.market].join('|')]!=null)return;   // already logged under the pre-v1.99 70%+ rule
       const i=idx[c.id];if(i!=null){if(!pre||V[i].graded||V[i].lk)return;if(JSON.stringify(V[i])===JSON.stringify(c))return;V[i]=c;}else if(pre){idx[c.id]=V.length;V.push(c);}else return;n++;});   /* v2.51 · an unchanged call isn't a write */
@@ -3625,7 +3627,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261211b',DESK_VER='3.5.70';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261211c',DESK_VER='3.5.71';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a

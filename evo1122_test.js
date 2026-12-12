@@ -20,6 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function boot(file, store, now) { return new JSDOM(page(file), { runScripts: 'dangerously', url: 'https://ironsilkweekly.com/' + file, pretendToBeVisual: true, beforeParse(w) {
   w.__NOW = now; const RD = w.Date; class FD extends RD { constructor(...a) { super(...(a.length ? a : [w.__NOW])); } static now() { return w.__NOW; } } w.Date = FD;
   w.__NO_GRADELOOP__ = true; w.__NO_REOPEN__ = true; w.__NO_BACKFILL__ = true; w.__NO_SYNC_LOOP__ = true;
+  w.__CONF_MKT_FROM__ = '2099-12-31';   /* v3.5.71 · this world (every price −110/+100, so no market side is a 62% favorite) races under the floor it was written for; the switch has its own test */
   w.fetch = () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), text: () => Promise.resolve('') }); w.scrollTo = () => { }; w.alert = () => { }; w.confirm = () => true;
   w.localStorage.setItem('d4.setupDone', '1'); Object.entries(store).forEach(([k, v]) => w.localStorage.setItem(k, JSON.stringify(v))); } }).window; }
 const near = (a, b, e = 0.0025) => typeof a === 'number' && Math.abs(a - b) <= e;

@@ -138,7 +138,10 @@ function wbIndex(force){try{wbLegHook();}catch(e){}const V=roGet(VOICES_KEY,[],3
 function wbIsOff(IX,c){let v=IX.OFF.get(c.id);if(v===undefined){try{v=!!(c.x&&isOfficial(c.x));}catch(e){v=false;}IX.OFF.set(c.id,v);}return v;}
 /* an heir's (or an embryo's) official call: its own calibrated chance at the floor, a real price, the price worth it, never the
    heavy lane. The same gates as everyone's, minus the Coach's scaling: its confidence is already its own measured chance. */
-function wbOffOk(x){try{const c=typeof wbLegCap==='function'?wbLegCap(x,confOf(x)):confOf(x);if(c==null||!confPriced(x)||confPre(x)||isHeavyML(x))return false;
+function wbOffOk(x){try{
+    /* v3.5.71 · from Dec 12 an heir's pick goes on the card on the market's no-vig chance, like a founder's (Chris, Dec 11: "Go!") */
+    if(typeof confMktOn==='function'&&confMktOn(x)){if(!confPriced(x)||confPre(x)||isHeavyML(x))return false;const q=confMktOf(x);return q!=null&&q>=(typeof confFloorFor==='function'?confFloorFor(x):wbFloor(x.market))-1e-9;}
+    const c=typeof wbLegCap==='function'?wbLegCap(x,confOf(x)):confOf(x);if(c==null||!confPriced(x)||confPre(x)||isHeavyML(x))return false;
   return c>=(typeof confFloorFor==='function'?confFloorFor(x):wbFloor(x.market))-1e-9&&(typeof confPays!=='function'||confPays(x));}catch(e){return false;}}
 /* a side's real price, line and lane (a side nobody priced has no price: it can't be called) */
 function wbSide(IX,g,s){const b=IX.book.get(g.k+'|'+s),o=IX.book.get(g.k+'|'+WB_OTHER[s]);

@@ -183,6 +183,12 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
     The replay of the 62% floor (Dec 1–10, distinct picks, no heavy moneylines): the cast's number 101 picks, 53–48, −16.9u (said 66%,
     market 60%, hit 52.5%; 90 of them from born heirs, 45–45, −19.4u); the market's no-vig number 179 picks, 126–53, −2.9u (said 69%,
     hit 70.4%, median −240, ~18 a day); market + the −150 rule 75 picks, −0.8u. The floor stays as is until Chris picks.
+  - Dec 11, 9:22 PM, Chris: "What do you think is best" → recommended the market's no-vig number at 62%, no −150 rule (stops the bleed
+    to about the cut, makes the card's claims true, fixes the heirs by itself; the edge comes through the Lab's door). **9:24 PM: "Go!"**
+    Machine 3.5.71 (build `20261211c`): from Dec 12 the bar and the heirs' door admit on the market's no-vig chance ≥ 62% (`confMktOf`,
+    stamped as `x.mq` by voicesLog0), no −150 rule, no EV check; the card shows that chance (`pubConf`; `pubConfRaw` keeps the old one
+    for everything else and the ghosts). Heavy lane, Sim 80%, Brain, gut voices, Dog, Lab and counter-punches unchanged; Dec 1–11 as
+    posted. The Observatory's bar lamp judges the picks since Dec 12. If ~18 picks a day is too many, a daily cap is the follow-up.
 
 ---
 

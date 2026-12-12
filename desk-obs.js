@@ -229,11 +229,14 @@ const OBS_PATH={heir:['Born heirs','their own measured chance, at the same 62% f
 function obsPath(x){try{if(x&&x.voice==='Lab')return'lab';if(typeof CHARS!=='undefined'&&CHARS[x.voice]&&CHARS[x.voice].kid)return'heir';const d=obsDay(x.date),hv=typeof HV_FROM!=='undefined'?HV_FROM:'2026-11-08';
     if(d>=hv){if(x.voice==='Brain'&&x.bG!=null)return'brain';if(x.voice==='Sim'&&!(typeof isHeavyML==='function'&&isHeavyML(x)))return'sim';}
     if(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null||x.voice==='Dog'&&x.dG!=null)return'gut';
-    if(x.voice==='Dog')return'dog';const c=typeof coachOk==='function'?coachOk(x):null;
+    if(x.voice==='Dog')return'dog';
+    if(typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);return q!=null&&typeof confFloorFor==='function'&&q>=confFloorFor(x)-1e-9?'bar':'cp';}   /* v3.5.71 · the market's number decides */
+    const c=typeof coachOk==='function'?coachOk(x):null;
     if(c!=null&&typeof confFloorFor==='function'&&c>=confFloorFor(x)-1e-9&&(typeof confPays!=='function'||confPays(x,c)))return'bar';return'cp';}catch(e){return'bar';}}
 /* the number that put it on the card: a born heir's is its own chance (wbOffOk: wbLegCap on confOf, no Coach scaling), a counter-punch's
    its raw read, everyone else's the honest number the board shows */
-function obsClaim(x,path){try{if(path==='lab')return confOf(x);if(path==='heir'){const c0=confOf(x);return typeof wbLegCap==='function'?wbLegCap(x,c0):c0;}if(path==='cp')return confOf(x);
+function obsClaim(x,path){try{if(path==='lab')return confOf(x);if((path==='heir'||path==='bar')&&typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null)return q;}   /* v3.5.71 · the market's number put it on */
+    if(path==='heir'){const c0=confOf(x);return typeof wbLegCap==='function'?wbLegCap(x,c0):c0;}if(path==='cp')return confOf(x);
     return typeof pubConf==='function'?pubConf(x):(typeof coachOk==='function'?coachOk(x):x.cf);}catch(e){return null;}}
 async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+d;}catch(e){sig=V.length+'|'+d;}
   if(!force&&OBS.memo&&OBS.memo.sig===sig)return OBS.memo;if(OBS.busy)return OBS.busy;
@@ -258,7 +261,9 @@ async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{si
       const waitBy={};off.forEach(r=>{if(r.d<d&&!r.g)waitBy[r.d]=(waitBy[r.d]||0)+1;});
       const LF=typeof LC_FROM!=='undefined'?LC_FROM:'2026-12-07';const castRows=[];for(let i=0;i<V.length;i++){const x=V[i];if(!x||!x.graded||x.clv==null||x.clvs==='mkt'||obsDay(x.date)>=LF||typeof CHARS==='undefined'||!CHARS[x.voice]||CHARS[x.voice].kid)continue;castRows.push(obsRow(x,null,''));}
       const line={from:LF,...obsLc(off.filter(r=>r.d>=LF)),hist:obsLc(off.filter(r=>r.d<LF)),cast:obsLc(castRows),today:off.filter(r=>r.d===d).length};
+      const fM=typeof CONF_MKT_FROM!=='undefined'?CONF_MKT_FROM:'2026-12-12',fm=f.filter(r=>r.d>=fM);
       const M={sig,d,ts:Date.now(),from:f62,gutFrom:fG,n:C.length,off:off.length,f62n:f.length,all:obsBand(f),b62:obsBand(f.filter(r=>r.p!=null&&r.p<0.70)),b70:obsBand(f.filter(r=>r.p!=null&&r.p>=0.70)),days,
+        mktFrom:fM,mktN:fm.length,mkt:obsBand(fm),mktb62:obsBand(fm.filter(r=>r.p!=null&&r.p<0.70)),
         card:obsBand(off),paths,line,wait:Object.entries(waitBy).sort((a,b)=>a[0]<b[0]?-1:1).map(([dd,n])=>({d:dd,n})),
         gutN,gutOff,held:{...obsBand(held),rows:held},heldBy:Object.values(byV).map(o=>({v:o.v,name:o.name,...obsBand(o.rows)})).sort((a,b)=>b.n-a.n),
         today:{off:off.filter(r=>r.d===d),f62:f.filter(r=>r.d===d),b62:f.filter(r=>r.d===d&&r.p!=null&&r.p<0.70),held:held.filter(r=>r.d===d)}};
@@ -282,6 +287,8 @@ function obsLightGrader(f){if(!f||!f.n)return{c:'w',why:'No calls in the last te
   if((f.fill||[]).length)return{c:'y',why:`Yesterday's results are still coming in: ${f.fill[0].wait.toLocaleString('en-US')} calls waiting on a final.`};
   return{c:'g',why:`Every call from the last ${OBS_GRADE_DAYS} days has its result${f.wait?` (${f.wait} stragglers)`:''}.`};}
 function obsBar(d,M){const on=d>=(typeof conf62From==='function'?conf62From():'2026-12-01');if(!M)return{light:{c:'w',why:'Measuring every official pick since Dec 1…'},pending:true,on};
+  /* v3.5.71 · from Dec 12 the floor reads the market's number: the light judges the picks since the switch */
+  if(M.mktFrom&&d>=M.mktFrom&&M.mkt)return{light:obsLightBar({on,from:M.mktFrom,w:M.mkt.w,l:M.mkt.l,u:M.mkt.u,say:M.mkt.say,hit:M.mkt.hit,b62:M.mktb62}),on,M};
   return{light:obsLightBar({on,from:M.from,w:M.all.w,l:M.all.l,u:M.all.u,say:M.all.say,hit:M.all.hit,b62:M.b62}),on,M};}
 function obsGut(d,M){const on=d>=(typeof wbGutFrom==='function'?wbGutFrom():'2026-12-01');if(!M)return{light:{c:'w',why:'Reading every gut call since Dec 1…'},pending:true,on};
   return{light:obsLightGut({on,held:M.held}),on,M};}
@@ -428,7 +435,8 @@ function obsBarHtml2(B,D){const d=D.d;const M=B.M;
   if(!M)return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,'measuring…',D.now)}<p class="obWhat">From the Dec 1 card a pick is official when its number is 62% or higher, in every sport and market.</p><div class="obWait"><i></i> Reading every official pick since Dec 1…</div></section>`;
   const mx=Math.max(1,...M.days.map(x=>x.n)),wt=M.wait.reduce((s,x)=>s+x.n,0);
   return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,`${M.off} official picks since ${obsShort(M.from)}`,D.now)}
-  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (after the honest standard, and for gut calls the cap), a born heir's own measured chance. This reads whether those picks hit what they claimed, and whether the 62–70 band the rule opened is paying.</p>
+  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (after the honest standard, and for gut calls the cap), a born heir's own measured chance. From Dec 12 that number is the market's own no-vig chance for the side (your call, Dec 11), and the card shows it, so what a pick claims is what the price says. This reads whether those picks hit what they claimed, and whether the 62–70 band is paying; the light judges the picks since the switch.</p>
+  ${M.mktFrom&&M.mktN?`<p class="obNote">Since ${obsShort(M.mktFrom)}, on the market's number: ${M.mkt.w}–${M.mkt.l}${M.mkt.pu?`–${M.mkt.pu}`:''}, ${obsSgn(M.mkt.u)}u, ${obsPct(M.mkt.say)} claimed → ${obsPct(M.mkt.hit)} hit (${M.mktN} pick${M.mktN===1?'':'s'}).</p>`:''}
   <div class="obStats"><div><b>${M.all.w}–${M.all.l}${M.all.pu?`–${M.all.pu}`:''}</b><small>${M.f62n} picks at the 62% floor since ${obsShort(M.from)}</small></div><div><b class="${M.all.u>=0?'up':'dn'}">${obsSgn(M.all.u)}u</b><small>at their prices</small></div><div><b>${obsPct(M.all.say)} → ${obsPct(M.all.hit)}</b><small>claimed → hit</small></div></div>
   <div class="obDays">${M.days.map(x=>`<div title="${obsShort(x.d)}: ${x.n} at the floor (${x.b62} between 62% and 70%) · ${x.w}–${x.l}, ${obsSgn(x.u)}u${x.wait?` · ${x.wait} still waiting on a result`:''}"><span class="t" style="height:${(x.n-x.b62)/mx*100}%"></span><span class="b" style="height:${x.b62/mx*100}%"></span><em>${obsShort(x.d).replace(/^[A-Za-z]+ /,'')}</em><small${x.wait?' class="wt"':''}>${x.n?x.n:''}${x.wait?'*':''}</small></div>`).join('')}</div>
   <div class="obKey"><span><i class="kt"></i>70% and up</span><span><i class="kg"></i>62–70%, the band the rule opened</span>${M.days.some(x=>x.wait)?'<span>* still waiting on results</span>':''}</div>
@@ -593,6 +601,7 @@ function obsMemoryHtml(Me,D){const d=D.d,K=Me.K,T=Me.trial||{},Bt=Me.bite,lab=k=
 function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,...D.E.film.events,...D.E.protocol.events,...((D.E.lab&&D.E.lab.events)||[])];
   if(D.E.shadow.ranD)E.push({d:D.E.shadow.ranD,e:'shadow',t:`🌙 The Shadow League replayed ${(D.E.shadow.n||0).toLocaleString('en-US')} versions; ${D.E.shadow.qual} character${D.E.shadow.qual===1?'':'s'} had a better walk.`});
   const f62=typeof conf62From==='function'?conf62From():null;if(f62&&f62>=obsShift(D.d,-OBS_JOURNAL_DAYS)&&f62<=D.d)E.push({d:f62,e:'bar',t:'📏 The 62% bar and the gut cap took effect with this card.'});
+  const fM=typeof CONF_MKT_FROM!=='undefined'?CONF_MKT_FROM:null;if(fM&&fM>=obsShift(D.d,-OBS_JOURNAL_DAYS)&&fM<=D.d)E.push({d:fM,e:'bar',t:'📏 From this card the 62% floor reads the market\'s no-vig number, and the card shows it (your call, Dec 11).'});
   E.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);const L=E.slice(0,40);
   return`<section class="obCard obJ" id="ob-journal"><div class="obTop"><div class="obNm"><div><h3>📓 Engine journal</h3><span class="obSt w">the last ${OBS_JOURNAL_DAYS} days, newest first</span></div></div></div>
     ${L.length?`<ol class="obJl">${L.map(x=>`<li class="${x.e}"><span>${obsShort(x.d)}</span><p>${obsEsc(x.t)}</p></li>`).join('')}</ol>`:'<p class="obNone">Nothing happened in the engines in the last two weeks.</p>'}</section>`;}

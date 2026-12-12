@@ -647,3 +647,19 @@ Chris, Dec 11, 6:31 PM, on the three calls in the audit: "1. Auto but let me kno
   (said 69%, hit 70.4%); with the −150 rule 75 picks, −0.8u. The floor is unchanged pending Chris's call.
 - Tests: `lab1211_test.js` (33); lab1208 (43, the card test now checks the door); mem1207's layer test accepts the Lab's outer wrap.
 
+### Machine 3.5.71 (Dec 11): the 62% floor reads the market's number
+Chris, Dec 11, 9:22 PM: "What do you think is best" → the market's no-vig number at 62%, without the −150 rule → 9:24 PM: "Go!"
+- From Dec 12 (`CONF_MKT_FROM`, desk-core.js) a founder's call through the bar, and a born heir's (`wbOffOk`), is official when the
+  market's no-vig chance for its side (`confMktOf`) is ≥ the floor (62%): no −150 rule, no EV check (no honest number pays the vig; an
+  edge comes through the Lab's door). `!kof`, priced, in season still apply; the heavy lane (−500 or shorter, `confMktOn` excludes it)
+  and every own door (Sim 80%, Brain, gut voices, Dog, Lab, counter-punch) keep their rules. Dec 1–11 is judged as posted.
+- The chance: `x.mq`, stamped on every call by `voicesLog0` from `marketFair` (sharp fair, else the book's two sides de-vigged) and kept
+  current until the start; else the day's closes; else the line watcher (`d4.clv`); none → not official.
+- The card's number: `pubConf` shows the market's chance for a pick the floor put on (guarded `isOfficial`, `confFloorPath`); everything
+  else keeps `pubConfRaw` (the old pubConf). The ghosts rank by `pubConfRaw`, so they're unchanged. Best 3 still reads raw `cf` via
+  `pickConfIdx` (its pool is now the market floor's picks).
+- The Observatory: `obsPath` names bar vs counter-punch by the market's number, `obsClaim` is the market's number for bar and heir picks,
+  the bar lamp judges the picks since Dec 12 (`M.mkt`, `M.mktb62`), the card says so, and the journal marks the day.
+- Replay that decided it (Dec 1–10, distinct picks, no heavy moneylines): cast's number 101 picks, 53–48, −16.9u (said 66%, market 60%,
+  hit 52.5%); market's number 179 picks, 126–53, −2.9u (said 69%, hit 70.4%; median −240, ~18 a day). Test: `floor1211_test.js` (20).
+
