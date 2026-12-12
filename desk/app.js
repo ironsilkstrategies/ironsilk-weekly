@@ -246,7 +246,8 @@ async function liveTick() {
   const V = F.vip || {}, td = String((T && T.d) || deskDay()), legsOf = a => (a || []).filter(x => x && !x.hidden && x.game && x.hit == null && !x.push);
   const items = [...legsOf(T && T.picks), ...legsOf((F.parlay || {}).legs), ...legsOf(V.top10), ...legsOf((V.banker || {}).legs), ...(V.parlays || []).flatMap(P => legsOf(P.legs)).map(x => x),
     ...((F.founder || {}).tix || []).flatMap(t => (t.legs || []).filter(l => l.sp && l.game && l.st !== 'hit' && l.st !== 'miss' && l.st !== 'push').map(l => ({ sp: l.sp, game: l.game, pick: l.pick, day: l.day || t.date })))];
-  const cast = castPicks(); items.push(...cast.map(p => ({ sp: p.sp, game: p.game, pick: p.pick, day: td })));
+  /* v127 · Dec 12 audit: the Cast tab's Slip, Draft Night, co-sign, Top 5 and SGP legs ask for their boards too */
+  const cast = [...castPicks(), ...[...((F.surgical || {}).legs || []), ...((F.draft || {}).picks || []), ...(F.characters || []).flatMap(c => [...(c.cosign || []), ...(c.top5 || []), ...(c.top5p || []), ...((c.sgp && !c.sgp.hidden && c.sgp.legs) || []).map(l => ({ sp: c.sgp.sp, game: c.sgp.game, ...l }))])].filter(p => p && p.sp && !p.hidden && p.hit == null && !p.push)]; items.push(...cast.map(p => ({ sp: p.sp, game: p.game, pick: p.pick, day: td })));
   { const PB = propsAll(); PB.forEach(x => { const L2 = propLeg(x); if (L2.game) items.push({ ...L2, day: x.start ? deskDay(Date.parse(x.start)) : td }); });
     (V.props || []).forEach(c => { const L2 = vipPropLeg(c); if (L2.game) items.push({ ...L2, day: td }); });
     const B = F.board; if (B && B.games) B.games.forEach(g => { if (g.picks && g.picks.length) items.push({ sp: g.sp, game: g.game, day: g.day || td }); }); }
