@@ -12,6 +12,15 @@ The longer history comments moved here word for word so app.js stays under its 4
    ten-leg tickets fold, and the eight tabs became a dock of four you choose plus Rooms, which holds everything else and a Jump search. */
 ```
 
+## v84 · Quick Pick locked legs and 🎛 Filters (Nov 27)
+
+```
+/* ── v84 · Nov 27, Chris: lock legs on the quick pick and keep filtering, "make it extremely versatile". A locked leg is kept as the leg
+   itself (QP.held), so any filter or leg count leaves it on; only free seats refill. 🎛 Filters: the Slate's and more (day, leagues, time,
+   strength, bet types, side, odds, how sure, character count, one character, 👑, 💰, ⭐, Forecast, mixing, skipping games you're on, and
+   what free seats go by); each chip counts what it leaves, and a build saves as a chip. ── */
+```
+
 ## The quick pick ticket and v83 shuffle (Nov 27)
 
 ```

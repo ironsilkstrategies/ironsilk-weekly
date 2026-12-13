@@ -3,7 +3,7 @@ let html=fs.readFileSync(path.join(WD,'nfl.html'),'utf8');html=html.replace(/<sc
 const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/nfl.html',pretendToBeVisual:true,virtualConsole:new (require('jsdom').VirtualConsole)(),beforeParse(w){w.__NO_GRADELOOP__=true;w.__NO_BACKFILL__=true;w.__NO_SYNC_LOOP__=true;w.fetch=()=>Promise.resolve({ok:false,status:404,json:()=>Promise.resolve({}),text:()=>Promise.resolve('{}')});w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;w.localStorage.setItem('d4.setupDone','1');}}).window;
 setTimeout(()=>{try{
   const src=fs.readFileSync(path.join(WD,'desk-book.js'),'utf8');
-  T('build 3.5.79',w.eval('DESK_VER')==='3.5.79',w.eval('DESK_VER'));
+  T('build 3.5.79 or later',+String(w.eval('DESK_VER')).split('.')[2]>=79&&String(w.eval('DESK_VER')).startsWith('3.5.'),w.eval('DESK_VER'));   /* v3.5.80 · a later build passes too */
   T('the master evaluation is wrapped to clear the early lock first',/b3RerunUnlock\(\)/.test(w.eval('masterEvalAll.toString()')));
   const top=[{sp:'nfl',game:'CHI@MIA',pick:'Over 39.5',m:'total',sd:'over',start:'2099-01-01T18:00Z',confBy:['Covers'],snp:['Covers']},{sp:'ncaab',game:'NE@UVM',pick:'UVM ML',m:'ml',sd:'home',start:'2099-01-01T21:00Z',spread:true,confBy:[]}];
   const prep=(why,extra)=>w.eval(`localStorage.removeItem('d4.b3keep');set(FREEZE_KEY,{d:null});set('d4.tgposts',{});set('d4.best5log',{[today()]:{picks:[{pick:'x',main:true}]}});set(BEST5_KEY,{d:today(),locked:true,lockedAt:1,why:${JSON.stringify(why)},top3:${JSON.stringify(top)}});${extra||''}`);
