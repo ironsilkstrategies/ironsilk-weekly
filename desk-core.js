@@ -215,16 +215,18 @@ function confBackfill(d){d=d||today();const V=get(VOICES_KEY,[])||[];const sims=
 /* every call on a pick today, indexed by sport|game|market|side: the most
    confident OFFICIAL character on it, how many are official, and the best
    confidence of any character (official or not) */
-let PCI_C=null;
-function pickConfIdx(d){d=d||today();const V=roGet(VOICES_KEY,[],30e3)||[];const sig=d+'|'+V.length+'|'+(V.length?V[V.length-1].id+(V[V.length-1].cf||''):'');
-  if(PCI_C&&PCI_C.sig===sig&&Date.now()-PCI_C.ts<30e3)return PCI_C.M;const M=new Map();
+let PCI_C=null,PCI_B=null;
+/* v3.5.75 · base: count the calls that were official before the three a day (capBase), so the free Best 3 sees the
+   priced official calls it always took, while the characters' own records and the game-row badges keep the cap */
+function pickConfIdx(d,base){d=d||today();const OFF=base&&typeof capBase==='function'?capBase:isOfficial;const V=roGet(VOICES_KEY,[],30e3)||[];const sig=d+'|'+V.length+'|'+(V.length?V[V.length-1].id+(V[V.length-1].cf||''):'');
+  const PC=OFF===isOfficial?PCI_C:PCI_B;if(PC&&PC.sig===sig&&Date.now()-PC.ts<30e3)return PC.M;const M=new Map();
   V.forEach(c=>{if(String(c.date).slice(0,10)!==d||!CHARS[c.voice]||META_VOICES.has(c.voice)&&!(typeof SHOWN_META!=='undefined'&&SHOWN_META.has(c.voice)))return;const cf=confOf(c);if(cf==null)return;   /* v3.5.70 · a shown meta voice (the Lab) counts: its official picks carry its proven number */
     const k=c.sp+'|'+c.game+'|'+c.market+'|'+c.side;let o=M.get(k);if(!o){o={cf:0,n:0,who:[],mx:0,best:null,mk:0,mkBy:null};M.set(k,o);}if(cf>o.mx)o.mx=cf;
     if(!c.kof&&cf>o.mk&&confPriced(c)&&!confPre(c)){o.mk=cf;o.mkBy=c.voice;}   /* v2.81 · best priced, switched-on confidence (the 📏 floor admission) */
-    if(isOfficial(c)){o.n++;o.who.push(c.voice);if(cf>o.cf){o.cf=cf;o.best=c.voice;}}});
-  PCI_C={sig,ts:Date.now(),M};return M;}
+    if(OFF(c)){o.n++;o.who.push(c.voice);if(cf>o.cf){o.cf=cf;o.best=c.voice;}}});
+  if(OFF===isOfficial)PCI_C={sig,ts:Date.now(),M};else PCI_B={sig,ts:Date.now(),M};return M;}
 const pickConfKey=(x,sp)=>(x.sp||sp)+'|'+x.game+'|'+mkNorm(x.m||x.market)+'|'+(x.sd||x.side);
-function pickConf(x,sp){const o=pickConfIdx().get(pickConfKey(x,sp));return o&&o.n?o:null;}
+function pickConf(x,sp,base){const o=pickConfIdx(null,base).get(pickConfKey(x,sp));return o&&o.n?o:null;}
 function pickConfAny(x,sp){const o=pickConfIdx().get(pickConfKey(x,sp));return o?o.mx:null;}
 
 /* ── 1b · SELF-SCOUTING: strengths, weak spots, and why the losses happened ── */
@@ -550,13 +552,15 @@ function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3Pool
     if(x.incoherent||x.suspect){why.flag++;return;}
     if(laneStatus(pickLane(x,s0))==='blocked'){why.lane=(why.lane||0)+1;return;}
     if(pickDisagrees(x,s0)){why.flag++;return;}
-    const o=pickConf(x,s0)||ruleFloorAdmit(x,s0);if(!o){why.conf++;return;}
+    const o=pickConf(x,s0,true)||ruleFloorAdmit(x,s0);if(!o){why.conf++;return;}
     const p=o.cf,ev=(p*americanToDecimal(+x.price)-1)*100;if(ev<0.5){why.ev++;return;}
     pool.push({...x,p,ev,cf:p,conf:o.n,confBy:o.who,fit:pickFit(x,s0,o,R),...(o.tuned?{tuned:true}:{})});});});
   /* v3.5.38 · from Dec 1: ranked by the proven lanes of the characters on it (the gates above are unchanged) */
   const LN=b3LaneOn();if(LN)pool.forEach(x=>{const o=b3LaneScore(x,x.sp);x.lane=o.s;x.laneBy=o.by;});
   const rk=LN?(a,b)=>b.lane-a.lane||b.fit-a.fit||b.ev-a.ev:(a,b)=>b.fit-a.fit||b.ev-a.ev;
   pool.sort(rk);
+  /* v3.5.75 · from Dec 13: Sniper-backed picks first, the rest fill (desk-snp.js) */
+  if(typeof snpSelect==='function'){const Q=snpSelect(pool,rk);if(Q){Q.why=why;if(LN)Q.rank='lane';return Q;}}
   /* v2.50 · one sport can't take all three while another has a qualifying pick: each sport's best first, then the best of the rest */
   const u=new Set(),per=new Set(),out=[];for(const x of pool){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k)||per.has(x.sp))continue;u.add(k);per.add(x.sp);out.push(x);}
   for(const x of pool){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k))continue;u.add(k);out.push(x);}
@@ -753,7 +757,7 @@ function syncWarnHtml(){try{if(typeof grdBannerHtml==='function'){const g=grdBan
   return`<div class="sub" style="color:var(--rust);margin-top:6px">☁️ The cloud backup hasn't saved since ${when} — ${txtEsc(String(F.msg||'unknown error').slice(0,160))} <button onclick="syncNow(true).then(()=>{try{deskRerender();}catch(e){}})">↻ Sync now</button></div>`;}catch(e){return'';}}
 function best3Near(n){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const out=[];
   const LO=ruleNow('b3lo'),DIS=ruleNow('disagree');
-  Object.entries(T.by||{}).filter(([s0])=>typeof sportOn!=='function'||sportOn(s0)).forEach(([s0,B])=>(B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||s0};if(!tcIsToday(x)||best5Started(x))return;const o=pickConf(x,s0)||ruleFloorAdmit(x,s0);const p=o?o.cf:pickConfAny(x,s0);
+  Object.entries(T.by||{}).filter(([s0])=>typeof sportOn!=='function'||sportOn(s0)).forEach(([s0,B])=>(B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||s0};if(!tcIsToday(x)||best5Started(x))return;const o=pickConf(x,s0,true)||ruleFloorAdmit(x,s0);const p=o?o.cf:pickConfAny(x,s0);
     const ev=p!=null&&x.price!=null?(p*americanToDecimal(+x.price)-1)*100:null;let why=null;
     try{if(x.price==null)why='no book price';else if(+x.price<LO)why=`priced ${x.price} — the Best 3 lays ${LO} at most${LO!==RULE_DEF.b3lo?' (📏 loosened by the rule audit)':''}`;else if(+x.price>BEST3_HI)why='longer than +400';
       else if(x.incoherent||x.suspect)why='flagged: '+(x.suspect||'incoherent with its other markets');else if(laneStatus(pickLane(x,s0))==='blocked')why='lane blocked: '+laneName(pickLane(x,s0));
@@ -1353,7 +1357,7 @@ function evalChainStalledHtml(){const C=evalChainStalled();if(!C)return'';const 
 if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP)setTimeout(()=>{try{const C=evalChainStalled();if(C){relayLog('stalled-seen',{todo:C.todo.join(',')});if(typeof deskToast==='function')deskToast('⏸ The master evaluation stopped at '+(SP_LAB[C.todo[0]]||C.todo[0])+' — Today has Resume',5000);try{deskRerender();}catch(e){}}}catch(e){}},4000);
 const deskT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
 async function deskFreezeAll(why){const d=today();if(deskFrozen(d))return get(FREEZE_KEY,null);
-  try{confBackfill(d);}catch(e){console.warn('conf backfill',e);}PCI_C=null;
+  try{confBackfill(d);}catch(e){console.warn('conf backfill',e);}PCI_C=null;PCI_B=null;
   set(FREEZE_KEY,{d,ts:Date.now(),why:why||'master evaluation'});
   try{const S=best5State();if(!S.locked){S.locked=true;S.lockedAt=Date.now();S.why=(S.top3||[]).length?'master evaluation ran':'master evaluation — nothing cleared the 70% rule';set(BEST5_KEY,S);}}catch(e){console.warn('freeze best',e);}
   try{DESK_MEM=null;deskPlan();}catch(e){console.warn('freeze plan',e);}
@@ -1720,7 +1724,7 @@ const PUB_TIER_RANK={supreme:4,strong:3,value:2,source:1};
 /* v3.5.10 · Nov 23, Chris ("I love that calendar… somewhere in the public app"): every Best card day since the first, as
    [day, won, lost, pushed, units, picks] — the public app's month calendar. Same count as the record (best3Record): one unit
    a pick at the posted price. Today stays out (it rides in "today", gated, like the history). */
-function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
+function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main&&!x.fill);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
   let w=0,l=0,p=0,u=0;M.forEach(x=>{if(x.push)p++;else if(x.hit===true){w++;u+=_vProfit(x.price);}else if(x.hit===false){l++;u-=1;}});out.push([d,w,l,p,+u.toFixed(2),M.length]);});
   return first?{first,d:out}:null;}catch(e){return null;}}
 /* ══ v3.5.15 · GHOST RUNS ══
@@ -1775,7 +1779,7 @@ function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=
    public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
 function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
   const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+x.p).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
-    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,
+    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
   const hist=Object.keys(log).sort().reverse().slice(0,30).map(d=>({d,picks:(log[d].picks||[]).filter(x=>x.main).map(slim)})).filter(x=>x.picks.length);
   const logOf=x=>(log[S.d]&&log[S.d].picks||[]).find(y=>y.main&&y.game===x.game&&y.pick===x.pick);
@@ -2123,7 +2127,7 @@ function deskBoot(){try{if(!document.getElementById('deskCss')){const st=documen
   try{bankCfg();}catch(e){}}
 if(typeof window!=='undefined'){deskOnReady(()=>{deskBoot();setTimeout(()=>{try{confBackfill();}catch(e){}},4000);});}
 /* the autopilot learns the confidence meter right after grading */
-try{if(typeof AP_STEPS!=='undefined'&&!AP_STEPS.some(s=>s[0]==='conf')){const i=AP_STEPS.findIndex(s=>s[0]==='voices');AP_STEPS.splice(i>=0?i+1:AP_STEPS.length,0,['conf','Confidence meter','Re-learns every character\'s confidence from its graded calls (time-ordered, calibrated per market) so 70% has to have actually hit 70%.',()=>genSlice(confRebuildG(true)).then(M=>{try{confBackfill();}catch(e){}PCI_C=null;return M.n;})]);}}catch(e){}
+try{if(typeof AP_STEPS!=='undefined'&&!AP_STEPS.some(s=>s[0]==='conf')){const i=AP_STEPS.findIndex(s=>s[0]==='voices');AP_STEPS.splice(i>=0?i+1:AP_STEPS.length,0,['conf','Confidence meter','Re-learns every character\'s confidence from its graded calls (time-ordered, calibrated per market) so 70% has to have actually hit 70%.',()=>genSlice(confRebuildG(true)).then(M=>{try{confBackfill();}catch(e){}PCI_C=null;PCI_B=null;return M.n;})]);}}catch(e){}
 /* hidden frames never post to Telegram */
 if(typeof tgAutoTick==='function'&&typeof BG_MODE!=='undefined'&&BG_MODE){tgAutoTick=async function(){return 0;};}
 try{if(typeof SPORT_PAGE!=='undefined'&&!SPORT_PAGE.ncaab)SPORT_PAGE.ncaab='ncaab.html';}catch(e){}

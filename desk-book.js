@@ -229,13 +229,13 @@ async function bookReread(ctx,P){const which=P.arg==='unread'?ctx.unread:P.arg==
   for(const sp of which){hold.reread[sp]=Date.now();set(BOOK_HOLD_KEY,hold);try{deskSay(`📖 The Book: re-reading ${spList([sp])} before the freeze…`);}catch(e){}
     if(sp===here){try{todaySnapshot(true);}catch(e){}done.push(sp+' ✓');}   /* this page's own sport: a fresh snapshot (never its eval — that would re-trigger the freeze) */
     else{const R=await bookBgEval(sp);done.push(sp+(R&&R.ok?' ✓':R&&R.skipped?' (on a phone: read on its own page by the master evaluation)':R?' (no eval)':' (timed out)'));}}
-  try{PCI_C=null;}catch(e){}try{RO_CACHE[VOICES_KEY]=null;delete RO_CACHE[VOICES_KEY];}catch(e){}const c2=deskVitals(d,{override:ctx.override,retries:ctx.retries+1,heldMins:ctx.heldMins,qnow:ctx.qnow,now:ctx.now,gaps:ctx.gaps});
+  try{PCI_C=null;PCI_B=null;}catch(e){}try{RO_CACHE[VOICES_KEY]=null;delete RO_CACHE[VOICES_KEY];}catch(e){}const c2=deskVitals(d,{override:ctx.override,retries:ctx.retries+1,heldMins:ctx.heldMins,qnow:ctx.qnow,now:ctx.now,gaps:ctx.gaps});
   c2.offTried=!!(ctx.offTried||P.arg==='official');return{ctx:c2,why:'re-read '+(done.join(', ')||'nothing')};}
 const bookScopeLab=x=>spList([x.sp])+(x.market?' '+({ml:'moneylines',spread:'spreads',total:'totals'}[x.market]||x.market):'');
 function bookQuarantineAct(ctx){if(deskFrozen(ctx.d))return{ctx,why:'the day is already frozen — nothing is held back after the fact'};const Q=get(BOOK_QUAR_KEY,{})||{};const q=Q[ctx.d]||(Q[ctx.d]={});const hard=ctx.critical.filter(x=>x.hard);
   hard.forEach(x=>{const o=q[x.sp]||(q[x.sp]={markets:{}});if(x.market)o.markets[x.market]=true;else o.all=true;o.sig=x.sig;o.what=x.what;o.ts=Date.now();
     journalAdd({sig:'quarantine',sp:x.sp,sev:'crit',what:`${bookScopeLab(x)} held back for the day: ${x.what}`});});
-  set(BOOK_QUAR_KEY,Q);BOOK_Q_MEMO=null;   /* never pruned: every past day keeps its own held-back record (it's tiny) */try{PCI_C=null;}catch(e){}
+  set(BOOK_QUAR_KEY,Q);BOOK_Q_MEMO=null;   /* never pruned: every past day keeps its own held-back record (it's tiny) */try{PCI_C=null;PCI_B=null;}catch(e){}
   const c2=deskVitals(ctx.d,{override:ctx.override,retries:ctx.retries,heldMins:ctx.heldMins,qnow:ctx.qnow,now:ctx.now,gaps:[...ctx.gaps,...hard.map(x=>bookScopeLab(x)+' held back — '+x.what)]});c2.offTried=ctx.offTried;return{ctx:c2,why:'held back '+hard.map(bookScopeLab).join(', ')};}
 /* the stories told, newest first (60 kept) */
 function bookLog(R,why){try{const L=get(BOOK_KEY,[])||[];L.unshift({id:'b'+Date.now(),d:today(),ts:Date.now(),book:R.book,end:R.end,why:R.why,trigger:why||'',path:R.path.map(s=>({p:s.p,to:s.to||null,act:s.act||null,why:String(s.why||'').slice(0,240)})),bad:R.bad?1:0});

@@ -97,6 +97,6 @@ export function pickCard(x0, i, key, opt = {}) {
     <div class="slip-head"><span>${esc(no)}</span><span class="pc-sp">${esc(lg)}${sub ? `<i> · ${esc(sub)}</i>` : ''}</span></div>
     <div class="slip-main pc-main${graded ? ' stamped' : ''}">${when}
       <div class="pc-top"><div class="pc-pk"><h3 class="pick" style="--n:${n}">${esc(label)}${priced ? ` <span class="price">${esc(A.odds(x.price))}</span>` : ''}</h3>${plain ? `<p class="plain">${esc(plain)}</p>` : ''}</div>${ringHtml(x.p)}${stampHtml(x, key)}</div>
-      ${score}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
+      ${score}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${x.snp && x.snp.length ? `<span class="tag">Sniper pick: ${esc(x.snp.join(' + '))}</span>` : ''}${x.fill ? '<p class="fine">No Sniper in this lane is behind it today. It fills the card and stays off the record.</p>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
     </div>${stub}</article>`;
 }
