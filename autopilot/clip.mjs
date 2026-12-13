@@ -85,8 +85,8 @@ async function finish(mp4, cues, opt, dir, ff) { const env = opt.env || process.
 /* card → { mp4, music, sfx, secs } or null (the caller posts the photo) */
 export async function cardClip(card, opt = {}) { const env = opt.env || process.env, ff = env.FFMPEG_PATH || 'ffmpeg', t0 = Date.now(); let dir = null;
   if (!card || !wanted(env) || !ffmpegOk(env) || !inBudget(env)) return null;
-  if (broadcastOn(env, opt)) { try { const b = await (opt.broadcast || Bc.render)({ ...card, __day: card.__day || dayTag(chicagoDay(opt.now)) });
-      if (b && b.mp4) { dir = mkdtempSync(path.join(os.tmpdir(), 'tdb-')); const r = await finish(b.mp4, Bc.cuesOf(b.P), opt, dir, ff); r.secs = +((Date.now() - t0) / 1000).toFixed(1); r.len = b.P.total; r.look = 'broadcast';
+  if (broadcastOn(env, opt)) { try { const b = await (opt.broadcast || Bc.render)({ ...card, __day: card.__day || dayTag(chicagoDay(opt.now)) }, { env });
+      if (b && b.mp4) { dir = mkdtempSync(path.join(os.tmpdir(), 'tdb-')); const r = await finish(b.mp4, Bc.cuesOf(b.P), opt, dir, ff); r.secs = +((Date.now() - t0) / 1000).toFixed(1); r.len = b.P.total; r.look = 'broadcast'; r.w = b.w || Bc.W; r.h = b.h || Bc.H;
         log(`broadcast · ${String(card.kicker || '').slice(0, 30)} · ${b.P.total.toFixed(1)} s${r.music ? ' · ♪ ' + r.music.label : ''}${r.sfx ? ' · machine' : ''} · ${(r.mp4.length / 1e6).toFixed(2)} MB in ${r.secs} s`);
         try { rmSync(dir, { recursive: true, force: true }); } catch (e) {} dir = null; return r; }
       log('broadcast not drawn, the classic build goes out'); } catch (e) { log('broadcast skipped:', String(e && e.message || e).slice(0, 140)); if (dir) try { rmSync(dir, { recursive: true, force: true }); } catch (_) {} dir = null; } }
@@ -111,4 +111,4 @@ export async function posterClip(png, opt = {}) { const env = opt.env || process
 /* the picture the worker already drew, with its video beside it: { png, jpg, mp4?, music? }. The photo always stays as the fallback. */
 export async function withVideo(img, card, opt = {}) { if (!img || !img.png) return img;
   const v = card ? await cardClip(card, opt) : await posterClip(img.png, opt); if (!v || !v.mp4) return img;
-  return Object.assign(img, { mp4: v.mp4, music: v.music || null }); }
+  return Object.assign(img, { mp4: v.mp4, music: v.music || null, w: v.w || W, h: v.h || H }); }

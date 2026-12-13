@@ -17,7 +17,13 @@
    Gambling Helpline (1-800-MY-RESET). 1080×1350, like the post card it rides with. Music and the machine's sounds come from
    the same soundtrack.score() as before, on this video's own cue sheet. Paid picks never reach a card before the final
    (that rule lives where the cards are built, untouched here).
-   broadcastClip(card, opt) hands back { mp4, music, sfx, secs, len } like clip.cardClip, or null. */
+   broadcastClip(card, opt) hands back { mp4, music, sfx, secs, len } like clip.cardClip, or null.
+   Dec 13 (evening), Chris: "my Facebook post that go to my stories… It cuts them off in the stories". Facebook's share to
+   Story keeps only the middle 9:16 slice of a 4:5 video, so the sides went (the stack's first letters, the board's left edge,
+   the helpline's last digits). The video is now drawn 1080×1920 (9:16, the Story's own shape): the 4:5 scene sits in the
+   middle band, which is exactly the 4:5 window the feed shows, so the feed looks as before, and the Story gets the whole
+   frame, with a live strip above the scene and a moving ticker and the desk's address below it, nothing in the side margins.
+   POST_VIDEO_SHAPE=feed draws the old 1080×1350. */
 import { spawn } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -29,6 +35,9 @@ import * as K from './look.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 export const W = 1080, H = 1350, FPS = 30;
+export const TALL = { W: 1080, H: 1920, top: 285 };   /* (1920 − 1350) / 2: the scene is the feed's 4:5 window */
+export const shapeOf = (env = process.env) => /^(feed|4x5|4:5)$/i.test(String(env.POST_VIDEO_SHAPE || '').trim()) ? 'feed' : 'tall';
+export const dims = shape => shape === 'feed' ? { w: W, h: H, top: 0 } : { w: TALL.W, h: TALL.H, top: TALL.top };
 const log = (...a) => console.log('[broadcast]', ...a);
 const { h, img, at, hexA, L: T } = K;
 
@@ -80,9 +89,10 @@ export function proofOf(card) { const g = graded(card), rows = card.rows || [], 
   if (card.big && card.big.value && !tiles.some(x => x.v === txt(card.big.value))) tiles.push({ v: txt(card.big.value), l: txt(card.big.label || '') });
   const what = `${card.kicker || ''} ${card.title || ''}`, unit = /rank/i.test(what) ? 'teams ranked on margins' : /charact|hot hand|parlay/i.test(what) ? 'characters on the board' : 'on tonight\'s board';
   if (tiles.length < 3 && rows.length && (g.length || /rank|charact|hot hand|parlay/i.test(what))) tiles.push({ v: String((card.rows || []).length), l: g.length ? 'picks, all shown' : unit });
-  if (tiles.length < 3) tiles.push({ v: '15', l: 'characters, each with its own chip' });
+  if (tiles.length < 3 && +card.__cast > 0) tiles.push({ v: String(+card.__cast), l: 'characters, each with its own chip' });   /* the live cast, born heirs included (worker.castCount), never a hand-set number */
   if (tiles.length < 3) tiles.push({ v: '30 min', l: 'before each game, free picks unlock' });
   if (tiles.length < 3) tiles.push({ v: 'D$1,000', l: 'in every character\'s book, play money' });
+  if (tiles.length < 3) tiles.push({ v: '0', l: 'slips deleted, ever' });
   const checks = g.length
     ? [['Locked before the game', 'SEALED · BEFORE IT STARTS'], ['Graded at the final', 'NO EDITS · NO DELETED SLIPS'], ['Every result posted', 'WIN OR LOSE']]
     : [['Character of the Day', 'LIVE · FREE WITH AN ACCOUNT'], ['Every pick locked before the game', 'GRADED AT THE FINAL'], ['Every result posted', 'WIN OR LOSE']];
@@ -115,12 +125,13 @@ async function assets() { if (A) return A; const R = await Soc.renderer(); if (!
   const mono = w => { try { return { name: MONO, data: readFileSync(path.join(HERE, 'node_modules', '@fontsource', 'ibm-plex-mono', 'files', `ibm-plex-mono-latin-${w}-normal.woff`)), weight: w, style: 'normal' }; } catch (e) { return null; } };
   const fonts = [...R.fonts, ...K.fonts(), mono(400), mono(600)].filter(Boolean);
   const shots = {}; for (const k of ['receipts', 'backing', 'cotd', 'cast']) shots[k] = data(path.join(ROOT, 'brand', `app-${k}.jpg`), 'image/jpeg');
-  A = { R, fonts, badge: data(path.join(ROOT, 'brand', 'badge-320.png'), 'image/png'), shots, page: null };
-  try { const svg = await R.satori(pageTree(), { width: W + 180, height: H + 180, fonts }), px = new R.Resvg(svg).render();
-    A.page = 'data:image/jpeg;base64,' + Buffer.from(R.jpeg.encode({ data: Buffer.from(px.pixels), width: px.width, height: px.height }, 88).data).toString('base64'); } catch (e) { log('page drawn plain:', String(e && e.message || e).slice(0, 80)); }
+  A = { R, fonts, badge: data(path.join(ROOT, 'brand', 'badge-320.png'), 'image/png'), shots, page: null, pageTall: null };
+  const pageJpg = async (w, hh) => { const svg = await R.satori(pageTree(w, hh), { width: w, height: hh, fonts }), px = new R.Resvg(svg).render();
+    return 'data:image/jpeg;base64,' + Buffer.from(R.jpeg.encode({ data: Buffer.from(px.pixels), width: px.width, height: px.height }, 88).data).toString('base64'); };
+  try { A.page = await pageJpg(W + 180, H + 180); A.pageTall = await pageJpg(TALL.W + 180, TALL.H + 180); } catch (e) { log('page drawn plain:', String(e && e.message || e).slice(0, 80)); }
   return A; }
 /* the SRO page: near-black, a warm gold glow top right, a green one bottom left, the faint drafting grid */
-function pageTree() { const w = W + 180, hh = H + 180, grid = [];
+function pageTree(w = W + 180, hh = H + 180) { const grid = [];
   for (let x = 0; x <= w; x += 90) grid.push(at(x, 0, { width: 1, height: hh, background: 'rgba(255,255,255,0.035)' }));
   for (let y = 0; y <= hh; y += 90) grid.push(at(0, y, { width: w, height: 1, background: 'rgba(255,255,255,0.035)' }));
   return h('div', { width: w, height: hh, position: 'relative', background: S.bg },
@@ -228,10 +239,28 @@ function partClose(t, P) { const a = P.at.close, out = [], [s1, s2] = P.shots, p
   out.push(at(64, 1080, { width: W - 128, justifyContent: 'center', ...rise(t, a + 2.8, { dy: 14 }) }, mono('NO PROMISES. NO POLITICS. JUST PRESSURE.', 25, S.gold, 5)));
   return out; }
 
+/* ── the Story's own bands (tall only): above the scene a live strip, below it a moving ticker and the address. Facebook's
+   feed shows only the middle 4:5, so these are extra, never needed: the scene alone still carries the helpline and the address ── */
+const TICK = () => `FREE PICKS WITH AN ACCOUNT  ·  EVERY RESULT POSTED, WIN OR LOSE  ·  ${up(K.APP_HOST)}  ·  LOCKED BEFORE THE GAME  ·  GRADED AT THE FINAL  ·  `;
+function bandTop(t, D, day) { const pulse = 0.55 + 0.45 * Math.abs(Math.sin(t * 3.2)), p = E.expo(prog(t, -0.1, 0.6));
+  return [
+    at(0, 112, { width: D.w, justifyContent: 'center', alignItems: 'center', opacity: clamp(p * 2), transform: tf(0, -14 * (1 - p)) },
+      h('div', { width: 16, height: 16, borderRadius: 8, background: S.green, opacity: pulse, marginRight: 18 }),
+      mono(day ? `LIVE ON THE DESK  ·  ${day}` : 'LIVE ON THE DESK', 26, S.gold, 7)),
+    at(0, 168, { width: D.w, justifyContent: 'center', opacity: clamp(prog(t, 0.2, 0.5)) }, h('div', { fontFamily: SANS, fontSize: 28, color: S.mute }, 'Every pick locked before the game. Graded at the final.')),
+    at(64, 246, { width: Math.round((D.w - 128) * E.out(prog(t, 0, 0.9))), height: 2, background: `linear-gradient(90deg, ${S.gold2}, rgba(242,201,76,0))` })]; }
+function bandBottom(t, D) { const y0 = D.top + H, s = TICK(), cw = 26 * 0.6 + 6, sw = Math.round(s.length * cw), x = -Math.round((t * 120) % sw), p = E.expo(prog(t, 0.3, 0.7));
+  return [
+    at(0, y0 + 40, { width: D.w, height: 2, background: S.line2 }),
+    at(x, y0 + 66, { opacity: clamp(p * 2) }, h('div', { fontFamily: MONO, fontWeight: 600, fontSize: 26, letterSpacing: 6, color: S.gold, whiteSpace: 'nowrap' }, s + s + s)),
+    at(0, y0 + 122, { width: D.w, height: 2, background: S.line2 }),
+    at(0, y0 + 168, { width: D.w, justifyContent: 'center', opacity: clamp(prog(t, 0.6, 0.6)) },
+      h('div', { borderRadius: 999, border: `2px solid ${S.gold2}`, padding: '14px 34px', fontFamily: DISP, fontWeight: 900, fontSize: 32, letterSpacing: 0.5, color: S.white }, K.APP_HOST))]; }
+
 /* ── one frame ── */
-export function frameAt(t, card, P) { const a = P.at, xf = PART.xf, kids = [];
+export function frameAt(t, card, P, shape = 'feed') { const tall = shape === 'tall', a = P.at, xf = PART.xf, kids = [];
   const pg = 90 * ((t * 0.05) % 1);   /* the grid drifts one cell every 20 s */
-  kids.push(A.page ? at(-90 + pg * 0.6, -90 + pg, {}, img(A.page, { width: W + 180, height: H + 180 })) : at(0, 0, { width: W, height: H, background: S.bg }));
+  if (!tall) kids.push(A.page ? at(-90 + pg * 0.6, -90 + pg, {}, img(A.page, { width: W + 180, height: H + 180 })) : at(0, 0, { width: W, height: H, background: S.bg }));
   const part = (s, e, fn) => { if (t < s - 0.01 || t > e + xf) return; const o = t > e ? 1 - prog(t, e, xf) : 1, cam = 1 + 0.022 * prog(t, s, e - s);
     kids.push(at(0, 0, { width: W, height: H, opacity: o, transform: `scale(${cam.toFixed(4)}) translate(0px, ${(-30 * prog(t, e, xf)).toFixed(1)}px)` }, ...fn())); };
   part(a.call, a.board - xf, () => partCall(t, P, card));
@@ -245,35 +274,41 @@ export function frameAt(t, card, P) { const a = P.at, xf = PART.xf, kids = [];
   const hits = [...P.hook.map((_, i) => HIT.first + i * HIT.step), ...[0, 1, 2].map(i => a.close + 0.8 + i * 0.3)];
   const fl = Math.max(0, ...hits.map(s => t >= s && t < s + 0.14 ? 0.16 * (1 - (t - s) / 0.14) : 0));
   const sh = Math.max(0, ...hits.map(s => t >= s && t < s + 0.22 ? 1 - (t - s) / 0.22 : 0));
-  if (fl > 0.005) kids.push(at(0, 0, { width: W, height: H, background: `rgba(255,248,225,${fl.toFixed(3)})` }));
-  return h('div', { width: W, height: H, position: 'relative', background: S.bg, transform: sh > 0 ? `translate(${(7 * sh * Math.sin(t * 90)).toFixed(1)}px, ${(9 * sh * Math.cos(t * 77)).toFixed(1)}px)` : 'translate(0px, 0px)' }, ...kids); }
+  const shake = sh > 0 ? `translate(${(7 * sh * Math.sin(t * 90)).toFixed(1)}px, ${(9 * sh * Math.cos(t * 77)).toFixed(1)}px)` : 'translate(0px, 0px)';
+  if (!tall) { if (fl > 0.005) kids.push(at(0, 0, { width: W, height: H, background: `rgba(255,248,225,${fl.toFixed(3)})` }));
+    return h('div', { width: W, height: H, position: 'relative', background: S.bg, transform: shake }, ...kids); }
+  const D = dims('tall');
+  return h('div', { width: D.w, height: D.h, position: 'relative', background: S.bg, transform: shake },
+    A.pageTall ? at(-90 + pg * 0.6, -90 + pg, {}, img(A.pageTall, { width: D.w + 180, height: D.h + 180 })) : null,
+    ...bandTop(t, D, card.__day || ''), at(0, D.top, { width: W, height: H }, ...kids), ...bandBottom(t, D),
+    fl > 0.005 ? at(0, 0, { width: D.w, height: D.h, background: `rgba(255,248,225,${fl.toFixed(3)})` }) : null); }
 
 /* ── drawing: up to 4 worker threads, frames piped to ffmpeg in order (as motion.mjs) ── */
-export const ffArgs = (out, fps = FPS) => ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(fps), '-i', 'pipe:0',
+export const ffArgs = (out, fps = FPS, w = W, hh = H) => ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${w}x${hh}`, '-r', String(fps), '-i', 'pipe:0',
   '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(fps), '-movflags', '+faststart', '-an', out];
-async function drawOne(card, P, t) { const svg = await A.R.satori(frameAt(t, card, P), { width: W, height: H, fonts: A.fonts });
-  const px = new A.R.Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().pixels; return px.buffer.slice(px.byteOffset, px.byteOffset + px.byteLength); }
+async function drawOne(card, P, t, shape = 'feed') { const D = dims(shape), svg = await A.R.satori(frameAt(t, card, P, shape), { width: D.w, height: D.h, fonts: A.fonts });
+  const px = new A.R.Resvg(svg, { fitTo: { mode: 'width', value: D.w } }).render().pixels; return px.buffer.slice(px.byteOffset, px.byteOffset + px.byteLength); }
 if (!isMainThread && workerData && workerData.tdBroadcast) { (async () => { await assets(); const card = workerData.card, P = plan(card);
-  parentPort.on('message', async i => { try { const ab = await drawOne(card, P, i / workerData.fps); parentPort.postMessage({ i, ab }, [ab]); } catch (e) { parentPort.postMessage({ i, err: String(e && e.message || e) }); } });
+  parentPort.on('message', async i => { try { const ab = await drawOne(card, P, i / workerData.fps, workerData.shape); parentPort.postMessage({ i, ab }, [ab]); } catch (e) { parentPort.postMessage({ i, err: String(e && e.message || e) }); } });
   parentPort.postMessage({ ready: true }); })(); }
-export async function still(card, t) { if (!await assets()) return null; const P = plan(card); const svg = await A.R.satori(frameAt(t, card, P), { width: W, height: H, fonts: A.fonts });
-  return Buffer.from(new A.R.Resvg(svg, { fitTo: { mode: 'width', value: W } }).render().asPng()); }
+export async function still(card, t, shape = 'feed') { if (!await assets()) return null; const P = plan(card), D = dims(shape); const svg = await A.R.satori(frameAt(t, card, P, shape), { width: D.w, height: D.h, fonts: A.fonts });
+  return Buffer.from(new A.R.Resvg(svg, { fitTo: { mode: 'width', value: D.w } }).render().asPng()); }
 export async function render(card, opt = {}) { if (!card || !await assets()) return null;
-  const P = plan(card), fps = opt.fps || FPS, n = Math.round(P.total * fps), dir = mkdtempSync(path.join(os.tmpdir(), 'tdb-')), out = path.join(dir, 'out.mp4'), t0 = Date.now();
+  const shape = opt.shape || shapeOf(opt.env), D = dims(shape), P = plan(card), fps = opt.fps || FPS, n = Math.round(P.total * fps), dir = mkdtempSync(path.join(os.tmpdir(), 'tdb-')), out = path.join(dir, 'out.mp4'), t0 = Date.now();
   const nw = Math.max(0, Math.min(opt.workers ?? os.cpus().length, 4, n));
-  const ff = spawn(opt.ffmpeg || process.env.FFMPEG_PATH || 'ffmpeg', ffArgs(out, fps), { stdio: ['pipe', 'ignore', 'pipe'] }); let err = '', dead = false;
+  const ff = spawn(opt.ffmpeg || process.env.FFMPEG_PATH || 'ffmpeg', ffArgs(out, fps, D.w, D.h), { stdio: ['pipe', 'ignore', 'pipe'] }); let err = '', dead = false;
   ff.stderr.on('data', d => { err += d; }); const done = new Promise(res => ff.on('close', code => res(code))); ff.on('error', e => { dead = true; err += String(e && e.message); }); ff.stdin.on('error', () => { dead = true; });
   const write = async ab => { if (!ff.stdin.write(Buffer.from(ab))) await new Promise(r => ff.stdin.once('drain', r)); };
   const pool = []; try {
     if (nw > 1) { const got = new Map(); let next = 0, sent = 0, fail = null, wake = null; const ping = () => { if (wake) { const w = wake; wake = null; w(); } };
-      for (let k = 0; k < nw; k++) { const w = new Worker(new URL(import.meta.url), { workerData: { tdBroadcast: true, card, fps } }); pool.push(w);
+      for (let k = 0; k < nw; k++) { const w = new Worker(new URL(import.meta.url), { workerData: { tdBroadcast: true, card, fps, shape } }); pool.push(w);
         w.on('error', e => { fail = String(e && e.message || e); ping(); });
         w.on('message', m => { if (m.ready) { for (let j = 0; j < 2 && sent < n; j++) w.postMessage(sent++); return; } if (m.err) fail = m.err; else got.set(m.i, m.ab); if (sent < n) w.postMessage(sent++); ping(); }); }
       while (next < n && !dead) { if (fail) throw new Error(fail); if (got.has(next)) { const ab = got.get(next); got.delete(next); await write(ab); next++; continue; }
         await new Promise(r => { wake = r; setTimeout(r, 2000); }); } }
-    else for (let i = 0; i < n && !dead; i++) await write(await drawOne(card, P, i / fps));
+    else for (let i = 0; i < n && !dead; i++) await write(await drawOne(card, P, i / fps, shape));
     ff.stdin.end(); const code = await done; if (code !== 0 || dead) { log('ffmpeg failed:', String(err).slice(0, 200)); return null; }
-    const mp4 = readFileSync(out); log(`${String(card.kicker || '').slice(0, 30)} · ${n} frames · ${P.total.toFixed(1)} s · ${((Date.now() - t0) / 1000).toFixed(0)} s to draw · ${(mp4.length / 1e6).toFixed(2)} MB`);
-    return { mp4, P, secs: (Date.now() - t0) / 1000 }; }
+    const mp4 = readFileSync(out); log(`${String(card.kicker || '').slice(0, 30)} · ${D.w}×${D.h} · ${n} frames · ${P.total.toFixed(1)} s · ${((Date.now() - t0) / 1000).toFixed(0)} s to draw · ${(mp4.length / 1e6).toFixed(2)} MB`);
+    return { mp4, P, secs: (Date.now() - t0) / 1000, w: D.w, h: D.h, shape }; }
   catch (e) { log('failed:', String(e && e.message || e).slice(0, 200)); try { ff.kill(); } catch (_) {} return null; }
   finally { for (const w of pool) w.terminate(); rmSync(dir, { recursive: true, force: true }); } }
