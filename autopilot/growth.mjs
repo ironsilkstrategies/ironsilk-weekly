@@ -117,6 +117,7 @@ export function familyPost(e, ctx = {}) { if (!e || !e.id || !FAM_KINDS.includes
   else { kicker = 'The North Star'; title = `${e.who} gets there`;
     text = `⭐ <b>${esc(e.who)} reached the North Star</b>\nWhen it says 80% or more on an official pick, it's hitting 9 in 10.`;
     rows = [{ label: '80%+ official picks', meta: 'hitting 9 in 10, the last 30 days' }]; }
+  const sy = ctx.story; if (sy && (e.t === 'born' || e.t === 'evolve')) { const ln = [sy.born && `<b>Born to:</b> ${esc(sy.born)}`, sy.think && `<b>How it thinks:</b> “${esc(sy.think)}”`].filter(Boolean); if (ln.length) text += '\n\n' + ln.join('\n'); }   /* Dec 13 · from its own bio and creed (birth.mjs storyOf) */
   text += `\n\nEvery character's record is public, losses included. → ${app}\n\n21+. For entertainment only. Need help? Call or text 1-800-MY-RESET.`;
   return { kind: 'family', key: 'fam|' + e.id, text, card: { kicker, title, rows } }; }
 
