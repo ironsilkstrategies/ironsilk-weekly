@@ -686,7 +686,7 @@ export async function runSpotlights(state, p, today, deps) { const mode = String
     if (await sendPublic(dests, T, deps, text, card, 'spotlight')) { p.sent[key] = 1; acted++; log('spotlight ·', s.tag, '·', s.c.name); } }
   return acted; }
 /* the public posts' one way out: Telegram first (picture + words), then the other outlets once Telegram has it */
-async function sendPublic(dests, T, deps, text, card, kind) { const img = await picOf(card, deps); let ok = false; for (const c of dests) ok = (await say(T, c, text, img, deps)) || ok;
+async function sendPublic(dests, T, deps, text, card, kind, pic) { const img = pic || await picOf(card, deps); let ok = false; for (const c of dests) ok = (await say(T, c, text, img, deps)) || ok;
   if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind }); if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); } return ok; }
 /* ── v2.99 · THE MEGAPHONE: one post every 30 minutes in posting hours (megaphone.mjs says what and why) ── */
 const FEEDS_RAW = () => `https://raw.githubusercontent.com/${REPO || 'ironsilkstrategies/ironsilk-weekly'}/feeds/`;
@@ -818,16 +818,30 @@ export async function runFree3(state, S, today, deps) { if (String(deps?.free3 ?
   if (!ok) return 0; S.f3 = today; log('free 3 ·', D.n, 'pick' + (D.n === 1 ? '' : 's'), '·', D.picks.map(x => x.hidden ? 'locked' : x.pick).join(' | ')); return 1; }
 /* 👪 v3.5 · FAMILY NEWS (Bloodlines 2.0): a birth, a graduation, an evolution or the North Star, once each, from the public page's
    own family news, between 10 AM and 9 PM Central, one a run, only news under three days old. Off until the repo variable FAMILY
-   is "on". */
-export async function runFamily(state, S, today, deps) { if (String(deps?.family ?? env.FAMILY ?? '').trim().toLowerCase() !== 'on') return 0;
+   is "on".
+   Dec 13, Chris: "make a video for whenever a character evolves or a new character is born". The public page lost the womb's news
+   when the beta ended (Dec 1), so a birth (an heir's kid.born) and an evolution (a character's legacy) are now read off the page's
+   own characters (birth.mjs eventsOf, same ids, so nothing goes twice), news up to 7 days old, and go out with their own 22-second
+   video (birth.mjs: the news, the bloodline, what it was born to do, how it thinks, the cast). These two post unless FAMILY is
+   "off"; graduations and the North Star still wait for FAMILY "on". If the video can't be drawn, the post's usual video or photo
+   goes out instead. */
+export async function runFamily(state, S, today, deps) { const sw = String(deps?.family ?? env.FAMILY ?? '').trim().toLowerCase(); if (/^(off|no|false|0)$/.test(sw)) return 0;
   const now = deps?.now || Date.now(), h = Gr.ctHour(now); if (h < 10 || h >= 21) return 0;
   const dests = pubDests(state); if (!dests.length && !Soc.anyOn(deps)) return 0;
-  const F = await pubFeedNow(deps), E = F && F.bloodlines && F.bloodlines.womb && F.bloodlines.womb.events; if (!Array.isArray(E) || !E.length) return 0;
-  const done = S.fam || (S.fam = {}), from = Gr.shift(today, -2);
-  const e = E.filter(x => x && x.id && Gr.FAM_KINDS.includes(x.t) && !done[x.id] && /^\d{4}-\d\d-\d\d$/.test(String(x.d)) && x.d >= from && x.d <= today).sort((a, b) => String(a.d).localeCompare(String(b.d)) || String(a.id).localeCompare(String(b.id)))[0];
-  if (!e) return 0; const post = Gr.familyPost(e, { app: appUrl(deps) }); if (!post) { done[e.id] = today; return 1; }
-  if (!(await sendPublic(dests, deps?.tg || tg, deps, post.text, post.card, 'family'))) return 0;
-  done[e.id] = today; S.fam = Object.fromEntries(Object.entries(done).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 80)); log('family news ·', e.t, '·', e.who); return 1; }
+  const F = await pubFeedNow(deps); if (!F) return 0;
+  let Bi = null; try { Bi = await import('./birth.mjs'); } catch (e) { log('family video:', String(e && e.message || e).slice(0, 80)); }
+  const W0 = F.bloodlines && F.bloodlines.womb && F.bloodlines.womb.events, from = Gr.shift(today, -2);
+  const womb = sw === 'on' && Array.isArray(W0) ? W0.filter(x => x && x.id && Gr.FAM_KINDS.includes(x.t) && /^\d{4}-\d\d-\d\d$/.test(String(x.d)) && x.d >= from && x.d <= today) : [];
+  let mine = []; try { mine = Bi ? Bi.eventsOf(F, today, 7) : []; } catch (e) { mine = []; }
+  const done = S.fam || {}, seen = new Set(), all = [...womb, ...mine].filter(x => x && x.id && !seen.has(x.id) && seen.add(x.id));
+  const e = all.filter(x => !done[x.id]).sort((a, b) => String(a.d).localeCompare(String(b.d)) || String(a.id).localeCompare(String(b.id)))[0];
+  if (!e) return 0; let st = null; try { st = Bi && (e.t === 'born' || e.t === 'evolve') ? Bi.storyOf(e, F) : null; } catch (x) { st = null; }
+  const post = Gr.familyPost(e, { app: appUrl(deps), story: st ? { born: st.t === 'born' ? st.slip : '', think: st.quote } : null }); if (!post) { done[e.id] = today; S.fam = done; return 1; }
+  let pic = null; if (st) { const R = deps ? deps.render : Soc.renderCard; let im = null; try { im = R ? await R(post.card, deps) : null; } catch (x) { im = null; }
+    if (im) { const BC = deps ? deps.birthClip : Bi.birthClip; let v = null; try { v = BC ? await BC(e, F, deps || { musicSeq: () => musicSeq() }) : null; } catch (x) { log('family video skipped:', String(x && x.message || x).slice(0, 80)); }
+      pic = v && v.mp4 ? Object.assign(im, { mp4: v.mp4, music: v.music || null, w: v.w || 1080, h: v.h || 1920 }) : await vidOf(im, post.card, deps); } }
+  if (!(await sendPublic(dests, deps?.tg || tg, deps, post.text, post.card, 'family', pic))) return 0;
+  done[e.id] = today; S.fam = Object.fromEntries(Object.entries(done).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 80)); log('family news ·', e.t, '·', e.who, pic && pic.mp4 ? '· video' : ''); return 1; }
 /* 🔗 recruiting: members link to the public lounge until it locks, then to the free channel */
 const recruitChat = (state, p) => { const L = state.lounge || {}, lounge = p && p.bc && p.bc.pubLounge; if (lounge && !L.locked) return String(lounge); const ch = p && p.bc && p.bc.pub; return ch ? String(ch) : null; };
 const plainName = u => (([u && u.first_name, u && u.last_name].filter(Boolean).join(' ')) || (u && u.username ? '@' + u.username : 'A member')).slice(0, 40);
