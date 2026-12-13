@@ -16,7 +16,7 @@
    Replay on the real ledger (Nov 7 to Dec 12, today's rules, 838 graded official picks): 359 picks, 60.7% (was 58.8%), -32.9u (was
    -85.5u), the average character's worst slide 4.2u (was 7.7u), the worst 9.1u (was 21.8u). Loaded last on every sport page, so it
    wraps every other gate on isOfficial. */
-const CAP_FROM='2026-12-14',CAP_N=3,CAP_PROPS=3,CAP_KEY='d4.cap3',CAP_PROPLOG='d4.proplog',CAP_KEEP=60;
+const CAP_FROM='2026-12-13',CAP_N=3,CAP_PROPS=3,CAP_KEY='d4.cap3',CAP_PROPLOG='d4.proplog',CAP_KEEP=60;
 /* a test or a replay can move the start (window.__CAP_FROM__, like __CONF_MKT_FROM__) */
 const capFrom=()=>{try{const o=typeof window!=='undefined'?window.__CAP_FROM__:null;return o||CAP_FROM;}catch(e){return CAP_FROM;}};
 const capOn=d=>!!d&&String(d).slice(0,10)>=capFrom();
