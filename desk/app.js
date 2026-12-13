@@ -2,7 +2,7 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=4';
-import { pickCard, cardApi } from './card.js?v=3';
+import { pickCard, cardApi } from './card.js?v=4';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
@@ -298,7 +298,7 @@ function liveGrade0(x) {
 }
 function tally(picks) {
   let w = 0, l = 0, p = 0, u = 0;
-  for (const x of picks) { if (x.push) p++; else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
+  for (const x of picks) { if (x.fill) continue; if (x.push) p++; else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
   return { w, l, p, u, n: w + l + p };
 }
 

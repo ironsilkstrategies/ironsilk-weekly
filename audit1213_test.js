@@ -6,7 +6,7 @@
        (it had two before the cap). Best 3 now counts the calls that were official before the cap; the characters' own records
        and the game-row badges still count the three alone.
    The real machine (nhl.html in jsdom), like cap1213_test.js. */
-const {JSDOM}=require('jsdom');const fs=require('fs'),path=require('path');const W=__dirname;
+const {JSDOM}=require('jsdom');const fs=require('fs'),path=require('path');const W=__dirname;const BJ=JSON.parse(fs.readFileSync(path.join(W,'build.json'),'utf8'));
 let pass=0,fail=0;const T=(n,c,x)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(c?'':'  — '+String(x||'').slice(0,500)));};
 function boot(at,init){let html=fs.readFileSync(path.join(W,'nhl.html'),'utf8');
   html=html.replace(/<script defer src="https[^"]*"[^>]*><\/script>/g,'');
@@ -24,7 +24,7 @@ const LED=[call('BOS@TOR','ml',{price:-400,mq:0.79,cf:0.70}),call('NYR@NJ','ml',
   call('VAN@SEA','ml',{price:-175,mq:0.64,cf:0.76}),call('LA@ANA','ml',{price:-175,mq:0.63,cf:0.75}),call('DAL@MIN','ml',{price:-175,mq:0.63,cf:0.74})];
 const w=boot(AT,w=>{w.__CAP_FROM__=D;w.localStorage.setItem('d4.voices',JSON.stringify(LED));});
 setTimeout(()=>{try{
-  T('the machine reports v3.5.75',w.eval('DESK_VER')==='3.5.75',w.eval('DESK_VER'));
+  T('the machine reports the build.json version (3.5.75 or later)',w.eval('DESK_VER')===BJ.ver&&BJ.ver>='3.5.75',w.eval('DESK_VER'));
   const raw=w.eval(`roGet(VOICES_KEY,[]).filter(x=>x.date==='${D}'&&capBase(x)).length`);
   T('the fixture is real: six official calls before the cap',raw===6,raw);
   /* the rank the seats use: own confidence over the market chance */
@@ -44,8 +44,8 @@ setTimeout(()=>{try{
   const src=fs.readFileSync(path.join(W,'desk-core.js'),'utf8'),fn=n=>src.slice(src.indexOf('function '+n+'('),src.indexOf('\n}',src.indexOf('function '+n+'('))+1200);
   T('best3Pool and best3Near ask for the before-the-cap count (and the minified copy too)',re.test(fn('best3Pool').split('\nfunction ')[0])&&re.test(fn('best3Near').split('\nfunction ')[0])&&(fs.readFileSync(path.join(W,'min/desk-core.js'),'utf8').match(/pickConf\(\w+,\w+,!0\)/g)||[]).length===2);
   T('the records stay capped: isOfficial still says three',w.eval(`roGet(VOICES_KEY,[]).filter(x=>x.date==='${D}'&&isOfficial(x)).length`)===3);
-  T('every page loads the new build',['nfl','nba','nhl','ncaab','cfb','mlb'].every(p=>fs.readFileSync(path.join(W,p+'.html'),'utf8').includes('?v=20261213c')&&!fs.readFileSync(path.join(W,p+'.html'),'utf8').includes('?v=20261213b')));
-  T('build.json matches',JSON.parse(fs.readFileSync(path.join(W,'build.json'),'utf8')).ver==='3.5.75');
+  T('every page loads the new build',['nfl','nba','nhl','ncaab','cfb','mlb'].every(p=>fs.readFileSync(path.join(W,p+'.html'),'utf8').includes('?v='+BJ.build)&&!fs.readFileSync(path.join(W,p+'.html'),'utf8').includes('?v=20261213b')));
+  T('build.json matches shared.js',fs.readFileSync(path.join(W,'shared.js'),'utf8').includes("DESK_VER='"+BJ.ver+"'"));
   T('the minified copies carry both changes',fs.readFileSync(path.join(W,'min/desk-core.js'),'utf8').includes('PCI_B')&&!/confMktOn\(\w\)\)\{const \w=confMktOf\(\w\);if\(null!=\w&&isFinite\(\w\)\)return\+\w\}\}catch\(\w\)\{\}try\{const \w="function"==typeof coachOk/.test(fs.readFileSync(path.join(W,'min/desk-cap.js'),'utf8')));
 }catch(e){T('no crash',false,e.stack);}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);},6000);

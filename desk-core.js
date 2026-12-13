@@ -559,6 +559,8 @@ function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3Pool
   const LN=b3LaneOn();if(LN)pool.forEach(x=>{const o=b3LaneScore(x,x.sp);x.lane=o.s;x.laneBy=o.by;});
   const rk=LN?(a,b)=>b.lane-a.lane||b.fit-a.fit||b.ev-a.ev:(a,b)=>b.fit-a.fit||b.ev-a.ev;
   pool.sort(rk);
+  /* v3.5.75 · from Dec 13: Sniper-backed picks first, the rest fill (desk-snp.js) */
+  if(typeof snpSelect==='function'){const Q=snpSelect(pool,rk);if(Q){Q.why=why;if(LN)Q.rank='lane';return Q;}}
   /* v2.50 · one sport can't take all three while another has a qualifying pick: each sport's best first, then the best of the rest */
   const u=new Set(),per=new Set(),out=[];for(const x of pool){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k)||per.has(x.sp))continue;u.add(k);per.add(x.sp);out.push(x);}
   for(const x of pool){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k))continue;u.add(k);out.push(x);}
@@ -1722,7 +1724,7 @@ const PUB_TIER_RANK={supreme:4,strong:3,value:2,source:1};
 /* v3.5.10 · Nov 23, Chris ("I love that calendar… somewhere in the public app"): every Best card day since the first, as
    [day, won, lost, pushed, units, picks] — the public app's month calendar. Same count as the record (best3Record): one unit
    a pick at the posted price. Today stays out (it rides in "today", gated, like the history). */
-function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
+function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main&&!x.fill);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
   let w=0,l=0,p=0,u=0;M.forEach(x=>{if(x.push)p++;else if(x.hit===true){w++;u+=_vProfit(x.price);}else if(x.hit===false){l++;u-=1;}});out.push([d,w,l,p,+u.toFixed(2),M.length]);});
   return first?{first,d:out}:null;}catch(e){return null;}}
 /* ══ v3.5.15 · GHOST RUNS ══
@@ -1777,7 +1779,7 @@ function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=
    public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
 function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
   const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+x.p).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
-    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,
+    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
   const hist=Object.keys(log).sort().reverse().slice(0,30).map(d=>({d,picks:(log[d].picks||[]).filter(x=>x.main).map(slim)})).filter(x=>x.picks.length);
   const logOf=x=>(log[S.d]&&log[S.d].picks||[]).find(y=>y.main&&y.game===x.game&&y.pick===x.pick);
