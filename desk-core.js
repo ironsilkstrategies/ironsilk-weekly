@@ -2051,15 +2051,33 @@ function b5CheckHtml(){if(typeof best5Recheck!=='function')return'';if(!B5CHK||D
   return`<div class="tkt" id="b5Check" style="border-color:var(--rust)"><b>⚠ Grade check: ${L.length} Best 3 result${L.length===1?'':'s'} disagree${L.length===1?'s':''} with the final on file</b>
     <div class="sub" style="font-size:10.5px">${L.map(c=>`${txtEsc(c.d)} · ${txtEsc(pkShow(c))} ${c.price!=null?tcSgn(c.price):''}: marked ${lab[c.was]}, the final says ${lab[c.now]}`).join('<br>')}</div>
     <div class="bar"><button onclick="(()=>{const n=best5RecheckFix();B5CHK=null;deskToast(n?'Fixed '+n+' result'+(n===1?'':'s')+'. Publish again to update the public page.':'Nothing to fix');renderToday(true);})()">Fix ${L.length===1?'it':'these'}</button></div></div>`;}
+/* v3.5.79 · HOW EACH PICK GOT ON THE CARD. The header said "every one official (a character 62%+ sure)" over a 56% pick: since Dec 12
+   a call is official on the market's number at 62%+, or as a 🥊 Counter-punch (56%+ on a total, 64%+ on a side, the price pays, 3+
+   proven characters on it and none against), and a 🌐 spread pick is a near-miss under the bar. The header now says which of those
+   are on today's card, and each row carries its own tag. Display only: nothing here picks, ranks or locks. */
+function b3How(x){try{if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).length)return'fill';const who=new Set(x.confBy||[]);if(!who.size)return'';
+    const V=roGet(VOICES_KEY,[],30e3)||[];const d=String(x.d||today()).slice(0,10);let floor=false,cp=false;
+    V.forEach(c=>{if(!who.has(c.voice)||String(c.date).slice(0,10)!==d||c.sp!==x.sp||c.game!==x.game||mkNorm(c.market)!==mkNorm(x.m||x.market)||c.side!==(x.sd||x.side))return;
+      const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
+      if(plain)floor=true;else{try{if(isCounterPunch(c))cp=true;}catch(e){}}});
+    return floor?'floor':cp?'cp':'';}catch(e){return'';}}
+function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?'<span style="color:#7dd3fc">🌐 near-miss · below the official bar</span>':h==='fill'?'<span style="color:var(--mute)">fill · off the record</span>':'';
+  const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
+function b3HeadTxt(S,top){let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
+  const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill');
+  const R=(typeof CP_RULE!=='undefined'&&CP_RULE)||{total:0.56,side:0.64};
+  let t=cp||sp||fl?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
+  if(cp)t+=`, or a 🥊 Counter-punch: ${Math.round(R.total*100)}%+ on a total or ${Math.round(R.side*100)}%+ on a side, the price pays, 3+ proven characters on it and none against`;
+  if(sp)t+=` · 🌐 = near-miss under the bar (the spread switch)`;if(fl)t+=` · fill = no Sniper in its lane, kept off the record`;return t;}
 /* the Best 3 on Today: each pick's % is the confidence that made it official, and who's behind it */
 function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const top=(S&&S.top3)||[];if(!top.length)return'';
   const R=best3Record();const rec=R.w+R.l?`${R.w}-${R.l}${R.pu?'-'+R.pu:''} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u`:'new';
   const res=x=>{try{if(best5NotYet(x))return'';const g=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:S.d,gid:x.gid},S.d);if(g&&!g.live){if(g.push)return'<span style="color:var(--mute)">PUSH</span>';if(g.hit===true)return'<span style="color:var(--win)">✓ WON</span>';if(g.hit===false)return'<span style="color:var(--rust)">✗ LOST</span>';}if(g&&g.live)return'<span style="color:#ff4b5c">● live</span>';}catch(e){}return'';};
   return`<div class="tkt today-best" id="todayBestHero"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0">🏆 Today's Best ${top.length}</h3><span class="mono" style="font-size:10.5px;color:${R.u>=0?'var(--win)':'var(--rust)'}">${rec}</span></div>
-    <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — every one official (a character ${floorPct(S.d)}%+ sure${(()=>{try{return S.d>=conf62From()?', after the gut-call cap':'';}catch(e){return'';}})()}).</div>
+    <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — ${b3HeadTxt(S,top)}.</div>
     ${top.map((x,i)=>{const p=x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);return`<div class="tb-row"><div class="tb-n">${i+1}</div>
       <div style="flex:1;min-width:0"><b style="font-size:14px">${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:11px;color:var(--gold)">${x.price!=null?tcSgn(x.price):''}</span>
-      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}</div></div>
+      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div></div>
       <div style="text-align:right"><div class="tb-p" style="color:${recColor(p,9)}">${Math.round((p||0)*100)}%</div><div class="mono" style="font-size:10px">${res(x)}</div></div></div>`;}).join('')}</div>`;}
 if(typeof renderToday==='function'){const RT0=renderToday;renderToday=function(noSnap){const r=RT0(noSnap);try{const el=document.getElementById('todayBody');if(el)el.insertAdjacentHTML('afterbegin',`<div id="todayTop">${todayTopHtml()}</div>`);}catch(e){console.warn('today top',e);}return r;};}
 

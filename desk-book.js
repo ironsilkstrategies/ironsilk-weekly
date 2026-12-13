@@ -383,3 +383,14 @@ const BOOK_CSS=`.bk-story{margin-top:4px}.bk-step{font-size:11.5px;line-height:1
 if(typeof window!=='undefined'&&!window.__BOOK_BOOT__){window.__BOOK_BOOT__=1;window.addEventListener('load',()=>{try{if(!document.getElementById('bookCss')){const st=document.createElement('style');st.id='bookCss';st.textContent=BOOK_CSS;document.head.appendChild(st);}}catch(e){}
   if(DESK_BG_EVAL||(typeof BG_MODE!=='undefined'&&BG_MODE)||window.__NO_GRADELOOP__)return;
   setTimeout(bookHoldTick,15000);clearInterval(BOOK_TIMER);BOOK_TIMER=setInterval(bookHoldTick,BOOK_HOLD_EVERY);setTimeout(bookCatchUp,8000);});}
+/* v3.5.79 · ↻ RE-RUN REBUILDS THE BEST 3 UNTIL YOU FREEZE. The card locks itself as soon as an evaluation finishes, so a second run
+   could only refresh the reports while the Best 3 above them stayed as it was (Dec 13: the 🌐 switch was turned off, two re-runs
+   later the 10:27 card still showed the 🌐 pick, though the freeze itself would have rebuilt it). While nothing is frozen or posted
+   and no pick on it has started, a run of the master evaluation clears that lock first (the same clear the freeze makes), so the
+   card you review is the card the freeze will keep. A Best 3 you locked yourself stays. What still qualifies keeps its seat. */
+function b3RerunUnlock(){try{if(typeof deskFrozen!=='function'||deskFrozen())return false;if(DESK_EVAL_BUSY)return false;const d=today();
+    const S=get(BEST5_KEY,{})||{};if(S.d!==d||!S.locked)return false;if(/by you/.test(S.why||''))return false;
+    if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick)});
+    const ok=typeof bookUnlockEarly==='function'&&bookUnlockEarly(d);if(ok)try{relayLog('b3unlock',{why:'re-run before the freeze'});}catch(e){}return!!ok;}catch(e){console.warn('b3 rerun unlock',e);return false;}}
+if(typeof masterEvalAll==='function'&&typeof window!=='undefined'&&!window.__B3_RERUN__){window.__B3_RERUN__=1;const MEA0=masterEvalAll;
+  masterEvalAll=function(){b3RerunUnlock();return MEA0.apply(this,arguments);};}
