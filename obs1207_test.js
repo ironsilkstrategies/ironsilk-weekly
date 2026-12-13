@@ -82,7 +82,7 @@ const OBSLOG=[{d:'2026-12-05',ts:NOW-864e5,L:{genome:'g',shadow:'y',retreat:'w',
 const AP={heirs:{ok:{ts:NOW-2*3600e3,n:0,ms:30}}};
 let html=fs.readFileSync(path.join(W,'nhl.html'),'utf8');html=html.replace(/<script src="(?:min\/)?([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(W,f),'utf8')}</script>`);
 const sets=[];
-const mk=(url,seed)=>new JSDOM(html,{runScripts:'dangerously',url,pretendToBeVisual:true,beforeParse(w){
+const mk=(url,seed)=>new JSDOM(html,{runScripts:'dangerously',url,pretendToBeVisual:true,beforeParse(w){w.__CAP_FROM__=w.__CAP_FROM__||"2099-12-31";/* v3.5.73 · a card written before the three-a-day cap; runs under the rule it was written for */ 
   const RD=w.Date;class FD extends RD{constructor(...a){super(...(a.length?a:[NOW]))}static now(){return NOW}}w.Date=FD;w.__NO_GRADELOOP__=true;w.__NO_REOPEN__=true;w.__NO_BACKFILL__=true;
   w.fetch=()=>Promise.resolve({ok:false,status:404,json:()=>Promise.resolve({}),text:()=>Promise.resolve('')});w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;
   w.localStorage.setItem('d4.setupDone','1');if(seed)seed(w);}}).window;

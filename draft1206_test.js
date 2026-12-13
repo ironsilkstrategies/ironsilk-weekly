@@ -104,7 +104,7 @@ try {
   const core = fs.readFileSync(path.join(W, 'desk-core.js'), 'utf8');
   T('pubCharacters drafts props before the cards and games after, then saves the store', /draftProps\(V,d\)[^\n]*pubCharacters0\(V,d\)[^\n]*draftNight\(val,d,V\)[^\n]*pubPropLockSave\(\)/.test(core));
   T('the market rides on a game pick only for the draft (stripped before the feed)', /m:mkNorm\(c\.market\)/.test(core) && /delete p\.m/.test(core));
-  T('the old six-prop fill stands down once the draft has run', /if\(PL\.dr\|\|mine\.length>=6\)break/.test(core));
+  T('the old six-prop fill stands down once the draft has run', /if\(PL\.dr\|\|mine\.length>=(6|NP)\)break/.test(core));
   T('the store saves the draft with the six (claims, co-signs, order, SGP game)', /const\{dirty,\.\.\.keep\}=_PPL;set\(PUB_PROPLOCK,keep\)/.test(core));
   T('both feeds carry the recap (beta open; after the beta, sealed unless full)', /draft=draftPub\(d,true,now\)/.test(core) && /draft=draftPub\(d,full,now\)/.test(core) && /surgical,draft,/.test(core));
   T('co-signs and the Signature SGP are sealed like every call off the beta', /cosign:c\.cosign\.map\(seal\)/.test(core) && /sgp:draftSgpSeal\(c\.sgp,now\)/.test(core));

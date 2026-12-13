@@ -105,7 +105,7 @@ T('…the shadow board: today\'s road favorite from the line watcher',(LS.today|
 T('…written to d4.lab, and the heal log says what it did',!!w.eval('get(LAB_KEY,null)')&&/Lab/.test(w.eval('JSON.stringify(get(HEAL_KEY,[]))')));
 T('…a second tick the same day doesn\'t ask again',(await w.eval('labTick()')).runs.length===1);
 /* v3.5.70 (Chris, Dec 11: "Auto"): the Lab has a door now, but only for its own calls, and only for a proven ideology */
-T('the card: only the Lab\'s own calls go through its door; a Lab call with nothing proven behind it isn\'t official',/labOfficial\(x\)/.test(w.eval('String(isOfficial)'))&&/IO3\(x\)/.test(w.eval('String(isOfficial)'))
+T('the card: only the Lab\'s own calls go through its door; a Lab call with nothing proven behind it isn\'t official',/labOfficial\(x\)/.test(w.eval("String(typeof capBase==='function'?capBase:isOfficial)"))&&/IO3\(x\)/.test(w.eval("String(typeof capBase==='function'?capBase:isOfficial)"))
   &&w.eval("isOfficial({voice:'Lab',sp:'nhl',date:'2026-12-07',game:'A@B',market:'ml',side:'away',price:-150})")===false
   &&w.eval("isOfficial({voice:'Lab',sp:'nhl',date:'2026-12-07',game:'A@B',market:'ml',side:'away',price:-150,labx:{k:'nhl ml · role:road fav',st:'trial'}})")===false);
 /* the Observatory */

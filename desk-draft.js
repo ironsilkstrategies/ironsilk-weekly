@@ -58,10 +58,11 @@ function draftProps(V,d){const L=draftLock(d);let todayProps=[];try{todayProps=t
   /* the six already locked count as claims (the first publish of the day before this version kept its six) */
   vs.forEach(v=>(L.by[v]||[]).forEach(m=>{const C=L.pc[draftPropKey(m)]||(L.pc[draftPropKey(m)]=[]);if(!C.some(c=>c.v===v))C.push({v,s:draftPropSide(m),r:m.r||0});}));
   const cap={},Q={},seen=new Set(vs.flatMap(v=>(L.co[v]||[]).map(c=>v+'|'+c.key)));
-  vs.forEach(v=>{const mine=L.by[v]||[];cap[v]=DRAFT_PROPS-mine.length;
+  const NP=typeof capPropsN==='function'?capPropsN(d):DRAFT_PROPS;   /* v3.5.73 · three a character from Dec 14 (desk-cap.js) */
+  vs.forEach(v=>{const mine=L.by[v]||[];cap[v]=Math.max(0,NP-mine.length);
     const one={};todayProps.filter(x=>x.voice===v&&x.fav!=='fade').sort((a,b)=>(b.cal||b.p)-(a.cal||a.p)).forEach(x=>{const k=draftPropKey(x);if(!one[k])one[k]=x;});   /* its best line on each player and stat */
     Q[v]=Object.values(one).sort((a,b)=>(b.cal||b.p)-(a.cal||a.p)).filter(x=>!mine.some(m=>draftPropKey(m)===draftPropKey(x))&&!seen.has(v+'|'+key(x))).map(x=>({key:draftPropKey(x),side:draftPropSide(x),x}));});
-  const R=draftRun(Q,order,L.pc,cap,DRAFT_PROPS);
+  const R=draftRun(Q,order,L.pc,cap,NP);
   vs.forEach(v=>{const mine=L.by[v]=L.by[v]||[];
     R.took[v].forEach(t=>{const x=t.x;mine.push({key:key(x),sp:x.sp,player:x.player,k:x.k,thr:x.thr,side:x.side||'over',team:x.team,p:+(+(x.cal||x.p)).toFixed(3),note:x.rec?`${x.rec} on him before`:'',r:t.r});L.dirty=true;});});
   vs.forEach(v=>{R.co[v].forEach(t=>{const x=t.x,o=(L.by[t.owner]||[]).find(m=>draftPropKey(m)===t.key&&draftPropSide(m)===t.side);
