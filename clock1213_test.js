@@ -70,7 +70,7 @@ try {
   (async () => {
     const S = await B2.gtTick(true);
     T('the daily check writes the tally into the Checkpoints state', S && S.clock && S.clock.fwd && B2.store['d4.gate'].clock.d === '2026-12-14', S && JSON.stringify(Object.keys(S)));
-    T('the version reads 3.5.73', S && S.ver === '3.5.73');
+    T('the version reads 3.5.73 or later (a later PR moves it on)', S && /^3\.5\.(7[3-9]|[89]\d)$/.test(S.ver));
     T('no character call changes', JSON.stringify(B2.store['d4.voices']) === before);
     const S2 = await B2.gtTick(true);
     T('the slot cache carries from one check to the next', S2.clock.cache['nba|AAA@BBB|2026-12-10'] === 'prime');
@@ -82,7 +82,7 @@ try {
     T('a broken tally draws nothing rather than breaking the panel', B2.clockLogHtml({ clock: { fwd: null } }) === '');
     T('the file wires no live gate: isOfficial is only read', !/isOfficial\s*=[^=]/.test(GT));
     const html = ['nba', 'nfl', 'nhl', 'ncaab', 'cfb', 'mlb'].map(p => fs.readFileSync(path.join(W, p + '.html'), 'utf8'));
-    T('every sport page loads the new build', html.every(s => /min\/desk-gate\.js\?v=20261213a/.test(s)));
+    T('every sport page loads the new build', html.every(s => /min\/desk-gate\.js\?v=(20261213[a-z]|2026121[4-9][a-z]|202612[23]\d[a-z])/.test(s)));
     T('the minified copy carries the tally', fs.existsSync(path.join(W, 'min/desk-gate.js')) && /Start-time tally/.test(fs.readFileSync(path.join(W, 'min/desk-gate.js'), 'utf8')));
     console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
   })().catch(e => { console.log('FAIL async', e && e.stack); process.exit(1); });

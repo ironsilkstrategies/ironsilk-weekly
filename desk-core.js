@@ -1524,7 +1524,8 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
         if(day<d)recent.push({d:day,kind:'game',sp:c.sp,pick:c.pick,price:c.price,gl:gameLabel(c.sp,c.game),r:res(c)});
         });
       /* props: its record, the players it backs (overs) and goes against (unders), today's calls */
-      const pr={w:0,l:0},players={};CP.filter(x=>x.voice===v&&x.hit!=null).forEach(x=>{x.hit?pr.w++:pr.l++;const o=players[x.sp+'|'+x.player]||(players[x.sp+'|'+x.player]={sp:x.sp,player:x.player,team:x.team||'',over:{w:0,l:0},under:{w:0,l:0}});
+      const pr={w:0,l:0},players={};CP.filter(x=>x.voice===v&&x.hit!=null&&(typeof capPropCounts!=='function'||capPropCounts(x))).forEach(x=>{   /* v3.5.73 · from Dec 14 the prop record is its official three (desk-cap.js) */
+        x.hit?pr.w++:pr.l++;const o=players[x.sp+'|'+x.player]||(players[x.sp+'|'+x.player]={sp:x.sp,player:x.player,team:x.team||'',over:{w:0,l:0},under:{w:0,l:0}});
         const k=x.side==='under'?'under':'over';x.hit?o[k].w++:o[k].l++;if(String(x.d).slice(0,10)===d&&(pubPropLock(d).by[v]||[]).some(m=>m.key===[x.sp,x.player,x.k,x.thr,x.side==='under'?'under':'over'].join('|')))return;recent.push({d:x.d,kind:'prop',sp:x.sp,pick:(()=>{try{return cpropLine(x);}catch(e){return x.player;}})(),r:x.hit?'win':'loss'});});
       /* v3.1.3 · today's official props are LOCKED once published (Chris, Nov 15: "it re-booked props after it had already had props locked
          in as official picks"). The first publish of the day fixes each character's six; they stay on its card all day and grade in place.
@@ -1532,11 +1533,12 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
          off and a fresh one took its seat. */
       {const PL=pubPropLock(d),key=x=>[x.sp,x.player,x.k,x.thr,x.side==='under'?'under':'over'].join('|'),mine=PL.by[v]=PL.by[v]||[];
         const cands=todayProps.filter(x=>x.voice===v&&x.fav!=='fade').sort((a,b)=>(b.cal||b.p)-(a.cal||a.p));
-        for(const x of cands){if(PL.dr||mine.length>=6)break;   /* v3.5.57 · once Draft Night has run (desk-draft.js) the six are its picks */
+        const NP=typeof capPropsN==='function'?capPropsN(d):6;   /* v3.5.73 · three official props a day from Dec 14 (desk-cap.js) */
+        for(const x of cands){if(PL.dr||mine.length>=NP)break;   /* v3.5.57 · once Draft Night has run (desk-draft.js) the six are its picks */
          const k=key(x);if(mine.some(m=>m.key===k))continue;
           mine.push({key:k,sp:x.sp,player:x.player,k:x.k,thr:x.thr,side:x.side||'over',team:x.team,p:+(+(x.cal||x.p)).toFixed(3),note:x.rec?`${x.rec} on him before`:''});PL.dirty=true;}
         const logged=new Map(CP.filter(x=>x.voice===v&&String(x.d).slice(0,10)===d).map(x=>[key(x),x]));
-        mine.forEach(m=>{const g=logged.get(m.key);picks.push({kind:'prop',sp:m.sp,pick:(()=>{try{return cpropPick(m);}catch(e){return m.player;}})(),team:m.team,side:m.side,p:m.p,hit:g&&g.hit!=null?g.hit:null,push:!!(g&&g.push),note:m.note});});}
+        mine.slice(0,NP).forEach(m=>{const g=logged.get(m.key);picks.push({kind:'prop',sp:m.sp,pick:(()=>{try{return cpropPick(m);}catch(e){return m.player;}})(),team:m.team,side:m.side,p:m.p,hit:g&&g.hit!=null?g.hit:null,push:!!(g&&g.push),note:m.note});});}
       let best=[],still=[];try{const P=charProfile(v);best=(P.strong||[]).map(x=>({lane:pubLaneName(x.k),w:x.w,l:x.n-x.w,u:+(+x.u).toFixed(1)}));still=(P.weak||[]).slice(0,1).map(x=>({lane:pubLaneName(x.k),w:x.w,l:x.n-x.w}));}catch(e){}
       const top=(o,n)=>Object.values(o).map(x=>({...x,n:(x.for?x.for.w+x.for.l+x.vs.w+x.vs.l:x.over.w+x.over.l+x.under.w+x.under.l)})).sort((a,b)=>b.n-a.n).slice(0,n).map(x=>{delete x.n;return x;});
       /* v3.5.31 · Nov 26, Chris: "give the subscribers a chance to pick their fav characters per sport per option… the scorekeeper on nba ml's

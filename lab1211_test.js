@@ -77,7 +77,7 @@ clv[TD]={'nhl|R0T@H0T|ml|away':{open:{line:null,price:-150},close:{line:null,pri
 const settledP={t1:{id:'t1',src:'mine',d:'2026-11-20',legs:[{sp:'nhl',g:'R0X25@H0X25',pk:'R0X25 ML',gd:'2026-11-20',h:'W'}]}};
 let html=fs.readFileSync(path.join(W,'nhl.html'),'utf8');
 html=html.replace(/<script src="(?:min\/)?([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(W,f),'utf8')}</script>`);
-const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/nhl.html',pretendToBeVisual:true,beforeParse(w){
+const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/nhl.html',pretendToBeVisual:true,beforeParse(w){w.__CAP_FROM__=w.__CAP_FROM__||"2099-12-31";/* v3.5.73 · a card written before the three-a-day cap; runs under the rule it was written for */ 
   const RD=w.Date;class FD extends RD{constructor(...a){super(...(a.length?a:[NOW]))}static now(){return NOW}}w.Date=FD;w.__NO_GRADELOOP__=true;w.__NO_REOPEN__=true;w.__NO_BACKFILL__=true;
   w.fetch=()=>Promise.resolve({ok:false,status:404,json:()=>Promise.resolve({}),text:()=>Promise.resolve('')});w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;
   w.localStorage.setItem('d4.setupDone','1');w.localStorage.setItem('d4.closes',JSON.stringify(closes));w.localStorage.setItem('d4.nhlarc',JSON.stringify(arc));w.localStorage.setItem('d4.clv',JSON.stringify(clv));

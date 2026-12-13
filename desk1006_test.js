@@ -2,7 +2,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path')
 const out=[];const T=(n,ok,d)=>out.push(`${ok?'PASS':'FAIL'}  ${n}${d?'  — '+d:''}`);
 function boot(page){let html=fs.readFileSync(path.join(W,page),'utf8');
   html=html.replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(W,f),'utf8')}</script>`);
-  return new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/'+page,pretendToBeVisual:true,beforeParse(w){
+  return new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com/'+page,pretendToBeVisual:true,beforeParse(w){w.__CAP_FROM__=w.__CAP_FROM__||"2099-12-31";/* v3.5.73 · a card written before the three-a-day cap; runs under the rule it was written for */ 
     w.__CONF_MKT_FROM__='2099-12-31';   /* v3.5.71 · this card seeds −110/−120 prices, which never reach the 62% market floor from Dec 12: it runs under the Dec 1–11 rule it was written for (the switch has its own test, floor1211) */
     w.__NO_STANDARD__=true;   /* (v3.5.1's honest standard reads each character's history; this card's ledger has none) */
     /* the card's games sit at 23:59 tonight — pin the clock to 2 PM so a late-night run doesn't land inside their 30-minute lock */
