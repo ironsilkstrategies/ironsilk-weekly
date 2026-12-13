@@ -36,9 +36,16 @@ T('wk: the lane keys are the board’s own (sp|market|type)', Object.keys(bx.wk)
 T('nm carries every name bx uses', bx.nm.Judge === 'The Judge' && bx.nm.Scout === 'The Scout');
 T('a split result counts for neither', (() => { const V2 = []; for (let i = 0; i < 12; i++) { V2.push({ voice: 'Judge', sp: 'nba', game: 'Q' + i, date: day(i + 1), market: 'spread', side: 'home', price: -110, line: -3, graded: true, hit: true, units: 0.9 }, { voice: 'Scout', sp: 'nba', game: 'Q' + i, date: day(i + 1), market: 'spread', side: 'home', price: -110, line: -4, graded: true, hit: false, units: -1 }); } return pubBx(V2, D).pr.length === 0; })());
 T('an empty ledger gives an empty bx', (() => { const b = pubBx([], D); return b.pr.length === 0 && Object.keys(b.wk).length === 0; })());
-T('the board carries bx, guarded', /const bx=\(\(\)=>\{try\{return pubBx\(V,d\);\}catch\(e\)\{return null;\}\}\)\(\);/.test(core) && core.includes('...(bx?{bx}:{})};}'));
+T('the board carries bx from the last side run (v3.5.81: never built while the board is)', core.includes('const bx=pubBxLater(V,d);') && core.includes('...(bx?{bx}:{})};}') && !/pubBoard0\(V,d\)\{[^]*?pubBx\(V,d\)[^]*?\n  return\{d,games/.test(core));
+{ const lat = cut(core, 'let PUB_BX=', '\nfunction pubBoard0('); const timers = []; const ctx = { setTimeout: (f, ms) => timers.push([f, ms]), pubBx: () => ({ pr: [1], wk: {}, nm: {} }), Date };
+  const PL = new Function(...Object.keys(ctx), lat + '; return pubBxLater;')(...Object.values(ctx));
+  const a1 = PL([], D), a2 = PL([], D);
+  T('v3.5.81: the first board goes out with no bx and one side run waits 20 s', a1 === null && a2 === null && timers.length === 1 && timers[0][1] === 20e3);
+  timers[0][0](); const a3 = PL([], D);
+  T('v3.5.81: after the side run the board carries it, with no new run for 30 minutes', a3 && a3.pr.length === 1 && timers.length === 1);
+  T('v3.5.81: a new day starts a new run and carries nothing stale', PL([], '2026-12-14') === null && timers.length === 2); }
 const mn = fs.readFileSync(path.join(W, 'min/desk-core.js'), 'utf8');
 T('the minified machine has it too', mn.includes('pubBx') || /bx:/.test(mn));
 const bj = JSON.parse(fs.readFileSync(path.join(W, 'build.json'), 'utf8')), pb = (sh.match(/PAGE_BUILD='(\w+)',DESK_VER='([\d.]+)'/) || []);
-T('machine 3.5.80+ and build.json agrees', bj.build === pb[1] && bj.ver === pb[2] && pb[2].split('.').map(Number)[2] >= 80, [bj, pb.slice(1)]);
+T('machine 3.5.80+ (3.5.81+ for the side run) and build.json agrees', bj.build === pb[1] && bj.ver === pb[2] && pb[2].split('.').map(Number)[2] >= 80, [bj, pb.slice(1)]);
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
