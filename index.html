@@ -124,6 +124,88 @@ main{max-width:1100px;margin:0 auto;padding:1.2rem 1rem 3rem;}
 .pbtn.free{background:var(--tag-bg);color:var(--text);border:1px solid var(--border);}
 .pbtn.paid{background:var(--gold);color:var(--navy);}
 #sheShedPage,#classifiedsPage{display:none;max-width:900px;margin:0 auto;padding:1.2rem 1rem 3rem;}
+.nbtn.tip-tab{color:var(--navy);background:var(--gold);font-weight:800;border-radius:6px 6px 0 0;margin:0 .3rem;letter-spacing:.02em;}
+.nbtn.tip-tab:hover,.nbtn.tip-tab.active{color:var(--navy);background:var(--gold-light);border-bottom-color:var(--navy);}
+#tipPage{display:none;max-width:900px;margin:0 auto;padding:1.2rem 1rem 3rem;}
+.tip-hero{position:relative;overflow:hidden;background:radial-gradient(circle at 85% 15%,rgba(201,168,76,.28),transparent 45%),linear-gradient(135deg,#0a1630,var(--navy) 55%,var(--navy-mid));color:#fff;border:1px solid rgba(201,168,76,.35);padding:2rem 1.2rem 1.5rem;}
+.tip-hero:after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.tip-kicker{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--navy);background:var(--gold);border-radius:20px;padding:.2rem .7rem;margin-bottom:.7rem;}
+.tip-hero h1{font-size:2rem;letter-spacing:-.01em;}
+.tip-hero h1 em{color:var(--gold);font-style:normal;}
+.tip-promise{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin-top:.4rem;}
+.tip-promise span{font-size:.68rem;font-weight:700;color:var(--gold-light);border:1px solid rgba(201,168,76,.4);border-radius:20px;padding:.22rem .65rem;background:rgba(201,168,76,.08);}
+.tip-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:1rem;align-items:start;}
+.tip-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.15rem;margin-bottom:1rem;}
+.tip-card h2{font-size:.95rem;font-weight:800;margin-bottom:.75rem;color:var(--text);font-family:Georgia,serif;}
+.tip-card h2 em{color:var(--gold);font-style:normal;}
+.tip-form .frow{margin-bottom:.85rem;}
+.tip-count{font-size:.62rem;color:var(--text-muted);text-align:right;margin-top:.15rem;}
+.tip-seg{display:flex;gap:.35rem;flex-wrap:wrap;}
+.tip-seg label{flex:1;min-width:90px;cursor:pointer;}
+.tip-seg input{position:absolute;opacity:0;pointer-events:none;}
+.tip-seg span{display:block;text-align:center;font-size:.74rem;font-weight:700;padding:.45rem .5rem;border:1px solid var(--border);border-radius:6px;color:var(--text-muted);background:var(--bg);text-transform:none;letter-spacing:0;}
+.tip-seg input:checked+span{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.1);}
+.tip-drop{position:relative;border:1.5px dashed rgba(201,168,76,.5);border-radius:8px;padding:.9rem;text-align:center;font-size:.76rem;color:var(--text-muted);background:rgba(201,168,76,.04);cursor:pointer;}
+.tip-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+.tip-thumbs{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.5rem;}
+.tip-thumb{position:relative;width:74px;height:74px;border-radius:6px;overflow:hidden;border:1px solid var(--border);}
+.tip-thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;}
+.tip-thumb button{position:absolute;top:2px;right:2px;background:rgba(8,15,30,.75);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.65rem;line-height:20px;padding:0;}
+.tip-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden;}
+.tip-send{width:100%;background:var(--gold);color:var(--navy);border:none;border-radius:8px;padding:.75rem;font-size:.92rem;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 6px 18px rgba(201,168,76,.25);}
+.tip-send:hover{background:var(--gold-light);}
+.tip-send:disabled{opacity:.6;cursor:wait;}
+.tip-fine{font-size:.66rem;color:var(--text-muted);line-height:1.55;margin-top:.6rem;}
+.tip-steps{counter-reset:ts;list-style:none;padding:0;margin:0;}
+.tip-steps li{counter-increment:ts;position:relative;padding:0 0 .8rem 2.1rem;font-size:.78rem;color:var(--text);line-height:1.5;}
+.tip-steps li:before{content:counter(ts);position:absolute;left:0;top:-.05rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--navy);color:var(--gold);border:1px solid var(--gold);font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.tip-steps li strong{display:block;font-size:.8rem;}
+.tip-steps li span{color:var(--text-muted);font-size:.74rem;}
+.tip-done{display:none;text-align:center;padding:1.2rem .5rem;}
+.tip-done .tip-check{width:56px;height:56px;border-radius:50%;margin:0 auto .7rem;background:rgba(201,168,76,.14);border:2px solid var(--gold);color:var(--gold);font-size:1.6rem;display:flex;align-items:center;justify-content:center;}
+.tip-code{display:inline-block;font-family:'Courier New',monospace;font-size:1.6rem;font-weight:800;letter-spacing:.12em;color:var(--gold);background:var(--navy);border:1px solid var(--gold);border-radius:8px;padding:.45rem 1rem;margin:.55rem 0;}
+.tip-lookup{display:flex;gap:.4rem;}
+.tip-lookup .finput{text-transform:uppercase;font-family:'Courier New',monospace;letter-spacing:.06em;}
+.tip-result{display:none;margin-top:.6rem;font-size:.76rem;border:1px solid var(--border);border-radius:8px;padding:.6rem .7rem;background:var(--bg);color:var(--text);line-height:1.5;}
+.tip-mine{margin-top:.7rem;}
+.tip-mine-row{display:flex;justify-content:space-between;gap:.5rem;align-items:center;font-size:.72rem;padding:.42rem 0;border-top:1px solid var(--border);color:var(--text);}
+.tip-mine-row button{background:none;border:none;color:var(--gold);font-family:'Courier New',monospace;font-weight:800;font-size:.72rem;padding:0;}
+.tst{display:inline-block;padding:.1rem .48rem;border-radius:20px;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border:1px solid;}
+.tst.new{color:#b45309;border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.1);}
+.tst.checking{color:#1d4ed8;border-color:rgba(59,130,246,.4);background:rgba(59,130,246,.1);}
+.tst.story{color:#15803d;border-color:rgba(21,128,61,.4);background:rgba(21,128,61,.1);}
+.tst.closed{color:var(--text-muted);border-color:var(--border);background:var(--tag-bg);}
+[data-theme="dark"] .tst.new{color:#fbbf24;}[data-theme="dark"] .tst.checking{color:#93c5fd;}[data-theme="dark"] .tst.story{color:#4ade80;}
+.tip-answers{display:grid;gap:.75rem;}
+.tip-ans{border-left:3px solid var(--gold);background:var(--bg);border-radius:0 8px 8px 0;padding:.7rem .85rem;}
+.tip-ans .q{font-size:.8rem;font-weight:800;color:var(--text);margin-bottom:.3rem;}
+.tip-ans .q:before{content:'You asked: ';color:var(--gold);}
+.tip-ans .a{font-size:.78rem;color:var(--text);line-height:1.6;white-space:pre-wrap;}
+.tip-ans .a:before{content:'We checked: ';font-weight:800;color:var(--gold);}
+.tip-ans .m{font-size:.64rem;color:var(--text-muted);margin-top:.35rem;}
+.tip-ans .m a{color:var(--gold);}
+.tip-share{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem;}
+.tipdash{display:flex;align-items:center;justify-content:space-between;gap:.8rem;background:linear-gradient(135deg,var(--navy),var(--navy-mid));border:1px solid var(--gold);border-radius:10px;padding:.8rem 1rem;margin-bottom:1.1rem;cursor:pointer;color:#fff;}
+.tipdash b{color:var(--gold);font-size:1.4rem;margin-right:.35rem;}
+.tipdash small{display:block;font-size:.66rem;opacity:.75;}
+.tipadm-bar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem;}
+.tipadm-bar .finput{max-width:220px;}
+.tipadm{border:1px solid var(--border);border-radius:10px;padding:.85rem .9rem;margin-bottom:.75rem;background:var(--bg);}
+.tipadm.new{border-left:4px solid #eab308;}.tipadm.checking{border-left:4px solid #3b82f6;}.tipadm.story{border-left:4px solid #16a34a;}.tipadm.closed{border-left:4px solid var(--border);opacity:.85;}
+.tipadm-hd{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.45rem;font-size:.7rem;color:var(--text-muted);}
+.tipadm-hd strong{font-family:'Courier New',monospace;color:var(--gold);font-size:.8rem;letter-spacing:.05em;}
+.tipadm-what{font-size:.82rem;color:var(--text);line-height:1.6;white-space:pre-wrap;margin-bottom:.5rem;}
+.tipadm-meta{display:flex;flex-wrap:wrap;gap:.35rem .9rem;font-size:.7rem;color:var(--text-muted);margin-bottom:.55rem;}
+.tipadm-meta b{color:var(--text);}
+.tipadm-meta a{color:var(--gold);}
+.tipadm-act{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;}
+.tipadm-act .fsel{width:auto;padding:.32rem .5rem;font-size:.74rem;}
+.tipadm-act button{font-size:.72rem;padding:.34rem .7rem;}
+.tipadm-more{display:none;margin-top:.65rem;border-top:1px dashed var(--border);padding-top:.65rem;}
+.tipadm-more.open{display:block;}
+.tipadm-more .frow{margin-bottom:.55rem;}
+#tipImgOverlay img{max-width:94vw;max-height:90vh;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);}
+@media(max-width:680px){.tip-grid{grid-template-columns:1fr;}.tip-hero h1{font-size:1.55rem;}.tip-lookup{flex-direction:column;}}
 .section-hero{padding:1.5rem 1rem 1rem;text-align:center;margin-bottom:1.2rem;border-radius:12px;}
 .she-hero{background:linear-gradient(135deg,#831843,var(--rose));color:#fff;}
 .cls-hero{background:linear-gradient(135deg,var(--navy),var(--navy-mid));color:#fff;}
@@ -739,7 +821,8 @@ const stageElement = document.getElementById('stage');
 
 // Show at most once per browser session -- returning visitors within the same
 // session go straight into the site with no gate at all.
-if (sessionStorage.getItem('isw_welcome_seen') === '1') {
+// Tip line deep links (?tip, #tip) skip the intro so QR and Facebook visitors land on the form.
+if (sessionStorage.getItem('isw_welcome_seen') === '1' || /[?&]tip(=|&|$)/.test(window.location.search) || window.location.hash === '#tip') {
   stageElement.style.display = 'none';
   document.getElementById('btn-skip').style.display = 'none';
 } else {
@@ -869,6 +952,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 </div></div></header>
 <nav id="siteNav"><div class="nav-inner">
 <button class="nbtn active" onclick="setNav(this,'all')">All</button>
+<button class="nbtn tip-tab" id="tipNavBtn" onclick="showTipDesk(this)">Send a Tip</button>
 <button class="nbtn" onclick="setNav(this,'local')">Local</button>
 <button class="nbtn" onclick="setNav(this,'civics')">Civics</button>
 <button class="nbtn" onclick="setNav(this,'community')">Community</button>
@@ -971,6 +1055,37 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 </div>
 <div class="plaque-grid" id="donorWallList"><div class="empty-community" style="grid-column:1/-1"><div class="eico">[]</div><p>Be our first donor -- your name could be the first plaque on this wall.</p></div></div>
 </div>
+<div id="tipPage">
+<div class="section-hero tip-hero"><span class="tip-kicker">The IronSilk Tip Line</span><h1>Send It to the <em>Desk</em></h1><p>Kiowa County, you see things we don't. The pothole that's been there since spring. The vote nobody explained. The kid who just broke a school record. The new shop opening on Main. Tell us, and we'll check it.</p>
+<div class="tip-promise"><span>Read by a real editor</span><span>Anonymous is fine</span><span>Photos help</span><span>We check before we print</span></div></div>
+<div class="tip-grid">
+<div>
+<div class="tip-card tip-form" id="tipFormCard"><h2>What should we <em>look into?</em></h2>
+<div id="tipFormBody">
+<div class="frow"><label for="tip-what">Tell us what you saw or heard *</label><textarea class="ftxt" id="tip-what" maxlength="2000" style="min-height:130px" placeholder="What happened, where, and when. Who else might know? Anything you'd want us to ask about." oninput="tipCountChars()"></textarea><div class="tip-count"><span id="tip-what-count">0</span> / 2000</div></div>
+<div class="f2"><div class="frow" style="margin:0 0 .85rem"><label for="tip-town">Town</label><select class="fsel" id="tip-town"><option value="">Pick a town...</option><option>Hobart</option><option>Snyder</option><option>Mountain View</option><option>Lone Wolf</option><option>Gotebo</option><option>Roosevelt</option><option>Other</option></select></div>
+<div class="frow" style="margin:0 0 .85rem"><label for="tip-type">What kind of tip?</label><select class="fsel" id="tip-type"><option value="">Pick one...</option><option>Government and spending</option><option>Roads and infrastructure</option><option>Schools and youth</option><option>Business</option><option>Events</option><option>Sports</option><option>Something's broken</option><option>Good news</option><option>Other</option></select></div></div>
+<div class="frow"><label>Photo or screenshot (up to 3)</label><div class="tip-drop" id="tipDrop"><input type="file" id="tip-photos" accept="image/*" multiple onchange="tipAddPhotos(this)">Tap to add a photo, or a picture of a document</div><div class="tip-thumbs" id="tipThumbs"></div></div>
+<div class="frow"><label for="tip-contact">How can we reach you? (optional)</label><input class="finput" id="tip-contact" type="text" maxlength="120" placeholder="Phone or email, only if you want a follow-up"></div>
+<div class="frow"><label>Can we name you if we use this?</label><div class="tip-seg"><label><input type="radio" name="tipNameOk" value="no" checked onchange="tipNameToggle()"><span>Don't name me</span></label><label><input type="radio" name="tipNameOk" value="anon" onchange="tipNameToggle()"><span>Keep me anonymous</span></label><label><input type="radio" name="tipNameOk" value="yes" onchange="tipNameToggle()"><span>Yes, name me</span></label></div></div>
+<div class="frow" id="tip-name-row" style="display:none"><label for="tip-name">Your name, as you'd want it printed</label><input class="finput" id="tip-name" type="text" maxlength="80" placeholder="First and last name"></div>
+<div class="tip-hp" aria-hidden="true"><label for="tip-website">Leave this empty</label><input id="tip-website" type="text" tabindex="-1" autocomplete="off"></div>
+<div class="errmsg" id="tip-err"></div>
+<button class="tip-send" id="tip-send-btn" onclick="submitTip()">Send it to the desk</button>
+<p class="tip-fine">Your contact info is seen only by the IronSilk Weekly editor and is never published. Nothing from a tip runs until a document or two independent sources back it up. We never publish an accusation from a tip alone.</p>
+</div>
+<div class="tip-done" id="tipDone"><div class="tip-check">&#10003;</div><h2 style="margin-bottom:.2rem">It's on the desk.</h2><p style="font-size:.8rem;color:var(--text-muted)">Your tip number is</p><div class="tip-code" id="tipDoneCode">ISW-00000</div><p style="font-size:.76rem;color:var(--text-muted);max-width:380px;margin:0 auto .8rem;line-height:1.55">Save it. Use it below any time to see where your tip stands. If you left contact info, expect to hear from us within 48 hours.</p><div class="tip-share" style="justify-content:center"><button class="btn-p" onclick="tipCopyCode()">Copy tip number</button><button class="btn-s" onclick="tipReset()">Send another tip</button></div></div>
+</div>
+<div class="tip-card"><h2>You asked. <em>We checked.</em></h2><div class="tip-answers" id="tipAnswersList"><p class="tno">Loading...</p></div></div>
+</div>
+<div>
+<div class="tip-card"><h2>How it <em>works</em></h2><ol class="tip-steps"><li><strong>You send it</strong><span>Takes about a minute. Anonymous is fine.</span></li><li><strong>An editor reads it</strong><span>Every tip gets a status: New, Checking, Story or Closed.</span></li><li><strong>We check it out</strong><span>Records, calls, and a second source before anything runs.</span></li><li><strong>You hear back</strong><span>Look up your tip number here, and watch for it in You Asked, We Checked.</span></li></ol></div>
+<div class="tip-card"><h2>Check on <em>your tip</em></h2><div class="tip-lookup"><input class="finput" id="tip-lookup-code" type="text" maxlength="12" placeholder="ISW-XXXXX" onkeydown="if(event.key==='Enter')lookupTip()"><button class="btn-p" onclick="lookupTip()">Check</button></div><div class="tip-result" id="tipLookupResult"></div><div class="tip-mine" id="tipMine"></div></div>
+<div class="tip-card"><h2>Spread <em>the word</em></h2><p style="font-size:.76rem;color:var(--text-muted);line-height:1.55;margin-bottom:.5rem">Know someone who always knows what's going on? Send them the tip line.</p><div class="tip-share"><button class="btn-p" onclick="tipShareLink()">Share the tip line</button><button class="btn-s" onclick="tipCopyLink()">Copy link</button></div></div>
+</div>
+</div>
+</div>
+<div class="overlay" id="tipImgOverlay" style="z-index:400" onclick="this.classList.remove('open')"><img id="tipImgBig" alt="Tip photo"></div>
 <div id="adminPanel"><div class="aside">
 <button class="ambtn" onclick="toggleAdmin()" style="color:var(--text-muted);margin-bottom:.45rem;border-bottom:1px solid var(--border);border-radius:0;padding-bottom:.75rem;">Exit to site</button>
 <button class="ambtn active" onclick="showSec('dashboard',this)">Dashboard</button>
@@ -978,6 +1093,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <button class="ambtn" onclick="showSec('manage',this)">Manage articles</button>
 <button class="ambtn" onclick="showSec('comments',this)">Comments</button>
 <button class="ambtn" onclick="showSec('community',this)">Community posts</button>
+<button class="ambtn" id="ambtnTips" onclick="showSec('tips',this)">Tip Desk</button>
 <button class="ambtn" onclick="showSec('subs',this)">Subscribers</button>
 <button class="ambtn" onclick="showSec('breaking',this)">Breaking news</button>
 <button class="ambtn" onclick="showSec('livestream',this)">Livestream</button>
@@ -991,6 +1107,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <div class="asec open" id="sec-dashboard">
 <div class="sgrid"><div class="scard"><div class="snum" id="st-total">0</div><div class="slbl">Total articles</div></div><div class="scard"><div class="snum" id="st-pub">0</div><div class="slbl">Published</div></div><div class="scard"><div class="snum" id="st-draft">0</div><div class="slbl">Drafts</div></div><div class="scard"><div class="snum" id="st-subs">0</div><div class="slbl">Paid subscribers</div></div></div>
 <div class="sgrid s3"><div class="scard"><div class="snum" id="st-free">0</div><div class="slbl">Free readers</div></div><div class="scard"><div class="snum" id="st-pending">0</div><div class="slbl">Pending comments</div></div><div class="scard"><div class="snum" id="st-comm">0</div><div class="slbl">Pending community</div></div></div>
+<div class="tipdash" onclick="openTipDeskAdmin()" role="button" tabindex="0"><div><b id="st-tips">0</b>new tips on the desk<small id="tipDashSub">Send It to the Desk</small></div><span class="btn-p" style="pointer-events:none">Open Tip Desk</span></div>
 <div class="acard"><h2>Recent articles</h2><p class="tno" id="dash-empty">Loading...</p><table id="dash-table" style="display:none"><thead><tr><th>Title</th><th>Category</th><th>Access</th><th>Status</th><th>Views</th><th>Date</th></tr></thead><tbody id="dash-body"></tbody></table></div>
 </div>
 <div class="asec" id="sec-write"><div class="acard"><h2>Write article</h2>
@@ -1008,6 +1125,12 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <div class="asec" id="sec-manage"><div class="acard"><h2>Manage articles</h2><div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:.9rem"><button class="btn-s" onclick="runJulyCleanup()">Run July 9 cleanup (dedupe + recategorize)</button><button class="btn-s" onclick="moveRecipeToSheShed()">Move recipe article to SheShed</button></div><p class="tno" id="manage-empty">Loading...</p><div style="overflow-x:auto"><table id="manage-table" style="display:none"><thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Access</th><th>Status</th><th>Views</th><th>Date</th><th>Actions</th></tr></thead><tbody id="manage-body"></tbody></table></div></div></div>
 <div class="asec" id="sec-comments"><div class="acard"><h2>Comment moderation</h2><div style="display:flex;gap:.45rem;margin-bottom:.9rem;flex-wrap:wrap"><button id="cfPending" class="btn-p" onclick="loadComments('pending')">Pending</button><button id="cfApproved" class="btn-s" onclick="loadComments('approved')">Approved</button><button id="cfAll" class="btn-s" onclick="loadComments('all')">All</button></div><p class="tno" id="cmt-empty">No comments yet.</p><div style="overflow-x:auto"><table id="cmt-table" style="display:none"><thead><tr><th>Article</th><th>Author</th><th>Comment</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cmt-body"></tbody></table></div></div></div>
 <div class="asec" id="sec-community"><div class="acard"><h2>Community posts moderation</h2><div style="display:flex;gap:.45rem;margin-bottom:.9rem;flex-wrap:wrap"><button class="btn-p" id="cpPending" onclick="loadCommunityAdmin('pending')">Pending</button><button class="btn-s" id="cpApproved" onclick="loadCommunityAdmin('approved')">Approved</button><button class="btn-s" id="cpAll" onclick="loadCommunityAdmin('all')">All</button></div><p class="tno" id="comm-admin-empty">No community posts yet.</p><div style="overflow-x:auto"><table id="comm-admin-table" style="display:none"><thead><tr><th>Section</th><th>Title</th><th>Author</th><th>Category</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="comm-admin-body"></tbody></table></div></div></div>
+<div class="asec" id="sec-tips"><div class="acard"><h2>Tip Desk <em id="tipAdmTotal"></em></h2>
+<div class="tipadm-bar"><button class="btn-p" id="tfnew" onclick="loadTipsAdmin('new')">New</button><button class="btn-s" id="tfchecking" onclick="loadTipsAdmin('checking')">Checking</button><button class="btn-s" id="tfstory" onclick="loadTipsAdmin('story')">Story</button><button class="btn-s" id="tfclosed" onclick="loadTipsAdmin('closed')">Closed</button><button class="btn-s" id="tfall" onclick="loadTipsAdmin('all')">All</button><input class="finput" id="tipAdmSearch" type="text" placeholder="Search tips..." oninput="renderTipsAdmin()"><button class="btn-s" onclick="exportTipsCsv()">Export CSV</button></div>
+<p class="tno" id="tipAdmEmpty">Loading...</p><div id="tipAdmList"></div>
+<p style="font-size:.68rem;color:var(--text-muted);margin-top:.6rem;line-height:1.5">Desk rules: nothing from a tip runs until a document or two independent sources back it. Never publish an accusation from a tip alone. Protect anyone who asked not to be named, including from other sources.</p>
+</div>
+<div class="acard"><h2>You Asked, We Checked <em>(public)</em></h2><p class="tno" id="tipAnsAdmEmpty">Loading...</p><div id="tipAnsAdmList"></div></div></div>
 <div class="asec" id="sec-subs"><div class="acard"><h2>Subscriber database</h2><div style="display:flex;gap:.45rem;margin-bottom:.9rem;flex-wrap:wrap"><button id="sfAll" class="btn-p" onclick="filterSubs('all')">All</button><button id="sfPaid" class="btn-s" onclick="filterSubs('subscriber')">Paid</button><button id="sfFree" class="btn-s" onclick="filterSubs('free')">Free</button></div><p class="tno" id="subs-empty">No registered users yet.</p><div style="overflow-x:auto"><table id="subs-table" style="display:none;min-width:860px"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>City</th><th>State</th><th>Zip</th><th>Age</th><th>Source</th><th>Plan</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="subs-body"></tbody></table></div></div></div>
 <div class="asec" id="sec-breaking"><div class="acard"><h2>Breaking news ticker</h2><div class="frow"><label>Ticker text</label><textarea class="ftxt" id="breakingEditor" style="min-height:75px" placeholder="Breaking news... Use | to separate multiple items"></textarea></div><p style="font-size:.71rem;color:var(--text-muted);margin-bottom:.75rem">Separate multiple headlines with <strong>|</strong></p><div style="display:flex;gap:.55rem;flex-wrap:wrap"><button class="btn-p" onclick="showBreaking()">Show ticker</button><button class="btn-d" onclick="hideBreaking()">Hide ticker</button></div></div></div>
 <div class="asec" id="sec-livestream"><div class="acard"><h2>Livestream control</h2><div class="live-toggle-row"><label class="toggle-switch"><input type="checkbox" id="liveToggle" onchange="updateLiveNavDot()"><span class="toggle-slider"></span></label><span class="toggle-label" id="liveToggleLabel">Stream is <strong>OFF</strong></span></div><div class="frow"><label>YouTube URL</label><input class="finput" id="ls-url" type="text" placeholder="https://www.youtube.com/watch?v=..."></div><div class="frow"><label>Show title</label><input class="finput" id="ls-title" type="text" placeholder="e.g. Hobart City Council -- Live Coverage"></div><div class="frow"><label>Next broadcast (shown when offline)</label><input class="finput" id="ls-next" type="text" placeholder="e.g. Thursday 7:00 PM -- Town Hall Meeting"></div><div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.25rem"><button class="btn-p" onclick="saveLivestream()">Save livestream settings</button></div></div></div>
@@ -1203,7 +1326,7 @@ function updateStatsBar(){const paid=subscribers.filter(s=>s.plan==='subscriber'
 async function incrementArticleViews(id){try{await updateDoc(doc(db,'articles',id),{views:increment(1)});const a=articles.find(x=>x.id===id);if(a)a.views=(a.views||0)+1;}catch(e){}}
 
 function hideAllPages(){
-['readerView','subPage','scramblePage','classifiedsPage','sheShedPage','donorWallPage','adminPanel','livePage','eventsPage'].forEach(id=>{try{const el=$(id);if(el){el.style.display='none';el.classList.remove('open');}}catch(e){}});
+['readerView','subPage','scramblePage','classifiedsPage','sheShedPage','donorWallPage','adminPanel','livePage','eventsPage','tipPage'].forEach(id=>{try{const el=$(id);if(el){el.style.display='none';el.classList.remove('open');}}catch(e){}});
 $('siteNav').style.display='block';$('statsBar').style.display='block';
 $('breakingBar').style.display=$('breakingBar').dataset.active==='1'?'block':'none';
 }
@@ -1386,7 +1509,7 @@ window.clearDonorForm=()=>{['dn-name','dn-msg'].forEach(id=>{const el=$(id);if(e
 window.openSportsHub=()=>{const ov=$('shOverlay');ov.style.display='flex';document.body.style.overflow='hidden';if(!$('shFrame').getAttribute('data-loaded')){$('shFrame').src='sportshub.html';$('shFrame').setAttribute('data-loaded','1');}};
 window.closeSportsHub=()=>{$('shOverlay').style.display='none';document.body.style.overflow='';};
 
-window.toggleAdmin=()=>{if(!adminOpen&&!editorUnlocked){$('editorOverlay').classList.add('open');return;}adminOpen=!adminOpen;if(adminOpen){hideAllPages();$('siteNav').style.display='none';$('statsBar').style.display='none';$('breakingBar').style.display='none';$('adminPanel').classList.add('open');$('adminPanel').style.display='flex';}else{$('adminPanel').classList.remove('open');$('adminPanel').style.display='none';showReader();}};
+window.toggleAdmin=()=>{if(!adminOpen&&!editorUnlocked){$('editorOverlay').classList.add('open');return;}adminOpen=!adminOpen;if(adminOpen){hideAllPages();$('siteNav').style.display='none';$('statsBar').style.display='none';$('breakingBar').style.display='none';$('adminPanel').classList.add('open');$('adminPanel').style.display='flex';try{window.refreshTipCount();}catch(e){}}else{$('adminPanel').classList.remove('open');$('adminPanel').style.display='none';showReader();}};
 window.closeEditorLogin=()=>{$('editorOverlay').classList.remove('open');$('eUser').value='';$('ePass').value='';$('eErr').style.display='none';};
 window.tryEditorLogin=async()=>{
 const email=$('eUser').value.trim(),pass=$('ePass').value;
@@ -1411,7 +1534,7 @@ if(new URLSearchParams(window.location.search).get('subscribed')==='true')return
 // gate already covers this job -- don't stack a second popup on top of it.
 const waStage=document.getElementById('stage');
 if(waStage&&waStage.style.display!=='none')return;
-setTimeout(()=>{if(!currentUser)$('welcomeOverlay').classList.add('open');},1800);
+setTimeout(()=>{const tp=$('tipPage');if(!currentUser&&!(tp&&tp.style.display==='block'))$('welcomeOverlay').classList.add('open');},1800);
 }
 
 window.copyArticleLink=()=>{const url=window.location.origin+window.location.pathname+'?article='+currentArtId;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>toast('Link copied!')).catch(()=>toast('Could not copy link.'));}else toast('Copy not supported.');};
@@ -1587,6 +1710,7 @@ document.querySelectorAll('.ambtn').forEach(b=>b.classList.remove('active'));
 btn.classList.add('active');
 if(id==='comments')loadComments('pending');
 if(id==='community')loadCommunityAdmin('pending');
+if(id==='tips')loadTipsAdmin(tipAdmFilter||'new');
 if(id==='livestream')loadLivestreamAdmin();
 if(id==='events')loadEventsAdmin();
 if(id==='donors')loadDonorsAdmin();
@@ -1736,6 +1860,116 @@ loading(false);
 };
 window.approveCommPost=async id=>{loading(true);try{await updateDoc(doc(db,'communityPosts',id),{status:'approved'});toast('Post approved.');loadCommunityAdmin('pending');}catch(e){toast('Error.');}loading(false);};
 window.deleteCommPost=async id=>{if(!confirm('Delete this post?'))return;loading(true);try{await deleteDoc(doc(db,'communityPosts',id));toast('Deleted.');loadCommunityAdmin('pending');}catch(e){toast('Error.');}loading(false);};
+
+// ===== Tip Desk: "Send It to the Desk" public tip line + editor desk =====
+const TIP_SITE='https://ironsilkweekly.com/';
+const TIP_STATUSES={new:'New',checking:'Checking',story:'Story',closed:'Closed'};
+const TIP_STATUS_PUBLIC={new:'Received. It is on the desk and waiting for an editor.',checking:'An editor is checking it out now.',story:'It turned into a story, or is becoming one.',closed:'We looked into it and closed it out.'};
+const TIP_NAME_LBL={yes:'Yes, name them',no:"Don't name",anon:'Anonymous'};
+const TIP_IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+const TIP_CODE_RE=/^ISW-[A-Z0-9]{5}$/;
+const tipParams=new URLSearchParams(window.location.search);
+let pendingTip=tipParams.has('tip')||window.location.hash==='#tip';
+const tipSource=(tipParams.get('src')||'').replace(/[^a-z0-9_-]/gi,'').slice(0,24).toLowerCase();
+const tipCodePrefill=(tipParams.get('tip')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,12);
+let tipPhotos=[],tipOpenedAt=0,tipAllAdmin=[],tipAdmFilter='new';
+function tipMakeCode(){const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';try{const r=new Uint32Array(5);crypto.getRandomValues(r);for(let i=0;i<5;i++)s+=al[r[i]%al.length];}catch(e){for(let i=0;i<5;i++)s+=al[Math.floor(Math.random()*al.length)];}return 'ISW-'+s;}
+function tipLS(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function tipLSSet(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
+window.showTipDesk=btn=>{hideAllPages();$('tipPage').style.display='block';document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));const nb=btn||$('tipNavBtn');if(nb)nb.classList.add('active');tipOpenedAt=Date.now();renderMyTips();loadTipAnswers();window.scrollTo(0,0);};
+window.tipCountChars=()=>{$('tip-what-count').textContent=$('tip-what').value.length;};
+function tipNameOkVal(){const r=document.querySelector('input[name="tipNameOk"]:checked');return r?r.value:'no';}
+window.tipNameToggle=()=>{$('tip-name-row').style.display=tipNameOkVal()==='yes'?'':'none';};
+function tipCompress(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('read'));fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('img'));img.onload=()=>{let max=1280,q=0.72,out='';for(let i=0;i<7;i++){let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;const sc=Math.min(1,max/Math.max(w,h,1));w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);out=c.toDataURL('image/jpeg',q);if(out.length<=280000)break;max=Math.round(max*0.8);q=Math.max(0.45,q-0.07);}res(out);};img.src=fr.result;};fr.readAsDataURL(file);});}
+function renderTipThumbs(){$('tipThumbs').innerHTML=tipPhotos.map((p,i)=>'<div class="tip-thumb"><img src="'+p+'" alt="Photo '+(i+1)+'" onclick="tipZoom(this.src)"><button type="button" aria-label="Remove photo" onclick="tipRemovePhoto('+i+')">X</button></div>').join('');$('tipDrop').style.display=tipPhotos.length>=3?'none':'';}
+window.tipAddPhotos=async inp=>{const files=Array.from(inp.files||[]);inp.value='';const room=3-tipPhotos.length;if(room<=0){toast('Up to 3 photos per tip.');return;}if(files.length>room)toast('Only the first '+room+' added. Up to 3 photos per tip.');loading(true);for(const f of files.slice(0,room)){if(f.type&&!/^image\//.test(f.type)){toast('Photos and screenshots only.');continue;}if(f.size>25*1024*1024){toast('That photo is too big.');continue;}try{const d=await tipCompress(f);if(!TIP_IMG_RE.test(d)||d.length>300000){toast('That photo is too big. Try a screenshot of it.');continue;}tipPhotos.push(d);}catch(e){toast("That photo didn't work. Try a screenshot of it.");}}loading(false);renderTipThumbs();};
+window.tipRemovePhoto=i=>{tipPhotos.splice(i,1);renderTipThumbs();};
+window.tipZoom=src=>{if(!TIP_IMG_RE.test(String(src||'')))return;$('tipImgBig').src=src;$('tipImgOverlay').classList.add('open');};
+window.submitTip=async()=>{
+const err=$('tip-err');err.style.display='none';
+const showErr=m=>{err.textContent=m;err.style.display='block';};
+const what=$('tip-what').value.trim();const nameOk=tipNameOkVal();const name=nameOk==='yes'?$('tip-name').value.trim():'';
+if(what.length<10){showErr('Tell us a little more. A sentence or two is plenty.');return;}
+if(nameOk==='yes'&&!name){showErr('Add your name, or pick "Don\'t name me".');return;}
+if($('tip-website').value){tipShowDone(tipMakeCode());return;}
+if(Date.now()-tipOpenedAt<4000){showErr('One second... then tap send again.');return;}
+const now=Date.now();const log=tipLS('iswTipLog').filter(t=>typeof t==='number'&&now-t<86400000);
+if(log.length&&now-log[log.length-1]<45000){showErr('Give it a minute before sending another tip.');return;}
+if(log.length>=6){showErr('That is a lot of tips for one day. Thank you! Send the rest tomorrow.');return;}
+const code=tipMakeCode();const btn=$('tip-send-btn');btn.disabled=true;btn.textContent='Sending...';loading(true);
+try{
+await addDoc(collection(db,'tips'),{code:code,what:what.slice(0,2000),town:$('tip-town').value||'',type:$('tip-type').value||'',photos:tipPhotos.slice(0,3),contact:$('tip-contact').value.trim().slice(0,120),nameOk:nameOk,name:name.slice(0,80),status:'new',notes:'',ts:now,date:today(),source:tipSource||'web'});
+log.push(now);tipLSSet('iswTipLog',log);
+const mine=tipLS('iswMyTips');mine.unshift({code:code,date:today()});tipLSSet('iswMyTips',mine.slice(0,10));
+tipShowDone(code);renderMyTips();
+}catch(e){showErr('That did not go through. Check your connection and try again. If photos are attached, try one fewer.');}
+btn.disabled=false;btn.textContent='Send it to the desk';loading(false);
+};
+function tipShowDone(code){$('tipFormBody').style.display='none';$('tipDone').style.display='block';$('tipDoneCode').textContent=code;try{$('tipFormCard').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+window.tipReset=()=>{['tip-what','tip-contact','tip-name','tip-website'].forEach(id=>$(id).value='');$('tip-town').value='';$('tip-type').value='';tipPhotos=[];renderTipThumbs();const r=document.querySelector('input[name="tipNameOk"][value="no"]');if(r)r.checked=true;window.tipNameToggle();window.tipCountChars();$('tip-err').style.display='none';$('tipDone').style.display='none';$('tipFormBody').style.display='';tipOpenedAt=Date.now();};
+function tipCopy(txt,msg){try{navigator.clipboard.writeText(txt).then(()=>toast(msg),()=>window.prompt('Copy this:',txt));}catch(e){window.prompt('Copy this:',txt);}}
+window.tipCopyCode=()=>tipCopy($('tipDoneCode').textContent,'Tip number copied.');
+window.tipCopyLink=()=>tipCopy(TIP_SITE+'?tip','Tip line link copied.');
+window.tipShareLink=()=>{const u=TIP_SITE+'?tip&src=share';if(navigator.share){navigator.share({title:'Send It to the Desk | IronSilk Weekly',text:'See something in Kiowa County that needs a closer look? Send it to the desk.',url:u}).catch(()=>{});}else tipCopy(u,'Tip line link copied.');};
+window.lookupTip=async c=>{
+const code=String(typeof c==='string'?c:$('tip-lookup-code').value).toUpperCase().replace(/\s/g,'');$('tip-lookup-code').value=code;
+const box=$('tipLookupResult');box.style.display='block';
+if(!TIP_CODE_RE.test(code)){box.textContent='That does not look like a tip number. It starts with ISW- and has five letters or numbers after it.';return;}
+box.textContent='Checking...';
+try{const s=await getDoc(doc(db,'tipStatus',code));
+if(s.exists()){const d=s.data()||{};const st=TIP_STATUSES[d.status]?d.status:'new';box.innerHTML='<span class="tst '+st+'">'+TIP_STATUSES[st]+'</span> <strong style="font-family:Courier New,monospace">'+esc(code)+'</strong><div style="margin-top:.35rem">'+esc(TIP_STATUS_PUBLIC[st])+'</div>'+(d.note?'<div style="margin-top:.35rem"><strong>From the editor:</strong> '+esc(d.note)+'</div>':'')+(d.updated?'<div style="margin-top:.3rem;font-size:.66rem;color:var(--text-muted)">Updated '+esc(d.updated)+'</div>':'');}
+else{box.innerHTML='<span class="tst new">New</span> <strong style="font-family:Courier New,monospace">'+esc(code)+'</strong><div style="margin-top:.35rem">If this number came from this tip line, it is on the desk and no editor has updated it yet. Check back soon.</div>';}
+}catch(e){box.textContent='Could not check right now. Try again in a minute.';}
+};
+function renderMyTips(){const el=$('tipMine');if(!el)return;const mine=tipLS('iswMyTips');if(!mine.length){el.innerHTML='';return;}el.innerHTML='<div style="font-size:.64rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-top:.4rem">Tips sent from this device</div>'+mine.map(t=>{const c=String((t&&t.code)||'').replace(/[^A-Z0-9-]/g,'');return c?'<div class="tip-mine-row"><span>'+esc(t.date||'')+'</span><button onclick="lookupTip(\''+c+'\')">'+c+'</button></div>':'';}).join('');}
+function tipAnsHtml(a){const aid=String(a.articleId||'').replace(/[^A-Za-z0-9_-]/g,'');const link=aid?' &middot; <a href="?article='+aid+'">Read the story</a>':'';return '<div class="tip-ans"><div class="q">'+esc(a.q)+'</div><div class="a">'+esc(a.a)+'</div><div class="m">'+esc(a.town||'Kiowa County')+' &middot; '+esc(a.date||'')+(a.askedBy?' &middot; Asked by '+esc(a.askedBy):'')+link+'</div></div>';}
+async function loadTipAnswers(){const el=$('tipAnswersList');if(!el)return;try{const snap=await getDocs(query(collection(db,'tipAnswers'),orderBy('ts','desc')));const list=[];snap.forEach(d=>list.push({...d.data(),id:d.id}));if(!list.length){el.innerHTML='<p class="tno">Answers to your tips post here. Yours could be the first one.</p>';return;}el.innerHTML=list.slice(0,20).map(tipAnsHtml).join('');}catch(e){el.innerHTML='<p class="tno">Answers to your tips post here.</p>';}}
+// ----- Editor side -----
+async function fetchTipsAdmin(){const snap=await getDocs(query(collection(db,'tips'),orderBy('ts','desc')));const all=[];snap.forEach(d=>all.push({...d.data(),id:d.id}));tipAllAdmin=all;return all;}
+function tipCounts(){const c={new:0,checking:0,story:0,closed:0};tipAllAdmin.forEach(t=>{c[TIP_STATUSES[t.status]?t.status:'new']++;});return c;}
+window.refreshTipCount=async()=>{if(!editorUnlocked)return;try{await fetchTipsAdmin();const c=tipCounts();const el=$('st-tips');if(el)el.textContent=c.new;const d=$('tipDashSub');if(d)d.textContent=tipAllAdmin.length+' total, '+c.checking+' being checked, '+c.story+' became stories';}catch(e){const d=$('tipDashSub');if(d)d.textContent='Open the Tip Desk to see tips.';}};
+function updateTipFilterCounts(){const c=tipCounts();Object.keys(c).forEach(k=>{const b=$('tf'+k);if(b)b.textContent=TIP_STATUSES[k]+' ('+c[k]+')';});const a=$('tfall');if(a)a.textContent='All ('+tipAllAdmin.length+')';const st=$('st-tips');if(st)st.textContent=c.new;}
+window.openTipDeskAdmin=()=>{const b=$('ambtnTips');if(b)window.showSec('tips',b);};
+window.loadTipsAdmin=async filter=>{tipAdmFilter=filter||tipAdmFilter;['new','checking','story','closed','all'].forEach(f=>{const b=$('tf'+f);if(b)b.className=f===tipAdmFilter?'btn-p':'btn-s';});loading(true);try{await fetchTipsAdmin();window.renderTipsAdmin();updateTipFilterCounts();}catch(e){$('tipAdmEmpty').style.display='';$('tipAdmEmpty').textContent='Could not load tips. Check that the Firestore rules let the editor account read the tips collection.';$('tipAdmList').innerHTML='';}loading(false);loadTipAnswersAdmin();};
+function tipSafeId(v){return String(v||'').replace(/[^A-Za-z0-9_-]/g,'');}
+function tipContactLinks(c){c=String(c||'').trim();if(!c)return '<b>none left</b>';if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))return '<a href="mailto:'+esc(c)+'?subject='+encodeURIComponent('Your tip to IronSilk Weekly')+'">'+esc(c)+'</a>';const d=c.replace(/[^0-9+]/g,'');if(d.replace(/\D/g,'').length>=7)return '<a href="tel:'+esc(d)+'">'+esc(c)+'</a> &middot; <a href="sms:'+esc(d)+'">Text</a>';return esc(c);}
+function tipAdmCard(t){const st=TIP_STATUSES[t.status]?t.status:'new';const id=tipSafeId(t.id);const photos=(Array.isArray(t.photos)?t.photos:[]).filter(p=>typeof p==='string'&&TIP_IMG_RE.test(p));
+return '<div class="tipadm '+st+'" id="tipc-'+id+'">'
++'<div class="tipadm-hd"><span><strong>'+esc(t.code||'')+'</strong> &middot; '+esc(t.date||'')+(t.source&&t.source!=='web'?' &middot; via '+esc(t.source):'')+'</span><span class="tst '+st+'">'+TIP_STATUSES[st]+'</span></div>'
++'<div class="tipadm-what">'+esc(t.what)+'</div>'
++'<div class="tipadm-meta"><span>Town: <b>'+esc(t.town||'Not given')+'</b></span><span>Type: <b>'+esc(t.type||'Not given')+'</b></span><span>Name: <b>'+esc(TIP_NAME_LBL[t.nameOk]||"Don't name")+(t.nameOk==='yes'&&t.name?' ('+esc(t.name)+')':'')+'</b></span><span>Contact: '+tipContactLinks(t.contact)+'</span></div>'
++(photos.length?'<div class="tip-thumbs" style="margin:0 0 .6rem">'+photos.map((p,i)=>'<div class="tip-thumb"><img src="'+p+'" alt="Tip photo '+(i+1)+'" onclick="tipZoom(this.src)"></div>').join('')+'</div>':'')
++(t.notes?'<div class="tipadm-meta"><span>Your notes: <b>'+esc(t.notes)+'</b></span></div>':'')
++'<div class="tipadm-act"><select class="fsel" aria-label="Tip status" onchange="setTipStatus(\''+id+'\',this.value)">'+Object.keys(TIP_STATUSES).map(k=>'<option value="'+k+'"'+(k===st?' selected':'')+'>'+TIP_STATUSES[k]+'</option>').join('')+'</select><button class="btn-s" onclick="tipToggle(\'tipm-'+id+'\')">Notes and reply</button><button class="btn-s" onclick="tipStartDraft(\''+id+'\')">Start a draft</button><button class="btn-s" onclick="tipStartAnswer(\''+id+'\')">Answer publicly</button><button class="btn-d" onclick="deleteTip(\''+id+'\')">Delete</button></div>'
++'<div class="tipadm-more" id="tipm-'+id+'"><div class="frow"><label>Private notes (only you see these)</label><textarea class="ftxt" id="tipn-'+id+'" style="min-height:70px">'+esc(t.notes||'')+'</textarea></div><div class="frow"><label>Note to the sender (shows when they look up '+esc(t.code||'')+')</label><input class="finput" id="tipp-'+id+'" type="text" maxlength="280" value="'+esc(t.publicNote||'')+'" placeholder="e.g. Thanks. We asked the city for the records."></div><button class="btn-p" onclick="saveTipNotes(\''+id+'\')">Save</button></div>'
++'<div class="tipadm-more" id="tipa-'+id+'"><div class="frow"><label>You asked (plain words, no names or accusations)</label><input class="finput" id="tipaq-'+id+'" type="text" maxlength="200"></div><div class="frow"><label>We checked (what you found)</label><textarea class="ftxt" id="tipaa-'+id+'" style="min-height:80px" maxlength="1500"></textarea></div><div class="frow"><label>Link a published story (optional)</label><select class="fsel" id="tipas-'+id+'"><option value="">No story link</option>'+articles.filter(a=>a.status==='published').slice(0,40).map(a=>'<option value="'+esc(a.id)+'">'+esc(String(a.headline||'').slice(0,80))+'</option>').join('')+'</select></div>'+(t.nameOk==='yes'&&t.name?'<label style="display:flex;gap:.4rem;align-items:center;font-size:.72rem;color:var(--text-muted);margin-bottom:.55rem"><input type="checkbox" id="tipan-'+id+'"> Credit "Asked by '+esc(t.name)+'"</label>':'')+'<button class="btn-p" onclick="publishTipAnswer(\''+id+'\')">Post to You Asked, We Checked</button> <button class="btn-s" onclick="tipToggle(\'tipa-'+id+'\')">Cancel</button></div>'
++'</div>';}
+window.renderTipsAdmin=()=>{const q=($('tipAdmSearch').value||'').toLowerCase().trim();let list=tipAllAdmin.filter(t=>tipAdmFilter==='all'||(TIP_STATUSES[t.status]?t.status:'new')===tipAdmFilter);if(q)list=list.filter(t=>[t.code,t.what,t.town,t.type,t.contact,t.name,t.notes,t.source].join(' ').toLowerCase().indexOf(q)>-1);const empty=$('tipAdmEmpty'),box=$('tipAdmList');if(!list.length){empty.style.display='';empty.textContent=q?'No tips match that search.':(tipAdmFilter==='all'?'No tips yet. Share the tip line to bring in the first ones.':'No '+TIP_STATUSES[tipAdmFilter].toLowerCase()+' tips.');box.innerHTML='';return;}empty.style.display='none';box.innerHTML=list.map(tipAdmCard).join('');};
+window.tipToggle=elId=>{const el=$(elId);if(el)el.classList.toggle('open');};
+async function tipSyncStatus(t){if(!TIP_CODE_RE.test(t.code||''))return;await setDoc(doc(db,'tipStatus',t.code),{status:TIP_STATUSES[t.status]?t.status:'new',note:String(t.publicNote||'').slice(0,280),updated:today()});}
+window.setTipStatus=async(id,st)=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t||!TIP_STATUSES[st])return;loading(true);try{await updateDoc(doc(db,'tips',t.id),{status:st,updatedTs:Date.now()});t.status=st;await tipSyncStatus(t);toast('Marked '+TIP_STATUSES[st]+'.');updateTipFilterCounts();window.renderTipsAdmin();}catch(e){toast('Could not update the tip.');}loading(false);};
+window.saveTipNotes=async id=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t)return;const notes=$('tipn-'+id).value.trim().slice(0,4000),pn=$('tipp-'+id).value.trim().slice(0,280);loading(true);try{await updateDoc(doc(db,'tips',t.id),{notes:notes,publicNote:pn,updatedTs:Date.now()});t.notes=notes;t.publicNote=pn;await tipSyncStatus(t);toast('Saved.');window.renderTipsAdmin();}catch(e){toast('Could not save.');}loading(false);};
+const TIP_CAT_MAP={'Government and spending':'Civics','Roads and infrastructure':'Local','Schools and youth':'Community','Business':'Business','Events':'Events','Sports':'Local',"Something's broken":'Local','Good news':'Community'};
+window.tipStartDraft=async id=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t)return;if($('w-headline').value.trim()||$('w-body').value.trim()){if(!confirm('The Write article form has text in it. Replace it with this tip?'))return;}
+try{window.clearEditor();}catch(e){}
+$('w-cat').value=TIP_CAT_MAP[t.type]||'Local';
+$('w-excerpt').value='';
+$('w-body').value='[TIP '+(t.code||'')+' | '+(t.date||'')+' | '+(t.town||'Town not given')+' | '+(t.type||'Type not given')+']\n\n'+(t.what||'')+'\n\n--- Reporting checklist (delete everything from here before publishing) ---\n[ ] Document in hand:\n[ ] Source 1:\n[ ] Source 2:\n[ ] Asked the other side for comment:\n'+(t.nameOk==='yes'?'[ ] Tipster OK with being named'+(t.name?' as '+t.name:'')+'\n':'[ ] Tipster asked NOT to be named. Keep them out of the story and away from other sources.\n');
+if((t.status||'new')==='new'){try{await updateDoc(doc(db,'tips',t.id),{status:'checking',updatedTs:Date.now()});t.status='checking';await tipSyncStatus(t);updateTipFilterCounts();}catch(e){}}
+const wb=document.querySelector('.ambtn[onclick*="\'write\'"]');window.showSec('write',wb||document.querySelectorAll('.ambtn')[2]);
+try{$('w-headline').focus();}catch(e){}
+toast('Tip loaded into Write article. Marked Checking.');};
+window.tipStartAnswer=id=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t)return;const q=$('tipaq-'+id);if(q&&!q.value)q.value=String(t.what||'').replace(/\s+/g,' ').slice(0,160);window.tipToggle('tipa-'+id);};
+window.publishTipAnswer=async id=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t)return;const q=$('tipaq-'+id).value.trim(),a=$('tipaa-'+id).value.trim();if(!q||!a){toast('Fill in both: what they asked, and what you found.');return;}
+const cr=$('tipan-'+id);const aid=tipSafeId($('tipas-'+id).value);
+const data={q:q.slice(0,200),a:a.slice(0,1500),town:t.town||'',date:today(),ts:Date.now(),articleId:aid,askedBy:(cr&&cr.checked&&t.nameOk==='yes')?String(t.name||'').slice(0,80):''};
+if(!confirm('Post this to the public tip page? Everyone will see it.'))return;
+loading(true);try{await addDoc(collection(db,'tipAnswers'),data);const ns=aid?'story':(t.status==='story'?'story':'closed');if(t.status!==ns){await updateDoc(doc(db,'tips',t.id),{status:ns,updatedTs:Date.now()});t.status=ns;}await tipSyncStatus(t);toast('Posted to You Asked, We Checked.');updateTipFilterCounts();window.renderTipsAdmin();loadTipAnswersAdmin();}catch(e){toast('Could not post.');}loading(false);};
+window.deleteTip=async id=>{const t=tipAllAdmin.find(x=>tipSafeId(x.id)===id);if(!t)return;if(!confirm('Delete tip '+(t.code||'')+' for good? This cannot be undone.'))return;loading(true);try{await deleteDoc(doc(db,'tips',t.id));if(TIP_CODE_RE.test(t.code||'')){try{await deleteDoc(doc(db,'tipStatus',t.code));}catch(e){}}tipAllAdmin=tipAllAdmin.filter(x=>x!==t);toast('Tip deleted.');updateTipFilterCounts();window.renderTipsAdmin();}catch(e){toast('Could not delete.');}loading(false);};
+async function loadTipAnswersAdmin(){const el=$('tipAnsAdmList'),em=$('tipAnsAdmEmpty');if(!el||!em)return;try{const snap=await getDocs(query(collection(db,'tipAnswers'),orderBy('ts','desc')));const list=[];snap.forEach(d=>list.push({...d.data(),id:d.id}));if(!list.length){em.style.display='';em.textContent='Nothing posted yet. Use Answer publicly on a tip.';el.innerHTML='';return;}em.style.display='none';el.innerHTML='<div class="tip-answers">'+list.map(a=>'<div>'+tipAnsHtml(a)+'<button class="tbtn reject" style="margin-top:.25rem" onclick="deleteTipAnswer(\''+tipSafeId(a.id)+'\')">Remove from public page</button></div>').join('')+'</div>';}catch(e){em.style.display='';em.textContent='Could not load answers.';}}
+window.deleteTipAnswer=async id=>{if(!confirm('Remove this answer from the public tip page?'))return;loading(true);try{await deleteDoc(doc(db,'tipAnswers',id));toast('Removed.');loadTipAnswersAdmin();}catch(e){toast('Could not remove.');}loading(false);};
+window.exportTipsCsv=()=>{if(!tipAllAdmin.length){toast('No tips to export.');return;}const cols=['code','date','status','town','type','what','contact','nameOk','name','source','notes','publicNote'];const cell=v=>{let s=String(v==null?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const rows=[cols.join(',')].concat(tipAllAdmin.map(t=>cols.map(c=>cell(t[c])).join(',')));const blob=new Blob([rows.join('\r\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ironsilk-tips-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+// ===== end Tip Desk =====
 
 window.doSearch=()=>{
 const q=$('searchInput').value.trim().toLowerCase();
@@ -2139,6 +2373,7 @@ onSnapshot(query(collection(db,'communityPosts'),orderBy('ts','desc')),snap=>{co
 }catch(e){toast('Database connection error.');}
 loading(false);
 showReader();
+if(pendingTip){pendingTip=false;window.showTipDesk(null);if(TIP_CODE_RE.test(tipCodePrefill))window.lookupTip(tipCodePrefill);}
 checkStripeReturn();
 maybeShowWelcomePopup();
 }
