@@ -20,7 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: autopilot
+          # Dec 13 · desk (the character coins) and brand (the badge, app shots) too, as the daily video has it: the post videos draw them
+          sparse-checkout: |
+            autopilot
+            desk
+            brand
       # Dec 7 · Chris's own tracks under the post videos too, from this repo's `soundtrack` branch (the same place the daily video
       # reads), with the run's built-in token: nothing to set up. If it can't be read, the posts get the machine sounds only.
       - uses: actions/checkout@v5
