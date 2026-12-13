@@ -9,10 +9,13 @@ const KEY = Buffer.from(require('crypto').randomBytes(32)).toString('base64');
 const card = () => ({ v: 1, lastRun: Date.now() - 10 * 60e3, runs: 7, pubSig: {}, posts: { [day]: { d: day, chat: '-100', ids: [11], parts: ['Card ⟦m:a⟧ COL ML · ⟦m:b⟧ NYR/PIT o6.5'],
   legs: [{ k: 'a', sp: 'nhl', game: 'COL@BOS', pick: 'COL ML', label: 'COL ML', kind: 'ML' }, { k: 'b', sp: 'nhl', game: 'NYR@PIT', pick: 'Over 6.5', label: 'NYR/PIT Over 6.5', kind: 'Total' }],
   recapPlan: { day, best: [{ k: 'a', price: -120 }, { k: 'b', price: -110 }] }, postedTs: Date.now() - 36e5, st: {}, sent: {}, recap: false, worker: true } } });
+/* Dec 13 · The Broadcast (PR 57) draws each card for ~20 s wherever ffmpeg is installed, which eats this loop's short relay budgets
+   before the results, the ✅ and the recaps land. This test is about the relay loop, so it posts the quick classic clip;
+   broadcast1213_test.mjs tests The Broadcast itself. */
 function run(name, envx, files) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-' + name + '-'));
   const F = files || { 'init.json': card() }; for (const [f, v] of Object.entries(F)) if (v) fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
   const env = { PATH: process.env.PATH, AUTOPILOT_KEY: KEY, TG_BOT_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'g', GITHUB_EVENT_NAME: 'schedule', STATE_REPO: 's/site',
-    RELAY_BUDGET_MS: '1300', RELAY_STEP_MS: '110', RELAY_MARGIN_MS: '40', LOUNGE: 'off', REELS: 'off', MOCK_DIR: dir, ...envx };
+    RELAY_BUDGET_MS: '1300', RELAY_STEP_MS: '110', RELAY_MARGIN_MS: '40', LOUNGE: 'off', REELS: 'off', POST_VIDEO_LOOK: 'classic', MOCK_DIR: dir, ...envx };
   const r = spawnSync(process.execPath, ['-r', path.join(W, 'relayloop_mock.cjs'), path.join(W, 'autopilot/worker.mjs')], { env, encoding: 'utf8', timeout: 30000 });
   let o = null; try { o = JSON.parse(fs.readFileSync(path.join(dir, 'out.json'), 'utf8')); } catch (e) { }
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
