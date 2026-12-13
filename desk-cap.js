@@ -24,9 +24,13 @@ const capOn=d=>!!d&&String(d).slice(0,10)>=capFrom();
 const capId=x=>[x.sp,x.game,String(x.date||'').slice(0,10),x.voice,x.market==='moneyline'?'ml':x.market].join('|');
 const capGame=x=>x.sp+'|'+x.game;
 /* the number the gate went by: the market's from Dec 12, else the Coach's clipboard, else the call's own */
-function capRank(x){try{if(typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null&&isFinite(q))return+q;}}catch(e){}
-  try{const c=typeof coachOk==='function'?coachOk(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
-  try{const c=typeof confOf==='function'?confOf(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}return 0;}
+/* v3.5.75 · Dec 13 audit: the seats go by the character's OWN confidence (coachOk, then confOf), the market's no-vig chance only
+   when it has none. Ranked by the market chance, every character took the same three biggest favorites (SEA, HOU, UCLA at
+   about -400 on Dec 13), and over Nov 7-Dec 12 picking each character's biggest favorites came out -22.1u against -15.8u
+   for its own confidence (312 seats each). */
+function capRank(x){try{const c=typeof coachOk==='function'?coachOk(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
+  try{const c=typeof confOf==='function'?confOf(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
+  try{if(typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null&&isFinite(q))return+q;}}catch(e){}return 0;}
 const capStarted=x=>{if(!x)return false;if(x.graded||x.hit!=null||x.push)return true;try{return typeof deskStarted==='function'&&!!deskStarted(x);}catch(e){return false;}};
 /* PURE · C: the day's official calls for one character. kept: the seats already taken (ids), or null. Returns up to n ids:
    the kept ones that are still official first, then the best of the rest, one per game, skipping any whose game has started. */
