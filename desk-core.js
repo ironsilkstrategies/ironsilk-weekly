@@ -1689,6 +1689,13 @@ function pubBx(V,d){const lo60=dayShift(d,-60),lo7=dayShift(d,-7),G=new Map(),W=
   const wk={};Object.entries(W).forEach(([k,L])=>{const b=Object.entries(L).filter(([,o])=>o[0]+o[1]>=3&&o[2]>0).sort((x,y)=>y[1][2]-x[1][2]||y[1][0]-x[1][0])[0];if(b)wk[k]=[b[0],b[1][0],b[1][1],+b[1][2].toFixed(1)];});
   const nm={};pr.forEach(o=>{nm[o[0]]=charName(o[0]);nm[o[1]]=charName(o[1]);});Object.values(wk).forEach(o=>{nm[o[0]]=charName(o[0]);});
   return{pr,wk,nm};}
+/* v3.5.81 · Dec 13, 1:26 PM: the machine showed a blank screen after 3.5.80. pubBx reads up to 60 days of the ledger (about 3 s on a phone
+   with a big ledger), so it never runs while the board is built: it runs 20 s later, off to the side, once every 30 minutes, and the board
+   carries the last result (none until the first run). */
+let PUB_BX={d:'',ts:0,v:null,busy:0};
+function pubBxLater(V,d){const fresh=PUB_BX.d===d&&Date.now()-PUB_BX.ts<30*60e3;
+  if(!fresh&&!PUB_BX.busy){PUB_BX.busy=1;setTimeout(()=>{try{PUB_BX.v=pubBx(V,d);}catch(e){PUB_BX.v=null;}PUB_BX.d=d;PUB_BX.ts=Date.now();PUB_BX.busy=0;},20e3);}
+  return PUB_BX.d===d?PUB_BX.v:null;}
 function pubBoard0(V,d){const R=slotGames();const last=dayShift(d,6);const VI=new Map(),cast={};const r3=x=>x!=null&&isFinite(+x)?+(+x).toFixed(3):null;
   V.forEach(c=>{if(!c||!shownV(c.voice))return;const day=String(c.date).slice(0,10);if(day<d||day>last)return;const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;   /* v3.5.6 · heirs too (they show; they don't vote) */
     const key=c.sp+'|'+c.game+'|'+day;const a=VI.get(key);if(a)a.push(c);else VI.set(key,[c]);});
@@ -1723,7 +1730,7 @@ function pubBoard0(V,d){const R=slotGames();const last=dayShift(d,6);const VI=ne
       (half[m]=half[m]||[]).push({v:use(x.voice),s:x.side,pick:x.pick,price:x.price!=null?+x.price:null,p:x.q!=null?r3(x.q):null,o:(()=>{try{return halfOfficial(R,x)?1:0;}catch(e){return 0;}})(),w:R?R.w:0,l:R?R.l:0,u:R&&isFinite(+R.u)?+(+R.u).toFixed(1):0,hit:x.graded?(x.hit==null?null:x.hit):null});});   /* v3.5.24 · u: the public Slate's 💰 Winning & up reads it */
     return{sp:g.sp,game:g.game,gl:gameLabel(g.sp,g.game),start:g.start,day:g.day,st:g.st,picks,calls,...(Object.keys(sc).length?{sc}:{}),...(fx?{fx}:{}),...(Object.keys(half).length?{half}:{})};}).filter(g=>g.picks.length||Object.keys(g.calls).length||g.half);
   const fc=pubForecast();
-  const bx=(()=>{try{return pubBx(V,d);}catch(e){return null;}})();
+  const bx=pubBxLater(V,d);
   return{d,games,cast,heavy:typeof BT_HEAVY!=='undefined'?BT_HEAVY:-500,...(fc?{fc}:{}),...(bx?{bx}:{})};}
 /* v3.1.7 · Nov 21, Chris: "can the forecast emoji be on game picks on the slate so I know if I should stay away or it's working?"
    The Forecast's weather (desk-fcst.js) for every game lane (sport · bet type · side) rides on the public board, keyed the way the
