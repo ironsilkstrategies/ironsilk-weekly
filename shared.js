@@ -3627,7 +3627,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261213b',DESK_VER='3.5.74';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261213c',DESK_VER='3.5.75';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -16595,7 +16595,7 @@ function best5RecheckFix(){const L=best5Recheck();if(!L.length)return 0;const lo
     const id=['best',c.sp,c.game,c.d,c.pick].join('|');const v=V.find(y=>y&&y.id===id);if(v){if(c.now==='P'){v.push=true;v.hit=null;v.units=0;}else{v.push=false;v.hit=c.now==='W';v.units=v.hit?_vProfit(v.price):-1;}}});
   if(n){set('d4.best5log',log);set(VOICES_KEY,V);}return n;}
 function best5Grade(){const S=get(BEST5_KEY,{});const log=get('d4.best5log',{})||{};let n=0;
-  const slim=x=>({sp:x.sp,game:x.game,pick:x.pick,price:x.price,p:x.p,m:x.m,sd:x.sd,line:x.line,gid:x.gid,main:!!x.main,ev:x.ev,color:x.color,unan:!!x.unan,chars:x.chars||[],start:x.start||''});
+  const slim=x=>({sp:x.sp,game:x.game,pick:x.pick,price:x.price,p:x.p,m:x.m,sd:x.sd,line:x.line,gid:x.gid,main:!!x.main,ev:x.ev,color:x.color,unan:!!x.unan,chars:x.chars||[],start:x.start||'',...(x.snp&&x.snp.length?{snp:x.snp.slice()}:{}),...(x.fill?{fill:true}:{})});
   if(S&&S.d&&S.locked&&(!log[S.d]||log[S.d].reopened)){const sides=(S.sides||[]).map(slim),totals=(S.totals||[]).map(slim);
     log[S.d]={sides,totals,picks:sides.length||totals.length?[...sides,...totals]:(S.picks||[]).map(slim),props:(S.props||[]).map(x=>({...x})),standout:S.standout||null,v:S.top3?2:1};n++; // persist the card the moment it locks — not only once a pick grades
     /* v2.80.8 · an empty card keeps WHY it was empty (the rule each candidate missed), so the Recap can answer it the next day */
@@ -16729,7 +16729,7 @@ function best5Build(){
   try{const K=get('d4.b3keep',null);if(K&&K.d===today()&&(K.keys||[]).length){const k=x=>x.sp+'|'+x.game+'|'+x.pick;
     const still=K.keys.map(key=>Object.values(bySport).flat().find(x=>k(x)===key)).filter(x=>x&&!best5Started(x));
     if(still.length){const keep=new Set(still.map(k));const rest=pick3.filter(x=>!keep.has(k(x)));pick3=[...still,...rest].slice(0,Math.max(3,pick3.length)).slice(0,3);}}}catch(e){}
-  const top3=pick3.map(x=>({...x,main:true}));
+  const top3=pick3.map(x=>({...x,main:true}));try{if(typeof snpMark==='function')snpMark(top3);}catch(e){}   /* v3.5.75 · a main pick with no Sniper is a fill */
   const props=best3Props();
   /* every pick on the card is graded: the main three plus each sport's own three */
   const seen=new Set(),picks=[];[...top3,...Object.values(bySport).flat()].forEach(x=>{const k=x.sp+'|'+x.game+'|'+x.pick;if(seen.has(k))return;seen.add(k);picks.push(x);});
@@ -16762,9 +16762,9 @@ function best5State(){const d=today();let S=get(BEST5_KEY,{});
     if(S.locked)(S.props||[]).forEach(x=>{try{propCalLog(x.sp,x.player,x.team,x.keys.join('+'),x.thr,x.p,d,x.side,x.price);}catch(e){}});
     set(BEST5_KEY,S);}
   return S;}
-/* the public record: only the main three picks of each locked card */
+/* the public record: only the main three picks of each locked card (v3.5.75 · from Dec 13, a fill without a Sniper stays off it) */
 function best3Record(){const log=get('d4.best5log',{})||{};let w=0,l=0,pu=0,u=0,first=null,ni=0,si=0;
-  Object.keys(log).sort().forEach(d=>{const M=(log[d].picks||[]).filter(x=>x.main);if(!M.length)return;if(!first)first=d;
+  Object.keys(log).sort().forEach(d=>{const M=(log[d].picks||[]).filter(x=>x.main&&!x.fill);if(!M.length)return;if(!first)first=d;
     M.forEach(x=>{if(x.push)pu++;else if(x.hit===true){w++;u+=_vProfit(x.price);}else if(x.hit===false){l++;u-=1;}else return;
       const p=+x.price;if(isFinite(p)&&Math.abs(p)>=100){si+=p>0?100/(p+100):-p/(-p+100);ni++;}});});
   /* v2.53 · be = the hit rate these prices need just to break even (the average implied chance) */
@@ -16780,7 +16780,7 @@ function bestPublicCardHtml(S,opts){opts=opts||{};const em={mlb:'⚾',nfl:'🏈'
     return`<div class="b3-row"><div class="b3-n">${i+1}</div><div style="flex:1;min-width:0">
       <div class="b3-pick">${txtEsc(pkShow(x))} <span class="b3-price">${x.price>0?'+':''}${x.price}</span>${res(x)}</div>
       <div class="b3-meta">${em[x.sp]||''} ${(x.sp||'').toUpperCase()} · ${esc(x.game)}${t(x)?' · '+t(x):''}</div>
-      <div class="b3-meta">${x.spread?'<b style="color:#7dd3fc">🌐 spread pick · below the official bar</b> · ':''}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div></div>
+      <div class="b3-meta">${x.spread?'<b style="color:#7dd3fc">🌐 spread pick · below the official bar</b> · ':''}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane, off the record</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div></div>
       <div class="b3-pct">${Math.round(x.p*100)}%<div class="b3-pl">to hit</div></div></div>`;}).join('');
   const empty=`<div class="rc-empty-slot">${S.locked?'No play cleared the bar today — we don\'t force picks.':(S.why3&&S.why3.total?'Nothing clears the bar yet — still checking as lines move.':'Builds from today\'s boards — open each sport once.')}</div>`;
   return`<div class="recapwrap" id="${opts.id||'bestShareTarget'}"><div class="recapcard">
@@ -16870,7 +16870,7 @@ function renderBestRecapNew(day){const el=document.getElementById('bestRecapCard
   if(E.v===2&&!(E.picks||[]).some(x=>x.main)&&(E.why||(E.near||[]).length)){const S={d:day,top3:[],locked:true,sports:[]};
     el.innerHTML=bestPublicCardHtml(S,{id:'bestRecapShare',title:'Recap · graded against the final'})+b3EmptyWhyHtml(E);return true;}
   if(E.v===2){const main=(E.picks||[]).filter(x=>x.main);let w=0,l=0,pu=0;
-    const mk=x=>x.push?(pu++,' <span style="color:var(--mute)">↔ push</span>'):x.hit===true?(w++,' <span style="color:var(--win)">✅</span>'):x.hit===false?(l++,' <span style="color:var(--rust)">❌</span>'):' <span style="color:var(--mute)">⏳</span>';
+    const mk=x=>{const f=!!x.fill,o=f?' <span style="color:var(--mute)">(fill, off the record)</span>':'';return(x.push?(f||pu++,' <span style="color:var(--mute)">↔ push</span>'):x.hit===true?(f||w++,' <span style="color:var(--win)">✅</span>'):x.hit===false?(f||l++,' <span style="color:var(--rust)">❌</span>'):' <span style="color:var(--mute)">⏳</span>')+o;};
     const S={d:day,top3:main.map(x=>({...x,ev:x.ev!=null?x.ev:0})),locked:true,sports:[...new Set(main.map(x=>x.sp))]};
     const html=bestPublicCardHtml(S,{id:'bestRecapShare',title:'Recap · graded against the final',res:mk});
     el.innerHTML=html.replace('Recap · graded against the final',`Recap · ${w}-${l}${pu?'-'+pu:''} · graded against the final`);return true;}

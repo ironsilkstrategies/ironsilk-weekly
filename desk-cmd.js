@@ -132,7 +132,7 @@ function cmdWhyAll(){const V=roGet(VOICES_KEY,[],30e3)||[];let best=[];try{best=
   R.why=best.length?best.slice(0,3).map((x,i)=>R['why'+(i+1)]).filter(Boolean).join('\n\n')+'\n\n<i>One pick at a time: /why 2</i>':'<b>🧠 Why</b>\nNo Best 3 today… no play cleared the bar, and we don\'t force picks.';
   return R;}
 function cmdWeek(){try{const E=get('d4.best5log',{})||{};const d=today();let w=0,l=0,pu=0,u=0;const rows=[];
-    for(let i=7;i>=1;i--){const k=dayShift(d,-i);const L=((E[k]&&E[k].picks)||[]).filter(x=>x&&x.main);if(!L.length)continue;let dw=0,dl=0;
+    for(let i=7;i>=1;i--){const k=dayShift(d,-i);const L=((E[k]&&E[k].picks)||[]).filter(x=>x&&x.main&&!x.fill);if(!L.length)continue;let dw=0,dl=0;
       L.forEach(x=>{if(x.push){pu++;return;}if(x.hit===true){w++;dw++;const pr=+x.price;u+=pr>0?pr/100:100/Math.abs(pr||110);}else if(x.hit===false){l++;dl++;u-=1;}});
       rows.push(`${cmdE(new Date(k+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'numeric',day:'numeric'}))} ${L.map(x=>x.push?'➖':x.hit?'✅':x.hit===false?'❌':'⏳').join('')} ${dw}-${dl}`);}
     return`<b>📅 The Best 3, last 7 days</b>\n<b>${w}-${l}${pu?'-'+pu:''}</b> · ${u>=0?'+':''}${u.toFixed(2)}u at 1 unit a pick\n`+(rows.length?rows.join('\n'):'No graded days yet.')+'\n<i>/record has the full record and the price check.</i>';}catch(e){return'<b>📅 This week</b>\nNot ready yet.';}}
