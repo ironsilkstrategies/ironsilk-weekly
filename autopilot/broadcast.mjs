@@ -20,7 +20,7 @@
    broadcastClip(card, opt) hands back { mp4, music, sfx, secs, len } like clip.cardClip, or null. */
 import { spawn } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
@@ -186,7 +186,10 @@ function partBoard(t, P, card) { const a = P.at.board, out = [], g = graded(card
       h('div', { flexDirection: 'column', width: r.res || r.lock ? 640 : 820 },
         h('div', { fontFamily: SLIPT, fontWeight: 800, fontSize: lfs, color: T.ink, lineHeight: 1.1 }, lab),
         meta ? h('div', { fontFamily: SLIPT, fontWeight: 500, fontSize: 24, color: T.ink2, marginTop: 6 }, meta) : null),
-      r.res && K.RESULT[r.res] ? h('div', slam(t, s + 0.3, { dur: 0.3, s0: 1.9 }), K.stamp(K.RESULT[r.res][0], K.RESULT[r.res][1], 34, -7)) : null)); });
+      r.res && K.RESULT[r.res] ? h('div', slam(t, s + 0.3, { dur: 0.3, s0: 1.9 }), K.stamp(K.RESULT[r.res][0], K.RESULT[r.res][1], 34, -7))
+        : r.lock ? h('div', { width: 64, height: 64, borderRadius: 32, border: `3px solid ${T.brass}`, alignItems: 'center', justifyContent: 'center', ...slam(t, s + 0.3, { dur: 0.3, s0: 1.6 }) }, K.padlock(26, T.brass2)) : null)); });
+  if (!n) out.push(at(110, py + 60, { width: W - 220, height: ph - 120, alignItems: 'center', justifyContent: 'center', ...rise(t, a + 0.6, { dy: 30 }) },
+    h('div', { fontFamily: SLAB, fontWeight: 800, fontSize: 54, lineHeight: 1.15, color: T.cream, textAlign: 'center' }, cut(P.sub, 80))));
   if (P.more && t > a + PART.boardIn + n * PART.row) out.push(at(64, py + ph + 24, { width: W - 128, justifyContent: 'center', ...rise(t, a + PART.boardIn + n * PART.row, { dy: 16 }) },
     mono(`+${P.more} MORE ON THE FULL CARD`, 24, S.gold, 5)));
   return out; }

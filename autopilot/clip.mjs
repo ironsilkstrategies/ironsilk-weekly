@@ -12,13 +12,18 @@
        "🎵 Music: <Title> (Instrumental) · Produced by RickeyTru" whenever a track plays
      · never in the way: no ffmpeg, a failed draw, a run already long (VIDEO_BUDGET_S, default 300 s of an 8-minute job) or
        POST_VIDEO=off and the post goes out as the photo, exactly as before; a photo that can't be drawn goes out as words.
-   Repository variable POST_VIDEO: blank or "on" = videos (the default), "off" = photos. */
+   Repository variable POST_VIDEO: blank or "on" = videos (the default), "off" = photos.
+   Dec 13, Chris: these "lack pop and they feel rushed… 15-20 secs at least… intrigue random people", "more like the SRO style
+   and secondarily should look like the public app". So a card now goes out as The Broadcast (broadcast.mjs): an 18-20 s piece
+   in the SRO look (the hook, the board on the felt, the proof, the close with the app's phones). If it can't be drawn, the
+   old 7-second build below still goes out, then the photo. POST_VIDEO_LOOK=classic brings back the old build alone. */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as Soc from './social.mjs';
 import * as St from './soundtrack.mjs';
+import * as Bc from './broadcast.mjs';
 
 const log = (...a) => console.log('[clip]', ...a);
 const T0 = Date.now();
@@ -31,6 +36,10 @@ let FFOK = null;
 export const ffmpegOk = (env = process.env) => { if (FFOK !== null) return FFOK; const r = spawnSync(env.FFMPEG_PATH || 'ffmpeg', ['-hide_banner', '-version'], { encoding: 'utf8', timeout: 15000 }); FFOK = r.status === 0; if (!FFOK) log('no ffmpeg on this runner: photos today'); return FFOK; };
 
 /* ── the plan: which parts land when, and the machine's cue for each ── */
+/* Dec 13: The Broadcast is the look unless POST_VIDEO_LOOK says classic (or a test hands in its own renderer for the old build) */
+export const broadcastOn = (env = process.env, opt = {}) => !opt.renderer && !/^(classic|old|off|no|false|0)$/i.test(String(env.POST_VIDEO_LOOK ?? '').trim());
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+export const dayTag = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m) return ''; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return `${WD[d.getUTCDay()]} · ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
 export const T = { first: 1.0, top: 0.75, row: 0.5, hold: 4.6, fade: 0.25, intro: 0.35 };
 export function plan(card) { if (!card) return null; const L = Soc.layout(card), n = L.rows.length, top = !!(card.sub || card.big);
   const g = Math.max(1, Math.ceil(n / 6)), steps = [{ stage: 0, d: T.first, how: 'fade', cue: null }];
@@ -76,6 +85,11 @@ async function finish(mp4, cues, opt, dir, ff) { const env = opt.env || process.
 /* card → { mp4, music, sfx, secs } or null (the caller posts the photo) */
 export async function cardClip(card, opt = {}) { const env = opt.env || process.env, ff = env.FFMPEG_PATH || 'ffmpeg', t0 = Date.now(); let dir = null;
   if (!card || !wanted(env) || !ffmpegOk(env) || !inBudget(env)) return null;
+  if (broadcastOn(env, opt)) { try { const b = await (opt.broadcast || Bc.render)({ ...card, __day: card.__day || dayTag(chicagoDay(opt.now)) });
+      if (b && b.mp4) { dir = mkdtempSync(path.join(os.tmpdir(), 'tdb-')); const r = await finish(b.mp4, Bc.cuesOf(b.P), opt, dir, ff); r.secs = +((Date.now() - t0) / 1000).toFixed(1); r.len = b.P.total; r.look = 'broadcast';
+        log(`broadcast · ${String(card.kicker || '').slice(0, 30)} · ${b.P.total.toFixed(1)} s${r.music ? ' · ♪ ' + r.music.label : ''}${r.sfx ? ' · machine' : ''} · ${(r.mp4.length / 1e6).toFixed(2)} MB in ${r.secs} s`);
+        try { rmSync(dir, { recursive: true, force: true }); } catch (e) {} dir = null; return r; }
+      log('broadcast not drawn, the classic build goes out'); } catch (e) { log('broadcast skipped:', String(e && e.message || e).slice(0, 140)); if (dir) try { rmSync(dir, { recursive: true, force: true }); } catch (_) {} dir = null; } }
   try { const R = opt.renderer ? await opt.renderer() : await Soc.renderer(); if (!R) return null; const P = plan(card); dir = mkdtempSync(path.join(os.tmpdir(), 'tdc-'));
     const files = []; for (let i = 0; i < P.steps.length; i++) { const s = P.steps[i], c = s.stage == null ? card : { ...card, __stage: s.stage };
       const svg = await R.satori(Soc.cardTree(c, opt.deps), { width: W, height: H, fonts: R.fonts }); const f = path.join(dir, `s${i}.png`);
