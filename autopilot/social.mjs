@@ -119,7 +119,7 @@ const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 export const creditOf = img => (img && img.mp4 && img.music && img.music.line) ? '🎵 ' + img.music.line : '';
 export async function tgPhoto(token, chat, img, html, deps) { if (!token || !img) return false; const F = deps?.fetch || fetch; const url = m => `https://api.telegram.org/bot${token}/${m}`;
   if (img.mp4) { const cr = creditOf(img), full = cr ? `${html}\n\n${escH(cr)}` : html, vfits = full.length <= 1000;
-    const v = await call(F, url('sendVideo'), form({ chat_id: chat, video: { buf: img.mp4, type: 'video/mp4', name: 'thedesk.mp4' }, caption: vfits ? full : html.split('\n')[0], parse_mode: 'HTML', supports_streaming: 'true', width: '1080', height: '1350' }), [token], 'telegram video');
+    const v = await call(F, url('sendVideo'), form({ chat_id: chat, video: { buf: img.mp4, type: 'video/mp4', name: 'thedesk.mp4' }, caption: vfits ? full : html.split('\n')[0], parse_mode: 'HTML', supports_streaming: 'true', width: String(img.w || 1080), height: String(img.h || 1350) }), [token], 'telegram video');
     if (v) { if (!vfits) await call(F, url('sendMessage'), new URLSearchParams({ chat_id: chat, text: full, parse_mode: 'HTML', disable_web_page_preview: 'true' }), [token], 'telegram text'); return true; }
     log('telegram: the video didn\'t take — sending the photo'); }
   const fits = html.length <= 1000; const j = await call(F, url('sendPhoto'), form({ chat_id: chat, photo: { buf: img.png, type: 'image/png', name: 'thedesk.png' }, caption: fits ? html : html.split('\n')[0], parse_mode: 'HTML' }), [token], 'telegram photo');

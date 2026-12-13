@@ -214,7 +214,12 @@ const picOf = async (card, deps) => { const R = deps ? deps.render : Soc.renderC
 /* Dec 7 · each video takes the next track in the turn: the day's count lives in the worker's state (music: {d, n}), so it carries across runs */
 let MUSIC_ST = null;
 export function musicSeq(st = MUSIC_ST, now = Date.now()) { if (!st) return undefined; const d = Clip.chicagoDay(now); if (!st.music || st.music.d !== d) st.music = { d, n: 0 }; return st.music.n++; }
-const vidOf = async (img, card, deps) => { const V = deps ? deps.clip : Clip.withVideo; if (!V || !img) return img; try { return (await V(img, card, deps || { musicSeq: () => musicSeq() })) || img; } catch (e) { log('video skipped:', String(e && e.message || e).slice(0, 80)); return img; } };
+/* Dec 13 · the video's "characters" tile counts the cast on the newest page the desk handed over (born heirs like The Architect
+   included), never a number written in by hand; with no page in hand the tile is left off */
+export function castCount(st = MUSIC_ST) { const posts = (st && st.posts) || {}; const d = Object.keys(posts).sort().reverse().find(x => posts[x] && posts[x].feed && Array.isArray(posts[x].feed.characters) && posts[x].feed.characters.length);
+  return d ? posts[d].feed.characters.filter(c => c && (c.name || c.v)).length : 0; }
+const vidOf = async (img, card, deps) => { const V = deps ? deps.clip : Clip.withVideo; if (!V || !img) return img; if (card && !card.__cast) { const n = castCount(); if (n) card = { ...card, __cast: n }; }
+  try { return (await V(img, card, deps || { musicSeq: () => musicSeq() })) || img; } catch (e) { log('video skipped:', String(e && e.message || e).slice(0, 80)); return img; } };
 async function say(T, chat, text, img, deps) { const P = deps ? deps.tgPhoto : (c, i, t) => Soc.tgPhoto(TG, c, i, t);
   if (img && P && await P(chat, img, text)) return true; return !!(await T('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: 'true' })); }
 
