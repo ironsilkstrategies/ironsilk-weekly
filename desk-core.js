@@ -1675,6 +1675,20 @@ function pubFounder0(L){const d=today(),lo7=dayShift(d,-7),lo30=dayShift(d,-30);
 let PUB_BOARD_MEMO=null;
 function pubBoard(V){try{const d=today();const T=roGet(TC_KEY,{})||{};const k=d+'|'+ledgerSig(V)+'|'+(T.ts||T.at||'')+'|'+((T.by&&Object.values(T.by).reduce((n,B)=>n+((B&&B.picks)||[]).length,0))||0);
     if(PUB_BOARD_MEMO&&PUB_BOARD_MEMO.k===k&&Date.now()-PUB_BOARD_MEMO.ts<5*60e3)return PUB_BOARD_MEMO.val;const val=pubBoard0(V,d);PUB_BOARD_MEMO={k,ts:Date.now(),val};return val;}catch(e){console.warn('pub board',e);return null;}}
+/* v3.5.80 · Dec 13, Chris: Quick Pick filters for "co-sign characters who do well together" and the "best characters in respective lanes
+   over the last week… their best picks". bx rides on the board: pr, the pairs that won together when they agreed on a side over the last
+   60 days ([a,b,w,l,u]: 10+ such calls, 55%+, up units, best 12 by units; a split result counts for neither); wk, each lane's best
+   character over the last 7 days ({lane:[v,w,l,u]}: 3+ graded, up units). Graded calls only; no pick, record or freeze moves. */
+function pubBx(V,d){const lo60=dayShift(d,-60),lo7=dayShift(d,-7),G=new Map(),W={};const ok=v=>CHARS[v]&&!META_VOICES.has(v)&&shownV(v);
+  (V||[]).forEach(c=>{if(!c||!c.graded||c.hit==null||c.push||!ok(c.voice))return;const day=String(c.date).slice(0,10);if(!(day>=lo60&&day<d))return;const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;
+    const u=isFinite(+c.units)?+c.units:0,key=c.sp+'|'+c.game+'|'+day+'|'+m+'|'+c.side;const a=G.get(key);if(a)a.push({v:c.voice,h:!!c.hit,u});else G.set(key,[{v:c.voice,h:!!c.hit,u}]);
+    if(day>=lo7){const k=specKeys(c.sp,m,c.side,c.price!=null?+c.price:null,c.line!=null?+c.line:null).type;if(!k)return;const L=W[k]||(W[k]={}),o=L[c.voice]||(L[c.voice]=[0,0,0]);o[c.hit?0:1]++;o[2]+=u;}});
+  const P=new Map();G.forEach(L=>{const by=new Map();L.forEach(x=>{if(!by.has(x.v))by.set(x.v,x);});const A=[...by.values()].sort((x,y)=>x.v<y.v?-1:1);
+    for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const x=A[i],y=A[j];if(x.h!==y.h)continue;const k=x.v+'|'+y.v,o=P.get(k)||[x.v,y.v,0,0,0];o[x.h?2:3]++;o[4]+=(x.u+y.u)/2;P.set(k,o);}});
+  const pr=[...P.values()].filter(o=>o[2]+o[3]>=10&&o[2]/(o[2]+o[3])>=0.55&&o[4]>0).sort((x,y)=>y[4]-x[4]||y[2]-x[2]).slice(0,12).map(o=>[o[0],o[1],o[2],o[3],+o[4].toFixed(1)]);
+  const wk={};Object.entries(W).forEach(([k,L])=>{const b=Object.entries(L).filter(([,o])=>o[0]+o[1]>=3&&o[2]>0).sort((x,y)=>y[1][2]-x[1][2]||y[1][0]-x[1][0])[0];if(b)wk[k]=[b[0],b[1][0],b[1][1],+b[1][2].toFixed(1)];});
+  const nm={};pr.forEach(o=>{nm[o[0]]=charName(o[0]);nm[o[1]]=charName(o[1]);});Object.values(wk).forEach(o=>{nm[o[0]]=charName(o[0]);});
+  return{pr,wk,nm};}
 function pubBoard0(V,d){const R=slotGames();const last=dayShift(d,6);const VI=new Map(),cast={};const r3=x=>x!=null&&isFinite(+x)?+(+x).toFixed(3):null;
   V.forEach(c=>{if(!c||!shownV(c.voice))return;const day=String(c.date).slice(0,10);if(day<d||day>last)return;const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;   /* v3.5.6 · heirs too (they show; they don't vote) */
     const key=c.sp+'|'+c.game+'|'+day;const a=VI.get(key);if(a)a.push(c);else VI.set(key,[c]);});
@@ -1709,7 +1723,8 @@ function pubBoard0(V,d){const R=slotGames();const last=dayShift(d,6);const VI=ne
       (half[m]=half[m]||[]).push({v:use(x.voice),s:x.side,pick:x.pick,price:x.price!=null?+x.price:null,p:x.q!=null?r3(x.q):null,o:(()=>{try{return halfOfficial(R,x)?1:0;}catch(e){return 0;}})(),w:R?R.w:0,l:R?R.l:0,u:R&&isFinite(+R.u)?+(+R.u).toFixed(1):0,hit:x.graded?(x.hit==null?null:x.hit):null});});   /* v3.5.24 · u: the public Slate's 💰 Winning & up reads it */
     return{sp:g.sp,game:g.game,gl:gameLabel(g.sp,g.game),start:g.start,day:g.day,st:g.st,picks,calls,...(Object.keys(sc).length?{sc}:{}),...(fx?{fx}:{}),...(Object.keys(half).length?{half}:{})};}).filter(g=>g.picks.length||Object.keys(g.calls).length||g.half);
   const fc=pubForecast();
-  return{d,games,cast,heavy:typeof BT_HEAVY!=='undefined'?BT_HEAVY:-500,...(fc?{fc}:{})};}
+  const bx=(()=>{try{return pubBx(V,d);}catch(e){return null;}})();
+  return{d,games,cast,heavy:typeof BT_HEAVY!=='undefined'?BT_HEAVY:-500,...(fc?{fc}:{}),...(bx?{bx}:{})};}
 /* v3.1.7 · Nov 21, Chris: "can the forecast emoji be on game picks on the slate so I know if I should stay away or it's working?"
    The Forecast's weather (desk-fcst.js) for every game lane (sport · bet type · side) rides on the public board, keyed the way the
    app reads a pick: 'ncaab|total|under'. lv: 2 ☀️ working · 1 🌤 warm · 0 ⛅ even · −1 🌥 cooling · −2 🌧 not working · −3 ⛈ broken,

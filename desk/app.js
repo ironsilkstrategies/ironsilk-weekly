@@ -5,6 +5,7 @@ import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './m
 import { pickCard, cardApi } from './card.js?v=4';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
+import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -1998,11 +1999,8 @@ function qpLegOf(g, m, pick) { const mk = m === 'ml' || m === 'spread' || m === 
   if (mk === 'total') side = /^over/i.test(pick) ? 'over' : /^under/i.test(pick) ? 'under' : null; else { const t = ab(g.sp, String(pick).split(/\s+/)[0]); side = t === ab(g.sp, g.a.ab) ? 'away' : t === ab(g.sp, g.h.ab) ? 'home' : null; }
   if (!side) return null; const L = ddLegOf(g, mk, side); return L ? { k: g.k, mk, side, sp: g.sp, t: g.t, game: `${g.a.ab}@${g.h.ab}`, ...L } : null; }
 const qpRuleOk = (c, l) => { if (c.sport !== 'any' && l.sp !== c.sport) return false; switch (c.rule) { case 'chalk': return l.price <= -130; case 'dogs': return l.price > 0; case 'overs': return l.mk === 'total' && l.side === 'over'; case 'unders': return l.mk === 'total' && l.side === 'under'; case 'ml': return l.mk === 'ml'; case 'spreads': return l.mk === 'spread'; case 'totals': return l.mk === 'total'; default: return true; } };
-/* ── v84 · Nov 27, Chris: lock legs on the quick pick and keep filtering, "make it extremely versatile". A locked leg is kept as the leg
-   itself (QP.held), so any filter or leg count leaves it on; only free seats refill. 🎛 Filters: the Slate's and more (day, leagues, time,
-   strength, bet types, side, odds, how sure, character count, one character, 👑, 💰, ⭐, Forecast, mixing, skipping games you're on, and
-   what free seats go by); each chip counts what it leaves, and a build saves as a chip. ── */
-const QPF0 = { sn: true, day: 'both', lg: [], win: 'any', tier: 'all', mk: ['ml', 'spread', 'total'], side: [], odds: [], cf: 0, n: 0, ch: 'all', top: false, up: false, fav: false, fc: 'all', mix: false, skip: false, sort: 'best' };
+/* v84 · locked legs and 🎛 Filters (HISTORY.md); v129 · the characters' row (qpx.js) */
+const QPF0 = { sn: true, cp: false, pr: false, hi: false, wk: false, day: 'both', lg: [], win: 'any', tier: 'all', mk: ['ml', 'spread', 'total'], side: [], odds: [], cf: 0, n: 0, ch: 'all', top: false, up: false, fav: false, fc: 'all', mix: false, skip: false, sort: 'best' };
 const qpF0 = () => JSON.parse(JSON.stringify(QPF0)); QP.f = qpF0();
 const QPF_DAY = [['both', 'Today + tomorrow'], ['today', 'Today'], ['tomorrow', 'Tomorrow']];
 const QPF_WIN = [['any', 'Any time'], ['early', 'Before 1 PM'], ['afternoon', '1–5 PM'], ['evening', '5–8 PM'], ['late', '8 PM +']];
@@ -2011,7 +2009,7 @@ const QPF_ODDS = [['heavy', '−300 or shorter'], ['fav', '−299 to −131'], [
 const QPF_N = [[0, 'Any'], [2, '2+'], [3, '3+'], [4, '4+'], [5, '5+'], ['all', 'Every one']];
 const QPF_SORT = [['best', 'Best for this build'], ['sure', 'Most sure'], ['room', 'Most characters'], ['pay', 'Biggest payout'], ['safe', 'Safest price'], ['soon', 'Soonest start']];
 const QPF_MK = [['ml', 'Moneyline'], ['spread', 'Spread'], ['total', 'Total']];
-const QPF_TOG = [['sn', '🎯 Sniper calls only'], ['top', '👑 #1s only'], ['up', '💰 Winning & up'], ['fav', '⭐ My favs'], ['mix', '🌐 Mix the leagues'], ['skip', '🎟 Skip games I’m on']];
+const QPF_TOG = [['top', '👑 #1s only'], ['up', '💰 Winning & up'], ['fav', '⭐ My favs'], ['mix', '🌐 Mix the leagues'], ['skip', '🎟 Skip games I’m on']];
 const QPF_MULTI = ['lg', 'side', 'odds', 'mk'], QPF_LINE = ['day', 'lg', 'win', 'mk', 'side', 'odds'];
 const qpOdds = p => p <= -300 ? 'heavy' : p <= -131 ? 'fav' : p <= 130 ? 'even' : p <= 300 ? 'dog' : 'long';
 const qpSideCls = x => x.mk === 'total' ? x.side : x.mk === 'spread' && fin(x.line) && x.line !== 0 ? (x.line < 0 ? 'fav' : 'dog') : (x.price < 0 ? 'fav' : 'dog');
@@ -2057,6 +2055,7 @@ function qpPass(x, F, mine) { const d = deskDay(x.t), t0 = deskDay();
   if (F.side.length && !F.side.some(sd => sd === 'home' || sd === 'away' || sd === 'over' || sd === 'under' ? x.side === sd : qpSideCls(x) === sd)) return false;
   if (F.odds.length && !F.odds.includes(qpOdds(x.price))) return false;
   if (!x.calls) return true;   /* a line off the Slate (✍️ Pick my own): the line filters only */
+  if (!qx(x, F, S.feed, boardOf(), QP_POOL && QP_POOL.v)) return false;
   const N = F.sn && qpSN(); if (N) { const on = c => c.r && N.has(c.v + '|' + c.r.k); if (!(x.v ? x.calls.some(c => c.v === x.v && on(c)) : x.calls.some(on))) return false; }
   const pk = x.pk; if (F.tier !== 'all') { if (!pk) return false; if (F.tier === 'top' ? !(pk.unan || pk.tier === 'supreme' || pk.tier === 'strong') : F.tier === 'play' ? !pk.off : F.tier === 'unan' ? !pk.unan : pk.tier !== F.tier) return false; }
   const pp = x.pp !== undefined ? x.pp : x.p; if (+F.cf && !(fin(pp) && pp >= F.cf / 100 - 1e-9)) return false;
@@ -2076,7 +2075,7 @@ function qpFWords(F) { const w = [], lab = (L, v) => (L.find(x => String(x[0]) =
   if (F.day !== 'both') w.push(lab(QPF_DAY, F.day)); if (F.lg.length) w.push(F.lg.map(x => LEAGUE[x] || x).join(', ')); if (F.win !== 'any') w.push(lab(QPF_WIN, F.win));
   if (F.tier !== 'all') w.push(lab(TIERS, F.tier)); if (F.mk.length < 3) w.push(F.mk.map(m => lab(QPF_MK, m)).join(' + ')); if (F.side.length) w.push(F.side.map(x => lab(QPF_SIDE, x)).join(' or '));
   if (F.odds.length) w.push(F.odds.map(x => lab(QPF_ODDS, x)).join(' or ')); if (+F.cf) w.push(F.cf + '%+ sure'); if (F.n) w.push(F.n === 'all' ? 'every character on it' : F.n + '+ characters on it');
-  if (F.ch !== 'all') w.push('with ' + castOf(F.ch).name); QPF_TOG.forEach(([k, l]) => { if (F[k] && (k !== 'sn' || qpSN())) w.push(l); }); if (F.fc !== 'all') w.push(lab(FCF, F.fc)); if (F.sort !== 'best') w.push('by ' + lab(QPF_SORT, F.sort).toLowerCase());
+  if (F.ch !== 'all') w.push('with ' + castOf(F.ch).name); [...QX, ...QPF_TOG].forEach(([k, l]) => { if (F[k] && (k !== 'sn' || qpSN())) w.push(l); }); if (F.fc !== 'all') w.push(lab(FCF, F.fc)); if (F.sort !== 'best') w.push('by ' + lab(QPF_SORT, F.sort).toLowerCase());
   return w; }
 const qpFOn = F => qpFWords(F).length;
 /* the ticket: held legs stay put, the best of the rest fill it; v83 shuffle swaps every unlocked seat (HISTORY.md) */
@@ -2161,7 +2160,7 @@ function qpSheet() { const Q = qpState(); if (!Q) return ''; const { X, c, k, ho
     ${pickers}<p class="qp-why">${esc(why)}</p>`}
     ${filt}${Q.gone.length ? `<p class="qp-bad soft">🔒 ${Q.gone.length === 1 ? 'A locked leg is' : Q.gone.length + ' locked legs are'} off the ticket: ${Q.gone.length === 1 ? 'its game has' : 'their games have'} started.</p>` : ''}
     ${legs.length ? `<div class="qp-tk"><div class="qp-tkh"><span>${legs.length === 1 ? 'Single' : legs.length + '-leg parlay'}</span><b>${esc(decAm(dec))}</b></div>
-      <ol class="qp-legs">${legs.map((l, i) => { const held = !Q.own && isHeld(l); return `<li class="${held ? 'held' : ''}"><span class="qp-n">${i + 1}</span><span class="qp-b"><b>${esc(readPick({ sp: l.sp, game: l.game, pick: l.pick }).big || l.pick)} <small>${esc(odds(l.price))}</small></b><small>${esc([LEAGUE[l.sp], matchup({ sp: l.sp, game: l.game }), whenLabel(new Date(l.t).toISOString())].filter(Boolean).join(' · '))}</small>${l.why ? `<em>${esc(l.why)}</em>` : ''}</span>${Q.own ? `<button type="button" class="qp-x" data-act="qpownx" data-i="${i}" aria-label="Take ${esc(l.pick)} off">✕</button>` : `<button type="button" class="qp-h${held ? ' on' : ''}" data-act="qphold" data-id="${esc(qpLegId(l))}" aria-pressed="${held}" aria-label="${held ? 'Unlock' : 'Keep'} ${esc(l.pick)}">${held ? '🔒' : '🔓'}</button>`}</li>`; }).join('')}</ol>
+      <ol class="qp-legs">${legs.map((l, i) => { const held = !Q.own && isHeld(l); return `<li class="${held ? 'held' : ''}"><span class="qp-n">${i + 1}</span><span class="qp-b"><b>${esc(readPick({ sp: l.sp, game: l.game, pick: l.pick }).big || l.pick)} <small>${esc(odds(l.price))}</small></b><small>${esc([LEAGUE[l.sp], matchup({ sp: l.sp, game: l.game }), whenLabel(new Date(l.t).toISOString())].filter(Boolean).join(' · '))}</small>${(w => w ? `<em>${esc(w)}</em>` : '')(qxWhy(l, l.why, F))}</span>${Q.own ? `<button type="button" class="qp-x" data-act="qpownx" data-i="${i}" aria-label="Take ${esc(l.pick)} off">✕</button>` : `<button type="button" class="qp-h${held ? ' on' : ''}" data-act="qphold" data-id="${esc(qpLegId(l))}" aria-pressed="${held}" aria-label="${held ? 'Unlock' : 'Keep'} ${esc(l.pick)}">${held ? '🔒' : '🔓'}</button>`}</li>`; }).join('')}</ol>
       ${Q.bad ? `<p class="qp-bad">${esc(Q.bad)}</p>` : ''}${!Q.own && Q.held.length && legs.length < k && !QP.aim ? `<p class="qp-bad soft">${legs.length - Q.held.length ? `Only ${legs.length - Q.held.length} more game${legs.length - Q.held.length === 1 ? '' : 's'} fit` : 'Nothing else fits'} beside your 🔒 locked leg${Q.held.length === 1 ? '' : 's'}: loosen 🎛 Filters or try another way to build it.</p>` : ''}
       <div class="qp-sum"><label>Stake <input id="qpStake" inputmode="decimal" value="${st}" aria-label="Stake in Desk Dollars"></label><span>Pays <b id="qpPays">${dd$(st * dec)}</b></span><span>${X.kind === 'run' ? 'Run after a cash' : 'Balance after a cash'} <b id="qpAfter">${dd$(X.bal - st + st * dec)}</b></span></div></div>
       <div class="qp-go"><button type="button" class="btn foil" data-act="qpplace"${QP.busy || Q.bad ? ' disabled' : ''}>${QP.busy ? 'Placing…' : `Place it from ${esc(X.from)}`}</button>${Q.own ? '' : (() => { const hg = new Set(Q.held.map(l => l.k)), held = legs.filter(isHeld).length, free = legs.length - held, more = C.filter(l => !hg.has(l.k)).length, can = QP.aim ? more > 1 : free > 0 && more > free;
@@ -2190,6 +2189,7 @@ function qpFiltHtml(Q) { const F = Q.F, own = !!Q.own, E = own ? qpOwnGames(Q.c,
       row('How sure', CONF.map(([v, l]) => chip('cf', v, v ? l : 'Any')).join('')),
       row('Characters on it', QPF_N.map(([v, l]) => chip('n', v, l)).join('')),
       cast.length ? `<div class="qp-tl qp-fr"><span>With</span><label class="qp-fsel${F.ch !== 'all' ? ' on' : ''}"><span class="sr">Only picks this character is on</span><select data-change="qpfch"><option value="all">Any character</option>${cast.map(([v, c0]) => `<option value="${esc(v)}"${F.ch === v ? ' selected' : ''}>${esc(c0.name)} · ${n({ ...F, ch: v })}</option>`).join('')}</select></label></div>` : '',
+      row('The characters', QX.map(([k, l]) => chip(k, k, l)).join(''), 'Their parlays, pairs that win together, top confidence, Snipers, this week’s lane leaders'),
       row('Only', QPF_TOG.map(([k, l]) => chip(k, k, l)).join('') + ((boardOf() || {}).fc ? FCF.map(([v, l]) => chip('fc', v, l)).join('') : '')),
       row('Fill by', QPF_SORT.map(([v, l]) => chip('sort', v, l, false)).join(''), 'What the free seats go by: one leg a game')])].join('');
   return `<details class="qp-filt"${QP.filt ? ' open' : ''} data-toggle="qpfilt"><summary>🎛 Filters${nOn ? ` <small>${nOn} on</small>` : ''}${nOn ? `<em class="qp-fw">${esc(words.join(' · '))}</em>` : ''}</summary>
