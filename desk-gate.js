@@ -1,4 +1,4 @@
-/* machine v3.5.72 · THE CHECKPOINTS (shadow).
+/* machine v3.5.72 · THE CHECKPOINTS (shadow); v3.5.73 adds THE CLOCK, the start-time tally (shadow, at the end).
    Dec 12, Chris: "let's get some new checkpoints that can help ensure better insight and data points we can use to become more effective and
    successful… evaluate how we would've been able to put together 5-10 team parlay winners… and how we should've changed things to make sure
    I'd hit parlays more regularly". 12:13 PM, on the top four from the Situational edge map: "Stage it".
@@ -123,7 +123,7 @@ function gtCtx(){if(GT_CTX.c&&Date.now()-GT_CTX.at<10*60e3)return GT_CTX.c;const
 function gtIsChar(v){try{return!!(typeof CHARS!=='undefined'&&CHARS[v]&&!CHARS[v].kid);}catch(e){return false;}}
 /* for any other part of the machine that wants to show a call's flags; never used to gate */
 function gtFlagsFor(x){try{const F=gtFlags(x,gtCtx());return{red:F.red.map(f=>GT_RED[f]),green:F.green.map(f=>GT_GREEN[f]),verdict:gtVerdict(F),mv:F.mv};}catch(e){return null;}}
-function gtStep(S0,d,ctx,V,CP,T){const S={d,at:Date.now(),from:GT_FROM,ver:'3.5.72',slips:Object.assign({},S0&&S0.slips||{})};
+function gtStep(S0,d,ctx,V,CP,T){const S={d,at:Date.now(),from:GT_FROM,ver:'3.5.73',slips:Object.assign({},S0&&S0.slips||{})};
   S.ledger=gtLedger(V,ctx,{isChar:gtIsChar});
   /* today's character calls through the gate */
   const day=V.filter(x=>x&&gtDay(x.date)===d&&gtIsChar(x.voice)&&gtRole(x)),T0={n:0,cut:0,keep:0,boost:0,flags:{}},cands=new Map();
@@ -140,7 +140,9 @@ function gtStep(S0,d,ctx,V,CP,T){const S={d,at:Date.now(),from:GT_FROM,ver:'3.5.
   const P=(CP&&CP[d]&&CP[d].by)||{};S.parlays=Object.values(P).map(o=>{const c=gtSlipCheck((o.legs||[]).map(l=>({sp:l.sp,game:l.game,p:l.p,price:l.price})));
     const red=(o.legs||[]).filter(l=>{const x={sp:l.sp,game:l.game,date:l.gd||d,market:l.m,side:l.sd,line:l.line,price:l.price};return gtFlags(x,ctx).red.length;}).length;
     return{voice:o.voice,n:c.n,oneIn:c.oneIn,ok:c.ok&&!red,why:c.why.concat(red?[`${red} red-flag leg${red>1?'s':''}`]:[])};});
-  S.autopsy=gtAutopsy(T,ctx);return S;}
+  S.autopsy=gtAutopsy(T,ctx);
+  /* v3.5.73 · the start-time tally (shadow) */
+  try{S.clock=gtClockStep(S0&&S0.clock,d,ctx,V);}catch(e){S.clock=S0&&S0.clock||null;}return S;}
 async function gtTick(force){if(GT_BUSY)return null;if(typeof location!=='undefined'&&/[?&]bg=1/.test(location.search||''))return null;
   if(typeof DESK_EVAL_BUSY!=='undefined'&&DESK_EVAL_BUSY)return null;const d=typeof today==='function'?today():new Date().toISOString().slice(0,10);
   const S0=get(GT_KEY,null);if(!force&&S0&&S0.d===d&&Date.now()-(S0.at||0)<6*3600e3)return S0;GT_BUSY=true;
@@ -166,7 +168,75 @@ function checkpointsLogHtml(){try{const S=gtState();const e=typeof txtEsc==='fun
     ${(S.parlays||[]).length?row('Character parlays vs the slip rules',(S.parlays||[]).map(p=>`${e(nm(p.voice))}: ${p.ok?'passes':e(p.why.join('; '))}${p.oneIn?` (1 in ${p.oneIn})`:''}`).join('<br>')):''}
     ${A.lost!=null?row('Your tickets',`${A.lostRed} of ${A.lost} losing tickets had a red-flag leg · ${A.oneOffRed} of ${A.oneOff} one-leg-off losses died on one · ${A.bigWon} of ${A.big} tickets with 6+ legs won
       ${(A.recent||[]).slice(0,3).map(t=>`<div style="color:var(--mute);font-size:9.5px">${e(t.d)} · ${t.n} legs, ${t.lost} lost${t.killers.length?' · flagged: '+t.killers.map(k=>e(k.pk)+' ('+k.flags.map(f=>GT_RED[f]).join(', ')+')').join('; '):''}</div>`).join('')}`):''}
+    ${clockLogHtml(S)}
     </div>`;}catch(e){return'';}}
+/* ---------- THE CLOCK (shadow) · machine v3.5.73 ----------
+   Dec 12, 8:22 PM, Chris: "maybe a scan on how times of games effect over unders totals with certain teams and even the sides too if there's
+   data that makes it make sense". The scan (1,701 games with closing lines, Nov 2 to Dec 12; 19,836 character calls with a start time):
+   no time slot, team-by-time or side-by-time split beat chance against the closing line, and the character gaps by time were no bigger than
+   shuffled start times give. The one stand-out is the characters' own NBA totals at night: overs 198-238 (−58.9 units), unders 142-126
+   (about break-even). Dec 13, on "Should I add a shadow tally of the characters' record by game start time?": "Add the tally".
+   WHAT, all shadow, nothing changes a pick: every graded character call gets its start slot (Central time) from the finals, and the tally
+   keeps a backtest (before Dec 13) and a forward record (from Dec 13) per sport · market · side · slot, for all calls and for official calls
+   (whatever isOfficial says, so a cap of 3 official picks a day flows straight in). A lane is judged only on its forward record: under 100
+   games it is "watching"; at 100+ games it "holds up" only past 2.5 standard errors from what its prices needed (many lanes are tested at
+   once), otherwise "chance". Slots are cached per game, so the record does not shrink when the finals keep only a matchup's latest meeting. */
+const GT_CLOCK_FROM='2026-12-13',GT_CLOCK_GAMES=100,GT_CLOCK_Z=2.5,GT_CLOCK_KEEP=150;
+const GT_SLOTS={early:'before 2 PM CT',aft:'2 to 6 PM CT',prime:'6 to 8:30 PM CT',late:'8:30 PM CT on'};
+const GT_ROLE_TXT={over:'overs',under:'unders',fav:'favorites',dog:'underdogs'};
+const GT_MKT_TXT={total:'totals',ml:'moneyline',spread:'spread'};
+/* the lanes the scan pointed at: shown first, judged like the rest */
+const GT_WATCH=[{k:'nba|total|over|prime',why:'backtest 198-238, −58.9 units'},{k:'nba|total|under|prime',why:'backtest 142-126, about even'},
+  {k:'nba|total|over|late',why:'backtest 38-51, −16.2 units'},{k:'nba|total|under|aft',why:'backtest 8-37, −29.8 units'}];
+let GT_TZF=null;
+function gtCTHour(iso){const t=Date.parse(iso);if(!isFinite(t))return null;
+  try{if(!GT_TZF&&typeof Intl!=='undefined')GT_TZF=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'numeric',hourCycle:'h23'});
+    if(GT_TZF){const P=GT_TZF.formatToParts(new Date(t));const h=+(P.find(p=>p.type==='hour')||{}).value,m=+(P.find(p=>p.type==='minute')||{}).value;if(isFinite(h))return(h%24)+(m||0)/60;}}catch(e){}
+  const d=new Date(t-6*3600e3);return d.getUTCHours()+d.getUTCMinutes()/60;}
+function gtSlot(iso){const h=gtCTHour(iso);if(h==null)return null;return h<14?'early':h<18?'aft':h<20.5?'prime':'late';}
+/* the start of a call's game: the final of that matchup within a day of the call, else the call's own start, else the board's */
+function gtStartFor(x,ctx){const f=ctx&&ctx.finals&&ctx.finals[x.sp+':'+x.game];
+  if(f&&f.st&&Math.abs(gtDays(f.d||String(f.st).slice(0,10),x.date))<=1)return f.st;if(x.start)return x.start;
+  if(ctx&&typeof ctx.startOf==='function'){try{return ctx.startOf(x)||null;}catch(e){}}return null;}
+function gtLaneKey(x,slot){const r=gtRole(x);if(!r||!r.role||!slot)return null;return x.sp+'|'+r.m+'|'+r.role+'|'+slot;}
+function gtLaneTxt(k){const[sp,m,role,slot]=String(k).split('|');return`${String(sp).toUpperCase()} ${GT_MKT_TXT[m]||m} ${GT_ROLE_TXT[role]||role}, ${GT_SLOTS[slot]||slot}`;}
+/* pure: the tally. cache maps "sp|game|day" to a slot and is returned grown, never shrunk except by age */
+function gtClock(V,ctx,o){o=o||{};const from=o.from||GT_CLOCK_FROM,isChar=o.isChar||(()=>true),isOff=o.isOfficial||null,cache=Object.assign({},o.cache||{});
+  const mk=()=>({n:0,w:0,need:0,vr:0,u:0,g:0});const T={back:{all:{},off:{}},fwd:{all:{},off:{}},chars:{back:{},fwd:{}},n:0,noStart:0};const seen=new Set();
+  const add=(B,k,x,ip,gk)=>{const a=B[k]||(B[k]=mk());a.n++;if(x.hit)a.w++;a.need+=ip;a.vr+=ip*(1-ip);a.u+=+x.units||0;if(!seen.has(k+'|'+gk+'|'+B.__id)){seen.add(k+'|'+gk+'|'+B.__id);a.g++;}};
+  ['back','fwd'].forEach(s=>{T[s].all.__id=s+'a';T[s].off.__id=s+'o';T.chars[s].__id=s+'c';});
+  for(const x of V||[]){if(!x||!x.graded||x.push||x.hit==null||x.price==null||!isChar(x.voice))continue;const ip=gtImp(x.price);if(ip==null)continue;
+    const gk=x.sp+'|'+x.game+'|'+gtDay(x.date);let slot=cache[gk];if(!slot){slot=gtSlot(gtStartFor(x,ctx));if(slot)cache[gk]=slot;}
+    if(!slot){T.noStart++;continue;}const k=gtLaneKey(x,slot);if(!k)continue;const side=gtDay(x.date)<from?'back':'fwd';T.n++;
+    add(T[side].all,k,x,ip,gk);let off=false;if(isOff){try{off=!!isOff(x);}catch(e){}}if(off)add(T[side].off,k,x,ip,gk);add(T.chars[side],x.voice+'~'+k,x,ip,gk);}
+  ['back','fwd'].forEach(s=>{delete T[s].all.__id;delete T[s].off.__id;delete T.chars[s].__id;});
+  if(o.today){const cut=new Date(Date.parse(o.today+'T12:00:00Z')-GT_CLOCK_KEEP*864e5).toISOString().slice(0,10);Object.keys(cache).forEach(gk=>{if(gk.slice(-10)<cut)delete cache[gk];});}
+  T.cache=cache;return T;}
+/* pure: a lane's verdict on its forward record */
+function gtJudge(a){if(!a||!a.n)return{v:'watching',z:null};const z=a.vr>0?(a.w-a.need)/Math.sqrt(a.vr):0;
+  if(a.g<GT_CLOCK_GAMES)return{v:'watching',z};return{v:Math.abs(z)>=GT_CLOCK_Z?(z>0?'holds up, wins':'holds up, loses'):'chance',z};}
+/* pure: today's calls by lane, with each lane's backtest */
+function gtClockToday(V,d,ctx,T,o){o=o||{};const isChar=o.isChar||(()=>true),cache=(T&&T.cache)||{};const out={};
+  for(const x of V||[]){if(!x||gtDay(x.date)!==d||!isChar(x.voice))continue;const gk=x.sp+'|'+x.game+'|'+d;const slot=cache[gk]||gtSlot(gtStartFor(x,ctx));const k=gtLaneKey(x,slot);if(!k)continue;
+    (out[k]||(out[k]={n:0,by:new Set()})).n++;out[k].by.add(x.voice);}
+  return Object.entries(out).map(([k,v])=>({k,n:v.n,chars:v.by.size,back:T&&T.back.all[k]||null})).sort((a,b)=>b.n-a.n);}
+function gtClockStep(C0,d,ctx,V){const T=gtClock(V,ctx,{isChar:gtIsChar,isOfficial:(typeof isOfficial)==='function'?isOfficial:null,cache:C0&&C0.cache,today:d});
+  T.today=gtClockToday(V,d,ctx,T,{isChar:gtIsChar});T.d=d;T.from=GT_CLOCK_FROM;return T;}
+function gtRoi(a){return a&&a.n?a.u/a.n*100:null;}
+function gtClockRec(a){if(!a||!a.n)return'no calls yet';const r=gtRoi(a);return`${a.w}-${a.n-a.w} in ${a.g} game${a.g===1?'':'s'} · ${r>=0?'+':''}${r.toFixed(1)}% a call`;}
+function clockLogHtml(S){try{const C=S&&S.clock;const e=typeof txtEsc==='function'?txtEsc:String;const nm=v=>{try{return charName(v);}catch(x){return v;}};
+    const row=(t,b)=>`<div class="mono" style="font-size:10.5px;padding:4px 0;border-top:1px solid var(--rule)"><b>${t}</b> ${b}</div>`;
+    if(!C)return row('🕰 Start-time tally','The first tally runs with the next check.');
+    const F=C.fwd.all,FO=C.fwd.off,B=C.back.all;const vtag=j=>j.v==='watching'?'watching':j.v==='chance'?'chance so far':`<span style="color:${j.v.includes('wins')?'var(--win)':'var(--loss,#c0392b)'}">${j.v}</span>`;
+    const watch=GT_WATCH.map(w=>{const a=F[w.k],j=gtJudge(a);return`${e(gtLaneTxt(w.k))}: ${gtClockRec(a)} · ${vtag(j)}${a&&a.g<GT_CLOCK_GAMES?` (${a.g}/${GT_CLOCK_GAMES} games)`:''}<div style="color:var(--mute);font-size:9.5px">${e(w.why)}${FO[w.k]?' · official calls '+gtClockRec(FO[w.k]):''}</div>`;}).join('');
+    const other=Object.entries(F).filter(([k,a])=>!GT_WATCH.some(w=>w.k===k)&&a.n>=10).sort((x,y)=>Math.abs(gtJudge(y[1]).z||0)-Math.abs(gtJudge(x[1]).z||0)).slice(0,5)
+      .map(([k,a])=>`${e(gtLaneTxt(k))}: ${gtClockRec(a)} · ${vtag(gtJudge(a))}`).join('<br>');
+    const tod=(C.today||[]).slice(0,5).map(t=>{const r=gtRoi(t.back);return`${t.n} call${t.n===1?'':'s'} in ${e(gtLaneTxt(t.k))}${r!=null&&t.back.n>=30?` · backtest ${r>=0?'+':''}${r.toFixed(1)}% a call`:''}`;}).join('<br>');
+    const ch=Object.entries(C.chars.back).filter(([k,a])=>a.n>=30).map(([k,a])=>({k,a,r:gtRoi(a)})).sort((x,y)=>Math.abs(y.r)-Math.abs(x.r)).slice(0,3)
+      .map(o=>{const[v,lk]=o.k.split('~');const f=C.chars.fwd[o.k];return`${e(nm(v))} · ${e(gtLaneTxt(lk))}: backtest ${gtClockRec(o.a)}${f?' · forward '+gtClockRec(f):''}`;}).join('<br>');
+    return row('🕰 Start-time tally',`Forward record from ${e(C.from)}, Central time. A lane is judged at ${GT_CLOCK_GAMES} games; until then nothing here is an edge.${C.noStart?` ${C.noStart} graded calls had no start time.`:''}`)
+      +row('Lanes to watch',watch)+(other?row('Other forward lanes, furthest from their prices',other):'')+(tod?row('Today by start time',tod):'')
+      +(ch?row('Biggest character gaps by start time (backtest, not proof)',ch):'');}catch(err){return'';}}
 if(typeof window!=='undefined'&&!window.__GT_WIRED__){window.__GT_WIRED__=1;
   /* shadow only: the panel and the daily check. No live gate is wired here on purpose. */
   if(typeof engineRoomHtml==='function'){const ER2=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=checkpointsLogHtml();}catch(e){}return ER2()+h;};}
