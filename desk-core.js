@@ -1867,7 +1867,7 @@ function pubCharSealed(C,full,now){if(full||!Array.isArray(C))return C;now=now||
   /* v3.5.57 · co-signs (another character's call it backs) and the Signature SGP are today's calls too: sealed the same way */
   return C.map(c=>({...c,picks:(c.picks||[]).map(seal),top5:(c.top5||[]).map(seal),top5p:(c.top5p||[]).map(seal),...(c.cosign?{cosign:c.cosign.map(seal)}:{}),...(c.sgp&&typeof draftSgpSeal==='function'?{sgp:draftSgpSeal(c.sgp,now)}:{}),
     teams:(c.teams||[]).map(t=>{const o={...t};delete o.now;return o;}).sort((a,b)=>{const n=t=>[t.ml,t.ats,t.ou,t.for,t.vs].reduce((s,x)=>s+(Array.isArray(x)?x.reduce((q,v)=>q+(+v||0),0):x&&typeof x==='object'?(+x.w||0)+(+x.l||0):0),0);return n(b)-n(a)||String(a.team).localeCompare(String(b.team));})}));}
-function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.surgical&&F.surgical.ok?F.surgical.legs.map(l=>l.hidden?'h':l.hit):F.surgical?0:null,(F.characters||[]).map(c=>[(c.top5||[]).map(p=>p.hidden?'h':p.hit),(c.top5p||[]).map(p=>p.hidden?'h':p.hit),(c.cosign||[]).map(p=>p.hidden?'h':p.hit),c.sgp?(c.sgp.hidden?'h':c.sgp.legs.map(l=>l.hit)):0]),F.draft?F.draft.picks.map(p=>p.hidden?'h':p.hit):0,F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0]);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
+function pubSig(F){return JSON.stringify([F.beta?F.betaSig:(F.pbSig||''),F.surgical&&F.surgical.ok?F.surgical.legs.map(l=>l.hidden?'h':l.hit):F.surgical?0:null,(F.characters||[]).map(c=>[(c.top5||[]).map(p=>p.hidden?'h':p.hit),(c.top5p||[]).map(p=>p.hidden?'h':p.hit),(c.cosign||[]).map(p=>p.hidden?'h':p.hit),c.sgp?(c.sgp.hidden?'h':c.sgp.legs.map(l=>l.hit)):0]),F.draft?F.draft.picks.map(p=>p.hidden?'h':p.hit):0,F.today&&F.today.picks.map(x=>x.hidden?'h':x.hit),F.today&&(F.today.props||[]).map(x=>x.hidden?'h':x.hit),F.parlay&&F.parlay.legs.map(l=>l.hidden?'h':l.hit),(F.cashed||[]).map(c=>c.id),(F.updates||[]).map(u=>u.ts),F.cal?F.cal.d.length:0,typeof founderKey==='function'?founderKey():'']);}   /* (the calendar's day count: the first load of v3.5.10 publishes it once) */
 
 /* ── 14 · BROADCAST — the public page, the channels and the lounges ─────────────
    v3.0.6 · Nov 13 ("free picks to the free channel… full slate to the VIP channel and the public lounge"):
@@ -1994,7 +1994,7 @@ function deskCardDue(d){try{if(typeof tgwOn!=='function'||!tgwOn())return;const 
    owner sign-in on this phone) or with the GitHub key that already publishes the site. The GitHub route stays as a second path. */
 const DESK_CHAT='https://thedesk-chat.ironsilkstrategies.workers.dev';
 function deskCardSig(s){let h=5381;for(let i=0;i<s.length;i+=7)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
-async function deskCardPut(force){try{const S=best5State();const d=today();if(!S||!S.locked||S.d!==d)return null;
+async function deskCardPut(force,late){try{const S=best5State();const d0=today();if(!S||!S.locked||(S.d!==d0&&!(late&&S.d===dayShift(d0,-1))))return null;const d=S.d;   /* v3.5.82 · late: last night's card, still the one up before the morning freeze */
   const L=get('d4.cardput',null)||{};if(!force&&Date.now()-(+L.at||0)<2*60e3)return null;
   const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines','surgical','draft'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});   /* v3.5.60 · the Surgical Slip and Draft Night ride the members' card too */
   if(!card.today||!card.today.d)return null;const js=JSON.stringify(card),sig=deskCardSig(js);
@@ -2006,6 +2006,22 @@ async function deskCardPut(force){try{const S=best5State();const d=today();if(!S
       if(r.ok){const R={ok:true,d,sig,at:Date.now(),by:a.token?'owner':'github'};set('d4.cardput',R);return R;}why=r.status===403?'the server didn\'t take this phone\'s sign-in':'the server said '+r.status;}catch(e){why='no connection';}}
   const R={ok:false,d,sig,at:Date.now(),why};set('d4.cardput',R);return R;}catch(e){return{ok:false,why:String(e&&e.message||e)};}}
 /* auto-publish: as each pick unlocks (30 min before its game) and as each one grades */
+/* v3.5.82 · Dec 13, Chris: "the machine not instantly sending my long shots to the public app". Since the open beta ended (Dec 1) the
+   LongShots reach the app only on the members' card, and the machine handed that card over on its 15-minute publish tick (and only once
+   the day's card was frozen). Now a LongShot you paste, edit, hide or show goes out a few seconds later: the members' card straight to
+   the server (the founder's app looks every minute) and the public page with it, so members' apps pick the card up on their next look.
+   Before the morning freeze it rides last night's card, which is the one up then. Grading and live scores keep the regular tick. */
+let FOUNDER_NUDGE={k:null,t:0,last:0};
+function founderKey(){try{const L=get(LS.locked,[])||[];return JSON.stringify(L.filter(t=>t&&(t.imported||t.source==='mine')).map(t=>[t.id,t.pubHide?1:0,(t.legs||[]).length,t.name||'']));}catch(e){return'';}}
+function founderNudge(){try{if(typeof window==='undefined'||/[?&](bg|eval|chain)=/.test(location.search||''))return;
+  const k=founderKey();if(FOUNDER_NUDGE.k===null){FOUNDER_NUDGE.k=k;return;}if(k===FOUNDER_NUDGE.k)return;
+  clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,3000);}catch(e){}}
+async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===FOUNDER_NUDGE.k)return;FOUNDER_NUDGE.k=k;FOUNDER_NUDGE.last=Date.now();
+  if(typeof PUB_FOUNDER_MEMO!=='undefined')PUB_FOUNDER_MEMO=null;
+  const r=await deskCardPut(true,true);   /* the members' card first: straight to the server, no GitHub wait */
+  try{if(r&&r.ok)deskToast('🎟 LongShot sent to the app',2200);}catch(e){}
+  publishAuto();}catch(e){}}
+if(typeof window!=='undefined'&&!/[?&]bg=1/.test(location.search||''))setTimeout(()=>{if(FOUNDER_NUDGE.k===null)FOUNDER_NUDGE.k=founderKey();},0);
 async function publishAuto(){try{try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};
   const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig){deskCardDue(S.d);deskCardPut();return;}await publishPicks(false);deskCardPut(true);deskWorkerSync();return;}

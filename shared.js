@@ -3627,7 +3627,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261213i',DESK_VER='3.5.81';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261213j',DESK_VER='3.5.82';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -3984,6 +3984,7 @@ function pruneDatedMap(key,keepDays){
 function set(k,v){
   if(typeof CHAR_KEEP!=='undefined'&&CHAR_KEEP&&!CHAR_KEEP.has(k))CHAR_GEN++;
   if(typeof LS!=='undefined'&&k===LS.allfinals&&typeof ALLF_C!=='undefined')ALLF_C=null;
+  if(typeof LS!=='undefined'&&k===LS.locked&&typeof founderNudge==='function')setTimeout(()=>{try{founderNudge();}catch(e){}},0);   /* v3.5.82 · a LongShot goes to the app now */
   if(RO_CACHE[k])delete RO_CACHE[k];if(typeof ARC_RO!=='undefined'&&ARC_RO[k])delete ARC_RO[k];
   if(typeof VOICES_KEY!=='undefined'&&k===VOICES_KEY&&typeof CHAR_BRAIN_TS!=='undefined')CHAR_BRAIN_TS=0;
   if(typeof VOICES_KEY!=='undefined'&&k===VOICES_KEY&&typeof BLEND_C!=='undefined')BLEND_C=null;
