@@ -2,7 +2,7 @@
    Best 3 and every character's calls until 30 minutes before their games and carries no VIP blocks. A signed-in member's account reads its
    plan's part of the members' card from TheDesk (chat/card-lib.mjs) and it lays over the public page: Monthly, Yearly and a 2-Day Pass get
    all of it, a League Pass its own league. It's never saved on the phone, and signing out takes it away. */
-export const CARD = { c: null, at: 0, on: false, busy: false, why: '', last: '', t: 0 };
+export const CARD = { c: null, srv: 0, at: 0, on: false, busy: false, why: '', last: '', t: 0 };
 const KEYS = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines', 'surgical', 'draft'];   /* v3.5.60 · Dec 6, Chris: "I’m the founder nothing should be locked from me": the Surgical Slip and Draft Night came after this list */
 /* the public page with the member's card over it, only for the same card day */
 export function withCard(F) { const C = CARD.c; if (!F || !C || !C.today || !F.today || C.today.d !== F.today.d) return F;
@@ -16,7 +16,9 @@ export async function cardLoad(D) { const P = D.pass, own = !!(D.me && D.me.owne
   if (!P || !entitled(D.me)) { CARD.on = false; CARD.why = ''; clearTimeout(CARD.t); CARD.t = 0; drop(); return; }
   if (CARD.busy) return; CARD.busy = true; CARD.on = true; const w0 = CARD.why;
   try { const j = await D.api('/acct/card', { token: P.token }); CARD.at = Date.now(); const c = j && j.card; CARD.why = c ? '' : 'none'; CARD.last = (j && j.last) || (c && c.d) || '';
-    if (c && JSON.stringify(c) !== JSON.stringify(CARD.c)) { CARD.c = c; D.refeed(); } else if (!c) drop(); }
+    /* v130 · a full-access card is the same while the server's copy is (j.at): no copying a multi-MB card twice every refresh */
+    const full = !!(c && j.at && j.access && j.access.all), moved = c && (full ? !CARD.c || j.at !== CARD.srv || c.d !== CARD.c.d : JSON.stringify(c) !== JSON.stringify(CARD.c));
+    if (moved) { CARD.c = c; CARD.srv = j.at || 0; D.refeed(); } else if (c) CARD.srv = j.at || 0; else drop(); }
   catch (e) { if (e.status === 403) { CARD.on = false; drop(); } CARD.why = 'err'; } finally { CARD.busy = false; }
   if (own && CARD.why !== w0) D.refeed(); if (own && !CARD.t) CARD.t = setTimeout(() => { CARD.t = 0; cardLoad(D); }, 60e3); }   /* the owner's card: looked at every minute */
 /* the owner never sees the free page's locks without a reason: which card day the server holds, and what fixes it */

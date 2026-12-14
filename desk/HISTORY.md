@@ -41,3 +41,14 @@ The longer history comments moved here word for word so app.js stays under its 4
    holds the rest; "Fine-tune" holds the
    builder knobs. No chaos presets; nothing a D$ ticket can't bet (props, run lines, F5). ── */
 ```
+
+## v130 · The restart catcher and light mode (Dec 13)
+
+```
+/* ── v130 · Dec 13, 7:23 PM, Chris: "I was on my friends phone on his account and it kept restarting … same problem we used to have on
+   the machine". The app has no code that reloads itself, so a page that comes back on its own is the phone closing it and opening it
+   again (an iPhone does this when a page runs out of memory). guard.js runs first: every open page notes it's alive every 2 s, a page
+   that stopped without leaving is a restart (kept on the phone with its screen), and two inside 5 minutes turn on light mode for 30
+   minutes (no blur, foil, particles or animations). The footer shows the phone's restarts. member.js no longer copies a full-access
+   members' card twice on every refresh to see if it changed: the server's copy time says so. ── */
+```
