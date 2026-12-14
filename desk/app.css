@@ -2013,3 +2013,8 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
 @keyframes gc3draw{to{stroke-dashoffset:0}}@keyframes gc3late{to{opacity:1}}@keyframes gc3pos{50%{transform:translateY(-2px)}}@keyframes gc3rz{50%{box-shadow:0 0 0 4px rgba(179,38,30,.35)}}@keyframes gc3rzf{50%{fill:rgba(255,64,64,.3)}}
 @keyframes gc3fade{to{opacity:0}}@keyframes gc3ban{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.06)}18%{transform:scale(1)}78%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.f3-trail.go{animation:none;stroke-dashoffset:0}.f3-x.late,.f3-good.late,.f3-pin.pop{animation:none;opacity:1}.f3-ban{animation:none;opacity:1}.f3-ball.drop,.f3-bshadow.drop{animation:none;opacity:0}.gc3-pos,.gc3-pill.rz,.f3-rz{animation:none}}
+/* v130 · light mode (guard.js): after two restarts in 5 minutes, or ?lite=1 — no blur, foil, particles or animations, so the page needs far less memory */
+.lite *,.lite *::before,.lite *::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important}
+.lite .fx-glare,.lite .fx-holo,.lite .fx-shine,.lite .fx-cv,.lite .felt::after{display:none!important}
+.lite .tabs{background:#0a2216!important}.lite .scrim,.lite .sheet-bg{background:rgba(0,0,0,.78)!important}.lite .csheet.fsheet{background:#0b2418!important}
+.foot .restarts{display:block;margin-top:6px;opacity:.85}

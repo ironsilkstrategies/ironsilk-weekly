@@ -10,7 +10,7 @@ const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } 
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 const P = Object.assign({ sound: true, vol: 0.55, haptics: true, motion: 'full', tilt: true, gyro: false }, rd('tdp.fx') || {});
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const calm = () => P.motion === 'calm' || reduced();
+const calm = () => P.motion === 'calm' || reduced() || document.documentElement.classList.contains('lite');   /* v130 · light mode (guard.js) */
 const touch = matchMedia('(pointer: coarse)').matches;
 function savePrefs() { wr('tdp.fx', P); applyPrefs(); }
 function applyPrefs() { const h = document.documentElement; h.classList.add('fx-on'); h.classList.toggle('calm', calm()); h.classList.toggle('fx-touch', touch); h.classList.toggle('fx-gyro', !!(P.gyro && GYRO_OK)); if (OUT) OUT.gain.value = P.vol; }
