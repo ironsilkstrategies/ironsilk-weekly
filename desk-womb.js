@@ -559,17 +559,20 @@ try{wbLegHook();if(typeof document!=='undefined'&&document.addEventListener)docu
 
 /* ══ §9 · EVOLUTION: a graduate that has outdone a parent by so much makes it evolve ══════════════════════════════════════ */
 /* the race against one parent: from the heir's first day, or from that parent's last evolution (its new self starts fresh) */
+/* v3.5.84 · its days count the way a rookie's do: the day it's on counts, and the first race starts on the heir's own first day (its debut),
+   the same day its games start counting (they come from the rookie year's numbers). Before, it started a day late and counted finished days,
+   so a heir that graduated on its day 21 read "19 of 21 days" the same morning. */
 function wbEvoRace(W,K,p,IX,d,r0){const o=(W.legacy||{})[p],lvl=(o&&o.n)||1,ws=o&&o.from&&o.from>K.liveFrom?o.from:K.liveFrom,side=p===K.a?'A':'B';
   let r=r0;if(!r||ws!==K.liveFrom)r=wbEval({a:K.a,b:K.b,domA:K.domA,domB:K.domB},{since:ws,recipe:K.recipe},IX,d,K.n,null,{calFrom:K.since,minN:EVO_N,minDays:EVO_DAYS,bar:EVO_BAR,maxDays:1e4,seen:'games since',family:{from:K.liveFrom,temper:K.temper}});
   const X=r[side],R=side==='A'?r.rA:r.rB,du=side==='A'?r.duA:r.duB,offP=(side==='A'?r.offA:r.offB).u,dom=(side==='A'?K.domA:K.domB)||[];
-  const days=Math.max(0,Math.round((Date.parse(d)-Date.parse(ws))/864e5)),resp=!dom.length||(R.n>=WOMB_RESPECT_N&&R.z>=-1);
+  const st0=ws===K.liveFrom?wbDebut(K):ws,days=Math.max(0,Math.round((Date.parse(d)-Date.parse(st0))/864e5))+1,resp=!dom.length||(R.n>=WOMB_RESPECT_N&&R.z>=-1);
   const ok=lvl<LEGACY_MAX&&days>=EVO_DAYS&&X.n>=EVO_N&&X.z>=EVO_BAR&&du>0&&resp,s=wbSh(p),need=[];
   if(lvl>=LEGACY_MAX)need.push(`${s} is at Legacy ${LEGACY_MAX}, as high as it goes`);
   else{if(days<EVO_DAYS)need.push(`${EVO_DAYS-days} more day${EVO_DAYS-days===1?'':'s'}`);
     if(X.n<EVO_N)need.push(`${EVO_N-X.n} more of ${s}'s calls`);else if(X.z<EVO_BAR)need.push(`${(Math.ceil((EVO_BAR-X.z)*10-1e-9)/10).toFixed(1)}σ more against ${s}`);
     if(!(du>0))need.push(`more money on its official calls than ${s} (${wbU(r.off.u)} vs ${wbU(offP)})`);
     if(!resp)need.push(R.n<WOMB_RESPECT_N?`more games in ${s}'s best lanes`:`to hold its own in ${s}'s best lanes`);}
-  return{p,side,from:ws,days,n:X.n,z:X.z,du:+(+du).toFixed(2),off:r.off.u,offP,resp,lvl,ok,need};}
+  return{p,side,from:ws,start:st0,days,n:X.n,z:X.z,du:+(+du).toFixed(2),off:r.off.u,offP,resp,lvl,ok,need};}
 /* the parent evolves (its standards start tomorrow) and the child earns its generation */
 function wbEvolve(W,K,E,d){W.legacy=W.legacy||{};const p=E.p,o=W.legacy[p]||{n:1,hist:[]},n=Math.min(LEGACY_MAX,(o.n||1)+1);
   W.legacy[p]={...o,n,at:d,from:dayShift(d,1),by:K.key,hist:[...(o.hist||[]),{n,at:d,by:K.key,byName:K.name,z:E.z,calls:E.n,days:E.days,du:E.du,off:E.off,offP:E.offP}].slice(-8)};
@@ -877,6 +880,7 @@ const wbIn=d=>{const n=wbDaysTo(d);return n<=0?'today':n===1?'tomorrow':`in ${n}
    bar is full (it used to wait for day 22). The deadline doesn't move: still 42 days after the debut. */
 const wbRookieTag=days=>days>ROOKIE_DAYS?`🍼 Rookie · day ${days} · ${ROOKIE_DAYS} days ✓`:days===ROOKIE_DAYS?`🍼 Rookie · day ${ROOKIE_DAYS} of ${ROOKIE_DAYS} ✓`:`🍼 Rookie · day ${days} of ${ROOKIE_DAYS}`;
 const wbRookieGrow=days=>days>=ROOKIE_DAYS?`day ${days} · ${ROOKIE_DAYS} days ✓ (today counts)`:`day ${days} of ${ROOKIE_DAYS} (today counts)`;
+const wbEvoGrow=E=>{const sd=E.start&&typeof wbMd==='function'?`, raced since ${wbMd(E.start)}`:'';return E.days>=EVO_DAYS?`day ${E.days} · ${EVO_DAYS} days ✓ (today counts${sd})`:`day ${E.days} of ${EVO_DAYS} (today counts${sd})`;};
 /* v3.5.55 · Dec 5, Chris: "every character in bloodlines percentages changed way to drastically for one day slate of game calls".
    The Grinder's official picks went from +0.1u to -0.9u on one lost pick (6 picks in all), 1.2u behind the Simulator's +0.3u, and the
    Money bar dropped from full to nothing: 25 points off its total on a single pick. The bar now fades over the 2 units past the line
@@ -933,8 +937,8 @@ function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(W
     LF=wbLife({days,minDays:ROOKIE_DAYS,n:[R?R.A.n:0,R?R.B.n:0],minN:ROOKIE_N,z:[R?R.A.z:0,R?R.B.z:0],bar:ROOKIE_BAR,names:[sa,sb],mOk:!R||(R.duA>=-1&&R.duB>=-1),mGap:R?Math.max(0,-1-Math.min(R.duA,R.duB)):0,respBad:false,done:false,doneTxt:'',etaMin:dayShift(R0,ROOKIE_DAYS-1),dl:dayShift(R0,ROOKIE_MAX),
       mTxt:R&&R.off.n?`its official picks ${wbU(R.off.u)} · ${txtEsc(sa)} ${wbU(R.offA.u)} · ${txtEsc(sb)} ${wbU(R.offB.u)}`:'no official picks graded yet'});lab='to graduate';when=['Earliest graduation','Last day to graduate',dayShift(R0,ROOKIE_MAX)];LF.vals.g=wbRookieGrow(days);}
   else{const E=Object.values(EV).sort((x,y)=>(y.z||0)-(x.z||0))[0];if(!E)return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbAv(K.a,K.b,ic)}<div><div class="lf-n">${txtEsc(K.name)}</div><div class="lf-s">${K.genAt?`Gen ${K.gen||wbGenOf(K.key,W)}`:'Graduated'} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div></div><div class="rd">—</div></div><div class="lb"><div class="wt">Its race against its parents starts on the next pass.</div></div></div>`;
-    const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.from,EVO_DAYS),dl:null,
-      mTxt:`its official picks ${wbU(E.off)} · ${txtEsc(pn)} ${wbU(E.offP)}`});lab=`to make ${txtEsc(pn)} evolve`;when=['Earliest evolution','',null];}
+    const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.start||E.from,EVO_DAYS-1),dl:null,
+      mTxt:`its official picks ${wbU(E.off)} · ${txtEsc(pn)} ${wbU(E.offP)}`});lab=`to make ${txtEsc(pn)} evolve`;when=['Earliest evolution','',null];LF.vals.g=wbEvoGrow(E);}
   const pc=WB_PCT(LF.ready),st=K.st==='rookie'?wbRookieTag(rd):K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated';
   const fam=((K.fam||{}).now||[]).slice(0,3).map(x=>{try{return wbFamTxt(x,K,true);}catch(e){return'';}}).filter(Boolean);
   const log=[[K.born,`Born to ${wbNm(K.a)} and ${wbNm(K.b)}: ${K.title}, a ${K.arch}.${K.back?' (Dated back.)':''}`],K.back?[K.back,'Joined the desk. Its rookie year starts with the first calls it makes.']:null,K.gradAt?[K.gradAt,'Graduated: it kept beating both parents in public.']:null,K.genAt?[K.genAt,`Made ${wbNm(K.genBy)} evolve and earned Gen ${K.gen||wbGenOf(K.key,W)}.`]:null,
@@ -1023,7 +1027,7 @@ const wbHex=c=>/^#[0-9a-f]{3,8}$/i.test(String(c||''))?c:'#f5c542';
 function wbEvoBars(K,ev){const sg=z=>(z>=0?'+':'−')+Math.abs(+z||0).toFixed(1);
   return[K.a,K.b].map(p=>{const E=ev[p];if(!E)return`<div class="muted" style="margin-top:6px;font-size:12px">vs ${txtEsc(wbNm(p))}: not in the race today.</div>`;
     return`<div style="margin-top:8px"><div style="font:800 12.5px system-ui">vs <span style="color:${wbCol(p)}">${txtEsc(wbNm(p))}</span>${E.lvl>=2?` <span class="muted">(Legacy ${E.lvl}, raced since ${txtEsc(wbMd(E.from))})</span>`:''}</div>
-      ${wbBar('Days',`${Math.min(E.days,EVO_DAYS)}/${EVO_DAYS}`,E.days/EVO_DAYS,'#a78bfa')}${wbBar('Calls against it',`${Math.min(E.n,EVO_N)}/${EVO_N}`,E.n/EVO_N,'#60a5fa')}
+      ${wbBar('Days (today counts)',`${Math.min(E.days,EVO_DAYS)}/${EVO_DAYS}`,E.days/EVO_DAYS,'#a78bfa')}${wbBar('Calls against it',`${Math.min(E.n,EVO_N)}/${EVO_N}`,E.n/EVO_N,'#60a5fa')}
       ${wbBar('Edge',`${sg(E.z)}σ of ${EVO_BAR.toFixed(1)}σ`,E.z/EVO_BAR,E.z<0?'#f87171':'#22c55e')}
       <div class="lbl"><span>Money check (official calls)</span><span style="color:${E.du>0?'#22c55e':'#f87171'}">${wbU(E.off)} vs ${wbU(E.offP)}</span></div>
       ${E.done?`<div style="margin-top:4px;font-size:12px">⚡ It made ${txtEsc(wbNm(p))} evolve today.</div>`:E.need&&E.need.length?`<div style="margin-top:4px;font-size:12px">⚡ <b>To make it evolve:</b> ${E.need.map(txtEsc).join(' · ')}</div>`:''}</div>`;}).join('');}
