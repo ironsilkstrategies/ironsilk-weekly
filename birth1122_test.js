@@ -85,7 +85,7 @@ function harness(w) { const E = s => w.eval(s), J = s => JSON.parse(w.eval(`JSON
   E(`set(VOICES_KEY,get(VOICES_KEY,[]).concat(JSON.parse(window.__DEB)));WB_IX=null;WOMB_MEMO=null;`); const R5b = J('wombRun(true)');
   T('…its debut counts: the six calls it made on the day it was born go on its rookie record against both parents (those games, no others from that day)', R5b.kid[KEY].A.n === 6 && R5b.kid[KEY].B.n === 6 && R5b.kid[KEY].days === 1, JSON.stringify(R5b.kid[KEY] && [R5b.kid[KEY].days, R5b.kid[KEY].A, R5b.kid[KEY].B]));
   const room5 = E(`(GEN_TAB='nursery',nurseryHtml())`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  T('…and the Nursery counts its rookie days from its debut (day 2 of 21 on Dec 5)', /🍼 Rookie · day 2 of 21/.test(room5) || /Rookie days 1\/21/.test(room5), room5.slice(0, 600));
+  T('…and the Nursery counts its rookie days from its debut (day 2 of 21 on Dec 5)', /🍼 Rookie · day 2 of 21/.test(room5) || /Rookie days 1\/21/.test(room5) || /Rookie days done 1\/21 · day 2 is today/.test(room5), room5.slice(0, 600));
   go('2026-12-16'); const R16 = J('wombRun(true)'); const k16 = kid();
   T('Dec 16: twelve days in counting its debut, still a rookie (graduation takes 21 days and 150 calls against each)', k16.st === 'rookie' && R16.kid[KEY].days === 12 && R16.kid[KEY].A.n === 264, JSON.stringify({ d: R16.kid[KEY].days, n: R16.kid[KEY].A.n, z: [R16.kid[KEY].A.z, R16.kid[KEY].B.z] }));
   T('…its calibration keeps learning every day (more games behind its chances than at birth)', k16.cal.reduce((t, b) => t + b.n, 0) > K.cal.reduce((t, b) => t + b.n, 0), String(k16.cal.reduce((t, b) => t + b.n, 0)));

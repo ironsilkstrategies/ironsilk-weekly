@@ -871,6 +871,13 @@ const WB_TONE={g:'#22c55e',y:'#f5c542',r:'#f87171'};
 const wbDay=d=>{try{return new Date(String(d).slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});}catch(e){return String(d);}};
 const wbDaysTo=d=>Math.round((Date.parse(String(d).slice(0,10))-Date.parse(today()))/864e5);
 const wbIn=d=>{const n=wbDaysTo(d);return n<=0?'today':n===1?'tomorrow':`in ${n} days`;};
+/* v3.5.83 · Dec 14, 4:22 AM, Chris: "it's day 21 as it says but it's still reading day 20". The rookie header counted the day it's
+   on (its debut is day 1), while the Growth bar, the Nursery's Rookie days and the graduation check count the days it has finished.
+   The rule is 21 finished slate days: the debut through its 21st day's last game. So on day 21 it has 20 done, and it graduates on the
+   next slate (Dec 15 for The Closer, born Nov 24), once that day's games are in. Every place now tells that one story. */
+const wbRookieTag=days=>days>=ROOKIE_DAYS?`🍼 Rookie · ${days} days done ✓`:days===ROOKIE_DAYS-1?`🍼 Rookie · last day (day ${ROOKIE_DAYS} of ${ROOKIE_DAYS})`:`🍼 Rookie · day ${days+1} of ${ROOKIE_DAYS}`;
+const wbRookieGrow=days=>days>=ROOKIE_DAYS?`${days} days ✓ (${ROOKIE_DAYS} needed)`:`${days} of ${ROOKIE_DAYS} days done · day ${days+1} ${days===ROOKIE_DAYS-1?'(its last) ':''}is today's slate`;
+const wbRookieWhen=(days,eta)=>days===ROOKIE_DAYS-1&&wbDaysTo(eta)===1?"tomorrow, once today's slate is final":wbIn(eta);
 /* v3.5.55 · Dec 5, Chris: "every character in bloodlines percentages changed way to drastically for one day slate of game calls".
    The Grinder's official picks went from +0.1u to -0.9u on one lost pick (6 picks in all), 1.2u behind the Simulator's +0.3u, and the
    Money bar dropped from full to nothing: 25 points off its total on a single pick. The bar now fades over the 2 units past the line
@@ -922,21 +929,21 @@ function wbEmbCard(L,E,r,open){const LF=wbEmbLife(L,E,r),rule=E.arch===(L.arch||
     <div class="when"><div><small>Earliest birth</small><b>${E.st==='due'?'Now':txtEsc(wbDay(LF.eta))}</b><span>${E.st==='due'?'':wbIn(LF.eta)}</span></div><div><small>Deadline</small><b>${txtEsc(wbDay(dayShift(E.since,WOMB_MAX_DAYS)))}</b><span>${wbIn(dayShift(E.since,WOMB_MAX_DAYS))}</span></div></div>
     ${wait?`<div class="wt">⏳ <b>Waiting on:</b> ${txtEsc(wait)}</div>`:''}${wbLogHtml(log)}</div></div>`;}
 /* an heir's life: the rookie year (to graduation) or the race to make a parent evolve */
-function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(WOMB_MEMO&&WOMB_MEMO.evo||{})[K.key]||{},sa=wbSh(K.a),sb=wbSh(K.b);let LF,lab,ic=K.st==='grad'?(K.genAt?'⚡':'🎓'):'🍼',when;
-  if(K.st==='rookie'){const R0=wbDebut(K),days=Math.max(0,Math.round((Date.parse(today())-Date.parse(R0))/864e5));
+function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(WOMB_MEMO&&WOMB_MEMO.evo||{})[K.key]||{},sa=wbSh(K.a),sb=wbSh(K.b);let LF,lab,ic=K.st==='grad'?(K.genAt?'⚡':'🎓'):'🍼',when,rd=0;
+  if(K.st==='rookie'){const R0=wbDebut(K),days=Math.max(0,Math.round((Date.parse(today())-Date.parse(R0))/864e5));rd=days;
     LF=wbLife({days,minDays:ROOKIE_DAYS,n:[R?R.A.n:0,R?R.B.n:0],minN:ROOKIE_N,z:[R?R.A.z:0,R?R.B.z:0],bar:ROOKIE_BAR,names:[sa,sb],mOk:!R||(R.duA>=-1&&R.duB>=-1),mGap:R?Math.max(0,-1-Math.min(R.duA,R.duB)):0,respBad:false,done:false,doneTxt:'',etaMin:dayShift(R0,ROOKIE_DAYS),dl:dayShift(R0,ROOKIE_MAX),
-      mTxt:R&&R.off.n?`its official picks ${wbU(R.off.u)} · ${txtEsc(sa)} ${wbU(R.offA.u)} · ${txtEsc(sb)} ${wbU(R.offB.u)}`:'no official picks graded yet'});lab='to graduate';when=['Earliest graduation','Last day to graduate',dayShift(R0,ROOKIE_MAX)];}
+      mTxt:R&&R.off.n?`its official picks ${wbU(R.off.u)} · ${txtEsc(sa)} ${wbU(R.offA.u)} · ${txtEsc(sb)} ${wbU(R.offB.u)}`:'no official picks graded yet'});lab='to graduate';when=['Earliest graduation','Last day to graduate',dayShift(R0,ROOKIE_MAX)];LF.vals.g=wbRookieGrow(days);}
   else{const E=Object.values(EV).sort((x,y)=>(y.z||0)-(x.z||0))[0];if(!E)return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbAv(K.a,K.b,ic)}<div><div class="lf-n">${txtEsc(K.name)}</div><div class="lf-s">${K.genAt?`Gen ${K.gen||wbGenOf(K.key,W)}`:'Graduated'} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div></div><div class="rd">—</div></div><div class="lb"><div class="wt">Its race against its parents starts on the next pass.</div></div></div>`;
     const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.from,EVO_DAYS),dl:null,
       mTxt:`its official picks ${wbU(E.off)} · ${txtEsc(pn)} ${wbU(E.offP)}`});lab=`to make ${txtEsc(pn)} evolve`;when=['Earliest evolution','',null];}
-  const pc=WB_PCT(LF.ready),st=K.st==='rookie'?`🍼 Rookie · day ${Math.min(ROOKIE_DAYS,Math.max(1,1-wbDaysTo(wbDebut(K))))} of ${ROOKIE_DAYS}`:K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated';
+  const pc=WB_PCT(LF.ready),st=K.st==='rookie'?wbRookieTag(rd):K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated';
   const fam=((K.fam||{}).now||[]).slice(0,3).map(x=>{try{return wbFamTxt(x,K,true);}catch(e){return'';}}).filter(Boolean);
   const log=[[K.born,`Born to ${wbNm(K.a)} and ${wbNm(K.b)}: ${K.title}, a ${K.arch}.${K.back?' (Dated back.)':''}`],K.back?[K.back,'Joined the desk. Its rookie year starts with the first calls it makes.']:null,K.gradAt?[K.gradAt,'Graduated: it kept beating both parents in public.']:null,K.genAt?[K.genAt,`Made ${wbNm(K.genBy)} evolve and earned Gen ${K.gen||wbGenOf(K.key,W)}.`]:null,
-    ...((K.fam||{}).lessons||[]).slice(-2).map(l=>{try{const[t,pp,...kk]=String(l.key||'').split('|');const tx=wbLessonTxt({t,p:pp,k:kk.join('|')},K);return tx?[l.d,'Learned a lesson: '+tx+'.']:null;}catch(e){return null;}}).filter(Boolean),[LF.eta,K.st==='rookie'?'The earliest day it can graduate.':'The earliest day a parent can be made to evolve.']];
+    ...((K.fam||{}).lessons||[]).slice(-2).map(l=>{try{const[t,pp,...kk]=String(l.key||'').split('|');const tx=wbLessonTxt({t,p:pp,k:kk.join('|')},K);return tx?[l.d,'Learned a lesson: '+tx+'.']:null;}catch(e){return null;}}).filter(Boolean),[LF.eta,K.st==='rookie'?`The earliest day it can graduate: its ${ROOKIE_DAYS} days are done.`:'The earliest day a parent can be made to evolve.']];
   return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbCrestSvg(K,46)}<div><div class="lf-n" style="color:${wbHex(K.color)}">${txtEsc(K.name)}</div><div class="lf-s">${txtEsc(st)} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div><span class="stc ${LF.tone}">${txtEsc(LF.st)}</span></div>
       <div class="rd" style="color:${WB_TONE[LF.tone]}">${pc}%<small>${lab}</small></div></div><div class="lb">
     ${wbStat('⏱','Growth',LF.g,LF.vals.g,'#a78bfa')}${wbStat('👀','Experience',LF.e,LF.vals.e,'#60a5fa')}${wbStat('🧠','Smarts',LF.s,LF.started?LF.vals.s:'Shows up once it has played its first games.',null,!LF.started)}${wbStat('💰','Money',LF.m,LF.vals.m,null,!LF.started)}
-    <div class="when"><div><small>${when[0]}</small><b>${txtEsc(wbDay(LF.eta))}</b><span>${wbIn(LF.eta)}</span></div>${when[2]?`<div><small>${when[1]}</small><b>${txtEsc(wbDay(when[2]))}</b><span>${wbIn(when[2])}</span></div>`:''}</div>
+    <div class="when"><div><small>${when[0]}</small><b>${txtEsc(wbDay(LF.eta))}</b><span>${K.st==='rookie'?wbRookieWhen(rd,LF.eta):wbIn(LF.eta)}</span></div>${when[2]?`<div><small>${when[1]}</small><b>${txtEsc(wbDay(when[2]))}</b><span>${wbIn(when[2])}</span></div>`:''}</div>
     ${fam.length?`<div class="wt">👪 <b>Family life:</b> ${fam.map(txtEsc).join(' · ')}</div>`:''}${wbLogHtml(log)}</div></div>`;}
 /* the whole family in numbers, for the header and the front page */
 function wbHomeSum(){const W=wombAll(),live=W.litters.filter(L=>L.st==='live'),E=live.flatMap(L=>L.embryos.filter(x=>x.st==='womb'||x.st==='due').map(x=>({L,E:x})));const R=(WOMB_MEMO&&WOMB_MEMO.emb)||{};
@@ -1003,7 +1010,7 @@ function nurseryHtml(){const W=wombAll(),KS=(W.kids||[]).slice();
       <div class="mono muted" style="font-size:11px;margin-top:6px">${K.womb.days} days in the womb${K.womb.zA!=null?`: ${sg(K.womb.zA)}σ vs ${txtEsc(wbSh(K.a))}, ${sg(K.womb.zB)}σ vs ${txtEsc(wbSh(K.b))}`:''}${K.womb.off?` · official ${K.womb.off.w}-${K.womb.off.n-K.womb.off.w}, ${wbU(K.womb.off.u)}`:''}</div>
       <div class="mono" style="font-size:12px;margin-top:6px">On the books: ${w}-${gr.length-w}, ${wbU(u)} · official ${ow}-${of.length-ow}, ${wbU(ou)}${now?` · ${now} call${now===1?'':'s'} today`:''}</div>
       ${K.st!=='retired'?wbFamHtml(K):''}
-      ${K.st==='rookie'&&r?`<div style="margin-top:8px">${wbBar('Rookie days',`${Math.min(r.days,ROOKIE_DAYS)}/${ROOKIE_DAYS}`,r.days/ROOKIE_DAYS,'#a78bfa')}
+      ${K.st==='rookie'&&r?`<div style="margin-top:8px">${wbBar('Rookie days done',`${Math.min(r.days,ROOKIE_DAYS)}/${ROOKIE_DAYS}${r.days<ROOKIE_DAYS?` · day ${r.days+1} is today`:''}`,r.days/ROOKIE_DAYS,'#a78bfa')}
         ${wbBar(`Calls vs ${txtEsc(wbSh(K.a))}`,`${Math.min(r.A.n,ROOKIE_N)}/${ROOKIE_N}`,r.A.n/ROOKIE_N,'#60a5fa')}${wbBar(`Calls vs ${txtEsc(wbSh(K.b))}`,`${Math.min(r.B.n,ROOKIE_N)}/${ROOKIE_N}`,r.B.n/ROOKIE_N,'#60a5fa')}
         ${wbBar(`Edge vs ${txtEsc(wbSh(K.a))}`,`${sg(r.A.z)}σ of ${ROOKIE_BAR.toFixed(1)}σ`,r.A.z/ROOKIE_BAR,r.A.z<0?'#f87171':'#22c55e')}${wbBar(`Edge vs ${txtEsc(wbSh(K.b))}`,`${sg(r.B.z)}σ of ${ROOKIE_BAR.toFixed(1)}σ`,r.B.z/ROOKIE_BAR,r.B.z<0?'#f87171':'#22c55e')}
         <div class="lbl"><span>Money check (its official calls vs each parent's)</span><span style="color:${r.duA>=-1&&r.duB>=-1?'#22c55e':'#f87171'}">${wbU(r.off.u)} vs ${wbU(r.offA.u)} · ${wbU(r.offB.u)}</span></div>
