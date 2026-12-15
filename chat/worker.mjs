@@ -461,8 +461,15 @@ export class Accounts {
   async cardStore(b, by, H) { const c = cardClean(b); if (!c) return json({ error: 'bad' }, 400, H); const S = this.ctx.storage, at = this.now(), meta = await S.get('card:meta');
     /* never put an older day's card over a newer one (a late GitHub run after the phone's direct hand-off) */
     if (meta && meta.d > c.d) return json({ ok: true, d: meta.d, kept: true }, 200, H);
+    /* v3.5.85 · Dec 14, Chris: 6 open LongShots on the machine, 5 on the app. The machine sends its LongShots straight here the moment
+       one is pasted, and the autopilot re-sends the whole card every few minutes from the copy it was handed earlier. Last write won,
+       so an older LongShot list could come back over the newer one. The machine stamps each list (founder.at); on the same card day
+       the newer list stays, whoever writes last. A new day starts clean. */
+    let founderKept = false;
+    if (meta && meta.d === c.d) { const old = await S.get('card:founder'), oa = +(old && old.at) || 0, na = +(c.founder && c.founder.at) || 0;
+      if (old && oa > na) { c.founder = old; founderKept = true; } }
     for (const x of CARD_KEYS) { if (c[x] != null) await S.put('card:' + x, c[x]); else await S.delete('card:' + x); }
-    await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json({ ok: true, d: c.d }, 200, H); }
+    await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json(founderKept ? { ok: true, d: c.d, founderKept } : { ok: true, d: c.d }, 200, H); }
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;
     const c = { d: meta.d, at: meta.at }; for (const x of CARD_KEYS) { const v = await S.get('card:' + x); if (v != null) c[x] = v; } this._card = { at: meta.at, c }; return c; }
   async card(s, H) { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
