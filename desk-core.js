@@ -1671,7 +1671,7 @@ function pubFounder0(L){const d=today(),lo7=dayShift(d,-7),lo30=dayShift(d,-30);
   const tday=t=>t.legs.reduce((m,l)=>{const g=String(l.day||'').slice(0,10);return g>m?g:m;},String(t.date||''));
   const latest=all.reduce((m,t)=>tday(t)>m?tday(t):m,'');const show=fd||latest;
   const tix=all.filter(t=>tday(t)>=show&&tday(t)>=dayShift(d,-1)).sort((a,b)=>(ord[a.res]-ord[b.res])||String(b.date).localeCompare(String(a.date))).slice(0,40);   /* v3.0.33 · every ticket of the day (it was capped at 8 — Chris had 9) */
-  return{tix,rec};}
+  return{tix,rec,at:Date.now()};}   /* v3.5.85 · at: when this list was built, so the server keeps the newest list (chat/worker.mjs cardStore) */
 let PUB_BOARD_MEMO=null;
 function pubBoard(V){try{const d=today();const T=roGet(TC_KEY,{})||{};const k=d+'|'+ledgerSig(V)+'|'+(T.ts||T.at||'')+'|'+((T.by&&Object.values(T.by).reduce((n,B)=>n+((B&&B.picks)||[]).length,0))||0);
     if(PUB_BOARD_MEMO&&PUB_BOARD_MEMO.k===k&&Date.now()-PUB_BOARD_MEMO.ts<5*60e3)return PUB_BOARD_MEMO.val;const val=pubBoard0(V,d);PUB_BOARD_MEMO={k,ts:Date.now(),val};return val;}catch(e){console.warn('pub board',e);return null;}}
@@ -2011,16 +2011,25 @@ async function deskCardPut(force,late){try{const S=best5State();const d0=today()
    the day's card was frozen). Now a LongShot you paste, edit, hide or show goes out a few seconds later: the members' card straight to
    the server (the founder's app looks every minute) and the public page with it, so members' apps pick the card up on their next look.
    Before the morning freeze it rides last night's card, which is the one up then. Grading and live scores keep the regular tick. */
-let FOUNDER_NUDGE={k:null,t:0,last:0};
+let FOUNDER_NUDGE={k:null,t:0,last:0,n:0};
 function founderKey(){try{const L=get(LS.locked,[])||[];return JSON.stringify(L.filter(t=>t&&(t.imported||t.source==='mine')).map(t=>[t.id,t.pubHide?1:0,(t.legs||[]).length,t.name||'']));}catch(e){return'';}}
 function founderNudge(){try{if(typeof window==='undefined'||/[?&](bg|eval|chain)=/.test(location.search||''))return;
   const k=founderKey();if(FOUNDER_NUDGE.k===null){FOUNDER_NUDGE.k=k;return;}if(k===FOUNDER_NUDGE.k)return;
   clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,3000);}catch(e){}}
-async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===FOUNDER_NUDGE.k)return;FOUNDER_NUDGE.k=k;FOUNDER_NUDGE.last=Date.now();
+/* v3.5.85 · Dec 14, Chris: "I got 6 open tickets on the machine but on the public app it's only showing 5". The send above marked the
+   tickets as sent before the server answered: one dropped send (a weak signal with a ~0.8 MB card) and the app waited for the 15-minute
+   publish, which runs only while the machine is on screen. Now a LongShot counts as sent only when the server takes the card; until then
+   it tries again (20 s, 1 min, 3 min, then every 5 min) and right away when the machine comes back on screen. */
+async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===FOUNDER_NUDGE.k)return;FOUNDER_NUDGE.last=Date.now();
   if(typeof PUB_FOUNDER_MEMO!=='undefined')PUB_FOUNDER_MEMO=null;
   const r=await deskCardPut(true,true);   /* the members' card first: straight to the server, no GitHub wait */
-  try{if(r&&r.ok)deskToast('🎟 LongShot sent to the app',2200);}catch(e){}
+  if(r&&r.ok){FOUNDER_NUDGE.k=k;const again=FOUNDER_NUDGE.n>0;FOUNDER_NUDGE.n=0;try{deskToast(again?'🎟 LongShot reached the app':'🎟 LongShot sent to the app',2200);}catch(e){}}
+  else if(!r){FOUNDER_NUDGE.k=k;FOUNDER_NUDGE.n=0;}   /* no card to ride (not frozen yet, or an old card day): the page publish below is the whole job */
+  else{const n=FOUNDER_NUDGE.n=(FOUNDER_NUDGE.n||0)+1;clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,[20e3,60e3,180e3][n-1]||300e3);
+    if(n===1)try{deskToast('🎟 LongShot didn’t reach the app yet ('+(r.why||'no answer')+'). Trying again.',3200);}catch(e){}}
   publishAuto();}catch(e){}}
+if(typeof document!=='undefined'&&document.addEventListener&&typeof location!=='undefined'&&!/[?&](bg|eval|chain)=/.test(location.search||''))
+  document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&FOUNDER_NUDGE.n>0){clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,1500);}}catch(e){}});
 if(typeof window!=='undefined'&&!/[?&]bg=1/.test(location.search||''))setTimeout(()=>{if(FOUNDER_NUDGE.k===null)FOUNDER_NUDGE.k=founderKey();},0);
 async function publishAuto(){try{try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};
