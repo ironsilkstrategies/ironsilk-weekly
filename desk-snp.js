@@ -3,7 +3,9 @@
    then "Not just surgical they need sniper status on said lane", then "Sniper first, fill the rest".
    1 · THE BEST 3. Every gate in best3Pool stays as it was. From SNB_FROM, a pick whose official callers include a character with
        Sniper status in that pick's own lane (desk-sig.js) is Sniper-backed: those go on the card first and count on the Best 3
-       record. Seats left over fill from today's card the old way, marked fill: shown as not Sniper-backed, and kept off the record.
+       record. Seats left over fill from today's card the old way, marked fill: shown as not Sniper-backed.
+       v3.5.87 · Dec 15, Chris: "Count fills on the record". A fill now counts on the Best 3 record and the results calendar like any
+       main pick (Dec 13 to 15 included); it is still marked fill, so the card says no Sniper is behind it.
    Then: "the confidence of picks should be affected by multiple good in their lanes all saying the same thing … Not by influence but
    by proxy", and "Build the tally". The replay (4,440 game sides, Nov 7 to Dec 12): the old Unanimous tag (5+ voices, none against)
    won 65.2% where its prices needed 67.0%; agreement alone adds nothing. Two or more Snipers in the lane on one side, none on the

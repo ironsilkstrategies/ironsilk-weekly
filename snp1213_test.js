@@ -68,28 +68,28 @@ setTimeout(() => { try {
   w.__BY = JSON.stringify(by);
   const r = JSON.parse(w.eval(`JSON.stringify(best3Pool(JSON.parse(window.__BY)).map(x=>({p:x.pick,snp:x.snp,fill:x.fill})))`));
   T('Best 3 on the machine: the Scout\'s under (a Sniper lane) leads, the others fill', r[0].p === 'Under 221.5' && JSON.stringify(r[0].snp) === '["Scout"]' && !r[0].fill && r.slice(1).every(x => x.fill), JSON.stringify(r));
-  /* the record: a fill stays off it, older days count as before */
+  /* the record: v3.5.87 (Dec 15, Chris: "Count fills on the record") a fill counts like any main pick */
   w.eval(`set('d4.best5log',{'2026-12-12':{v:2,picks:[{sp:'nba',game:'A@B',pick:'B ML',price:-110,main:true,hit:true},{sp:'nba',game:'C@D',pick:'C ML',price:-110,main:true,hit:false}]},
     '2026-12-13':{v:2,picks:[{sp:'nba',game:'E@F',pick:'F ML',price:100,main:true,hit:true,snp:['Scout']},{sp:'nba',game:'G@H',pick:'H ML',price:-110,main:true,hit:false,fill:true},{sp:'nba',game:'I@J',pick:'J ML',price:-110,main:true,hit:true,fill:true}]}});`);
   const R = JSON.parse(w.eval('JSON.stringify(best3Record())'));
-  T('best3Record: Dec 12 counts both picks, Dec 13 only the Sniper pick (2-1, +0.91u)', R.w === 2 && R.l === 1 && Math.abs(R.u - 0.909) < 0.01, JSON.stringify(R));
+  T('best3Record: every main pick counts, the fills on Dec 13 too (3-2, +0.82u)', R.w === 3 && R.l === 2 && Math.abs(R.u - 0.818) < 0.01, JSON.stringify(R));
   const C = JSON.parse(w.eval(`JSON.stringify(pubCal(get('d4.best5log',{}),'2026-12-14'))`));
-  T('the public calendar counts the same way', C && C.d.find(x => x[0] === '2026-12-13')[1] === 1 && C.d.find(x => x[0] === '2026-12-13')[2] === 0, JSON.stringify(C));
+  T('the public calendar counts the same way', C && C.d.find(x => x[0] === '2026-12-13')[1] === 2 && C.d.find(x => x[0] === '2026-12-13')[2] === 1, JSON.stringify(C));
   /* the log keeps the marks; the feed names the Snipers */
   const slim = w.eval(`(()=>{const s=String(best5Grade);return /snp:(\\w+)\\.snp\\.slice\\(\\)/.test(s)&&/fill:(true|!0)/.test(s);})()`);
   T('the locked card writes each pick\'s Snipers and fill mark into the log', slim === true);
   const pf = fs.readFileSync(path.join(W, 'min/desk-core.js'), 'utf8');
   T('the public feed carries the Sniper names and the fill mark', /snp:(\w+)\.snp&&\1\.snp\.length\?\1\.snp\.map\(charName\)/.test(pf) && /fill:(\w+\.fill\?(true|!0):(undefined|void 0)|!!\w+\.fill\|\|void 0)/.test(pf));
   const card = w.eval(`bestPublicCardHtml({d:'2026-12-14',locked:true,top3:[{sp:'nba',game:'C@D',pick:'Under 221.5',price:-110,p:.71,ev:3,snp:['Scout']},{sp:'nba',game:'A@B',pick:'B ML',price:-150,p:.8,ev:2,fill:true}]})`);
-  T('the Desk\'s card marks the Sniper pick and the fill', /🎯 Sniper pick/.test(card) && /fill · no Sniper in this lane, off the record/.test(card));
+  T('the Desk\'s card marks the Sniper pick and the fill', /🎯 Sniper pick/.test(card) && /fill · no Sniper in this lane</.test(card) && !/off the record/.test(card));
   /* the tally panel lives in the Command Deck, and nothing in it touches a pick */
   const er = w.eval('engineRoomHtml()');
   T('the Command Deck shows the Sniper consensus tally (shadow)', /🎯 Sniper consensus/.test(er) && /\(shadow\)/.test(er) && /20-7/.test(er), er.slice(-600));
   T('the tally never writes a pick, a confidence or the Best 3 (it only sets its own key)', !/set\((?!SNC_KEY)/.test(SRC.split('THE TALLY')[1]) && !/BEST5_KEY|VOICES_KEY,/.test(SRC.replace(/roGet\(typeof VOICES_KEY[^)]*\)/, '')));
   /* the public app */
   const cj = fs.readFileSync(path.join(W, 'desk/card.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
-  T('the app\'s card tags the Sniper pick and says a fill stays off the record', /Sniper pick: \$\{esc\(x\.snp\.join\(' \+ '\)\)\}/.test(cj) && /stays off the record/.test(cj));
-  T('the app\'s record skips a fill', /for \(const x of picks\) \{ if \(x\.fill\) (continue;|\{[^\n]{0,200}?\} continue; \})/.test(app)   /* v131: graded fills are counted apart, off the record (calfill1215app_test.js) */);
+  T('the app\'s card tags the Sniper pick and says a fill counts on the record', /Sniper pick: \$\{esc\(x\.snp\.join\(' \+ '\)\)\}/.test(cj) && /counts on the record like the rest/.test(cj) && !/off the record/.test(cj));
+  T('the app\'s record counts a fill (v131)', /function tally\(picks\) \{\n  let w = 0, l = 0, p = 0, u = 0;\n  for \(const x of picks\) \{ if \(x\.push\) p\+\+;/.test(app) && !/if \(x\.fill\) continue;/.test(app));
   T('card.js v4 everywhere and app.js under its 460 KB budget', /card\.js\?v=4/.test(app) && /'card\.js\?v=4'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 } catch (e) { T('harness', false, e.stack); }
   console.log(out.join('\n')); console.log(`\n${out.filter(x => x.startsWith('PASS')).length} pass / ${out.filter(x => x.startsWith('FAIL')).length} fail`); process.exit(out.some(x => x.startsWith('FAIL')) ? 1 : 0); }, 2500);

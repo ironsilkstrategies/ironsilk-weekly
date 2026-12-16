@@ -1748,7 +1748,7 @@ const PUB_TIER_RANK={supreme:4,strong:3,value:2,source:1};
 /* v3.5.10 · Nov 23, Chris ("I love that calendar… somewhere in the public app"): every Best card day since the first, as
    [day, won, lost, pushed, units, picks] — the public app's month calendar. Same count as the record (best3Record): one unit
    a pick at the posted price. Today stays out (it rides in "today", gated, like the history). */
-function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main&&!x.fill);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
+function pubCal(log,d0){try{const out=[];let first=null;Object.keys(log||{}).sort().forEach(d=>{const M=((log[d]||{}).picks||[]).filter(x=>x.main);if(!M.length)return;if(!first)first=d;if(d0&&d>=d0)return;
   let w=0,l=0,p=0,u=0;M.forEach(x=>{if(x.push)p++;else if(x.hit===true){w++;u+=_vProfit(x.price);}else if(x.hit===false){l++;u-=1;}});out.push([d,w,l,p,+u.toFixed(2),M.length]);});
   return first?{first,d:out}:null;}catch(e){return null;}}
 /* ══ v3.5.15 · GHOST RUNS ══
@@ -2110,14 +2110,14 @@ function b3How(x){try{if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).leng
       const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
       if(plain)floor=true;else{try{if(isCounterPunch(c))cp=true;}catch(e){}}});
     return floor?'floor':cp?'cp':'';}catch(e){return'';}}
-function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?'<span style="color:#7dd3fc">🌐 near-miss · below the official bar</span>':h==='fill'?'<span style="color:var(--mute)">fill · off the record</span>':'';
+function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?'<span style="color:#7dd3fc">🌐 near-miss · below the official bar</span>':h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
   const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
 function b3HeadTxt(S,top){let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
   const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill');
   const R=(typeof CP_RULE!=='undefined'&&CP_RULE)||{total:0.56,side:0.64};
   let t=cp||sp||fl?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
   if(cp)t+=`, or a 🥊 Counter-punch: ${Math.round(R.total*100)}%+ on a total or ${Math.round(R.side*100)}%+ on a side, the price pays, 3+ proven characters on it and none against`;
-  if(sp)t+=` · 🌐 = near-miss under the bar (the spread switch)`;if(fl)t+=` · fill = no Sniper in its lane, kept off the record`;return t;}
+  if(sp)t+=` · 🌐 = near-miss under the bar (the spread switch)`;if(fl)t+=` · fill = no Sniper in its lane, still on the record`;return t;}
 /* the Best 3 on Today: each pick's % is the confidence that made it official, and who's behind it */
 function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const top=(S&&S.top3)||[];if(!top.length)return'';
   const R=best3Record();const rec=R.w+R.l?`${R.w}-${R.l}${R.pu?'-'+R.pu:''} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u`:'new';

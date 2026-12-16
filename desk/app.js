@@ -298,9 +298,10 @@ function liveGrade0(x) {
   return x;
 }
 function tally(picks) {
-  let w = 0, l = 0, p = 0, u = 0, f = 0, fu = 0;   /* v131 · f, fu: graded fills, off the record (Dec 14 read "no result") */
-  for (const x of picks) { if (x.fill) { if (x.hit != null || x.push) { f++; fu += x.hit === true ? unitsWon(x.price) : x.hit === false ? -1 : 0; } continue; } if (x.push) p++; else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
-  return { w, l, p, u, n: w + l + p, f, fu };
+  let w = 0, l = 0, p = 0, u = 0;
+  for (const x of picks) { if (x.push) p++;   /* v131 · Dec 15, Chris: "Count fills on the record" (a fill counts like any main pick) */
+    else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
+  return { w, l, p, u, n: w + l + p };
 }
 
 /* ── pieces ── */
@@ -729,7 +730,7 @@ function liRow(x) {
   if (x.hidden) return `<div class="li"><span class="mk">•</span><span class="pk">Sealed pick<small>${esc(LEAGUE[x.sp] || '')}</small></span><span class="u">${x.unlockAt ? 'opens ' + esc(clock(x.unlockAt)) : ''}</span></div>`;
   const [c, m] = tapeMark(x);
   const mu = String(x.gl || x.game || '').replace('@', ' at ');
-  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc([LEAGUE[x.sp] || '', mu, x.fill && 'off the record'].filter(Boolean).join(' · '))}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
+  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc([LEAGUE[x.sp] || '', mu, x.fill && 'no Sniper'].filter(Boolean).join(' · '))}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
 }
 function calData(F) {
   const M = new Map(), C = F.cal && Array.isArray(F.cal.d) ? F.cal : null;
@@ -760,14 +761,14 @@ function calHtml(anim) {
     const e = D.M.get(d), cls = ['cd'], num = `<i>${i + 1}</i>`;
     if (d === now) cls.push('t');
     if (!e) { cls.push(d > now ? 'f' : d < D.first ? 'q' : D.from && d < D.from ? 'u' : 'x'); return `<span class="${cls.join(' ')}" style="--i:${i}">${num}</span>`; }
-    const k = !done(e) ? e.f ? 'z' : 'o' : e.u > 0.004 ? 'w' : e.u < -0.004 ? 'l' : 'e'; cls.push(k); if (d === sel) cls.push('s');
+    const k = !done(e) ? 'o' : e.u > 0.004 ? 'w' : e.u < -0.004 ? 'l' : 'e'; cls.push(k); if (d === sel) cls.push('s');
     const h = k === 'w' || k === 'l' ? `;--h:${(0.42 + 0.58 * Math.min(1, Math.abs(e.u) / mx)).toFixed(2)}` : '';
-    const say = `${shortDay(d)}: ${done(e) ? `${e.w} won, ${e.l} lost${e.p ? `, ${e.p} pushed` : ''}, ${signed(e.u)} units` : `${e.n} pick${e.n === 1 ? '' : 's'}${e.f ? ' off the record' : ''}`}${e.open ? `, ${e.open} still to play` : ''}${best && best.d === d ? ', best day of the month' : ''}`;
-    return `<button type="button" class="${cls.join(' ')}" data-act="calday" data-d="${d}" style="--i:${i}${h}" aria-pressed="${d === sel}" aria-label="${esc(say)}">${num}${e.open ? '<em class="cpip"></em>' : best && best.d === d ? '<em class="cbest">★</em>' : ''}<b>${done(e) ? signed(e.u) : e.f ? signed(e.fu) : '·'}</b><small>${done(e) ? rec(e) : e.f ? 'off record' : d < now ? 'no result' : e.n + ' to play'}</small></button>`;
+    const say = `${shortDay(d)}: ${done(e) ? `${e.w} won, ${e.l} lost${e.p ? `, ${e.p} pushed` : ''}, ${signed(e.u)} units` : `${e.n} pick${e.n === 1 ? '' : 's'}`}${e.open ? `, ${e.open} still to play` : ''}${best && best.d === d ? ', best day of the month' : ''}`;
+    return `<button type="button" class="${cls.join(' ')}" data-act="calday" data-d="${d}" style="--i:${i}${h}" aria-pressed="${d === sel}" aria-label="${esc(say)}">${num}${e.open ? '<em class="cpip"></em>' : best && best.d === d ? '<em class="cbest">★</em>' : ''}<b>${done(e) ? signed(e.u) : '·'}</b><small>${done(e) ? rec(e) : d < now ? 'no result' : e.n + ' to play'}</small></button>`;
   }).join('');
   /* the day you tapped, as a paper slip */
   const e = sel && D.M.get(sel);
-  const slip = e ? `<div class="calday${anim === 'day' ? ' in' : ''}"><div class="day-h"><span>${esc(sel === now ? 'Today' : shortDay(sel))}</span><span>${done(e) ? rec(e) : e.f ? 'Off the record' : ''}</span><span class="${e.u >= 0 ? 'pos' : 'neg'}">${done(e) ? signed(e.u) + 'u' : ''}</span></div>
+  const slip = e ? `<div class="calday${anim === 'day' ? ' in' : ''}"><div class="day-h"><span>${esc(sel === now ? 'Today' : shortDay(sel))}</span><span>${done(e) ? rec(e) : ''}</span><span class="${e.u >= 0 ? 'pos' : 'neg'}">${done(e) ? signed(e.u) + 'u' : ''}</span></div>
       ${e.picks ? e.picks.map(liRow).join('') : `<p class="calnote">${e.n} pick${e.n === 1 ? '' : 's'} on the card. The pick-by-pick slips go back 30 cards.</p>`}${e.open ? `<p class="calnote">${e.open} still to play.</p>` : ''}</div>`
     : `<div class="calday"><p class="calnote">${cur ? 'No cards yet this month.' : 'No cards this month.'}</p></div>`;
   const part = D.from && D.first < D.from && ymOf(D.first) <= m && m <= ymOf(D.from) && D.from > `${m}-01`;   /* (an older feed: this month has days on the record this page can't show) */
@@ -1844,7 +1845,10 @@ function stepSheet() { const c = chal(SX.cid); if (!c) return ''; const cps = ch
 function stepPaint() { const n = $('#cxSheet'); if (!n) return; const c0 = n.querySelector('.csheet'), y = c0 ? c0.scrollTop : 0, same = n.dataset.sx === SX.cid + '|' + SX.i + '|' + SX.rid;
   n.innerHTML = SX.i >= 0 ? stepSheet() : CX.open ? chalSheet(CX.open) : ''; n.dataset.sx = SX.cid + '|' + SX.i + '|' + SX.rid; const c2 = n.querySelector('.csheet'); if (c2 && same) { c2.classList.add('still'); c2.scrollTop = y; }
   document.body.classList.toggle('sheet-on', !!n.innerHTML.trim()); }
-/* ── v64 · Nov 23 (HISTORY.md): 👻 race a ghost, the lane's top character running the same challenge side by side ── */
+/* ── v64 · Nov 23, 11:26 PM, Chris: "if you can activate the ghost runs where you can run the challenge side by side with the top character
+   in the particular lane the challenge focuses on". 👻 Race a ghost: the character with the most units in the run's lane (its rule and
+   sport) runs the same challenge from the same start on the same route, a ticket a day from its own most confident calls in the lane
+   (the desk publishes those tickets as ghost.json). Side by side on the run card, and a ghost on the road map. ── */
 const GH = { data: null, at: 0, busy: false, err: '' };
 const ghOn = rid => { try { return localStorage.getItem('tdp.ghost.' + rid) === '1'; } catch (e) { return false; } };
 const ghSet = (rid, v) => { try { if (v) localStorage.setItem('tdp.ghost.' + rid, '1'); else localStorage.removeItem('tdp.ghost.' + rid); } catch (e) { } };
