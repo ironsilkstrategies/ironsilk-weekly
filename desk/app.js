@@ -299,7 +299,8 @@ function liveGrade0(x) {
 }
 function tally(picks) {
   let w = 0, l = 0, p = 0, u = 0;
-  for (const x of picks) { if (x.fill) continue; if (x.push) p++; else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
+  for (const x of picks) { if (x.push) p++;   /* v131 · Dec 15, Chris: "Count fills on the record" (a fill counts like any main pick) */
+    else if (x.hit === true) { w++; u += unitsWon(x.price); } else if (x.hit === false) { l++; u -= 1; } }
   return { w, l, p, u, n: w + l + p };
 }
 
@@ -729,7 +730,7 @@ function liRow(x) {
   if (x.hidden) return `<div class="li"><span class="mk">•</span><span class="pk">Sealed pick<small>${esc(LEAGUE[x.sp] || '')}</small></span><span class="u">${x.unlockAt ? 'opens ' + esc(clock(x.unlockAt)) : ''}</span></div>`;
   const [c, m] = tapeMark(x);
   const mu = String(x.gl || x.game || '').replace('@', ' at ');
-  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc([LEAGUE[x.sp] || '', mu].filter(Boolean).join(' · '))}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
+  return `<div class="li"><span class="mk ${c}">${m}</span><span class="pk">${esc(readPick(x).big)} ${esc(odds(x.price))}<small>${esc([LEAGUE[x.sp] || '', mu, x.fill && 'no Sniper'].filter(Boolean).join(' · '))}</small></span><span class="u">${x.hit === true ? signed(unitsWon(x.price)) : x.hit === false ? '−1.00' : x.push ? '0.00' : ''}</span></div>`;
 }
 function calData(F) {
   const M = new Map(), C = F.cal && Array.isArray(F.cal.d) ? F.cal : null;
