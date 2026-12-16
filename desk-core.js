@@ -1525,7 +1525,9 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
         if(c.push)pu++;else if(c.hit===true){w++;u+=pubUnits(c.price,true);}else if(c.hit===false){l++;u-=1;}
         if(day<d&&day>=wk0){if(c.hit===true){ww++;wu+=pubUnits(c.price,true);}else if(c.hit===false){wl++;wu-=1;}   /* v3.5.42 · its week, for the Character of the Day */
           if(!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))(wkB[day]||(wkB[day]=[])).push({p:pubConf(c),price:c.price,hit:c.hit,push:!!c.push});}
-        if(day<d)recent.push({d:day,kind:'game',sp:c.sp,pick:c.pick,price:c.price,gl:gameLabel(c.sp,c.game),r:res(c)});
+        /* v3.5.86 · Dec 15 audit: a heavy moneyline (-1000 or shorter, PUB_HEAVY) stays off Recent results the same way it stays off
+           today's list and the week board (the Simulator's ILST ML -1025 on Dec 13 showed there). It still counts in the record above. */
+        if(day<d&&!pubHeavy({m:mkNorm(c.market),price:c.price,pick:c.pick}))recent.push({d:day,kind:'game',sp:c.sp,pick:c.pick,price:c.price,gl:gameLabel(c.sp,c.game),r:res(c)});
         });
       /* props: its record, the players it backs (overs) and goes against (unders), today's calls */
       const pr={w:0,l:0},players={};CP.filter(x=>x.voice===v&&x.hit!=null&&(typeof capPropCounts!=='function'||capPropCounts(x))).forEach(x=>{   /* v3.5.73 · from Dec 14 the prop record is its official three (desk-cap.js) */
