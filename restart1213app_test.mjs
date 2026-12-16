@@ -57,8 +57,8 @@ const now = Date.now();
 /* wiring */
 const idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'),
   css = fs.readFileSync(path.join(W, 'desk/app.css'), 'utf8'), fx = fs.readFileSync(path.join(W, 'desk/fx.js'), 'utf8');
-T('guard.js runs first, a plain script before the styles and the app', idx.indexOf('<script src="guard.js?v=1"></script>') > 0 && idx.indexOf('guard.js') < idx.indexOf('app.css?v=84') && idx.indexOf('app.css?v=84') < idx.indexOf('app.js?v=130'));
-T('the offline shell carries it under a new version', /thedesk-shell-v134/.test(sw) && /'guard\.js\?v=1'/.test(sw) && /'app\.js\?v=130'/.test(sw) && /'member\.js\?v=5'/.test(sw) && /'fx\.js\?v=4'/.test(sw) && /'app\.css\?v=84'/.test(sw));
+T('guard.js runs first, a plain script before the styles and the app', idx.indexOf('<script src="guard.js?v=1"></script>') > 0 && idx.indexOf('guard.js') < idx.indexOf('app.css?v=') && idx.indexOf('app.css?v=') < idx.indexOf('app.js?v='));
+T('the offline shell carries it under a new version', +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 134 && /'guard\.js\?v=1'/.test(sw) && +(sw.match(/'app\.js\?v=(\d+)'/) || [])[1] >= 130 && /'member\.js\?v=5'/.test(sw) && /'fx\.js\?v=4'/.test(sw) && +(sw.match(/'app\.css\?v=(\d+)'/) || [])[1] >= 84);
 T('the app loads the new member.js and fx.js', /from '\.\/member\.js\?v=5'/.test(app) && /import\('\.\/fx\.js\?v=4'\)/.test(app));
 T('the footer shows this phone’s restarts', /window\.tdpRestartLine \? tdpRestartLine\(\) : ''/.test(app));
 T('light mode drops blur, blends, foil, particles and animations', /\.lite \*,\.lite \*::before,\.lite \*::after\{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important\}/.test(css) && /\.lite \.fx-glare,\.lite \.fx-holo,\.lite \.fx-shine,\.lite \.fx-cv,\.lite \.felt::after\{display:none!important\}/.test(css));

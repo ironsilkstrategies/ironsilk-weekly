@@ -89,7 +89,7 @@ setTimeout(() => { try {
   /* the public app */
   const cj = fs.readFileSync(path.join(W, 'desk/card.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
   T('the app\'s card tags the Sniper pick and says a fill stays off the record', /Sniper pick: \$\{esc\(x\.snp\.join\(' \+ '\)\)\}/.test(cj) && /stays off the record/.test(cj));
-  T('the app\'s record skips a fill', /for \(const x of picks\) \{ if \(x\.fill\) continue;/.test(app));
+  T('the app\'s record skips a fill', /for \(const x of picks\) \{ if \(x\.fill\) (continue;|\{[^\n]{0,200}?\} continue; \})/.test(app)   /* v131: graded fills are counted apart, off the record (calfill1215app_test.js) */);
   T('card.js v4 everywhere and app.js under its 460 KB budget', /card\.js\?v=4/.test(app) && /'card\.js\?v=4'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 } catch (e) { T('harness', false, e.stack); }
   console.log(out.join('\n')); console.log(`\n${out.filter(x => x.startsWith('PASS')).length} pass / ${out.filter(x => x.startsWith('FAIL')).length} fail`); process.exit(out.some(x => x.startsWith('FAIL')) ? 1 : 0); }, 2500);

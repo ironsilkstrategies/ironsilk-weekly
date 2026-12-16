@@ -286,6 +286,7 @@ button.cd{cursor:pointer}
 .cd.l{background:linear-gradient(160deg,rgba(240,92,76,var(--h)),rgba(146,36,26,var(--h)));color:#FFF2EF;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .cd.e{background:rgba(243,238,223,.16);color:var(--cream)}
 .cd.o{background:rgba(243,238,223,.09);color:var(--cream-2)}
+.cd.z{background:none;outline:1px dashed rgba(243,238,223,.34);outline-offset:-1px;color:var(--cream-2)}   /* v131 · graded fills only: off the record */
 .cd.t{outline:2px solid var(--foil);outline-offset:1px}
 .cd.s{z-index:1;transform:translateY(-2px) scale(1.07);box-shadow:0 10px 18px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(255,255,255,.82)}
 .cd .cpip{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--live);animation:calpip 1.6s infinite}

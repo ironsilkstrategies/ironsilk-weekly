@@ -2,6 +2,15 @@
 
 The longer history comments moved here word for word so app.js stays under its 460,000-byte budget. Each one left a short pointer at its place in app.js.
 
+## v64 · Race a ghost (Nov 23)
+
+```
+/* ── v64 · Nov 23, 11:26 PM, Chris: "if you can activate the ghost runs where you can run the challenge side by side with the top character
+   in the particular lane the challenge focuses on". 👻 Race a ghost: the character with the most units in the run's lane (its rule and
+   sport) runs the same challenge from the same start on the same route, a ticket a day from its own most confident calls in the lane
+   (the desk publishes those tickets as ghost.json). Side by side on the run card, and a ghost on the road map. ── */
+```
+
 ## v88 · The calm pass (Nov 27)
 
 ```
