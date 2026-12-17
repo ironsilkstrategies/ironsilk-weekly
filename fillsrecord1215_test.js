@@ -53,6 +53,8 @@ setTimeout(() => { try {
   const src = fs.readFileSync(path.join(W, 'shared.js'), 'utf8');
   T('the recap counts fills in its won-lost line', /const mk=x=>\{const o=x\.fill\?' <span style="color:var\(--mute\)">\(fill, no Sniper\)<\/span>':'';return\(x\.push\?\(pu\+\+,/.test(src));
   const bj = JSON.parse(fs.readFileSync(path.join(W, 'build.json'), 'utf8'));
-  T('machine 3.5.87, build 20261215b', bj.ver === '3.5.87' && bj.build === '20261215b' && E('DESK_VER') === '3.5.87' && E('PAGE_BUILD') === '20261215b', JSON.stringify(bj));
+  /* v3.5.88 · later builds carry the change too: the machine is 3.5.87 or newer and build.json matches shared.js */
+  const vAtLeast = (v, m) => { const a = String(v).split('.').map(Number), b = m.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; } return true; };
+  T('machine 3.5.87 or newer, build.json in step', vAtLeast(bj.ver, '3.5.87') && bj.build >= '20261215b' && E('DESK_VER') === bj.ver && E('PAGE_BUILD') === bj.build, JSON.stringify(bj));
 } catch (e) { T('ran', false, e && e.stack); }
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 1500);
