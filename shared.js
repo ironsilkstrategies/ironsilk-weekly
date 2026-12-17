@@ -3627,7 +3627,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261215b',DESK_VER='3.5.87';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261217a',DESK_VER='3.5.88';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -9044,8 +9044,16 @@ function fbpEventIdCore(leg,ticketDate,sp,want){
   if(!base)return{id:null,pending:false};
   const hits=Object.keys(idx).filter(k=>k.startsWith(sp+':'+want+':')||k.startsWith(sp+':'+want.split('@').reverse().join('@')+':')).map(k=>({d:k.split(':')[2],id:idx[k]}));
   const lo=fbpShift(base,-1),hi=fbpShift(base,7);
-  const inWin=hits.filter(h=>ok(h.id)&&h.d>=lo&&h.d<=fbpShift(base,1)).sort((a,b)=>a.d.localeCompare(b.d));
-  if(inWin.length)return{id:inWin[0].id,pending:false};
+  /* v3.5.88 · Dec 17: a Dec 16 LAL@MIN prop ticket (stamped Dec 17) sat ungraded because the search read the Dec 18 board first,
+     found the LAL@MIN rematch there and stopped, so every leg read a box that hadn't tipped off. Now the hit nearest the leg's
+     day wins (a game is filed under its local day and, where that slot is free, its UTC day), and in sports where the same
+     two teams can meet again within days the search reads the day before, the day itself and the day after before it settles */
+  const b0=fbpYmd(String(base).slice(0,10)),ymdMs=x=>Date.parse(String(x).slice(0,4)+'-'+String(x).slice(4,6)+'-'+String(x).slice(6,8));
+  const inWin=hits.filter(h=>ok(h.id)&&h.d>=lo&&h.d<=fbpShift(base,1)).sort((a,b)=>(Math.abs(ymdMs(a.d)-ymdMs(b0))-Math.abs(ymdMs(b.d)-ymdMs(b0)))||a.d.localeCompare(b.d));
+  const rematch=sp!=='nfl'&&sp!=='ncaaf';
+  const seen=(()=>{const T=get('d4.fbptried',{})||{};return q=>!!T[sp+'|'+q];})();
+  const settled=!rematch||[fbpShift(base,-1),b0,fbpShift(base,1)].every(x=>seen('dates='+x));
+  if(inWin.length&&(inWin[0].d===b0||settled))return{id:inWin[0].id,pending:false};
   // 2) ESPN scoreboards: the game's own day (and the days either side) one at a
   //    time — single dates work on every ESPN sport — then the full window.
   const days=[fbpYmd(base),fbpShift(base,1),fbpShift(base,-1),fbpShift(base,2),fbpShift(base,3)];
@@ -9055,7 +9063,7 @@ function fbpEventIdCore(leg,ticketDate,sp,want){
   const qs=wk.concat(days.map(d=>'dates='+d),['dates='+lo+'-'+hi]);
   const tried=get('d4.fbptried',{})||{};
   const next=qs.find(q=>!(tried[sp+'|'+q]&&Date.now()-tried[sp+'|'+q]<10*60e3));
-  if(next===undefined)return{id:null,pending:false};   // '' (the bare current-week board) is a real query, not "done"
+  if(next===undefined)return inWin.length?{id:inWin[0].id,pending:false}:{id:null,pending:false};   // '' (the bare current-week board) is a real query, not "done"
   const k='sb:'+sp+':'+next;if(FBP_INFLIGHT[k])return{id:null,pending:true};
   FBP_INFLIGHT[k]=1;
   fetch(FBP_ESPN[sp]+'/scoreboard?'+(next?next+'&':'')+(sp==='ncaaf'?'groups=80&limit='+CFB_LIM:'limit=400')).then(r=>r.json()).then(j=>{
@@ -9071,7 +9079,9 @@ function fbpIndexEvents(sp,j,fallbackDay){
     const cs=((ev.competitions||[])[0]||{}).competitors||[];
     const aw=cs.find(c=>c.homeAway==='away'),hm=cs.find(c=>c.homeAway==='home');
     const day=ev.date?fbpYmd(new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ev.date))):fallbackDay;
-    if(aw&&hm)I[sp+':'+fbpGameKey(aw.team.abbreviation+'@'+hm.team.abbreviation,sp)+':'+day]=String(ev.id);
+    if(aw&&hm){const gk=sp+':'+fbpGameKey(aw.team.abbreviation+'@'+hm.team.abbreviation,sp)+':';I[gk+day]=String(ev.id);
+      /* v3.5.88 · a late tip (8:30 PM CT) is the next day in UTC, the day a book's slip may carry: file it there too unless a game owns that day */
+      if(sp!=='nfl'&&sp!=='ncaaf'&&ev.date){const ud=fbpYmd(String(new Date(ev.date).toISOString()).slice(0,10));if(ud!==day&&!I[gk+ud])I[gk+ud]=String(ev.id);}}
   });
   set(FBP_IDX_KEY,I);
 }
