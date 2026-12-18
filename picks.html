@@ -108,7 +108,7 @@ a{color:inherit}
   <div class="share"><button onclick="share()">Share today's card</button></div>
   <div class="hd"><h2>Every result</h2><span>last 30 cards</span></div>
   <div id="hist"></div>
-  <div class="foot" id="foot">Records count only the three locked plays per card. Nothing is edited after lock.<br>For entertainment. 21+. Gambling problem? Call or text 1-800-MY-RESET.</div>
+  <div class="foot" id="foot">Records count only the three locked plays per card. Nothing is edited after lock.<br>For entertainment. 21+. Gambling problem? Call or text 1-800-MY-RESET. <a href="desk/terms.html">Terms</a> · <a href="desk/privacy.html">Privacy</a></div>
 </div>
 <div class="dock" id="dock"><a id="dockA" href="#" target="_blank" rel="noopener">Get today's plays now →</a></div>
 <script>
@@ -151,8 +151,10 @@ function render(){const F=FEED;if(!F)return;
   else if(T)$('today').innerHTML=`<div class="empty">No play cleared the bar today — every pick has to be one a character is 70%+ sure of, at a fair price. We don't force picks.</div>`;
   else $('today').innerHTML='<div class="empty">Today\'s card locks every morning. Nothing forced — some days the answer is pass.</div>';
   try{renderProps();}catch(e){}try{renderParlay();}catch(e){}try{renderCashed();}catch(e){}try{renderUpdates();}catch(e){}try{renderSocial();}catch(e){}
+  /* Dec 18 launch fix: the old $10/wk store (whop.com/ironsilkweekly/…) still rides older feeds; send buyers to the current monthly checkout */
+  if(F.subscribe&&/^https?:\/\/(www\.)?whop\.com\/ironsilkweekly\b/i.test(F.subscribe))F.subscribe='https://whop.com/thedesk-app/thedesk-vip-monthly/';
   if(F.subscribe){const a=$('cta');a.href=F.subscribe;a.style.display='block';const any=T&&((T.picks||[]).some(x=>x.hidden)||(T.props||[]).some(x=>x.hidden));
-    a.firstChild.textContent=any?"GET TODAY'S PLAYS NOW":'GET EVERY PLAY';$('ctaSub').textContent=(F.price?F.price+' · ':'')+'Best 3 · Top 10 · every character\'s parlay · private Telegram';
+    a.firstChild.textContent=any?"GET TODAY'S PLAYS NOW":'GET EVERY PLAY';$('ctaSub').textContent=(F.price?F.price+' · ':'')+'Best 3 · Top 10 · every character\'s parlay · the members\' card in the app';
     $('dockA').href=F.subscribe;$('dockA').textContent=(any?'🔓 Get today\'s plays now':'Get every play')+(F.price?' · '+F.price.split('·')[0].trim():'');$('dock').style.display='block';}
   try{fingerprint(T);}catch(e){}
   $('hist').innerHTML=(F.history||[]).map(h=>`<div class="day"><b>${esc(day(h.d).replace(/^\w+, /,''))}</b><div class="ps">${h.picks.map(x=>{const [c]=res(x);return`<span class="${c==='hit'?'w':c==='miss'?'l':'p'}">${c==='hit'?'✓':c==='miss'?'✗':c==='push'?'↔':'·'} ${esc(x.pick)} ${sgn(x.price)}</span>`;}).join('')}</div></div>`).join('')||'<div class="empty">The record starts with the first graded card.</div>';}
