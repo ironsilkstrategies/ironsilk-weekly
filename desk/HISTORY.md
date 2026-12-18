@@ -61,3 +61,43 @@ The longer history comments moved here word for word so app.js stays under its 4
    minutes (no blur, foil, particles or animations). The footer shows the phone's restarts. member.js no longer copies a full-access
    members' card twice on every refresh to see if it changed: the server's copy time says so. ── */
 ```
+
+## v72 · Every character's parlays for the day (Nov 25)
+
+```
+/* v72 · Nov 25, 2:20 PM, Chris: "Can we make it where it shows every characters parlays for the day so I can gather the info without going
+   back to the machine… I need to make sure I can at least see their parlays for the day". Today's tickets already ride the feed (vip.parlays:
+   each character's game or strong-suit ticket and its prop parlay, frozen when the desk locks its card); each character's parlay lane
+   shows its own — every leg with its price, graded live (v74: the Cast page no longer lists them all). */
+```
+
+## v54–v57 · Bloodlines (Nov 22)
+
+```
+/* v54–v57 · Bloodlines (Chris, Nov 22). An heir born of two characters wears a crest split in its parents' colors, says whose child it
+   is and when it was born, and keeps its rookie badge until it graduates; family life and its lessons in public words. An evolved
+   parent wears its Legacy, the heir that made it evolve its Gen. The North Star (80%+ official picks hitting 9 in 10; feed:
+   bloodlines.north.std) and the family news sit under the roster. Every number is coerced, every word escaped. */
+```
+
+## v53 · The forecast emoji on the slate (Nov 21)
+
+```
+/* v53 · Nov 21, Chris: "can the forecast emoji be on game picks on the slate so I know if I should stay away or it's working?" The desk's
+   Forecast rides on the board (board.fc): how each kind of bet (sport · bet type · side) has paid at the real prices over the last
+   7 days, each pick counted once. A pick reads its lane the way the machine files it: totals by side, spreads by the sign of the
+   line, moneylines by the price (−500 or shorter is its own heavy lane). */
+```
+
+## v132 · The launch must-fixes (Dec 18)
+
+```
+/* ── v132 · Dec 18, Chris: "Start the must-fixes" (the launch check's eight gaps). terms.html: picks are information and entertainment,
+   not a sportsbook, no guarantee, 21+, the law where you are, accounts, the Whop plans, cancelling and refunds (a draft for a lawyer).
+   privacy.html brought up to date: no invite codes, the Whop key check, alerts, the Telegram seat, messages to the desk, and that TheDesk
+   doesn't use the newspaper's Firebase. Terms links from the footer, sign-up, the plans and How it works. One record, said plainly:
+   recWhy() under the record on Today, the plans and Every result (every Best 3 pick since the first date, fills in; the vault from
+   Oct 11), and the Proof Vault says why its count starts later. The FAQ no longer sends members to a private Telegram. door.js v2: every
+   phone confirms 21+ once before the card (age21 in the door's store; automated browsers skip it). picks.html sends the old $10/wk
+   store to the monthly checkout. Three comments moved here to keep app.js under budget. Test launch1218_test.js. ── */
+```

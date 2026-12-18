@@ -115,7 +115,7 @@ const later = async (v, ms = 3200) => { await v.p.clock.runFor(ms); await v.p.wa
     const av = (idx.match(/app\.js\?v=(\d+)/) || [])[1], cv = (idx.match(/app\.css\?v=(\d+)/) || [])[1];
     T('the offline shell caches the same app.js and app.css the page loads', av && cv && sw.includes(`'app.js?v=${av}'`) && sw.includes(`'app.css?v=${cv}'`), `${av} ${cv}`);
     T('nothing opens the install guide by itself on load any more', !/openGuide\(true\)/.test(app));
-    T('the door lives in door.js, imported by the app and kept in the offline shell', /from '\.\/door\.js\?v=1'/.test(app) && sw.includes("'door.js?v=1'") && fs.existsSync(path.join(W, 'desk/door.js')));
+    T('the door lives in door.js, imported by the app and kept in the offline shell', /from '\.\/door\.js\?v=(\d+)'/.test(app) && sw.includes("'door.js?v=" + app.match(/door\.js\?v=(\d+)/)[1] + "'") && fs.existsSync(path.join(W, 'desk/door.js')));
     T('app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   } catch (e) { T('the run finished', false, e.stack); }
   await b.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -6,7 +6,7 @@ import { pickCard, cardApi } from './card.js?v=4';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
-import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=1';
+import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -52,6 +52,8 @@ const noon = d => new Date(d + 'T12:00:00');
 const weekday = d => noon(d).toLocaleDateString('en-US', { weekday: 'long' });
 const shortDay = d => noon(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 const monthDay = d => noon(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/* Dec 18 launch fix · one record, said plainly: what the headline counts (Best 3, fills in since v131) and where the vault starts */
+const recWhy = R => R && R.first ? `<span class="recwhy">Counts every Best 3 pick graded since ${esc(monthDay(R.first))}, fill days included. The <a href="proof.html">Proof Vault</a> seals each card from ${esc(monthDay('2026-10-11'))} on.</span>` : '';
 const clock = t => new Date(ms(t)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 function whenLabel(t) {
@@ -340,7 +342,7 @@ function viewToday() {
   else { title = 'Today’s card isn’t locked yet'; lede = 'The desk locks the card before the first game. Some days the answer is pass.'; }
 
   const n = (R.w || 0) + (R.l || 0);
-  const onrec = n ? `<p class="onrec"><span>On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, <b>${signed(+R.u || 0, 1)} units</b>${R.first ? ' since ' + esc(monthDay(R.first)) : ''}</span><button type="button" data-go="receipts">Every result</button></p>` : '<p class="onrec"></p>';
+  const onrec = n ? `<p class="onrec"><span>On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, <b>${signed(+R.u || 0, 1)} units</b>${R.first ? ' since ' + esc(monthDay(R.first)) : ''}</span><button type="button" data-go="receipts">Every result</button>${recWhy(R)}</p>` : '<p class="onrec"></p>';
   const vipLine = anyHidden && T ? `VIP has had it since ${esc(clock(T.lockedAt))}.` : '';
   const keys = picks.map((x, i) => `${T.d}|${i}`);
   const slips = picks.length ? `<div class="slips${S.first ? ' deal' : ''}${picks.length < 3 ? ' few' : ''}">${picks.map((x, i) => slipHtml(x, i, keys[i], { vip: vipLine, cta: F.beta === false })).join('')}</div>` : '';
@@ -372,7 +374,7 @@ function viewToday() {
   const vip = F.beta ? `<div class="vipstrip beta"><div><h3>Open beta: the whole card is free</h3>
       <p>Every pick, every character’s breakdown, the Top 10, the Banker and every parlay, free while the desk is in beta.</p></div>
       <div class="row"><button type="button" class="btn foil" data-go="cast">Meet the characters</button><button type="button" class="btn line" data-go="join">See the plans</button></div></div>` : F.member && F.member.all ? '' : sub && F.beta === false ? `<div class="vipstrip"><div><h3>${anyHidden ? 'VIP already has all ' + (picks.length === 3 ? 'three' : 'of them') : 'Get the card the minute it locks'}</h3>
-      <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, in a private Telegram.</p></div>
+      <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, right here in the app.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
   el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${isOwner() ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}${ownerNote(F, AC.me)}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
@@ -532,7 +534,7 @@ function viewMe() {
       <label>Password<span class="pw"><input name="pass" type="password" autocomplete="${AC.mode === 'signup' ? 'new-password' : 'current-password'}"><button type="button" class="link" data-act="pwshow">Show</button></span></label>
       ${AC.mode === 'signup' ? '<small class="fhint">At least 8 characters. Any letters, numbers or symbols.</small><label class="chk"><input name="age21" type="checkbox"> I’m 21 or older</label>' : ''}
       <p class="chat-err" id="acctErr" role="alert"></p><button class="btn" type="submit">${AC.mode === 'signup' ? 'Create account' : 'Sign in'}</button></form>
-      <p class="note">Your password is never stored, only a scrambled copy of it. <a href="privacy.html">Privacy</a></p>
+      <p class="note">Your password is never stored, only a scrambled copy of it. <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p>
       ${isStandalone() ? '' : '<p class="note"><b>Tip:</b> <button type="button" class="link" data-act="guide">save TheDesk as an app</button> and you stay signed in for good.</p>'}</div>
     <div class="paper ddpitch"><b>D$1,000 the moment you sign up</b><p>Desk Dollars are play money: bet them on any game on the Slate, flip them, and climb the leaderboard for bragging rights.</p></div>${lbHtml()}${footHtml()}`; if (!LB) lbLoad(); return; }
   const TX = tixItems(), nA = TX.filter(x => x.on).length, R = tixStats(TX);
@@ -714,7 +716,7 @@ async function seal(T) {
 }
 function footHtml() {
   return `<footer class="foot"><p>For entertainment. 21 and over. Bet only what you can afford to lose. If betting stops being fun, call or text 1-800-MY-RESET.</p>
-    <p>TheDesk is published by IronSilk Strategies. ${footHow()} · <a href="privacy.html">Privacy</a></p>
+    <p>TheDesk is published by IronSilk Strategies. ${footHow()} · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p>
     <p><button type="button" class="btn line restart" data-act="restart">↻ Restart the app</button> <span class="small-note">Not seeing the latest? This loads the newest version.</span></p>${window.tdpRestartLine ? tdpRestartLine() : ''}</footer>`;
 }
 
@@ -811,7 +813,7 @@ function tapeTop(F) {
   }
   return `<dl class="sum"><dt>Record</dt><dd class="big">${w}–${l}${pu ? '–' + pu : ''}</dd>
         <dt>Hit rate</dt><dd>${n ? Math.round((w / n) * 100) + '%' : '—'}</dd>
-        <dt>Units</dt><dd class="${U >= 0 ? 'pos' : 'neg'}">${signed(U)}u</dd></dl>${chart}`;
+        <dt>Units</dt><dd class="${U >= 0 ? 'pos' : 'neg'}">${signed(U)}u</dd></dl><p class="note">${recWhy(Q)}</p>${chart}`;
 }
 function rcLive() { const t = $('#tapetop'), a = document.activeElement; if (!t || !S.feed) return; t.innerHTML = tapeTop(S.feed); if (!(a && a.closest && a.closest('#cal'))) calPaint(); }
 function viewReceipts() {
@@ -863,10 +865,7 @@ function boardIndex() { const B = boardOf(), M = new Map(); if (B) for (const b 
 function overOf(sp, game, t, st) { const L = liveOf({ sp, game }); if (L && L.state) return L.state === 'post'; if (st === 'post') return true; return fin(t) && Date.now() - t > (RUNS[sp] || 3) * 36e5; }
 function btOk(bt, p) { if (bt === 'all' || !BTS.some(([k]) => k === bt)) return true; return p.m === bt; }
 function pickOk(p, F, heavy) { if (!btOk(F.bt, p, heavy)) return false; if (F.tier === 'all') return true; if (F.tier === 'play') return !!p.off; if (F.tier === 'top') return !!p.unan || p.tier === 'supreme' || p.tier === 'strong'; if (F.tier === 'unan') return !!p.unan; return p.tier === F.tier; }
-/* v53 · Nov 21, Chris: "can the forecast emoji be on game picks on the slate so I know if I should stay away or it's working?" The desk's
-   Forecast rides on the board (board.fc): how each kind of bet (sport · bet type · side) has paid at the real prices over the last
-   7 days, each pick counted once. A pick reads its lane the way the machine files it: totals by side, spreads by the sign of the
-   line, moneylines by the price (−500 or shorter is its own heavy lane). */
+/* v53 · Nov 21 (HISTORY.md): the desk's Forecast on game picks (board.fc) */
 const FCW = { 2: ['☀️', 'working'], 1: ['🌤', 'warm'], 0: ['⛅', 'even'], '-1': ['🌥', 'cooling'], '-2': ['🌧', 'not working'], '-3': ['⛈', 'broken'] };
 const FC_SPN = { nfl: 'NFL', ncaaf: 'CFB', nba: 'NBA', ncaab: 'CBB', nhl: 'NHL', mlb: 'MLB' };
 const FC_LN = { 'ml|fav': 'ML favorites', 'ml|dog': 'ML dogs', 'ml|heavy': 'heavy ML favorites', 'spread|fav': 'spread favorites', 'spread|dog': 'spread dogs', 'total|over': 'overs', 'total|under': 'unders' };
@@ -1394,10 +1393,7 @@ function blRow(c, need) {
     ${b ? `<div class="bl-bar" role="img" aria-label="${p}% of the way to a new generation"><i style="width:${p}%"></i></div><div class="bl-s">${p}% of the way to a new generation · ${Math.min(b.n, need.n)}/${need.n} games watched</div>` : ''}
     ${(c.hist || []).length ? `<div class="bl-s">Generation ${c.gen} took over ${esc(shortDay(c.hist[c.hist.length - 1].to || deskDay()))}</div>` : ''}</div>`;
 }
-/* v54–v57 · Bloodlines (Chris, Nov 22). An heir born of two characters wears a crest split in its parents' colors, says whose child it
-   is and when it was born, and keeps its rookie badge until it graduates; family life and its lessons in public words. An evolved
-   parent wears its Legacy, the heir that made it evolve its Gen. The North Star (80%+ official picks hitting 9 in 10; feed:
-   bloodlines.north.std) and the family news sit under the roster. Every number is coerced, every word escaped. */
+/* v54–v57 · Bloodlines, Nov 22 (HISTORY.md) */
 const KID_G = new Set(['🔮', '📐', '🎯', '⚙️', '⭐']), KID_T = new Set(['✨', '⚡', '🌗', '⚓']);
 function crestSvg(k, px, cls) { const a = okColor(k.ca), b = okColor(k.cb), g = KID_G.has(k.g) ? k.g : '⭐', t = KID_T.has(k.t) ? k.t : '⚓';
   return `<svg class="crest${cls ? ' ' + cls : ''}" viewBox="0 0 64 72" width="${px}" height="${Math.round(px * 1.125)}" aria-hidden="true"><path d="M32 3 L5 11 V35 C5 52 18 63 32 69 Z" fill="${a}"/><path d="M32 3 L59 11 V35 C59 52 46 63 32 69 Z" fill="${b}"/><path d="M32 3 L59 11 V35 C59 52 46 63 32 69 C18 63 5 52 5 35 V11 Z" fill="none" stroke="#F2D067" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="38" r="14" fill="#06190F" stroke="#F2D067" stroke-width="1.5"/><text x="32" y="43.5" font-size="15" text-anchor="middle">${g}</text><text x="32" y="22" font-size="9" text-anchor="middle">${t}</text></svg>`; }
@@ -1434,10 +1430,7 @@ function parSum(P) { const o = { w: 0, l: 0, p: 0, u: 0, lw: 0, ll: 0 }; if (!P)
 const parRec = o => (parN(o) ? `${o.w}–${o.l}${o.p ? '–' + o.p : ''}` : '—');
 const uCls = u => (u > 0 ? 'up' : u < 0 ? 'dn' : '');
 const parU = o => (o.w + o.l ? `${signed(+o.u || 0, 1)}u` : '—');
-/* v72 · Nov 25, 2:20 PM, Chris: "Can we make it where it shows every characters parlays for the day so I can gather the info without going
-   back to the machine… I need to make sure I can at least see their parlays for the day". Today's tickets already ride the feed (vip.parlays:
-   each character's game or strong-suit ticket and its prop parlay, frozen when the desk locks its card); each character's parlay lane
-   shows its own — every leg with its price, graded live (v74: the Cast page no longer lists them all). */
+/* v72 · Nov 25 (HISTORY.md): each character's parlay lane shows its own tickets, graded live */
 const parKind = P => (P.skill ? 'suit' : P.px ? 'props' : 'game');
 const parToday = (F, v) => ((F && F.vip && F.vip.parlays) || []).filter(P => P && Array.isArray(P.legs) && P.legs.length && PAR_K[parKind(P)] && (v == null || P.v === v));
 /* v94 · Nov 29, Chris (the Grinder's profile read 5–0 under "Today 1–1"): "Why isn't these records being updated live?" A character's
@@ -1648,14 +1641,14 @@ function viewJoin() {
   const lead = H ? `<div class="headstart"><div class="hs-n">${esc(hm(H.lead))}</div><b class="hs-l">Head start ${esc(when)}</b><span class="hs-s">${isToday && Date.now() < H.first
       ? `Members have had the card since ${esc(clock(H.lock))}. The public’s first look is at ${esc(clock(H.first))}.`
       : `Members had the card at ${esc(clock(H.lock))}. The public saw its first pick at ${esc(clock(H.first))}.`}</span></div>` : '';
-  const proof = n ? `<p class="proof">On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, <b>${signed(+R.u || 0)} units</b>${R.first ? ' since ' + esc(monthDay(R.first)) : ''}. <button type="button" class="link" data-go="receipts">See every result</button></p>` : '';
+  const proof = n ? `<p class="proof">On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, <b>${signed(+R.u || 0)} units</b>${R.first ? ' since ' + esc(monthDay(R.first)) : ''}. <button type="button" class="link" data-go="receipts">See every result</button> ${recWhy(R)}</p>` : '';
   const rows = [['The Best 3', '30 min before each game', 'The minute it locks'], ['The Top 10 plays of the day', 0, 1], ['Every character’s official picks, with each one’s breakdown', 0, 1], ['Every character’s parlay, plus the Banker’s', 0, 1],
     ['The members’ chatroom', 0, 1], ['The VIP lounge on Telegram and in the app', 0, 'Yearly plan'], ['Every result, graded in public', 1, 1], ['The slate, Power Rankings, bios and bloodlines', 1, 1], ['The free lounge', 1, 1]];
   const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ''}>${v === 1 ? YES : v === 0 ? NO : esc(v)}</td>`;
   const plans = ((F.plans || []).length ? F.plans : CFG.plans).filter(x => x && x.name && isFinite(+x.price));
   const plansHtml = plans.length ? `<h2 class="h2">${beta ? 'Plans after the beta' : 'Plans'}</h2>${beta ? '<p class="note">Nothing to buy yet. These open when the beta ends.</p>' : ''}
     <div class="plans">${plans.map(x => `<div class="plan${x.best ? ' best' : ''}${x.id === 'league' ? ' wide' : ''}">${x.best ? '<span class="pl-tag">Best value</span>' : ''}<b>${esc(x.name)}</b><div class="pl-p">$${esc(String(+x.price))}<small>/ ${esc(x.per || '')}</small></div><span>${esc(x.note || '')}</span>${beta ? '' : planBuy(x)}</div>`).join('')}</div>
-    ${beta ? '' : '<p class="note">Checkout runs on Whop and opens in a new window. Bought VIP? Your account unlocks with the key from your Whop orders.</p>'}` : '';
+    ${beta ? '' : '<p class="note">Checkout runs on Whop and opens in a new window. Bought VIP? Your account unlocks with the key from your Whop orders. Cancelling and refunds: <a href="terms.html">Terms</a>.</p>'}` : '';
   const pass = beta ? `<div class="pass"><div class="vip" aria-hidden="true">VIP</div><h3>All access</h3>
       <ul><li>The Best 3 the minute the card locks</li><li>The Top 10 plays of the day</li><li>Every character’s official picks, with each one’s breakdown</li><li>Every character’s parlay, plus the Banker’s</li><li>The members’ chatroom, and on the yearly plan the VIP lounge</li></ul>
       <div class="cost">Free during the beta</div><button type="button" class="btn foil block" data-go="today">See today’s full card</button>
@@ -1666,7 +1659,7 @@ function viewJoin() {
       ${proof}<p class="small">Checkout runs on Whop. Cancel there any time. Bought it already? <button type="button" class="link" data-act="vipkey">Unlock it with your key</button></p></div>` : '';
   const faq = beta ? [['Where do the picks show up?', 'Right here, the minute the card locks, free for everyone during the beta.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'],
       ['What happens after the beta?', 'Memberships open: $50 a month, $300 a year, $100 per league for a season, a $20 two-day pass, or $2 for a single pick. Free stays free.']]
-    : [['Where do the picks show up?', 'In the private Telegram, the minute the card locks. The public app opens each pick 30 minutes before its game.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'], ['Can I cancel?', 'Any time, on Whop. No contract.']];
+    : [['Where do the picks show up?', 'Right here in the app, the minute the card locks, once your Whop key unlocks your account. The public sees each pick 30 minutes before its game.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'], ['Can I cancel?', 'Any time, in your Whop orders. No contract, and you keep access to the end of what you paid for. How refunds work is in the Terms, linked at the bottom of every page.']];
   el.innerHTML = `<h1 class="title">${beta ? 'Everything’s free during the beta' : 'Get the card before the games'}</h1>
     <p class="lede">${beta ? 'Every pick, every character and every stat line is open while the desk is in beta.' : 'The public sees each pick 30 minutes before its game. Members see the whole card the minute it locks.'}</p>
     <div class="cols join"><div>${pass}

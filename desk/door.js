@@ -7,7 +7,7 @@
    Nothing here touches the picks: each plan sees exactly what it saw before. The app hands its helpers over once with doorApi(). */
 let A = null, VISITS = 0, FROM = null;
 export const doorApi = a => { A = a;
-  const v = A.store.get('vis') || { n: 0, at: 0 }; if (Date.now() - (+v.at || 0) > 30 * 60e3) v.n = (+v.n || 0) + 1; v.at = Date.now(); A.store.set('vis', v); VISITS = v.n; };
+  const v = A.store.get('vis') || { n: 0, at: 0 }; if (Date.now() - (+v.at || 0) > 30 * 60e3) v.n = (+v.n || 0) + 1; v.at = Date.now(); A.store.set('vis', v); VISITS = v.n; ageGate(); };
 const $ = s => document.querySelector(s), nCast = () => ((A.S.feed && A.S.feed.characters) || []).length || 13;
 
 export function introHtml() { if (A.store.get('intro') === 1) return '';
@@ -27,7 +27,7 @@ function howHtml() { const F = A.S.feed || {}, nC = nCast();
       <div><i>4</i><b>Play for free</b><span>Sign up for D$1,000 in play money. Bet the slate, take on challenges, and join the desk’s leagues for D$ prizes.</span></div></div>
     <div class="in-trust"><span>📊 Every pick graded in public</span><span>🔴 Live tracking, no app needed</span><span>${F.beta ? '🆓 Free during the open beta' : '🆓 The Best 3 free, 30 minutes before each game'}</span></div>
     <div class="row"><button type="button" class="btn foil" data-act="doorok">Got it, show me the picks</button><button type="button" class="btn line" data-go="cast">Meet the characters</button></div>
-    <p class="in-fine">For entertainment and information, 21+. TheDesk doesn’t take bets; Desk Dollars are play money and never cash. Bet responsibly · call or text 1-800-MY-RESET.</p></section></div>`; }
+    <p class="in-fine">For entertainment and information, 21+. TheDesk doesn’t take bets; Desk Dollars are play money and never cash. Bet responsibly · call or text 1-800-MY-RESET · <a href="terms.html">Terms</a></p></section></div>`; }
 export const footHow = () => '<button type="button" class="foot-how" data-act="doorhow">How TheDesk works</button>';
 
 function howOpen(from) { howClose(true); FROM = from || null; const d = document.createElement('div'); d.id = 'howRoot'; d.innerHTML = howHtml(); document.body.appendChild(d);
@@ -45,6 +45,21 @@ export function pillHide() { const d = $('#installPill'); if (d) d.remove(); }
 /* the first pick tracked on this phone earns the pill too */
 export function doorTracked() { if (A.store.get('tracked')) return; A.store.set('tracked', 1); setTimeout(pillShow, 2900); }
 
+/* Dec 18 launch fix · 21 and over. Every phone confirms its age once before the card (kept on the phone, like the welcome strip).
+   "I'm under 21" closes nothing: the sheet says TheDesk isn't for them and gives the help line. Automated test browsers skip it. */
+function ageGate() { if (A.store.get('age21') === 1 || (typeof navigator !== 'undefined' && navigator.webdriver) || $('#ageRoot')) return;
+  const d = document.createElement('div'); d.id = 'ageRoot';
+  d.innerHTML = `<div class="scrim howscrim agescrim"><section class="intro howsheet agesheet" role="dialog" aria-modal="true" aria-labelledby="ageT" tabindex="-1"><div class="in-glow"></div>
+    <small class="in-k">Before the card</small><h1 id="ageT">TheDesk is for adults<br><span>21 and over.</span></h1>
+    <p class="in-l">Picks here are information and entertainment. TheDesk doesn’t take bets, and Desk Dollars are play money. Betting is legal in some places and not in others, so follow the law where you are.</p>
+    <div class="row age-row"><button type="button" class="btn foil" data-act="ageyes">I’m 21 or older</button><button type="button" class="btn line" data-act="ageno">I’m under 21</button></div>
+    <p class="in-l age-fine">If betting stops being fun, call or text 1-800-MY-RESET. <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></p></section></div>`;
+  document.body.appendChild(d); document.documentElement.classList.add('howon'); const s = d.querySelector('.agesheet'); if (s) s.focus(); }
+function ageAct(act) { const d = $('#ageRoot'); if (!d) return;
+  if (act === 'ageyes') { A.store.set('age21', 1); d.remove(); if (!$('#howRoot')) document.documentElement.classList.remove('howon'); }
+  else { const s = d.querySelector('.agesheet'); if (s) s.innerHTML = `<div class="in-glow"></div><small class="in-k">Thanks for being straight with us</small><h1 id="ageT">TheDesk isn’t<br><span>for you yet.</span></h1>
+    <p class="in-l">Come back when you’re 21. If betting is a problem for you or someone you know, call or text 1-800-MY-RESET.</p>`; } }
+
 /* the door's buttons; true when the click was one of them */
 export function doorAct(act, a, e) {
   if (act === 'doorhow') howOpen(a);
@@ -53,6 +68,7 @@ export function doorAct(act, a, e) {
     if (A.store.get('intro') !== 1) { A.store.set('intro', 1); const h = $('#v-today .hello'); if (h) h.remove(); }
     if (A.S.tab !== 'today') A.go('today', true); else { const t = $('#v-today .title'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
   else if (act === 'introok') { A.store.set('intro', 1); const h = a.closest('.hello'); if (h) h.remove(); else A.today(); }
+  else if (act === 'ageyes' || act === 'ageno') ageAct(act);
   else if (act === 'pillgo') { pillHide(); A.openGuide(false); }
   else if (act === 'pillx') { pillHide(); const g = A.store.get('guide') || {}; A.store.set('guide', { at: Date.now(), n: (g.n || 0) + 1 }); }
   else return false;
