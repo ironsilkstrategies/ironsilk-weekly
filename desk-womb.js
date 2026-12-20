@@ -306,10 +306,14 @@ function wbEval(L,E,IX,d0,tried,until,opt){opt=opt||{};const a=L.a,b=L.b,from=E.
   const bins=CONF_EDGES.slice(0,-1).map((lo,i)=>({lo,hi:CONF_EDGES[i+1],w:0,n:0,s:0}));let pav=null,day=null,pend=[];
   const cal=raw=>{if(!pav)pav=confPav(bins);return wbCalPav(pav,raw);};
   const post={A:[],B:[]},hist={A:[],B:[]},resp={A:[],B:[]};const me={n:0,w:0,u:0},off={n:0,w:0,u:0},offA={n:0,w:0,u:0},offB={n:0,w:0,u:0};let open=0;
-  const JN=opt.join&&opt.join.d&&opt.join.key&&opt.join.d<from?opt.join:null;   /* v3.5.14 · an heir's debut day: every game it actually called (logged before the start) counts */
+  const JN=opt.join&&opt.join.d&&opt.join.key&&opt.join.d<from?opt.join:null;
+  /* v3.5.90 · its official picks are seated a day at a time, like a character's live card: from CAP_FROM the best 3 of the day by its own
+     number, one per game (desk-cap.js); before that, every call that cleared the gates */
+  let dOff=[];const offDay=()=>{if(!dOff.length)return;let L=dOff;if(typeof capOn==='function'&&capOn(day)){const seen=new Set(),n=typeof CAP_N!=='undefined'?CAP_N:3;
+      L=dOff.slice().sort((x,y)=>y.r-x.r).filter(o=>!seen.has(o.gm)&&seen.add(o.gm)).slice(0,n);}L.forEach(o=>{if(o.y==null)return;off.n++;off.w+=o.y;off.u+=o.uu;});dOff=[];};   /* v3.5.14 · an heir's debut day: every game it actually called (logged before the start) counts */
   const FAM=opt.family?wbFamily({...opt.family,d0}):null;let ER=E.recipe,EE=E;   /* §8 · an heir's genes move day by day with its family (each day from the days before it) */
   for(const g of IX.G){if(until&&g.d>=until)break;if(!g.c[a]&&!g.c[b])continue;
-    if(g.d!==day){pend.forEach(x=>{const bb=bins.find(o=>x.raw>=o.lo&&x.raw<o.hi);if(bb){bb.w+=x.y;bb.n++;bb.s+=x.raw;}});if(pend.length)pav=null;pend=[];day=g.d;if(FAM){ER=FAM.step(g.d,E.recipe);EE={...E,recipe:ER};}}
+    if(g.d!==day){offDay();pend.forEach(x=>{const bb=bins.find(o=>x.raw>=o.lo&&x.raw<o.hi);if(bb){bb.w+=x.y;bb.n++;bb.s+=x.raw;}});if(pend.length)pav=null;pend=[];day=g.d;if(FAM){ER=FAM.step(g.d,E.recipe);EE={...E,recipe:ER};}}
     const P=wbProbs(EE,a,b,g,IX);if(!P)continue;const pre=g.d<from&&!(JN&&g.d===JN.d&&g.c[JN.key]),calOn=g.d>=calFrom;
     const pick=P[P.sides[0]]>=P[P.sides[1]]?P.sides[0]:P.sides[1];const raw=P[pick];let p=calOn?cal(raw):raw;const S=P.info[pick];
     if(ER.vacc.includes(S.lane))p=Math.min(p,0.55);
@@ -319,9 +323,14 @@ function wbEval(L,E,IX,d0,tried,until,opt){opt=opt||{};const a=L.a,b=L.b,from=E.
       if(!pre&&wbIsOff(IX,c)){const o=who==='A'?offA:offB;o.n++;if(c.hit)o.w++;o.u+=c.u;}}
     if(!calOn)continue;const res=wbResult(IX,g.k,pick);
     if(S.price==null)continue;   /* no line, no pick: it never calls a side nobody priced */
+    /* v3.5.90 · Dec 20 audit: the call carries its game. From Dec 12 the gate reads the market's no-vig chance off the game's closing line
+       (confMktOf), and without the game it found none: no shadow call was official from Dec 12, so a baby's or an heir's official picks
+       froze while its parents' kept counting, and its Money bar could only fall. */
+    let O=null;if(!pre&&res!=='push'){const cf=wbStdP(p,raw,pav,g.d);if(wbOffOk({voice:'',sp:g.sp,game:g.game,market:g.m,side:pick,price:S.price,line:S.line,date:g.d,cf})){O={gm:g.sp+'|'+g.game,r:cf,y:null,uu:0};dOff.push(O);}}
     if(!res){if(!pre)open++;continue;}if(res==='push')continue;const y=res==='w'?1:0,uu=y?americanToDecimal(S.price)-1:-1;
     pend.push({raw,y});if(FAM)FAM.note(g.d,{h:1,k:S.lane,u:uu});if(pre)continue;   /* (between conception and birth an heir's calibration keeps learning; its rookie record starts the day after) */
-    me.n++;me.w+=y;me.u+=uu;if(wbOffOk({voice:'',sp:g.sp,market:g.m,side:pick,price:S.price,line:S.line,date:g.d,cf:wbStdP(p,raw,pav,g.d)})){off.n++;off.w+=y;off.u+=uu;}}
+    me.n++;me.w+=y;me.u+=uu;if(O){O.y=y;O.uu=uu;}}
+  offDay();
   const A=wbPaired(post.A),B=wbPaired(post.B),rA=wbPaired(resp.A),rB=wbPaired(resp.B),hA=wbPaired(hist.A),hB=wbPaired(hist.B);
   const dIn=opt.rookie?1:0,days=Math.max(0,Math.round((Date.parse(d0)-Date.parse(JN?JN.d:from))/864e5))+dIn;   /* v3.5.83 · a rookie's day counts the day it's on: its debut is day 1, and day 21 graduates */const bar=opt.bar!=null?opt.bar:WOMB_BAR+WOMB_LUCK*Math.log2(Math.max(1,tried||1));
   /* everything it has learned so far, the last day included (an heir's calls use this tonight) */
@@ -937,7 +946,7 @@ function wbKidCard(K,W,open){const R=(WOMB_MEMO&&WOMB_MEMO.kid||{})[K.key],EV=(W
     LF=wbLife({days,minDays:ROOKIE_DAYS,n:[R?R.A.n:0,R?R.B.n:0],minN:ROOKIE_N,z:[R?R.A.z:0,R?R.B.z:0],bar:ROOKIE_BAR,names:[sa,sb],mOk:!R||(R.duA>=-1&&R.duB>=-1),mGap:R?Math.max(0,-1-Math.min(R.duA,R.duB)):0,respBad:false,done:false,doneTxt:'',etaMin:dayShift(R0,ROOKIE_DAYS-1),dl:dayShift(R0,ROOKIE_MAX),
       mTxt:R&&R.off.n?`its official picks ${wbU(R.off.u)} · ${txtEsc(sa)} ${wbU(R.offA.u)} · ${txtEsc(sb)} ${wbU(R.offB.u)}`:'no official picks graded yet'});lab='to graduate';when=['Earliest graduation','Last day to graduate',dayShift(R0,ROOKIE_MAX)];LF.vals.g=wbRookieGrow(days);}
   else{const E=Object.values(EV).sort((x,y)=>(y.z||0)-(x.z||0))[0];if(!E)return`<div class="life${open?' open':''}"><div class="sm" onclick="this.parentNode.classList.toggle('open')">${wbAv(K.a,K.b,ic)}<div><div class="lf-n">${txtEsc(K.name)}</div><div class="lf-s">${K.genAt?`Gen ${K.gen||wbGenOf(K.key,W)}`:'Graduated'} · child of ${txtEsc(sa)} × ${txtEsc(sb)}</div></div><div class="rd">—</div></div><div class="lb"><div class="wt">Its race against its parents starts on the next pass.</div></div></div>`;
-    const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.start||E.from,EVO_DAYS-1),dl:null,
+    const pn=wbSh(E.p);LF=wbLife({days:E.days,minDays:EVO_DAYS,n:[E.n],minN:EVO_N,z:[E.z],bar:EVO_BAR,names:[pn],mOk:E.du>0,mGap:Math.max(0,-E.du)+0.02,respBad:!E.resp,done:false,doneTxt:'',etaMin:dayShift(E.start||E.from,EVO_DAYS-1),dl:null,
       mTxt:`its official picks ${wbU(E.off)} · ${txtEsc(pn)} ${wbU(E.offP)}`});lab=`to make ${txtEsc(pn)} evolve`;when=['Earliest evolution','',null];LF.vals.g=wbEvoGrow(E);}
   const pc=WB_PCT(LF.ready),st=K.st==='rookie'?wbRookieTag(rd):K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated';
   const fam=((K.fam||{}).now||[]).slice(0,3).map(x=>{try{return wbFamTxt(x,K,true);}catch(e){return'';}}).filter(Boolean);
