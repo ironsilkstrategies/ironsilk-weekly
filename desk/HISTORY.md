@@ -101,3 +101,14 @@ The longer history comments moved here word for word so app.js stays under its 4
    phone confirms 21+ once before the card (age21 in the door's store; automated browsers skip it). picks.html sends the old $10/wk
    store to the monthly checkout. Three comments moved here to keep app.js under budget. Test launch1218_test.js. ── */
 ```
+
+## v133 · The shadow trackers on Every result (Dec 22)
+
+```
+/* ── v133 · machine v3.5.95 · Dec 22, Chris: "I don't see the power tier tally on the public app… do what you need to do to incorporate
+   what needs to go on the public app". Every result gets "Tracking, not picks" (shadow.js, loaded only there): the Market check, the
+   Power tier tally and the Context check, each a forward record with its sample so far and the count it's judged at, tagged Tracking.
+   Everyone sees the records and results already graded; members also see tonight's Power tier games (ranks only, from the members'
+   board; a League Pass sees its own leagues). A prop the Context check tagged shows the tag on Today's Best 3 props and on the prop
+   board, sealed with the prop. Machine side: desk-shpub.js. Test shpub1222_test.mjs. ── */
+```
