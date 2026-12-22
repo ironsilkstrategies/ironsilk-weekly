@@ -3627,7 +3627,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261220b',DESK_VER='3.5.90';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261222a',DESK_VER='3.5.91';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -9025,16 +9025,27 @@ const FBP_FOUND={},FBP_MISS={},FBP_BAD={};
 function fbpEventId(leg,ticketDate){
   const sp=leg.sport==='ncaaf'?'ncaaf':leg.sport==='nhl'?'nhl':leg.sport==='mlb'?'mlb':leg.sport==='nba'?'nba':leg.sport==='ncaab'?'ncaab':'nfl';   /* v2.80.0 · NBA legs were looked up as NFL games */
   const want=fbpGameKey(leg.game,sp);
-  const fk=sp+'|'+want+'|'+String(leg.gameDate||ticketDate||'').slice(0,10);
+  const fd=String(leg.gameDate||ticketDate||'').slice(0,10),e0=fbpEarliest(leg,ticketDate);
+  const fk=sp+'|'+want+'|'+fd+(e0&&e0!==fd?'|'+e0:'');   /* v3.5.91 · two tickets stamped the same import day but dated apart no longer share one answer */
   if(FBP_FOUND[fk])return{id:FBP_FOUND[fk],pending:false};
   const m=FBP_MISS[fk];if(m&&Date.now()-m.ts<3000)return m.r;   // same game, same answer — 13 legs don't search 13 times
   const r=fbpEventIdCore(leg,ticketDate,sp,want);if(r.id)FBP_FOUND[fk]=r.id;else FBP_MISS[fk]={ts:Date.now(),r};return r;
 }
+/* v3.5.91 · Dec 22 audit: legs stamp the day they were brought in, so the earliest day a ticket carries (its own date or the leg's)
+   is the nearest thing to the game's real day. */
+function fbpEarliest(leg,ticketDate){return [leg.gameDate,ticketDate].map(x=>String(x||'').slice(0,10)).filter(x=>x&&isFinite(Date.parse(x))).sort()[0]||'';}
+function fbpBoardDays(z){const raw=z.date||z.start||z.kickoff||'';const out=[String(raw).slice(0,10)];
+  try{const t=Date.parse(raw);if(isFinite(t)&&/T/.test(String(raw)))out.push(new Date(t).toLocaleDateString('en-CA',{timeZone:APP_TZ}));}catch(e){}return out;}
 function fbpEventIdCore(leg,ticketDate,sp,want){
   const BAD=FBP_BAD[String(leg.gameDate||ticketDate||'').slice(0,10)]||{};const ok=id=>id&&!BAD[String(id)];   /* v2.84.4 · a rejected id is skipped and the search goes on to the next source */
   const arr=sportGames(sp).filter(z=>ok(z.espnId||z.id));
   const rev=want.split('@').reverse().join('@');
-  const g=(leg.gid&&arr.find(z=>String(z.id)===String(leg.gid)))||arr.find(z=>{const k=fbpGameKey(z.away.abbr+'@'+z.home.abbr,sp);if(k!==want&&k!==rev)return false;const zd=String(z.date||z.start||z.kickoff||'').slice(0,10),ld=String(leg.gameDate||ticketDate||'').slice(0,10);return !zd||!ld||!isFinite(Date.parse(zd))||Math.abs(Date.parse(zd)-Date.parse(ld))<=1.5*864e5;});
+  const g=(leg.gid&&arr.find(z=>String(z.id)===String(leg.gid)))||arr.find(z=>{const k=fbpGameKey(z.away.abbr+'@'+z.home.abbr,sp);if(k!==want&&k!==rev)return false;const zd=String(z.date||z.start||z.kickoff||'').slice(0,10),ld=String(leg.gameDate||ticketDate||'').slice(0,10);if(!zd||!ld||!isFinite(Date.parse(zd)))return true;
+    /* v3.5.91 · Dec 22 audit: in sports where the same two teams can meet again within days (NBA, NHL, MLB, college hoops), a board game
+       counts only on the earliest day the ticket carries, by its Central or UTC day. A Dec 16 LAL@MIN ticket brought in on Dec 18 took
+       that night's rematch off the board before the dated search could read the Dec 16 final. Football keeps its 1.5-day window. */
+    if(sp!=='nfl'&&sp!=='ncaaf'){const e0=fbpEarliest(leg,ticketDate)||ld;return fbpBoardDays(z).includes(e0);}
+    return Math.abs(Date.parse(zd)-Date.parse(ld))<=1.5*864e5;});
   if(g)return{id:String(g.espnId||g.id),pending:false};
   const base=[leg.gameDate,ticketDate].filter(Boolean).sort()[0];
   // 1) the app's own archive: every game that was ever on the board kept its
