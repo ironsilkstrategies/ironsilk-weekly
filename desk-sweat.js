@@ -56,7 +56,7 @@ function sweatLeg(t,l){let g=null;try{g=gradeLeg(l,t.date);}catch(e){}
   const p0=l.p>0&&l.p<1?+l.p:(l.price!=null&&typeof imp==='function'?imp(+l.price):null);
   let q=null;if(st==='won'||st==='push')q=1;else if(st==='lost')q=0;else if(st==='live'){try{q=liveLegProb(l,g,d);}catch(err){}}else q=p0;
   const[aw,hm]=String(l.game||'').split('@');let when='';try{when=start&&typeof gameWhen==='function'?gameWhen(sp,l.game,start):'';}catch(err){}
-  let pick=String(l.pick||'');try{if(typeof pkShow==='function')pick=pkShow(l);}catch(err){}
+  let pick=String(l.pick||'');try{if(typeof pkShow==='function')pick=pkShow(l,true);}catch(err){}
   return{sp,game:l.game,aw,hm,pick,price:l.price!=null&&isFinite(+l.price)?+l.price:null,st,q,p0,
     a:e&&e.a!=null?e.a:null,h:e&&e.h!=null?e.h:null,clock:e&&e.state==='in'?(e.detail||''):'',start,when,
     late:st==='pre'&&start&&Date.parse(start)<Date.now(),prog:g&&g.prog&&g.prog.thr?g.prog:null,
@@ -121,7 +121,7 @@ function sweatCardHtml(v,settled){const rec=v.lost?'bust':v.won+v.push===v.legs.
 function sweatHedgeHtml(v){const H=v.hedge,I=H.info,l=H.leg;
   const head=`<div class="swHwTop"><span class="swHwTag">${H.live?'<i></i>HEDGE CHECK · LAST LEG LIVE':'HEDGE CHECK · ONE LEG LEFT'}</span><span class="swHwName">${swEsc(v.name)}</span></div>
     <div class="swHwLeg"><span class="swSpt sp-${l.sp}">${SWEAT_LAB[l.sp]||''}</span><b>${swEsc(l.pick)}${l.price!=null?' '+swSgn(l.price):''}</b>
-      <span class="swHwNow">${l.st==='live'&&l.a!=null?`${swEsc(l.aw)} ${l.a}–${l.h} ${swEsc(l.hm)}${l.clock?' · '+swEsc(l.clock):''}`:l.when?'Starts '+swEsc(l.when):'Not started'}${H.q!=null?` · <b>${swPct(H.q)}%</b> to hit`:''}</span></div>`;
+      <span class="swHwNow">${l.st==='live'&&l.a!=null?`${swEsc(l.aw)} ${l.a}–${l.h} ${swEsc(l.hm)}${l.clock?' · '+swEsc(l.clock):''}`:(l.aw&&l.hm?swEsc(l.aw)+' @ '+swEsc(l.hm)+' · ':'')+(l.when?'Starts '+swEsc(l.when):'Not started')}${H.q!=null?` · <b>${swPct(H.q)}%</b> to hit`:''}</span></div>`;
   if(!I)return`<section class="swHw${H.live?' hot':''}">${head}<div class="swHwNo">${v.money?'The ticket\'s price is missing, so the hedge math can\'t run.':'Set the stake on My Tickets and the hedge math shows here.'}
       ${v.money?'':' <a href="#" onclick="sweatToTickets();return false">Open My Tickets</a>'}</div><div class="swHwFoot">TheDesk shows the math only. It places nothing.</div></section>`;
   const ev=sweatHedgeEV(H.q,I.P,I.S);const op=`${swEsc(I.oppLabel)} at ${swSgn(I.opp)}`;

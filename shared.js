@@ -1070,7 +1070,7 @@ function dogProbation(){try{const V=roGet(VOICES_KEY,[],60e3)||[];let w=0,n=0,u=
 function dogCardHtml(){try{const V=roGet(VOICES_KEY,[],30e3)||[];const d=today();const pr=dogProbation();
   const L=V.filter(x=>x&&x.voice==='Dog'&&String(x.date).slice(0,10)===d&&!x.graded&&x.price!=null).sort((a,b)=>(+b.dEdge||0)-(+a.dEdge||0)).slice(0,6);
   const t=x=>{const g=(sportGames(x.sp)||[]).find(z=>z.away&&z.home&&z.away.abbr+'@'+z.home.abbr===x.game);const s=g&&(g.start||g.date);const v=Date.parse(s||'');return isFinite(v)?new Date(v).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';};
-  const rows=L.map(x=>`<div class="mono" style="font-size:10.5px;padding:4px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(pkShow(x))}</b> <span style="color:var(--gold)">${x.price>0?'+':''}${x.price}</span> · ${txtEsc(x.game)}${t(x)?' · '+t(x):''}<br><span style="color:var(--mute)">its chance ${Math.round(+x.dP*100)}% vs the price's ${Math.round((+x.dP-(+x.dEdge||0))*100)}% · edge +${(+x.dEdge*100).toFixed(1)} pts</span></div>`).join('');
+  const rows=L.map(x=>`<div class="mono" style="font-size:10.5px;padding:4px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(pkShow(x,true))}</b> <span style="color:var(--gold)">${x.price>0?'+':''}${x.price}</span> · ${txtEsc(x.game)}${t(x)?' · '+t(x):''}<br><span style="color:var(--mute)">its chance ${Math.round(+x.dP*100)}% vs the price's ${Math.round((+x.dP-(+x.dEdge||0))*100)}% · edge +${(+x.dEdge*100).toFixed(1)} pts</span></div>`).join('');
   const rec=pr.n?`${pr.w}-${pr.n-pr.w} · ${pr.u>=0?'+':''}${pr.u.toFixed(1)}u`:'no graded calls yet';
   return`<div class="tkt" style="margin-top:8px;border-left:3px solid #2dd4bf"><h3 style="margin:0 0 2px">🐕 The Underdog Spotter</h3>
     <div class="mono" style="font-size:10px;color:${pr.ok?'var(--win)':'var(--gold)'}">${pr.ok?`Graduated — it votes · ${rec}`:`On probation · ${rec} — these are tracked, not official, until 40+ graded dogs pay`}</div>
@@ -3130,18 +3130,52 @@ function halfBlendW(sp,mk){const k=sp+'|'+mk,d=today(),c=HALF_BW[k];if(c&&c.d===
   try{const S=Object.values(roGet(HALF_KEY,{})||{}).filter(x=>x&&x.sp===sp&&x.graded&&x.hit!=null&&x.p!=null&&x.m!=null&&String(x.mk||'').slice(2)===mk);n=S.length;
     if(n){let best=null;for(let i=0;i<=20;i++){const ww=i/20;let b=0;S.forEach(x=>{const q=x.m+ww*(x.p-x.m);b+=Math.pow((x.hit?1:0)-q,2);});if(!best||b<best[1])best=[ww,b];}w=(n*best[0]+25*0.2)/(n+25);}}catch(e){}
   HALF_BW[k]={d,w,n};return w;}
+/* v3.5.96 · the book's own full-game lines for one game, from the characters' calls on it (a spread call carries its own side's line —
+   UNF +33 / TA&M −33 — and a total call its number), checked against that game's half lines: {M (home margin the book expects), T, km/kt (the book's half
+   share for THIS game, when sane), badSp/badOu/badMl (a half line that can't belong with the game's), why[]} */
+const HALF_SANE={nhl:{t:[0.22,0.42]},dflt:{m:[0.38,0.78],t:[0.40,0.60]}};
+function halfCheck(sp,ln,calls){const out={M:null,T:null,km:null,kt:null,badSp:false,badOu:false,badMl:false,why:[]};if(!ln)return out;
+  const med=a=>{a=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
+  try{out.T=med((calls||[]).filter(c=>mkNorm(c.market)==='total'&&c.line!=null).map(c=>+c.line));
+    out.M=med((calls||[]).filter(c=>mkNorm(c.market)==='spread'&&c.line!=null&&(c.side==='home'||c.side==='away')).map(c=>c.side==='home'?-(+c.line):+c.line));}catch(e){}
+  const B=HALF_SANE[sp]||HALF_SANE.dflt;
+  if(ln.ou&&isFinite(+ln.ou.line)&&out.T>0){const r=+ln.ou.line/out.T;if(r<B.t[0]||r>B.t[1]){out.badOu=true;out.why.push(`half total ${ln.ou.line} vs game ${out.T}`);}else out.kt=r;}
+  if(sp!=='nhl'&&ln.sp&&ln.sp.h&&isFinite(+ln.sp.h.line)&&out.M!=null){const m1=-(+ln.sp.h.line),M=out.M;
+    if(Math.abs(M)>=2&&Math.abs(m1)>=1&&Math.sign(m1)!==Math.sign(M)){out.badSp=true;out.why.push(`half favorite flips (half ${m1>0?'home':'away'}, game ${M>0?'home':'away'})`);}
+    else if(Math.abs(M)>=3&&Math.abs(m1)>=1){const r=m1/M;if(r<B.m[0]||r>B.m[1]){out.badSp=true;out.why.push(`half spread ${Math.abs(m1)} vs game ${Math.abs(M)}`);}else out.km=r;}}
+  /* the half moneyline's favorite has to be the half spread's (and the game's) favorite */
+  if(ln.ml&&ln.ml.a&&ln.ml.h&&isFinite(+ln.ml.a.price)&&isFinite(+ln.ml.h.price)){const ia=halfImp(ln.ml.a.price),ih=halfImp(ln.ml.h.price);
+    const fav=Math.abs(ia-ih)<0.03?null:ih>ia?1:-1;const sf=ln.sp&&ln.sp.h&&isFinite(+ln.sp.h.line)&&Math.abs(+ln.sp.h.line)>=1.5?(-(+ln.sp.h.line)>0?1:-1):null,gf=out.M!=null&&Math.abs(out.M)>=2?Math.sign(out.M):null;
+    if(sp!=='nhl'&&fav&&((sf&&fav!==sf)||(gf&&fav!==gf))){out.badMl=true;out.why.push(`half moneyline favorite is not the ${sf&&fav!==sf?'half spread':'game'}'s favorite`);}}
+  return out;}
 function halfCallsLog(sp,g,calls,scores){if(!HALF_FRAC[sp])return 0;const LN=get(HALFLN_KEY,null);const gl=g.away.abbr+'@'+g.home.abbr;
   const ln=LN&&LN.d===today()?LN.g[sp+'|'+gl]:null;if(!ln)return 0;const d=(calls[0]&&calls[0].date)||today();if(d!==today())return 0;
-  const L=SC_TX?SC_TX.H:(get(HALF_KEY,{})||{});let n=0;const tag=halfTag(sp),pre=sp==='nhl'?'p1':'h1',HM=halfModel(sp),A=g.away.abbr,Hm=g.home.abbr;
+  const L=SC_TX?SC_TX.H:(get(HALF_KEY,{})||{});let n=0;const tag=halfTag(sp),pre=sp==='nhl'?'p1':'h1',HM0=halfModel(sp),A=g.away.abbr,Hm=g.home.abbr;
   const r4=v=>v==null||!isFinite(v)?null:+v.toFixed(4),sg=v=>(v>0?'+':'')+v;
+  /* v3.5.96 · Dec 23, Chris (APP@GRAM: "1st half: GRAM ML 9 on it · APP −2.5 7 on it" under APP −4.5 / APP ML −200 SUPREME): each half
+     market was picked on its own by "the side worth more at its price", with no tie to the read behind it, so one character could back
+     the dog's half moneyline AND the favorite laying half points, and the half could read against its own game call. Now:
+     · the half follows the GAME, the way the book splits this game: the half's share of the margin and of the total is the book's own
+       (its half line over its full-game line, when both are posted and sane), so a character's half side is its game side read to the
+       half, and a half total leans the way its game total leans;
+     · every half call is the side its own read has: the moneyline on the team its read leads at the half (hockey: or the draw, on a
+       3-way board), the spread on the side its read covers, the total on the side its read clears. No call where the read is dead even.
+       Price still sets the % and the value, never the side;
+     · a half line that can't belong to this game is dropped, not called: a half favorite that isn't the game's favorite, or a half
+       spread or total out of proportion to the game's (the books post halves at ~40-75% of the margin and ~40-60% of the total). */
+  const HC=halfCheck(sp,ln,calls);const HM=HC.km!=null||HC.kt!=null?{...HM0,...(HC.km!=null?{km:HC.km}:{}),...(HC.kt!=null?{kt:HC.kt}:{})}:HM0;
   scores.forEach(x=>{const R=isFinite(+x.a)&&isFinite(+x.h)?halfRead(sp,HM,+x.a,+x.h):null;if(!R)return;
-    const put=(mk,b,w3)=>{const id=[sp,gl,d,x.voice,mk].join('|');const o=L[id];if(o&&(o.graded||o.side===b.side&&o.line===(b.line==null?null:b.line)&&o.price===b.price))return;
+    const did=new Set();const put=(mk,b,w3)=>{did.add(mk);const id=[sp,gl,d,x.voice,mk].join('|');const o=L[id];if(o&&(o.graded||o.hv===2&&o.side===b.side&&o.line===(b.line==null?null:b.line)&&o.price===b.price))return;
       L[id]={sp,game:gl,date:d,voice:x.voice,mk,side:b.side,line:b.line==null?null:b.line,price:b.price,pick:b.pick,pa:+R.ha.toFixed(2),ph:+R.hh.toFixed(2),
-        p:r4(b.p),q:r4(b.q),m:r4(b.m),ev:r4(b.ev),...(w3!=null?{w3}:{})};n++;};
+        p:r4(b.p),q:r4(b.q),m:r4(b.m),ev:r4(b.ev),hv:2,...(w3!=null?{w3}:{})};n++;};   /* hv:2 · v3.5.96, the side is the read's */
     /* worth: on a 3-way board, only a side the character's own read rates at least as likely as the market does (q ≥ m) */
-    const best=(mk,opts,worth)=>{const w=halfBlendW(sp,mk);let b=null;opts.forEach(o=>{if(o.price==null||!isFinite(+o.price)||!+o.price||o.p==null||!isFinite(o.p))return;
-        const q=o.m!=null&&isFinite(o.m)?o.m+w*(o.p-o.m):o.p,ev=q*halfDec(o.price)-1;if(worth&&o.m!=null&&q<o.m-1e-9)return;if(!b||ev>b.ev)b={...o,price:+o.price,q,ev};});return b;};
-    if(ln.ml&&ln.ml.a&&ln.ml.h){const pr={a:+ln.ml.a.price,h:+ln.ml.h.price,d:ln.ml.d&&isFinite(+ln.ml.d.price)?+ln.ml.d.price:null};
+    const best=(mk,opts,worth)=>{const w=halfBlendW(sp,mk);let b=null;
+      /* v3.5.96 · the side is the read's: the option its own read rates likeliest (a dead-even read makes no call); price only prices it */
+      const ok=opts.filter(o=>!(o.price==null||!isFinite(+o.price)||!+o.price||o.p==null||!isFinite(o.p)));if(!ok.length)return null;
+      const top=Math.max(...ok.map(o=>o.p));const lead=ok.filter(o=>o.p>=top-1e-9);if(lead.length!==1||(ok.length===2&&Math.abs(ok[0].p-ok[1].p)<1e-6))return null;
+      const o=lead[0];const q=o.m!=null&&isFinite(o.m)?o.m+w*(o.p-o.m):o.p,ev=q*halfDec(o.price)-1;if(worth&&o.m!=null&&q<o.m-1e-9)return null;
+      b={...o,price:+o.price,q,ev};return b;};
+    if(ln.ml&&ln.ml.a&&ln.ml.h&&!HC.badMl){const pr={a:+ln.ml.a.price,h:+ln.ml.h.price,d:ln.ml.d&&isFinite(+ln.ml.d.price)?+ln.ml.d.price:null};
       const w3=sp==='nhl'&&(pr.d!=null||(halfImp(pr.a)||0)+(halfImp(pr.h)||0)<0.97),M=halfFair3(pr,w3);
       /* a 2-way board (the feed's consensus 1st-period line, +115 / −150) refunds a tied period, so each side's chance is counted on
          the periods that aren't tied, the same footing as the market's de-vigged pair — raw, both sides read ~30% low in hockey */
@@ -3149,12 +3183,14 @@ function halfCallsLog(sp,g,calls,scores){if(!HALF_FRAC[sp])return 0;const LN=get
       const opts=[{side:'away',price:pr.a,pick:`${tag} ${A} ML`,p:R.pA/nt,m:M.a},{side:'home',price:pr.h,pick:`${tag} ${Hm} ML`,p:R.pH/nt,m:M.h}];
       if(w3&&pr.d!=null)opts.push({side:'draw',price:pr.d,pick:`${tag} Draw`,p:R.pD,m:M.d});
       const b=best('ml',opts,w3);if(b)put(pre+'ml',b,sp==='nhl'?(w3?1:0):null);}
-    if(ln.sp&&ln.sp.a&&ln.sp.h&&isFinite(+ln.sp.h.line)&&isFinite(+ln.sp.a.line)){const hl=+ln.sp.h.line,al=+ln.sp.a.line,pH=R.cover(hl),[mH,mA]=halfFair2(ln.sp.h.price,ln.sp.a.price);
+    if(ln.sp&&ln.sp.a&&ln.sp.h&&isFinite(+ln.sp.h.line)&&isFinite(+ln.sp.a.line)&&!HC.badSp){const hl=+ln.sp.h.line,al=+ln.sp.a.line,pH=R.cover(hl),[mH,mA]=halfFair2(ln.sp.h.price,ln.sp.a.price);
       const b=best('spread',[{side:'home',line:hl,price:ln.sp.h.price,pick:`${tag} ${Hm} ${sg(hl)}`,p:pH,m:mH},{side:'away',line:al,price:ln.sp.a.price,pick:`${tag} ${A} ${sg(al)}`,p:R.coverA(hl),m:mA}]);
       if(b)put(pre+'spread',b);}
-    if(ln.ou&&isFinite(+ln.ou.line)){const t=+ln.ou.line,[mO,mU]=halfFair2(ln.ou.o,ln.ou.u);
+    if(ln.ou&&isFinite(+ln.ou.line)&&!HC.badOu){const t=+ln.ou.line,[mO,mU]=halfFair2(ln.ou.o,ln.ou.u);
       const b=best('total',[{side:'over',line:t,price:ln.ou.o,pick:`${tag} Over ${t}`,p:R.over(t),m:mO},{side:'under',line:t,price:ln.ou.u,pick:`${tag} Under ${t}`,p:R.under(t),m:mU}]);
-      if(b)put(pre+'total',b);}});
+      if(b)put(pre+'total',b);}
+    /* a call the old rule made that the read no longer backs (an even read, a line that isn't this game's) comes off before it's graded */
+    [pre+'ml',pre+'spread',pre+'total'].forEach(mk=>{if(did.has(mk))return;const id=[sp,gl,d,x.voice,mk].join('|');const o=L[id];if(o&&!o.graded&&o.hv!==2){delete L[id];n++;}});});
   if(n){if(SC_TX)SC_TX.dh++;else set(HALF_KEY,L);}return n;}
 /* v3.5.22 · Nov 25, Chris: "Why am I not seeing any characters making 1st half bets?" Tracing it turned this up: DraftKings'
    1st-period moneyline is THREE-way (the draw is its own outcome, so both teams are plus money), and a tied period LOSES either
@@ -3185,7 +3221,7 @@ function halfCardHtml(){const T=halfToday();if(!T.length)return'';const nm=v=>(C
   const off=T.filter(x=>x.official);const by={};T.forEach(x=>{const k=x.sp+'|'+x.pick+'|'+x.game;(by[k]=by[k]||{x,v:[]}).v.push(x.voice);});
   const top=Object.values(by).sort((a,b)=>b.v.length-a.v.length).slice(0,6);
   return`<div class="tkt" style="margin-top:8px"><h3>🕐 Halves & 1st periods</h3>
-    ${off.length?off.map(x=>{const c=halfRecConf(x.rec);return`<div>✅ <b>${txtEsc(pkShow(x))}</b> ${tcSgn(x.price)} · ${txtEsc(x.game)}${gameWhenHtml(x.sp,x.game,x.start)} — ${txtEsc(nm(x.voice))}${c!=null?` ${Math.round(c*100)}% sure ·`:''} ${x.rec.w}-${x.rec.l} in this market</div>`;}).join(''):`<div class="sub">No official half picks yet — a character needs ${HALF_OK.n}+ graded half calls in profit and a 70%+ record-based confidence (about 26-6), per sport and market. Learning from tonight.</div>`}
+    ${off.length?off.map(x=>{const c=halfRecConf(x.rec);return`<div>✅ <b>${txtEsc(pkShow(x,true))}</b> ${tcSgn(x.price)} · ${txtEsc(x.game)}${gameWhenHtml(x.sp,x.game,x.start)} — ${txtEsc(nm(x.voice))}${c!=null?` ${Math.round(c*100)}% sure ·`:''} ${x.rec.w}-${x.rec.l} in this market</div>`;}).join(''):`<div class="sub">No official half picks yet — a character needs ${HALF_OK.n}+ graded half calls in profit and a 70%+ record-based confidence (about 26-6), per sport and market. Learning from tonight.</div>`}
     <details style="margin-top:4px"><summary class="sub">Most-agreed half calls today (${T.length} calls)</summary><div class="mono" style="font-size:10.5px">${top.map(o=>`<div>${txtEsc(o.x.pick)} ${tcSgn(o.x.price)} · ${txtEsc(o.x.game)} — ${o.v.length} characters</div>`).join('')}</div></details></div>`;}
 function halfRecordsHtml(sp){const L=Object.values(roGet(HALF_KEY,{})||{}).filter(x=>x.graded&&x.hit!=null&&(!sp||sp==='all'||x.sp===sp));
   const nm=v=>(CHARS[v]&&CHARS[v].label||v).replace(/^The /,'');const by={};L.forEach(x=>{const k=x.voice;const r=by[k]=by[k]||{};const m=x.mk.replace(/^(h1|p1)/,'');const c=r[m]=r[m]||{w:0,l:0,u:0};x.hit?c.w++:c.l++;c.u+=x.units||0;});
@@ -3627,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261222e',DESK_VER='3.5.95';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261223a',DESK_VER='3.5.96';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -9618,13 +9654,19 @@ function legDiagnose(l,t){const sp=l.sport||'mlb',d=legDay(l,t.date),ap=!!l.gdAp
     return{code:'pick',msg:`Final ${e.a}–${e.h}, but the pick "${l.pick}" couldn't be read — set the result below`};}
   /* look for the game under a different key that day */
   const [a,h]=String(l.game).split('@');const cands=[];
-  Object.entries(L).forEach(([k,list])=>(list||[]).forEach(ev=>{if(!dayOk(ev.date,d,ap))return;const [ka,kh]=k.split('@');const A=mgAb(sp,a),H=mgAb(sp,h);
+  /* v3.5.96 · Dec 23, Chris: ticket 1025889379's SA@NO legs read "ESPN lists MEM@NO that day", "SA@BKN", "OKC@NO" — games from Dec 21
+     and Dec 23 offered for a game played Dec 20, a "Match to" one tap from grading a leg on the wrong game. A candidate is now only a game
+     on the leg's own day, the night before for a pasted book ticket (the book dates night games a day ahead), or the day after a
+     late start; a game that shares just one team is named as a question about the ticket, never offered as the match. */
+  const okDays=new Set([d]);if(ap&&d){okDays.add(dayShift(d,1));if(sp!=='mlb'&&l.book==='external'&&!l.start)okDays.add(dayShift(d,-1));}
+  Object.entries(L).forEach(([k,list])=>(list||[]).forEach(ev=>{if(d&&!okDays.has(ev.date))return;const [ka,kh]=k.split('@');const A=mgAb(sp,a),H=mgAb(sp,h);
     const hit=[ka,kh].filter(x=>x===A||x===H).length;if(!hit)return;
     /* prefer: both teams > the team named in the pick > same away/home slot */
     const pt=mgAb(sp,String(l.pick||'').trim().split(/\s+/)[0]);const pick=(ka===pt||kh===pt)?1:0;const slot=(ka===A?1:0)+(kh===H?1:0);
     cands.push({k,ev,hit,score:hit*100+pick*10+slot});}));
   cands.sort((x,y)=>y.score-x.score);
-  if(cands.length)return{code:'rekey',to:cands[0].k,msg:`ESPN lists ${cands[0].k} that day${cands[0].ev.state==='post'?` (final ${cands[0].ev.a}–${cands[0].ev.h})`:''} — the ticket says ${l.game}`};
+  if(cands.length&&cands[0].hit===2)return{code:'rekey',to:cands[0].k,msg:`ESPN lists ${cands[0].k} on ${cands[0].ev.date}${cands[0].ev.state==='post'?` (final ${cands[0].ev.a}–${cands[0].ev.h})`:''} — the ticket says ${l.game}`};
+  if(cands.length){const C=cands.filter(c=>c.ev.date===d||!d);if(C.length)return{code:'oneteam',msg:`ESPN has no ${l.game} on ${d} or the night either side. That day ${[...new Set(C.slice(0,3).map(c=>c.k))].join(', ')} played — check the ticket's teams and date, or set the result`};}
   if(!Object.keys(L).length)return{code:'nofeed',msg:'No ESPN data loaded yet for '+sp.toUpperCase()+' — tap Re-check'};
   return{code:'missing',msg:`No ${sp.toUpperCase()} game for ${l.game} on ${d} in ESPN's feed — check the teams/date, or set the result`};}
 function legRekey(tid,i,to){const L=get(LS.locked,[]);const t=L.find(x=>String(x.id)===String(tid));if(!t||!t.legs[i])return;const l=t.legs[i];
@@ -9636,7 +9678,7 @@ function legSetManual(tid,i,res){const L=get(LS.locked,[]);const t=L.find(x=>Str
 function gradeDoctorHtml(t){if(t.finalized||t.archived)return'';const rows=[];
   (t.legs||[]).forEach((l,i)=>{let r=null;try{r=gradeLeg(l,t.date);}catch(e){}if(r&&(r.live||r.hit===true||r.hit===false||r.push))return;if(!legOverdue(l,t))return;
     const D=legDiagnose(l,t);const id=JSON.stringify(String(t.id)).replace(/"/g,'&quot;');
-    rows.push(`<div class="mono" style="font-size:10px;padding:4px 0;border-top:1px dashed var(--rule)"><b>${txtEsc(pkShow(l))}</b> <span style="color:var(--mute)">${txtEsc(l.game)}</span><br><span style="color:var(--gold)">🩺 ${esc(D.msg)}</span><br>
+    rows.push(`<div class="mono" style="font-size:10px;padding:4px 0;border-top:1px dashed var(--rule)"><b>${txtEsc(pkShow(l,true))}</b> <span style="color:var(--mute)">${txtEsc(l.game)}</span><br><span style="color:var(--gold)">🩺 ${esc(D.msg)}</span><br>
       ${D.code==='rekey'?`<button onclick="legRekey(${id},${i},'${D.to}')">↻ Match to ${esc(D.to)}</button>`:''}
       <button onclick="legSetManual(${id},${i},'won')">✅ Won</button><button onclick="legSetManual(${id},${i},'lost')">❌ Lost</button><button onclick="legSetManual(${id},${i},'push')">↔ Push</button></div>`);});
   return rows.length?`<div class="tkt" style="margin-top:6px;border-color:var(--gold)"><b style="font-size:11px">🩺 ${rows.length} leg${rows.length>1?'s':''} should be over but aren't graded</b>${rows.join('')}
@@ -10609,11 +10651,16 @@ function marketPool(){
       const periods=sport==='nfl'?['h1','q1']:['h1'];
       periods.forEach(per=>{
         const label=per==='h1'?'1H':'1Q';
-        // the sim models full games; a half is ~52% of scoring, a quarter ~26%
-        const frac=per==='h1'?0.52:0.26;
+        /* v3.5.96 · Dec 23, Chris: "1st half mathematical glitches". One fraction (52%) scaled the half's margin AND its total, and the half
+           moneyline used the FULL game's win chance — a team the Sim had at 80% to win the game read 80% to lead at the half. A half carries
+           about 55% of the margin and half the points (the books' split, HALF_M0); a quarter about 27% and 26%. A period's lead is less
+           certain than the game's: its expected lead is ~55% of the game's while its swings are ~70% as wide, so its moneyline chance sits
+           ~0.8 of the way from a coin flip to the game's (z-scaled). */
+        const fm=per==='h1'?((typeof HALF_M0!=='undefined'&&HALF_M0[sport]&&HALF_M0[sport].km)||0.55):0.27,ft=per==='h1'?((typeof HALF_M0!=='undefined'&&HALF_M0[sport]&&HALF_M0[sport].kt)||0.5):0.26;
+        const zs=per==='h1'?0.79:0.6,zp=p0=>{if(p0==null||!isFinite(p0))return null;const q=Math.min(0.999,Math.max(0.001,p0));const z=(()=>{let lo=-8,hi=8;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(brainNorm(m)<q)lo=m;else hi=m;}return(lo+hi)/2;})();return brainNorm(z*zs);};
         ['away','home'].forEach(side=>{
           const bk=find(per+'spread',side);if(!bk||bk.line==null)return;
-          const full=bk.line/frac;                       // scale the period line to a full-game equivalent
+          const full=bk.line/fm;                       // scale the period line to a full-game equivalent (the margin's share)
           const p=side==='away'?s.awayCover(full):s.homeCover(full);
           if(p!=null&&!isNaN(p)&&p>=.5)
             pool.push({p,pick:g[side].abbr+' '+label+' '+(bk.line>0?'+':'')+bk.line,
@@ -10621,14 +10668,14 @@ function marketPool(){
         });
         const po=find(per+'total','over'),pu=find(per+'total','under');
         if(po&&po.line!=null){
-          const o=per==='h1'&&s.overH1?s.overH1(po.line):s.over(po.line/frac);
+          const o=per==='h1'&&s.overH1?s.overH1(po.line):s.over(po.line/ft);
           if(o>=.5)pool.push({p:o,pick:label+' Over '+po.line,game:gl,kind:per,sport,gid:g.id});
           else if(pu&&(1-o)>=.5)pool.push({p:1-o,pick:label+' Under '+pu.line,game:gl,kind:per,sport,gid:g.id});
         }
         const pm=find(per+'ml',null);
         ['away','home'].forEach(side=>{
           const bk=find(per+'ml',side);if(!bk)return;
-          const p=side==='away'?s.aw:s.hw;
+          const p=zp(side==='away'?s.aw:s.hw);if(p==null)return;
           if(p>=.5)pool.push({p,pick:g[side].abbr+' '+label+' ML',game:gl,kind:per,sport,gid:g.id});
         });
       });
@@ -16801,7 +16848,7 @@ function bestPublicCardHtml(S,opts){opts=opts||{};const em={mlb:'⚾',nfl:'🏈'
   const res=opts.res||(()=>'');
   const rows=list.map((x,i)=>{const [tl,tc]=BEST_TIER_LAB(x);const ch=(x.chars||[]).length;
     return`<div class="b3-row"><div class="b3-n">${i+1}</div><div style="flex:1;min-width:0">
-      <div class="b3-pick">${txtEsc(pkShow(x))} <span class="b3-price">${x.price>0?'+':''}${x.price}</span>${res(x)}</div>
+      <div class="b3-pick">${txtEsc(pkShow(x,true))} <span class="b3-price">${x.price>0?'+':''}${x.price}</span>${res(x)}</div>
       <div class="b3-meta">${em[x.sp]||''} ${(x.sp||'').toUpperCase()} · ${esc(x.game)}${t(x)?' · '+t(x):''}</div>
       <div class="b3-meta">${x.spread?'<b style="color:#7dd3fc">🌐 spread pick · below the official bar</b> · ':''}${(()=>{try{return typeof b3How==='function'&&b3How({...x,d:S.d})==='cp'?'<b style="color:#f59e0b">🥊 Counter-punch</b> · ':'';}catch(e){return'';}})()}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div></div>
       <div class="b3-pct">${Math.round(x.p*100)}%<div class="b3-pl">to hit</div></div></div>`;}).join('');
@@ -19917,7 +19964,9 @@ function cpropOfDay(v,calls){calls=(calls||cpropToday()).filter(c=>c.voice===v&&
    v3.5.33 · Nov 26, Chris: "when it's a prop can we label what team they play for next to their names" → "Josh Allen (BUF) 250+ pass yds" */
 function cpropPick(c){return c&&c.side==='under'?`${c.player} under ${(+c.thr)-0.5} ${CPROP_LAB[c.k]||c.k}`:`${c.player} ${c.thr}+ ${CPROP_LAB[c.k]||c.k}`;}
 /* the pick as people see it: a player prop gets his team beside his name ("Josh Allen (BUF) 250+ pass yds"); everything else as is */
-function pkShow(l){const pk=String((l&&l.pick)||'');if(!l||!l.player||!l.team||!pk.startsWith(l.player)||/^\s*\(/.test(pk.slice(l.player.length)))return pk;return`${l.player} (${l.team})${pk.slice(l.player.length)}`;}
+/* v3.5.96 · a pick with no team in it (a total) names its game and start: "Over 148.5 (UTEP@UNM 8:00 PM)" — every list of legs that
+   reads pkShow gets it; a row that already prints the game beside the pick passes bare=true */
+function pkShow(l,bare){const pk=String((l&&l.pick)||'');if(!l||!l.player||!l.team||!pk.startsWith(l.player)||/^\s*\(/.test(pk.slice(l.player.length)))return pk+(bare||!l?'':totWhereTxt(l,pk));return`${l.player} (${l.team})${pk.slice(l.player.length)}`;}
 function cpropLine(c){const p=cpropPick(c);return c&&c.team&&c.player?p.replace(c.player,`${c.player} (${c.team})`):p;}
 /* v3.5.27 · the ledger kept the last 6,000 calls — and one college-basketball day now makes more than that (Nov 25: every row was that day's,
    4,106 of them college). So every earlier day was gone (26 graded calls left: no prop records, no calibration), and the day's own early calls
@@ -20185,7 +20234,12 @@ async function mgRefresh(force,deep){
     try{tgAutoNeeds().forEach(([sp,d])=>{if(MG_URL[sp])(need[sp]=need[sp]||new Set()).add(d);});}catch(e){}   // the Telegram autopilot's posted card
     try{Object.entries(MG_LIVE).forEach(([sp,M])=>Object.values(M||{}).forEach(list=>(list||[]).forEach(e=>{if(e.state==='in'&&e.date&&e.date>=floor)(need[sp]=need[sp]||new Set()).add(e.date);})));}catch(e){}
     mgPending().forEach(x=>{const d=String(x.d).slice(0,10);if(d<floor)return;const S=(need[x.sp]=need[x.sp]||new Set());S.add(d);
-      if(x.l.gdApprox||!x.l.gameDate)for(let i=1;i<=3;i++)S.add(dayShift(d,i));
+      if(x.l.gdApprox||!x.l.gameDate){for(let i=1;i<=3;i++)S.add(dayShift(d,i));
+        /* v3.5.96 · Dec 23, Chris (ticket 1025889379): this book stamps a pasted SGP with its own accepted date, a day AHEAD of US time
+           after 6 PM Central. SA@NO and OKC@ATL tipped Dec 20 at 6 PM, the ticket said Dec 21, and the sweeper only ever asked ESPN for
+           Dec 21-24, so 8 legs sat "past game day without a grade" until another page happened to load Dec 20. The day before is asked
+           for too (never MLB: a series plays the same two teams back to back; the graders already take the night before, v3.0.15/v3.0.30) */
+        if(x.sp!=='mlb'&&x.l.book==='external'&&!x.l.start)S.add(dayShift(d,-1));}
       /* v2.87.7 · ESPN files a game under its Eastern date: one that starts after 11 PM Central lives on the next day's board,
          and a leg from an earlier day still open is asked for on both sides of midnight */
       else{try{const st=x.l.start||(typeof boardStart==='function'?boardStart(x.sp,x.l.game,d):null);
@@ -21944,7 +21998,7 @@ function bkDayRecord(){const H={...(get(BKDAYS_KEY,{})||{})};const S=get(BKDAY_K
   return R;}
 function bkLegRow(l,opts){opts=opts||{};const mark=l.push?'↔ ':l.hit===true?'✅ ':l.hit===false?'❌ ':'';const C=CHARS[l.v]||{};
   return`<div style="padding:5px 0;border-bottom:1px solid var(--rule)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-    <div>${mark}<b>${txtEsc(pkShow(l))}</b> <span class="mono" style="font-size:10.5px;color:var(--gold)">${sgnP(l.price)}</span> <span class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[l.sp]||'').split(' ')[0]} ${gameLabelHtml(l.sp,l.game)}${gameWhenHtml(l.sp,l.game,l.start)}</span>${opts.cut===false?' <span class="mono" style="font-size:9px;color:var(--mute)">(longshot leg)</span>':''}</div>
+    <div>${mark}<b>${txtEsc(pkShow(l,true))}</b> <span class="mono" style="font-size:10.5px;color:var(--gold)">${sgnP(l.price)}</span> <span class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[l.sp]||'').split(' ')[0]} ${gameLabelHtml(l.sp,l.game)}${gameWhenHtml(l.sp,l.game,l.start)}</span>${opts.cut===false?' <span class="mono" style="font-size:9px;color:var(--mute)">(longshot leg)</span>':''}</div>
     <div class="mono" style="font-size:10px;white-space:nowrap">${Math.round(l.p*100)}%</div></div>
     <div class="mono" style="font-size:9.5px;color:var(--mute)">${(l.by||[l.v]).map(v=>`<span style="color:${(CHARS[v]||{}).color||'var(--mute)'}">${(CHARS[v]||{}).chip||v}</span>`).join(' ')}${opts.rank>1?` · its #${opts.rank} pick (top one was a game already taken)`:''}</div>
     ${opts.why!==false?whyHtml({...l,date:opts.d}):''}</div>`;}
@@ -21960,7 +22014,7 @@ function bkShareText(t,d){const R=bkDayRecord().own;const u=bkUnits(t);const sin
   return`🏦 THE BANKER CASHED ✅\n${decimalToAmerican(u+1)} · ${t.legs.filter(l=>!l.push).length} for ${t.legs.filter(l=>!l.push).length}\n\n${t.legs.map(l=>`${l.push?'↔':'✅'} ${em[l.sp]||''} ${l.pick} (${l.price>0?'+':''}${l.price})`).join('\n')}\n\n+${u.toFixed(2)}u on a 1-unit play\nBanker's parlays: ${R.w}-${R.l} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u${since?' since '+fmtDate(new Date(since+'T12:00:00')):''}\n\nTheDesk — Picks · Analysis · Edge`;}
 function bkShareHtml(t,d){if(!t||tixDone(t.legs)!==true)return'';const R=bkDayRecord().own;const u=bkUnits(t);const since=bkRecordSince();const em={mlb:'⚾',nfl:'🏈',ncaaf:'🏟',nhl:'🏒',nba:'🏀',ncaab:'🏀'};
   const n=t.legs.filter(l=>!l.push).length;
-  const rows=t.legs.map(l=>`<div class="b3-row" style="padding:8px 0"><div class="b3-n" style="font-size:18px">${l.push?'↔':'✅'}</div><div style="flex:1;min-width:0"><div class="b3-pick" style="font-size:16px">${txtEsc(pkShow(l))} <span class="b3-price">${l.price>0?'+':''}${l.price}</span></div>
+  const rows=t.legs.map(l=>`<div class="b3-row" style="padding:8px 0"><div class="b3-n" style="font-size:18px">${l.push?'↔':'✅'}</div><div style="flex:1;min-width:0"><div class="b3-pick" style="font-size:16px">${txtEsc(pkShow(l,true))} <span class="b3-price">${l.price>0?'+':''}${l.price}</span></div>
       <div class="b3-meta">${em[l.sp]||''} ${(l.sp||'').toUpperCase()} · ${txtEsc(l.game)}${gameWhenHtml(l.sp,l.game,l.start)}</div></div></div>`).join('');
   return`<div class="mktlab" style="margin-top:10px">🏆 Share the hit</div><div class="recapwrap" id="bkShareCard"><div class="recapcard">
     <style>.b3-row{display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}.b3-n{width:24px;text-align:center}.b3-pick{font-weight:900}.b3-price{font-family:'IBM Plex Mono';font-size:12px;color:var(--gold)}.b3-meta{font-family:'IBM Plex Mono';font-size:10px;color:var(--mute);margin-top:2px}</style>
@@ -22094,7 +22148,7 @@ function gradeBannerPaint(keepOpen){if(typeof document==='undefined')return;cons
   if(!el){el=document.createElement('div');el.id='gradeBanner';el.style.cssText='margin:8px 3px 4px;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(245,184,46,.08);font-size:12px';
     const anchor=document.getElementById('storageBanner')||document.querySelector('nav');if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(el,anchor.nextSibling);else document.body.prepend(el);}
   const rows=left.slice(0,12).map(x=>{const id=JSON.stringify(x.tid).replace(/"/g,'&quot;');return`<div class="mono" style="font-size:10px;padding:5px 0;border-top:1px dashed var(--rule)">
-      <b>${txtEsc(pkShow(x))}</b> <span style="color:var(--mute)">${(x.sp||'').toUpperCase()} ${txtEsc(x.game)} · ${txtEsc(x.d)}${x.name?' · '+txtEsc(x.name):''}</span><br><span style="color:var(--gold)">🩺 ${txtEsc(x.msg)}</span><br>
+      <b>${txtEsc(pkShow(x,true))}</b> <span style="color:var(--mute)">${(x.sp||'').toUpperCase()} ${txtEsc(x.game)} · ${txtEsc(x.d)}${x.name?' · '+txtEsc(x.name):''}</span><br><span style="color:var(--gold)">🩺 ${txtEsc(x.msg)}</span><br>
       <button onclick="gradeBannerSet(${id},${x.i},'won')">✅ Won</button><button onclick="gradeBannerSet(${id},${x.i},'lost')">❌ Lost</button><button onclick="gradeBannerSet(${id},${x.i},'push')">↔ Push</button></div>`;}).join('');
   el.innerHTML=`<details${wasOpen?' open':''}><summary><b style="color:var(--gold)">🩺 ${left.length} leg${left.length>1?'s':''} past game day without a grade</b> <span class="mono" style="font-size:9.5px;color:var(--mute)">checked ${new Date(H.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></summary>
     <div class="sub" style="font-size:10px;margin:4px 0">The sweeper pulled every date these games were on and still couldn't settle them. Each one says why. If the reason is a pick it can't read or a game ESPN doesn't list, set the result once and it's locked in.</div>
@@ -22170,7 +22224,7 @@ function cbHtml(){const d=today();const V=roGet(VOICES_KEY,[],30e3)||[];const to
   const rows=pool.map((x,i)=>{const on=CB_SEL.includes(x.k);const r=rec(x);const C=CHARS[x.v]||{};
     return`<div style="padding:6px 0;border-bottom:1px solid var(--rule);${on?'':'opacity:.55'}"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
       <input type="checkbox" ${on?'checked':''} onchange="cbToggle('${x.k.replace(/'/g,"\\'")}')" style="width:20px;height:20px;min-width:20px;flex:0 0 20px;margin:2px 0 0;padding:0">
-      <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:6px"><span><b>${i+1}. ${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:10.5px;color:var(--gold)">${sgnP(x.price)}</span></span><span class="mono" style="font-size:10.5px;color:${x.off?'var(--win)':'var(--mute)'}">${x.off?'✅ ':''}${Math.round(x.p*100)}%</span></div>
+      <div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:6px"><span><b>${i+1}. ${txtEsc(pkShow(x,true))}</b> <span class="mono" style="font-size:10.5px;color:var(--gold)">${sgnP(x.price)}</span></span><span class="mono" style="font-size:10.5px;color:${x.off?'var(--win)':'var(--mute)'}">${x.off?'✅ ':''}${Math.round(x.p*100)}%</span></div>
         <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(x.game)}${gameWhenHtml(x.sp,x.game,x.start)}${CB_V==='__roll'?` · <span style="color:${C.color}">${C.chip||''}</span>`:''}${r?` · <span style="color:var(--win)">${txtEsc(r)}</span>`:''}</div></div></label>
       ${whyHtml({...x,date:d})}</div>`;}).join('');
   const dec=sel.reduce((a,x)=>a*americanToDecimal(x.price),1),pc=sel.reduce((a,x)=>a*x.p,1);
@@ -22849,6 +22903,14 @@ function gameWhen(sp,game,st){st=gameStart(sp,game,st);if(!st)return'';const t=n
   const hm=t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:APP_TZ});const day=new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
   const cal=new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   return day===cal||day===today()?hm:t.toLocaleDateString('en-US',{weekday:'short',timeZone:APP_TZ})+' '+hm;}
+/* v3.5.96 · Dec 23, Chris: "certain features that don't make the teams or game times on over unders … fix these throughout the ENTIRE app
+   and the ENTIRE machine". "Over 148.5" alone names no game: the Rooms 8-leggers listed two CBB overs and two NFL overs that way. Any pick
+   that names no team (a total, a 1st-half / 1st-period / F5 total) now carries its game and start wherever a leg is shown. */
+const BARE_TOT_RE=/^(?:(?:1H|2H|P1|1Q|F5)\s+)?(?:Over|Under|o|u)\s*\d+(?:\.\d+)?\b/i;
+function totNeedsGame(pick){return BARE_TOT_RE.test(String(pick||'').trim());}
+function legWhereTxt(sp,game,st){if(!game)return'';let w='';try{w=gameWhen(sp,game,st);}catch(e){}return String(game)+(w?' '+w:'');}
+function totWhereTxt(x,pick){const pk=pick!=null?pick:(x&&x.pick);if(!x||!x.game||!totNeedsGame(pk))return'';return' ('+legWhereTxt(x.sp||x.sport,x.game,x.start||x.st)+')';}
+function totWhereHtml(x,pick){const t=totWhereTxt(x,pick);return t?` <span class="tot-where" style="color:var(--mute);white-space:nowrap">${txtEsc(t.trim())}</span>`:'';}
 function gameWhenHtml(sp,game,st){const w=gameWhen(sp,game,st);if(!w)return'';const t=new Date(gameStart(sp,game,st));const past=t.getTime()<Date.now();
   return` <span class="gm-when" style="font-family:'IBM Plex Mono',monospace;font-size:.92em;color:${past?'var(--mute)':'var(--chalk,#e8e8e8)'};white-space:nowrap">🕒 ${w}${past?' · started':''}</span>`;}
 (function(){try{if(typeof document!=='undefined'&&!document.getElementById('rk-css')){const st=document.createElement('style');st.id='rk-css';

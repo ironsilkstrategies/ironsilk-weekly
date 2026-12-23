@@ -1733,7 +1733,7 @@ function toast(msg) {
 }
 async function share() {
   const T = S.feed && S.feed.today; if (!T) return;
-  const lines = (T.picks || []).map((x, i) => (x.hidden ? `${i + 1}. Sealed until 30 minutes before the game` : `${i + 1}. ${readPick(x).big} ${odds(x.price)}${x.hit === true ? ' (won)' : x.hit === false ? ' (lost)' : x.push ? ' (push)' : ''}`));
+  const lines = (T.picks || []).map((x, i) => (x.hidden ? `${i + 1}. Sealed until 30 minutes before the game` : `${i + 1}. ${readPick(x).big} ${odds(x.price)}${x.game ? ` (${[matchup(x), x.start && x.hit == null && !x.push ? whenLabel(x.start) : ''].filter(Boolean).join(', ')})` : ''}${x.hit === true ? ' (won)' : x.hit === false ? ' (lost)' : x.push ? ' (push)' : ''}`));
   const text = `TheDesk, ${shortDay(T.d)}\n${lines.join('\n')}`;
   try { if (navigator.share) { await navigator.share({ title: 'TheDesk', text, url: CFG.home }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(`${text}\n${CFG.home}`); toast('Card copied'); } catch { toast('Couldn’t copy the card'); }

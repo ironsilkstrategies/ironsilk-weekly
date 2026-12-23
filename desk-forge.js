@@ -86,7 +86,9 @@ function forgeChecks(tickets,board){const T=tickets||{};const sides=new Map();(b
 
 /* ── pure: the legs for the book ── */
 function forgeCopyText(t,gameName){if(!t||!t.legs||!t.legs.length)return'';const nm=gameName||((sp,g)=>String(g).replace('@',' at '));
-  return`TheDesk · ${t.lab} · ${t.legs.length} legs · ${fgSgn(t.am)}\n`+t.legs.map((l,i)=>`${i+1}. ${l.pick} ${fgSgn(l.price)} · ${FORGE_LAB[l.sp]||l.sp} · ${nm(l.sp,l.game)}`).join('\n');}
+  return`TheDesk · ${t.lab} · ${t.legs.length} legs · ${fgSgn(t.am)}\n`+t.legs.map((l,i)=>`${i+1}. ${l.pick} ${fgSgn(l.price)} · ${FORGE_LAB[l.sp]||l.sp} · ${nm(l.sp,l.game)}${fgWhen(l)?' '+fgWhen(l):''}`).join('\n');}
+/* v3.5.96 · Dec 23, Chris: every total names its game AND its start — a leg's start time, from the leg or the boards */
+function fgWhen(l){try{return typeof gameWhen==='function'&&l&&l.game?gameWhen(l.sp,l.game,l.start||null)||'':'';}catch(e){return'';}}
 
 /* ── reading the machine ── */
 const FORGE={last:null};
@@ -152,7 +154,7 @@ function forgeCss(){if(typeof document==='undefined'||document.getElementById('f
 #deckLayer .fgNote{font:10px/1.45 'IBM Plex Mono',monospace;color:#6f7b88;margin-top:8px}
 @media (prefers-reduced-motion:reduce){#deckLayer .fgTkt:after{animation:none}#deckLayer .fgRing circle.arc{transition:none}}`;document.head.appendChild(s);}
 function forgeLegHtml(l){const who=(l.who||[]).slice(0,4).join(', ')+((l.who||[]).length>4?' +'+((l.who||[]).length-4):'');
-  return`<li><span class="fgSp ${fgEsc(l.sp)}">${FORGE_LAB[l.sp]||fgEsc(l.sp)}</span><div><b>${fgEsc(l.pick)} ${fgEsc(fgSgn(l.price))}</b><small>${fgEsc(fgName(l.sp,l.game))}${l.prop?' · prop':''}${who?' · '+fgEsc(who):''}</small></div><span class="p">${Math.round(l.cf*100)}</span></li>`;}
+  return`<li><span class="fgSp ${fgEsc(l.sp)}">${FORGE_LAB[l.sp]||fgEsc(l.sp)}</span><div><b>${fgEsc(l.pick)} ${fgEsc(fgSgn(l.price))}</b><small>${fgEsc(fgName(l.sp,l.game))}${fgWhen(l)?' · '+fgEsc(fgWhen(l)):''}${l.prop?' · prop':''}${who?' · '+fgEsc(who):''}</small></div><span class="p">${Math.round(l.cf*100)}</span></li>`;}
 function forgeTicketHtml(F,k){const t=F.tickets[k];
   if(!t||!t.legs.length){const why=!F.pool.length?(F.board.length?'Every official call today was held by a guard. The reasons are below.':'No official calls yet. Lines first, then ▶ Run every sport, and the Forge builds itself.'):t&&t.short||'';
     return`<div class="fgShort"><b>No ${fgEsc(FORGE_TIERS[k].lab)} ticket yet.</b><br>${fgEsc(why)}</div>`;}
