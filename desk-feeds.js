@@ -69,8 +69,11 @@ if(typeof gradeLeg==='function'&&typeof window!=='undefined'&&!window.__FEED_GL_
    priced — a price is never guessed. */
 const FEED_PROPS_K='d4.feedcache.propidx';let FEED_PROPS=null;
 const feedName=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b\.?/g,'').replace(/[^a-z]/g,'');
-function feedStoreProps(data){if(!data||!data.ev)return 0;const P={},H={};let n=0;
+function feedStoreProps(data){if(!data||!data.ev)return 0;const P={},H={},G={};let n=0;
   Object.values(data.ev).forEach(E=>{if(!E||!E.sp)return;const game=feedAb(E.sp,E.a)+'@'+feedAb(E.sp,E.h);
+    /* v3.5.97 · who the book posted, game by game (every player DraftKings has any line on): Prop Who in shared.js reads it so
+       no prop names a player the book left off this game's board */
+    const W={};(E.p||[]).forEach(r=>{const [nm,k]=r;if(!nm)return;const L=W[nm]||(W[nm]=[]);if(k&&!L.includes(k))L.push(k);});if(Object.keys(W).length)G[E.sp+'|'+game]={st:E.st||null,p:W};
     (E.p||[]).forEach(r=>{const [nm,k,line,pr,kind]=r;if(kind!=='m'||line==null||!isFinite(pr))return;const key=E.sp+'|'+feedName(nm)+'|'+k;(P[key]=P[key]||[]).push([line,pr]);n++;});
     const h=E.half||{};const o={};if(h.ml&&h.ml.a&&h.ml.h&&isFinite(h.ml.a.price)&&isFinite(h.ml.h.price)&&h.ml.a.price&&h.ml.h.price)o.ml=h.ml;
     if(h.sp&&h.sp.a&&h.sp.h&&h.sp.a.price&&h.sp.h.price&&isFinite(h.sp.a.line))o.sp=h.sp;if(Object.keys(o).length)H[E.sp+'|'+game]=o;});
@@ -80,7 +83,7 @@ function feedStoreProps(data){if(!data||!data.ev)return 0;const P={},H={};let n=
   const imp=a=>a>0?100/(a+100):(-a)/((-a)+100);
   Object.keys(P).forEach(k=>{const by={};P[k].forEach(([l,pr])=>{if(!by[l]||imp(pr)>imp(by[l]))by[l]=pr;});let top=0;const out=[];
     Object.keys(by).map(Number).sort((a,b)=>b-a).forEach(l=>{const q=imp(by[l]);if(q+1e-9<top)return;top=q;out.push([l,by[l]]);});P[k]=out.reverse();if(!P[k].length)delete P[k];});
-  set(FEED_PROPS_K,{ts:data.ts,P,H});FEED_PROPS=null;
+  set(FEED_PROPS_K,{ts:data.ts,P,H,G});FEED_PROPS=null;try{if(typeof PW_MEMO!=='undefined')PW_MEMO.b={};if(typeof CPT_MEMO!=='undefined')CPT_MEMO=null;}catch(e){}
   /* the 1st-half sides and moneylines, under any the day's own paste already gave */
   try{const d=today();const LN=get(HALFLN_KEY,null);const cur=LN&&LN.d===d?LN:{d,g:{}};let ch=0;
     Object.entries(H).forEach(([k,h])=>{const g=cur.g[k]||(cur.g[k]={});if(!g.ml&&h.ml){g.ml=h.ml;g.src='dk';ch++;}if(!g.sp&&h.sp){g.sp=h.sp;g.src='dk';ch++;}});if(ch)set(HALFLN_KEY,cur);}catch(e){}

@@ -2282,7 +2282,9 @@ function fbFormState(key){
 function fbFormMiss(key,pos,what){const st=fbFormState(key);
   return st==='fail'?`${pos} · ${what} didn't load`:st==='none'?`${pos} · no games logged this season`:`${pos} · loading ${what}…`;}
 function nflStarters(abbr){
-  const P=((NFL_DEPTH[abbr]||{}).players||[]).filter(p=>p.id);const by=(pos,n)=>P.filter(p=>p.pos===pos).sort((a,b)=>(a.depth||9)-(b.depth||9)).slice(0,n);
+  /* v3.5.97 · Prop Who: an injured, inactive or off-the-board starter gives way to the next man on the depth chart */
+  const plays=p=>{try{if(typeof propWho!=='function')return true;const W=propWho('nfl',p.name,abbr,{k:p.pos==='QB'?'py':p.pos==='RB'?'ry':'wy'});return W.ok||W.soft;}catch(e){return true;}};
+  const P=((NFL_DEPTH[abbr]||{}).players||[]).filter(p=>p.id&&plays(p));const by=(pos,n)=>P.filter(p=>p.pos===pos).sort((a,b)=>(a.depth||9)-(b.depth||9)).slice(0,n);
   return[...by('QB',1),...by('RB',1),...by('WR',2),...by('TE',1)];
 }
 /* Live tracking on the Props panel: the player's real count so far against the
@@ -3842,21 +3844,46 @@ function cfbParseLeaders(j,g){
         L.push({id:String(A.id),name:A.displayName||A.shortName||'',pos:(A.position&&A.position.abbreviation)||m[0],k:m[1],total:+x.value||null});});});});
   return out;
 }
+/* v3.5.97 · Dec 23, Chris: "the players from college games are always a different set of players the books are actually listing".
+   New Orleans Bowl, UL@JXST: the card showed only each team's ESPN season leader per stat (Creel, Garner, Wade, D. Johnson) — Creel's
+   coach had ruled him out Dec 15, Garner is entering the portal — and none of the players the book listed (Blanco, Savage, Lando,
+   Gilbert, Jamill Williams, Sampson Jr., Cannon, Chappell, Chaney, R. Johnson), though every one of them is in the player store.
+   Now the card's players are: the book's own list for the game when it has one; otherwise the leaders plus the next men up from the
+   store (2 passers, 3 backs, 4 receivers a team). Every one goes through Prop Who (shared.js): left off the book's board, missing
+   his team's games, last season's — out, and named under the team with why. In bowl season with no board, each shows as unconfirmed. */
+const CFB_KIND={pass:'py',rush:'ry',rec:'wy'};
+function cfbCands(g){const LD=cfbLeaders(g)||{};let D={};try{D=pstDb('ncaaf').p||{};}catch(e){}const out={};
+  const nk=n=>typeof pwKey==='function'?pwKey(n):String(n||'').toLowerCase().replace(/[^a-z]/g,'');
+  [g.away.abbr,g.home.abbr].forEach(ab=>{const L=out[ab]=[];const seen=new Set();const push=c=>{const key=nk(c.name)+'|'+c.k;if(!c.name||seen.has(key))return;seen.add(key);L.push(c);};
+    const team=Object.values(D).filter(P=>P&&P.team===ab&&(P.n||0)>=3);
+    const pg=(P,sk)=>{const S=P.s&&P.s[sk];return S&&S.gp?S.sum/S.gp:0;};
+    const kindOf=P=>{const pos=String(P.pos||'').toUpperCase();if(pos==='QB'||pg(P,'py')>40)return'pass';if(pos==='RB'||pos==='FB'||pg(P,'ry')>pg(P,'wy'))return'rush';return'rec';};
+    /* the book's list first, when there is one */
+    let B=null;try{B=typeof pwBoards==='function'?pwBoards('ncaaf')[ab]:null;}catch(e){}
+    if(B)team.forEach(P=>{['pass','rush','rec'].forEach(k=>{const fam=k==='pass'?'pass':k==='rush'?'rush':'rec';if(pwOnBoard(B,P.name,fam))push({id:P.eid?String(P.eid):null,name:P.name,pos:P.pos||'',k,src:'book'});});});
+    (LD[ab]||[]).forEach(p=>push({...p,src:'leader'}));
+    [['pass',2,40],['rush',3,12],['rec',4,8]].forEach(([k,n,min])=>{const sk=CFB_KIND[k];
+      team.filter(P=>pg(P,sk)>=min&&(P.s[sk].gp||0)>=3&&(k==='rec'?kindOf(P)!=='pass':kindOf(P)===k||k==='rush'&&pg(P,'ry')>=25)&&(typeof pstPlays!=='function'||pstPlays('ncaaf',P,sk)))
+        .sort((a,b)=>pg(b,sk)-pg(a,sk)).slice(0,n).forEach(P=>push({id:P.eid?String(P.eid):null,name:P.name,pos:P.pos||(k==='pass'?'QB':k==='rush'?'RB':'WR'),k,src:'store'}));});});
+  return out;}
+function cfbWho(c,ab){try{return typeof propWho==='function'?propWho('ncaaf',c.name,ab,{k:CFB_KIND[c.k]}):{ok:true};}catch(e){return{ok:true};}}
 function cfbModelProps(g,s){
-  const LD=cfbLeaders(g)||{};const FC=get(NFL_FORM_KEY,{});const out=[];
+  const C=cfbCands(g);const FC=get(NFL_FORM_KEY,{});const out=[];
   const book=fbWindow('d4.ncaafprops',null);const last=n=>String(n||'').toLowerCase().split(' ').pop();
-  [g.away.abbr,g.home.abbr].forEach(ab=>(LD[ab]||[]).forEach(p=>{
-    const fe=FC['cfb:'+p.id]||{};const logs=fe.v||[];const gs=fe.s||null;
-    const kinds=p.k==='rec'?[['rec','Rec Yds','receiving yards'],['recs','Receptions','receptions']]:p.k==='pass'?[['pass','Pass Yds','passing yards']]:[['rush','Rush Yds','rushing yards']];
-    kinds.forEach(([k,lab,bookStat])=>{
-      const L=logs.filter(x=>x[k]!=null);const L5=L.slice(0,5);
-      const last5=L5.length?L5.reduce((a,x)=>a+x[k],0)/L5.length:null;
-      /* v3.5.29 · games played come from the whole season: the cache keeps only the last 8 games, so a
-         1,200-yard back in 12 games read as 150 a game instead of 100 */
-      const gp=gs&&gs.gp?gs.gp:L.length;
-      const sPG=k===p.k&&p.total!=null&&gp?p.total/gp:(gs&&gs.gp&&gs[k]!=null?gs[k]/gs.gp:(L.length?L.reduce((a,x)=>a+x[k],0)/L.length:null));
-      const base=sPG!=null&&last5!=null?0.6*sPG+0.4*last5:(sPG!=null?sPG:last5);if(base==null)return;
-      const pj=base;const rec={pid:p.id,name:p.name,team:ab,pos:p.pos,k,lab,proj:+pj.toFixed(1),seasonPG:sPG!=null?+sPG.toFixed(1):null,last5:last5!=null?+last5.toFixed(1):null,gp:gp||null,ladder:[]};
+  [g.away.abbr,g.home.abbr].forEach(ab=>(C[ab]||[]).forEach(p=>{const W=cfbWho(p,ab);if(!W.ok&&!W.soft)return;
+    const fe=p.id?FC['cfb:'+p.id]||{}:{};const logs=fe.v||[];const gs=fe.s||null;
+    const kinds=p.k==='rec'?[['rec','Rec Yds','receiving yards','wy'],['recs','Receptions','receptions','rec']]:p.k==='pass'?[['pass','Pass Yds','passing yards','py']]:[['rush','Rush Yds','rushing yards','ry']];
+    kinds.forEach(([k,lab,bookStat,sk])=>{
+      let sPG=null,last5=null,gp=null;
+      if(logs.length||p.total!=null){const L=logs.filter(x=>x[k]!=null);const L5=L.slice(0,5);last5=L5.length?L5.reduce((a,x)=>a+x[k],0)/L5.length:null;
+        /* v3.5.29 · games played come from the whole season: the cache keeps only the last 8 games */
+        gp=gs&&gs.gp?gs.gp:L.length;
+        sPG=k===p.k&&p.total!=null&&gp?p.total/gp:(gs&&gs.gp&&gs[k]!=null?gs[k]/gs.gp:(L.length?L.reduce((a,x)=>a+x[k],0)/L.length:null));}
+      if(sPG==null&&last5==null){/* the store's own numbers: the same season + form blend the characters read */
+        let J=null;try{J=pstProj('ncaaf',p.name,sk);}catch(e){}if(!J||!J.n)return;sPG=J.season;gp=J.n;try{const f=pstForm('ncaaf',p.name,sk,5);last5=f?f.avg:null;}catch(e){}}
+      const base=sPG!=null&&last5!=null?0.6*sPG+0.4*last5:(sPG!=null?sPG:last5);if(base==null||!(base>0))return;
+      const pj=base;const rec={pid:p.id||('s:'+p.name),name:p.name,team:ab,pos:p.pos,k,lab,proj:+pj.toFixed(1),seasonPG:sPG!=null?+sPG.toFixed(1):null,last5:last5!=null?+last5.toFixed(1):null,gp:gp||null,ladder:[],
+        src:p.src,listed:!!W.listed,warn:W.soft?W.why:null};
       if(k==='recs'){const c=Math.round(pj);[c-1,c,c+1].filter(x=>x>=1).forEach(t=>rec.ladder.push({line:t-0.5,p:nflPoisAtLeast(t,pj)}));}
       else{const st=k==='pass'?25:15,sd=k==='pass'?Math.max(50,pj*0.28):Math.max(20,pj*0.5);const mid=Math.round(pj/st)*st;
         [mid-st,mid,mid+st].filter(x=>x>0).forEach(v=>{const line=v-0.5;rec.ladder.push({line,p:1-brainNorm((line-pj)/sd)});});rec.sd=sd;}
@@ -3865,17 +3892,25 @@ function cfbModelProps(g,s){
       out.push(rec);});}));
   return out;
 }
+/* who the card left out, and why (one line a team) */
+function cfbLeftOut(g){const C=cfbCands(g);const o={};[g.away.abbr,g.home.abbr].forEach(ab=>{const seen=new Set();o[ab]=[];(C[ab]||[]).forEach(p=>{const W=cfbWho(p,ab);if(W.ok||W.soft||seen.has(p.name))return;seen.add(p.name);o[ab].push({name:p.name,why:W.why});});});return o;}
 function cfbFormHTML(g,s){
   const LD=cfbLeaders(g);const P=cfbModelProps(g,s);const pc=x=>Math.round(x*100)+'%';
-  if(!LD)return'<div class="sub" style="color:var(--mute)">Loading this game\'s season leaders from ESPN…</div>';
-  const side=ab=>{const st=LD[ab]||[];if(!st.length)return`<div class="sub">${ab}: no season leaders listed by ESPN yet.</div>`;
-    const rows=st.map(p=>{const mine=P.filter(x=>x.pid===p.id&&(x.k===p.k||(p.k==='rec'&&x.k==='recs')));
-      if(!mine.length)return`<div class="mono" style="font-size:10px">${p.name} <span style="color:var(--mute)">${fbFormMiss('cfb:'+p.id,p.pos,'game log')}</span></div>`;
-      return mine.map(x=>`<div class="mono" style="font-size:10px;line-height:1.6;margin-bottom:3px">${x.name} <span style="color:var(--mute)">${x.pos}</span> · ${x.lab}
+  if(!LD&&!P.length)return'<div class="sub" style="color:var(--mute)">Loading this game\'s players from ESPN…</div>';
+  const OUT=cfbLeftOut(g);const esc_=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const C=cfbCands(g);
+  const side=ab=>{const mine=P.filter(x=>x.team===ab);const lo=OUT[ab]||[];
+    /* a player who plays but whose numbers haven't come in: say so (loading, or the log didn't load) rather than drop him */
+    const miss=(C[ab]||[]).filter(p=>p.id&&!mine.some(x=>x.name===p.name)&&(()=>{const W=cfbWho(p,ab);return W.ok||W.soft;})()).filter((p,i,a)=>a.findIndex(q=>q.name===p.name)===i)
+      .map(p=>`<div class="mono" style="font-size:10px">${esc_(p.name)} <span style="color:var(--mute)">${fbFormMiss('cfb:'+p.id,p.pos,'game log')}</span></div>`).join('');
+    const lout=lo.length?`<div class="mono" style="font-size:9.5px;color:var(--mute);margin-top:2px">Left out: ${lo.map(x=>`${esc_(x.name)} (${esc_(x.why)})`).join(' · ')}</div>`:'';
+    if(!mine.length)return`<div style="margin-top:6px"><b>${ab}</b>${miss||`<div class="sub">${ab}: no player with a current line yet.</div>`}${lout}</div>`;
+    const rows=mine.map(x=>`<div class="mono" style="font-size:10px;line-height:1.6;margin-bottom:3px">${x.listed?'📋 ':x.warn?'⚠ ':''}${esc_(x.name)} <span style="color:var(--mute)">${esc_(x.pos||'')}</span> · ${x.lab}
         proj <b style="color:var(--gold)">${x.proj}</b> <span style="color:var(--mute)">(season ${x.seasonPG??'—'}/g${x.gp?' in '+x.gp:''} · last5 ${x.last5??'—'})</span><br>
-        ${x.ladder.map(l=>`${l.line}+ <b>${pc(l.p)}</b>`).join(' · ')}${x.book?` · <span style="color:${x.book.ev>=2?'var(--win)':x.book.ev<0?'var(--rust)':'var(--gold)'}">book ${x.book.line} (${x.book.price>0?'+':''}${x.book.price}) → over ${pc(x.book.p)} · ${x.book.ev>=0?'+':''}${x.book.ev.toFixed(1)}% EV</span>`:''}</div>`).join('');}).join('');
-    return`<div style="margin-top:6px"><b>${ab}</b>${rows}</div>`;};
-  return side(g.away.abbr)+side(g.home.abbr);
+        ${x.ladder.map(l=>`${l.line}+ <b>${pc(l.p)}</b>`).join(' · ')}${x.book?` · <span style="color:${x.book.ev>=2?'var(--win)':x.book.ev<0?'var(--rust)':'var(--gold)'}">book ${x.book.line} (${x.book.price>0?'+':''}${x.book.price}) → over ${pc(x.book.p)} · ${x.book.ev>=0?'+':''}${x.book.ev.toFixed(1)}% EV</span>`:''}</div>`).join('');
+    return`<div style="margin-top:6px"><b>${ab}</b>${rows}${miss}${lout}</div>`;};
+  const bowl=P.some(x=>x.warn)?`<div class="sub" style="font-size:9.5px;color:var(--gold);margin-top:4px">⚠ Bowl season: opt-outs and portal moves aren't on any injury report, so these aren't official calls until the book's props are in (paste them as PROP: lines).</div>`:'';
+  return side(g.away.abbr)+side(g.home.abbr)+bowl;
 }
 async function cfbLoadForm(g){
   const el=()=>document.getElementById('cfbform-'+g.id);
@@ -3886,7 +3921,7 @@ async function cfbLoadForm(g){
   clearTimeout(t);if(el())el().innerHTML=cfbFormHTML(g,NCAAF_SIMS[g.id]);
 }
 function ncaafPropsPanel(g){
-  return`<div class="sub" style="margin-bottom:8px"><b>Model props</b> — each team's ESPN season leaders, season + last-5 blend. % = chance of going over. Book lines price in when a PROP: line is uploaded.</div>
+  return`<div class="sub" style="margin-bottom:8px"><b>Model props</b> — the players who are playing: the book's list when it has one (📋), else each team's leaders and next men up, season + last-5 blend. % = chance of going over. Book lines price in when a PROP: line is uploaded.</div>
     <div id="cfbform-${g.id}">${cfbFormHTML(g,NCAAF_SIMS[g.id])}</div>`;
 }
 
