@@ -21,6 +21,9 @@ const TOT = /(?:^|[^A-Za-z/])((?:1H |P1 |1Q |F5 )?(?:Over|Under) \d+(?:\.\d+)?)/
 function bare(w, h) { const host = w.document.createElement('div'); host.innerHTML = String(h).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ''); const tw = w.document.createTreeWalker(host, 4); const bad = new Set(); let n;
   while ((n = tw.nextNode())) { if (!TOT.test(n.nodeValue)) continue; let el = n.parentNode, ok = false, hops = 0;
     while (el && el !== host && hops < 6) { const tx = el.textContent.replace(/\s+/g, ' '); if (tx.length > 900) break; if (OK.test(tx)) { ok = true; break; } el = el.parentNode; hops++; }
+    /* v3.5.97 · a total inside a game's own card is named by that card's header ("NJIT @ WAG · 6:00 PM"): the 6-hop look stopped short
+       of it in the long college hoops cards (Alt total, 1H lines, the bet grid, the EDGE chip), so the real-data check flagged them */
+    if (!ok) { let c = n.parentNode; while (c && c !== host && !(c.id && /-card-/.test(c.id))) c = c.parentNode; if (c && c !== host && OK.test(c.textContent.replace(/\s+/g, ' ').slice(0, 300))) ok = true; }
     if (!ok) bad.add((n.parentNode.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160)); } return [...bad]; }
 (async () => { try {
   /* A · invented data */
