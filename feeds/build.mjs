@@ -79,15 +79,61 @@ function propStat(sp,t){t=String(t||'').trim().replace(/\s+/g,' ');const is=(re)
   if(sp==='nba'||sp==='ncaab'){if(is(M('points')))return'pts';if(is(M('rebounds')))return'reb';if(is(M('assists')))return'ast';if(is(M('(3-point field goals|threes|3-pointers made)')))return'fg3';return null;}
   if(is(M('passing yards')))return'py';if(is(M('rushing yards')))return'ry';if(is(M('receiving yards')))return'wy';if(is(M('receptions')))return'rec';return null;}
 const refId=(o,re)=>{const m=String((o||{}).$ref||'').match(re);return m?m[1]:null;};
+/* v3.5.98 · Dec 23, Chris: "I don't want to paste them in is there for the worker to pull them". The book's players for a game
+   decide who gets a prop (Prop Who, shared.js) — and ESPN's odds API has DraftKings' props for the NBA and NFL only: no college
+   football (the New Orleans Bowl had none), no college hoops. DraftKings' own public site data (the JSON its web app reads, no
+   sign-in) lists every game's player props, bowl games included: one league map plus one call per stat a sport, each pass of the
+   robot. Each line lands in props.json under ESPN's game, the same rows the app already reads. When DraftKings turns the robot
+   away and a FIRECRAWL_API_KEY secret is set, the same page comes through Firecrawl instead (1 credit a page). */
+const DK='https://sportsbook-nash.draftkings.com',DK_SITE='dkusnj',DK_EXP='US-NJ-SB';
+const DK_LG={nfl:'88808',ncaaf:'87637',nba:'42648',ncaab:'92483',nhl:'42133'};
+const DK_STAT={football:{'pass yards':'py','passing yards':'py','rush yards':'ry','rushing yards':'ry','receiving yards':'wy','receptions':'rec'},
+  basketball:{points:'pts',rebounds:'reb',assists:'ast',threes:'fg3'},hockey:{'shots on goal':'s','player shots on goal':'s',points:'pts','player points':'pts',assists:'ast','anytime goalscorer':'g','goalscorer':'g','goals':'g'}};
+const DK_FAM={nfl:'football',ncaaf:'football',nba:'basketball',ncaab:'basketball',nhl:'hockey'};
+const DK_SKIP=/h2h|either|both|combined|future|leader|quick|parlay|team|1st|2nd|3rd|quarter|half|period|live|special|o\/u|power play|shorthanded|season/i;
+const DK_HDR={'user-agent':'Mozilla/5.0 (compatible; TheDesk-feeds/1)','accept':'application/json'};
+async function dkGet(url,D){try{return await getJSON(url,DK_HDR);}catch(e){D.dkFail=(D.dkFail||0)+1;if(FIX||!process.env.FIRECRAWL_API_KEY)throw e;
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),45000);
+  try{const r=await fetch('https://api.firecrawl.dev/v2/scrape',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',authorization:'Bearer '+process.env.FIRECRAWL_API_KEY},body:JSON.stringify({url,formats:['rawHtml'],maxAge:0})});
+    const j=await r.json();const raw=String(((j&&j.data)||{}).rawHtml||'');D.dkFc=(D.dkFc||0)+1;return JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));}finally{clearTimeout(t);}}}
+const dkNk=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/\bstate\b/g,'st').replace(/\bsaint\b/g,'st').replace(/[^a-z0-9]/g,'');
+/* does a DraftKings team (name "Jacksonville State" / "TB Lightning", short "JAX ST" / "TB") match one of ESPN's names for a team */
+function dkTeamHit(p,names){const c=[p&&p.name,p&&p.metadata&&p.metadata.shortName].map(dkNk).filter(Boolean);const N=names.map(dkNk).filter(Boolean);
+  const last=dkNk(String((p&&p.name)||'').split(/\s+/).pop());
+  return c.some(x=>N.includes(x))||N.some(n=>n.length>=4&&c[0]&&c[0].startsWith(n)&&c[0].length-n.length<=2)||(last.length>=4&&N.includes(last)&&N.some(n=>c.includes(n)||n===last));}
+function dkMatch(dkEv,evs){const ps=dkEv.participants||[];const a=ps.find(x=>/away/i.test(x.venueRole||''))||ps[0],h=ps.find(x=>/home/i.test(x.venueRole||''))||ps[1];if(!a||!h)return null;
+  const t=Date.parse(dkEv.startEventDate||'');
+  return evs.find(e=>(!isFinite(t)||Math.abs(Date.parse(e.st)-t)<6*36e5)&&((dkTeamHit(a,e.na||[e.a])&&dkTeamHit(h,e.nh||[e.h]))||(dkTeamHit(a,e.nh||[e.h])&&dkTeamHit(h,e.na||[e.a]))))||null;}
+const dkAm=v=>{const n=+String(v==null?'':v).replace(/[\u2212\u2013]/g,'-').replace(/[^0-9+\-.]/g,'');return isFinite(n)&&n!==0?n:null;};
+async function dkProps(sp,evs,out,D){const lg=DK_LG[sp],fam=DK_FAM[sp];if(!lg||!evs.length)return 0;const M=DK_STAT[fam];D.dk=D.dk||{};const S=D.dk[sp]={subs:0,ev:0,props:0};
+  const tax=await dkGet(`${DK}/api/sportscontent/${DK_SITE}/v1/leagues/${lg}`,D);const cat={};(tax.categories||[]).forEach(c=>{cat[String(c.id)]=String(c.name||'');});
+  const want=[],seenK=new Set();(tax.subcategories||[]).forEach(s=>{const nm=String(s.name||'').trim().toLowerCase();const k=M[nm];const cn=cat[String(s.categoryId)]||'';
+    if(!k||seenK.has(k)||DK_SKIP.test(nm)||DK_SKIP.test(cn))return;seenK.add(k);want.push({id:String(s.id),k});});
+  S.subs=want.length;let n=0;const touched=new Set();
+  for(const w of want){const q=x=>encodeURIComponent(x);
+    const url=`${DK}/sites/${DK_EXP}/api/sportscontent/controldata/league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=${lg}%2C${w.id}`+
+      `&eventsQuery=${q(`$filter=leagueId eq '${lg}' AND clientMetadata/Subcategories/any(s: s/Id eq '${w.id}')`)}&marketsQuery=${q(`$filter=clientMetadata/subCategoryId eq '${w.id}' AND tags/all(t: t ne 'SportcastBetBuilder')`)}&include=Events&entity=events`;
+    let j=null;try{j=await dkGet(url,D);}catch(e){D.err.push(sp+' dk '+w.k+' '+String(e.message).slice(0,40));continue;}
+    const evMap={};(j.events||[]).forEach(x=>{const e=dkMatch(x,evs);if(e)evMap[String(x.id)]=e;});
+    const mk={};(j.markets||[]).forEach(m=>{const e=evMap[String(m.eventId)];if(e&&String(m.subcategoryId)===w.id)mk[String(m.id)]=e;});
+    (j.selections||[]).forEach(x=>{const e=mk[String(x.marketId)];if(!e)return;const pl=((x.participants||[]).find(p=>/player/i.test(p.type||''))||(x.participants||[])[0]||{}).name;if(!pl)return;
+      const name=String(pl).replace(/\s*\([^)]*\)\s*$/,'').trim();const line=x.milestoneValue!=null?+x.milestoneValue:parseFloat(String(x.label||''));const pr=dkAm((x.displayOdds||{}).american);
+      if(!name||!isFinite(line)||pr==null)return;const E=out.ev[e.id]||(out.ev[e.id]={sp,a:e.a,h:e.h,st:e.st,p:[],half:{}});
+      E._have=E._have||new Set(E.p.filter(r=>!r[5]).map(r=>dkNk(r[0])+'|'+r[1]));if(E._have.has(dkNk(name)+'|'+w.k))return;
+      E.p.push([name,w.k,line,pr,'m',1]);E.dk=1;touched.add(e.id);n++;});}
+  /* the DraftKings rows were tagged while being added (so ESPN's own rows win); the tag comes off before the file is written */
+  Object.values(out.ev).forEach(E=>{if(E._have)delete E._have;E.p=E.p.map(r=>r.length>5?r.slice(0,5):r);});
+  S.ev=touched.size;S.props=n;D.props+=n;return n;}
 async function buildProps(diag){const now=Date.now();const ath=read('ath.json')||{v:1,a:{}};const A=ath.a||{};const out={v:1,ts:new Date(now).toISOString(),ev:{}};const D={ev:0,items:0,props:0,half:0,types:{},err:[]};
   const days=[0,1].map(b=>etDay(now+b*864e5).replace(/-/g,''));
   for(const [sp,[path,core,q]] of Object.entries(PROP_SP)){let evs=[];
     for(const d of days){try{const sb=await getJSON(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${q||''}`);
       (sb.events||[]).forEach(ev=>{const st=ev.date;const s=(((ev.status||{}).type)||{}).state;if(s!=='pre'||!st||Date.parse(st)>now+36*36e5||evs.some(e=>e.id===ev.id))return;
         const cs=(((ev.competitions||[])[0]||{}).competitors)||[];const aw=cs.find(x=>x.homeAway==='away'),hm=cs.find(x=>x.homeAway==='home');if(!aw||!hm)return;
-        evs.push({id:String(ev.id),st,a:String(aw.team.abbreviation).toUpperCase(),h:String(hm.team.abbreviation).toUpperCase(),ta:String(aw.team.id),th:String(hm.team.id),
+        const nm=t=>[t.location,t.displayName,t.shortDisplayName,t.abbreviation,t.name].filter(Boolean);
+        evs.push({id:String(ev.id),st,a:String(aw.team.abbreviation).toUpperCase(),h:String(hm.team.abbreviation).toUpperCase(),ta:String(aw.team.id),th:String(hm.team.id),na:nm(aw.team),nh:nm(hm.team),
           rank:Math.min(+(((aw.curatedRank||{}).current)||99),+(((hm.curatedRank||{}).current)||99))});});}catch(e){D.err.push(sp+' sb '+String(e.message).slice(0,40));}}
-    evs.sort((x,y)=>x.rank-y.rank||x.st.localeCompare(y.st));evs=evs.slice(0,PROP_MAX_EV[sp]||16);
+    const allEvs=evs.slice();evs.sort((x,y)=>x.rank-y.rank||x.st.localeCompare(y.st));evs=evs.slice(0,PROP_MAX_EV[sp]||16);
     await pool(evs,async e=>{let items=[];try{for(let pg=1;pg<=4;pg++){const j=await getJSON(`https://sports.core.api.espn.com/v2/sports/${core}/events/${e.id}/competitions/${e.id}/odds/100/propBets?lang=en&region=us&limit=1000&page=${pg}`);
           items=items.concat(j.items||[]);if(!j.pageCount||pg>=j.pageCount)break;}}catch(err){if(!/404/.test(err.message))D.err.push(sp+' '+e.id+' '+String(err.message).slice(0,40));return;}
       if(!items.length)return;D.ev++;D.items+=items.length;const E={sp,a:e.a,h:e.h,st:e.st,p:[],half:{}};
@@ -114,7 +160,9 @@ async function buildProps(diag){const now=Date.now();const ath=read('ath.json')|
       /* names: looked up once, kept */
       const need=[...new Set(E.p.map(r=>r[0]))].filter(id=>!A[id]);
       await pool(need,async id=>{try{const j=await getJSON(`https://sports.core.api.espn.com/v2/sports/${core}/athletes/${id}?lang=en&region=us`);A[id]=j.displayName||j.fullName||'';}catch(err){A[id]=A[id]||'';}});
-      E.p=E.p.map(r=>[A[r[0]]||'',r[1],r[2],r[3],r[4]]).filter(r=>r[0]);D.props+=E.p.length;out.ev[e.id]=E;});}
+      E.p=E.p.map(r=>[A[r[0]]||'',r[1],r[2],r[3],r[4]]).filter(r=>r[0]);D.props+=E.p.length;out.ev[e.id]=E;});
+    /* v3.5.98 · DraftKings' own board, every game it lists (bowl games included — ESPN's odds API carries no college props) */
+    try{await dkProps(sp,allEvs,out,D);}catch(e){D.err.push(sp+' dk '+String(e.message).slice(0,60));}}
   fs.writeFileSync(path.join(OUT,'props.json'),JSON.stringify(out));
   const ids=Object.keys(A);if(ids.length>30000)ids.slice(0,ids.length-30000).forEach(k=>delete A[k]);fs.writeFileSync(path.join(OUT,'ath.json'),JSON.stringify({v:1,a:A}));
   D.types=Object.entries(D.types).sort((x,y)=>y[1]-x[1]).slice(0,40).map(([k,n])=>k+':'+n).join(' | ');D.err=D.err.slice(0,8);diag.props=D;return out;}

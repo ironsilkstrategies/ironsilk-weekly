@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261223b',DESK_VER='3.5.97';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261223c',DESK_VER='3.5.98';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -19948,7 +19948,7 @@ function propWho(sp,name,team,o){o=o||{};try{
   if(P){const last=pwLast(P);
     if(last&&last<pstYmd(rsSeasonStart(sp,today())))return no('stale','no games this season');
     if(last&&team){const days=pwTeamDays(sp)[team]||[];const miss=days.filter(x=>x>last).length;if(miss>=2)return no('missed',`hasn't played since ${pwDay(last)}: ${team} has played ${miss} games since`);}}
-  if(sp==='ncaaf'&&pwBowl(o.d||today()))return no('bowl','bowl season, not on a book board yet: opt-outs and portal moves aren\'t on any injury report',true);
+  if(sp==='ncaaf'&&pwBowl(o.d||today()))return no('bowl','bowl season, the book hasn\'t posted this game\'s props yet: opt-outs and portal moves aren\'t on any injury report',true);
   return{ok:true,listed:false};}catch(e){return{ok:true,listed:false};}}
 /* a prop list's one-line test: hard stops always; soft ones (bowl, unconfirmed) only keep a player off the official lists */
 const propPlays=(sp,name,team,o)=>propWho(sp,name,team,o).ok;

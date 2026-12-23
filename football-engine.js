@@ -3909,7 +3909,7 @@ function cfbFormHTML(g,s){
         proj <b style="color:var(--gold)">${x.proj}</b> <span style="color:var(--mute)">(season ${x.seasonPG??'—'}/g${x.gp?' in '+x.gp:''} · last5 ${x.last5??'—'})</span><br>
         ${x.ladder.map(l=>`${l.line}+ <b>${pc(l.p)}</b>`).join(' · ')}${x.book?` · <span style="color:${x.book.ev>=2?'var(--win)':x.book.ev<0?'var(--rust)':'var(--gold)'}">book ${x.book.line} (${x.book.price>0?'+':''}${x.book.price}) → over ${pc(x.book.p)} · ${x.book.ev>=0?'+':''}${x.book.ev.toFixed(1)}% EV</span>`:''}</div>`).join('');
     return`<div style="margin-top:6px"><b>${ab}</b>${rows}${miss}${lout}</div>`;};
-  const bowl=P.some(x=>x.warn)?`<div class="sub" style="font-size:9.5px;color:var(--gold);margin-top:4px">⚠ Bowl season: opt-outs and portal moves aren't on any injury report, so these aren't official calls until the book's props are in (paste them as PROP: lines).</div>`:'';
+  const bowl=P.some(x=>x.warn)?`<div class="sub" style="font-size:9.5px;color:var(--gold);margin-top:4px">⚠ Bowl season: opt-outs and portal moves aren't on any injury report, so these aren't official calls until the book posts this game's props (the robot reads DraftKings' board every hour).</div>`:'';
   return side(g.away.abbr)+side(g.home.abbr)+bowl;
 }
 async function cfbLoadForm(g){
