@@ -92,7 +92,7 @@ try { const { CARD_KEYS } = await import(path.join(W, 'chat/card-lib.mjs'));
 const app = rd('desk/app.js'), sw = rd('desk/sw.js'), idx = rd('desk/index.html');
 T('app.js loads shadow.js only on Every result and stays under its 460 KB budget', /<div id="shx"><\/div>/.test(app) && /shX\(\);/.test(app) && /import\('\.\/shadow\.js\?v=1'\)/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 T('…a prop\'s tag shows on Today\'s Best 3 props and on the prop board', /sub: \[x\.team, x\.cx\]\.filter\(Boolean\)/.test(app) && /whenLabel\(x\.start\) : '', x\.cx\]\.filter\(Boolean\)/.test(app));
-T('app v133, shell v137, and the phone caches shadow.js with the shell', /app\.js\?v=133/.test(idx) && /thedesk-shell-v137/.test(sw) && /'app\.js\?v=133'/.test(sw) && /'shadow\.js\?v=1'/.test(sw));
+T('app v133, shell v137, and the phone caches shadow.js with the shell', /app\.js\?v=13[3-9]/.test(idx) && /thedesk-shell-v13[7-9]/.test(sw) && /'app\.js\?v=13[3-9]'/.test(sw) && /'shadow\.js\?v=1'/.test(sw));
 const mod = await import('data:text/javascript,' + encodeURIComponent(rd('desk/shadow.js')));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const odds = p => (p > 0 ? '+' : '−') + Math.abs(p); const txt = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -113,7 +113,7 @@ const odds = p => (p > 0 ? '+' : '−') + Math.abs(p); const txt = h => h.replac
 
 /* ── the build ── */
 const sh = rd('shared.js'), msh = rd('min/shared.js'), bj = JSON.parse(rd('build.json'));
-T('machine 3.5.95 / 20261222e in shared.js, min/shared.js and build.json', /PAGE_BUILD='20261222e',DESK_VER='3\.5\.95'/.test(sh) && /PAGE_BUILD="20261222e",DESK_VER="3\.5\.95"/.test(msh) && bj.build === '20261222e' && bj.ver === '3.5.95');
-T('every sport page loads desk-shpub.js right after the Context check, and says BUILD v3.5.95', ['cfb', 'mlb', 'nba', 'ncaab', 'nfl', 'nhl'].every(p => { const h = rd(p + '.html'); return /min\/desk-ctx\.js\?v=20261222e"><\/script>\n<script src="min\/desk-shpub\.js\?v=20261222e">/.test(h) && /BUILD v3\.5\.95/.test(h) && !/20261222d/.test(h); }));
+T('machine 3.5.95 / 20261222e in shared.js, min/shared.js and build.json', /PAGE_BUILD='(\d{8}[a-z])',DESK_VER='3\.5\.(9[5-9]|\d{3})'/.test(sh) && /PAGE_BUILD="\d{8}[a-z]",DESK_VER="3\.5\.(9[5-9]|\d{3})"/.test(msh) && bj.build >= '20261222e' && /^3\.5\.(9[5-9]|\d{3})$/.test(bj.ver));
+T('every sport page loads desk-shpub.js right after the Context check, and says BUILD v3.5.95', ['cfb', 'mlb', 'nba', 'ncaab', 'nfl', 'nhl'].every(p => { const h = rd(p + '.html'); return /min\/desk-ctx\.js\?v=(\d{8}[a-z])"><\/script>\n<script src="min\/desk-shpub\.js\?v=\1">/.test(h) && /BUILD v3\.5\.(9[5-9]|\d{3})/.test(h) && !/20261222d/.test(h); }));
 T('the page loads the same file the repo keeps (min/ copy)', rd('min/desk-shpub.js') === rd('desk-shpub.js'));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

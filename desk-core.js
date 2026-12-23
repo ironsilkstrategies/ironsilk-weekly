@@ -1118,7 +1118,7 @@ function renderMoneyTab(){const S=bankState();const col=S.avail>=S.start+S.adj?'
   /* today's plan from the Banker */
   let D=null;try{const st=bkDayState();D=st.locked?st:st.preview;}catch(e){}
   const best=(()=>{try{return best5State().top3||[];}catch(e){return[];}})();
-  const bRow=x=>{const dec=americanToDecimal(+x.price);const t={p:x.p,dec};const s=deskStake(t,Math.max(0,S.avail));return`<div class="plan-row"><div><b>${txtEsc(pkShow(x))}</b> <span class="mono" style="color:var(--gold);font-size:11px">${sgnP(x.price)}</span><div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)} · ${Math.round(x.p*100)}% sure</div></div><div class="plan-st">${s?deskMoney(s):'—'}</div></div>`;};
+  const bRow=x=>{const dec=americanToDecimal(+x.price);const t={p:x.p,dec};const s=deskStake(t,Math.max(0,S.avail));return`<div class="plan-row"><div><b>${txtEsc(pkShow(x,true))}</b> <span class="mono" style="color:var(--gold);font-size:11px">${sgnP(x.price)}</span><div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)} · ${Math.round(x.p*100)}% sure</div></div><div class="plan-st">${s?deskMoney(s):'—'}</div></div>`;};
   h+=`<div class="sbar"><h2>Today's plan · from the Banker</h2><div class="ln"></div></div><div class="tkt">
     ${deskFrozen()?'':'<div class="sub" style="font-size:10.5px;margin-bottom:4px">Preview — it locks at the master evaluation.</div>'}
     ${best.length?`<div class="mktlab">⭐ Best 3 — singles</div>${best.map(bRow).join('')}`:'<div class="sub" style="font-size:10.5px">No Best 3 today.</div>'}
@@ -1940,7 +1940,7 @@ async function deskTgPostCard(force){const tok=String(get('d4.tgbot','')||'').tr
 function pubLockText(day,n,beta){const head=`🔒 <b>TheDesk — ${day}</b>`;if(!n)return`${head}\nNo play cleared the bar today — we don't force picks.\n<i>Every pick locked before the games, graded at the final.</i>`;
   if(!beta)return`${head}\nToday's Best ${n} are locked. Each one unlocks here and on the public page <b>30 minutes before its game</b>.${get('d4.sublink','')?`\nVIP has every pick now → ${txtEsc(get('d4.sublink',''))}`:''}\n<i>Every pick locked before the games, graded at the final.</i>`;
   let L=[];try{const T=(publicFeedCore(true).today)||{};const tm=t=>{try{return new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT';}catch(e){return'';}};
-    L=(T.picks||[]).filter(x=>x&&!x.hidden&&x.pick).map((x,i)=>`⭐ #${i+1} <b>${txtEsc(pkShow(x))}</b> (${tcSgn(x.price)})${x.game?' · '+txtEsc(String(x.game).replace('@',' at ')):''}${x.start?' · '+tm(x.start):''}`)
+    L=(T.picks||[]).filter(x=>x&&!x.hidden&&x.pick).map((x,i)=>`⭐ #${i+1} <b>${txtEsc(pkShow(x,true))}</b> (${tcSgn(x.price)})${x.game?' · '+txtEsc(String(x.game).replace('@',' at ')):''}${x.start?' · '+tm(x.start):''}`)
       .concat((T.props||[]).filter(x=>x&&!x.hidden&&x.label).map(x=>`🎯 <b>${txtEsc(x.label)}</b>`));}catch(e){}
   return`${head}\n${L.length?`Today's free picks:\n${L.join('\n')}`:`Today's Best ${n} are locked`}\n\nEach one comes back here 30 minutes before its game. The full card is on the public page → ironsilkweekly.com/desk/\n<i>Every pick locked before the games, graded at the final.</i>`;}
 /* v3.0.8 · Nov 13: "once the public lounge hits 100 members the public lounge will be locked and renamed the VIP lounge". The worker
