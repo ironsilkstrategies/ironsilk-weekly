@@ -59,7 +59,7 @@ T('…on about one read in three, not every pick', gen.length >= 2 && gen.length
 /* ── the machine: the six-page wiring and real reads ── */
 const pages = ['nfl.html', 'nba.html', 'mlb.html', 'nhl.html', 'ncaab.html', 'cfb.html']; const bj = JSON.parse(fs.readFileSync(path.join(W, 'build.json'), 'utf8'));
 T('every sport page loads it right after the Memory and the Lab, at this build', pages.every(p => fs.readFileSync(path.join(W, p), 'utf8').includes(`<script src="min/desk-mem.js?v=${bj.build}"></script>\n<script src="min/desk-lab.js?v=${bj.build}"></script>\n<script src="min/desk-phrase.js?v=${bj.build}"></script>`)));
-T('machine 3.5.78 or later, and the build tag says so', bj.ver >= '3.5.78' && pages.every(p => fs.readFileSync(path.join(W, p), 'utf8').includes('BUILD v' + bj.ver)), JSON.stringify(bj));
+T('machine 3.5.78 or later, and the build tag says so', ((a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return true;})(bj.ver,'3.5.78') && pages.every(p => fs.readFileSync(path.join(W, p), 'utf8').includes('BUILD v' + bj.ver)), JSON.stringify(bj));
 const w = boot('2026-12-14T18:00:00Z', D);
 setTimeout(() => { try {
   const read = reader(w, D);

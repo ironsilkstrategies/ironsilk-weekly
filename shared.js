@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261223d',DESK_VER='3.5.99';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261223e',DESK_VER='3.5.100';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -19909,8 +19909,13 @@ function pwBoards(sp){const d=today();let fd=null;try{fd=typeof feedPropsIdx==='
   const B={};const board=(game,src)=>{const [a,h]=String(game||'').split('@');if(!a||!h)return null;const k=a+'@'+h;let o=B[a]&&B[a].game===k?B[a]:null;
       if(!o){o={game:k,names:new Map(),li:new Map(),src:new Set()};B[a]=o;B[h]=o;}o.src.add(src);return o;};
   const add=(o,name,fam)=>{if(!o||!name)return;const k=pwKey(name),l=pwLI(name);(o.names.get(k)||o.names.set(k,new Set()).get(k)).add(fam);(o.li.get(l)||o.li.set(l,new Set()).get(l)).add(fam);};
-  try{Object.entries((fd&&fd.G)||{}).forEach(([key,v])=>{const i=key.indexOf('|');if(key.slice(0,i)!==sp||!v||!v.p)return;if(v.st&&typeof tdDay==='function'&&tdDay(v.st)!==d)return;
-      const o=board(key.slice(i+1),'book');Object.entries(v.p).forEach(([nm,ks])=>{(ks&&ks.length?ks:['all']).forEach(k=>add(o,nm,pwFam(sp,k)));});});}catch(e){}
+  /* v3.5.100 · football teams play once a week, so the robot's DraftKings board for a game days out (a bowl) counts for that game's
+     card too: the team's next game on the board, today's first. Basketball and hockey stay on today's board only */
+  const wk=PW_FB(sp),seenT=new Set();
+  try{Object.entries((fd&&fd.G)||{}).filter(([key,v])=>{const i=key.indexOf('|');if(key.slice(0,i)!==sp||!v||!v.p)return false;if(!v.st||typeof tdDay!=='function')return true;
+        const vd=tdDay(v.st);return wk?vd>=d:vd===d;}).sort((x,y)=>String(x[1].st||'').localeCompare(String(y[1].st||''))).forEach(([key,v])=>{const i=key.indexOf('|');
+      const g=key.slice(i+1),[ga,gh]=g.split('@');if(wk){if(seenT.has(ga)||seenT.has(gh))return;seenT.add(ga);seenT.add(gh);}
+      const o=board(g,'book');Object.entries(v.p).forEach(([nm,ks])=>{(ks&&ks.length?ks:['all']).forEach(k=>add(o,nm,pwFam(sp,k)));});});}catch(e){}
   try{up.forEach(x=>{if(!x||x.sp!==sp||!x.player)return;let g=x.game;if(!g){const P=propFindPlayer(sp,x.player);if(P&&P.team)g=cpxPropGame(sp,P.team);}if(!g)return;
       add(board(g,'paste'),x.player,pwFam(sp,(x.keys||[])[0]||x.stat));});}catch(e){}
   try{fb.forEach(x=>{if(!x||!x.player||!x.game)return;add(board(x.game,'paste'),x.player,pwFam(sp,x.stat));});}catch(e){}
@@ -20385,7 +20390,11 @@ function mgEventFor(sp,game,d,approx,legSt){
      cache too, when there's no game for this matchup on the ticket's own day (never MLB — series play the same matchup back to back) */
   let F=null;try{const f=allFinals()[finalsKey(sp,game)];if(f&&day&&(f.d===day||(legSt&&f.st?sameGameTime(f.st,f.d,day,legSt):(!legSt&&sp!=='mlb'&&f.d===dayShift(day,-1)&&!(L||[]).some(e=>e.date===day&&e.state!=='pre'&&e.a!=null))))&&f.a!=null&&f.h!=null)F=f;}catch(e){}
   if(F){const h0=(L||[]).find(e=>e.date===F.d);if(!h0||h0.state!=='post'||h0.a!==F.a||h0.h!==F.h)
-    return{...(h0||{}),date:F.d,start:(h0&&h0.start)||F.st,state:'post',detail:'Final',a:F.a,h:F.h,h1a:F.h1a!=null?F.h1a:(h0||{}).h1a,h1h:F.h1h!=null?F.h1h:(h0||{}).h1h,p1a:F.p1a,p1h:F.p1h,fromFinal:true};}
+    return{...(h0||{}),date:F.d,start:(h0&&h0.start)||F.st,state:'post',detail:'Final',a:F.a,h:F.h,h1a:F.h1a!=null?F.h1a:(h0||{}).h1a,h1h:F.h1h!=null?F.h1h:(h0||{}).h1h,p1a:F.p1a,p1h:F.p1h,fromFinal:true};
+    /* v3.5.100 · Dec 23, 5:10 PM, Chris: "there's still ungraded games popping up" (ticket 1025889379, 8 game lines). The live cache held
+       the same Dec 20 finals as the stored ones, so this skipped the stored final and looked for the game on the ticket's own day or
+       later only, never the night before the book's date: nothing found, no grade. The live final that matches is the game */
+    return h0;}
   if(!L||!L.length)return null;
   const hit=L.find(e=>e.date===day);if(hit||!day)return hit||L[0]||null;
   if(!approx){const nb=L.find(e=>sameGameTime(e.start,e.date,day,legSt));return nb||null;}   // real game date: only the same game either side of midnight

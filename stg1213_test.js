@@ -87,6 +87,6 @@ const o = { d: '2026-12-14', isChar: v => !!ctx.CHARS[v] && !ctx.CHARS[v].kid, i
   T('every sport page loads it right after the Sniper module, at this build', pages.every(p => fs.readFileSync(path.join(W, p), 'utf8').includes(`<script src="min/desk-snp.js?v=${bj.build}"></script>\n<script src="min/desk-clv.js?v=${bj.build}"></script>`)));
   const min = fs.readFileSync(path.join(W, 'min/desk-clv.js'), 'utf8');
   T('the minified copy is current', min.includes('d4.clvb') && min.includes('stgHtml') && min.includes('beats the close') && min.length < SRC.length);
-  T('build 20261213e or later, machine 3.5.77 or later', bj.build >= '20261213e' && bj.ver >= '3.5.77' && /STG_VER='3\.5\.77'/.test(SRC), JSON.stringify(bj));
+  T('build 20261213e or later, machine 3.5.77 or later', bj.build >= '20261213e' && ((a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return true;})(bj.ver,'3.5.77') && /STG_VER='3\.5\.77'/.test(SRC), JSON.stringify(bj));
 }
 console.log(out.join('\n')); const f = out.filter(l => l.startsWith('FAIL')).length; console.log(`\n${out.length - f} pass / ${f} fail`); process.exit(f ? 1 : 0);

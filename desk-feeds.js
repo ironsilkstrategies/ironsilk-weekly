@@ -124,6 +124,10 @@ function feedBoardHtml(){const H=feedHealth();const ico={ok:'🟢',stale:'🟡',
    reads the new props.json straight past the cache. With no token it still re-reads the robot's newest board at once. */
 let FEED_PULL=null;
 function feedPropsN(){try{const c=get(FEED_PROPS_K,null);return c&&c.P?Object.keys(c.P).length:0;}catch(e){return 0;}}
+/* v3.5.100 · Dec 23, Chris: "I don't see the button" — he looks for it on a game's Props panel, so it sits there too, with how old the
+   DraftKings board is */
+function feedPullBar(){let age='';try{const c=get(FEED_KEY('props'),null);if(c&&c.ts){const m=Math.max(0,Math.round((Date.now()-Date.parse(c.ts))/60e3));age=m<90?m+' min ago':Math.round(m/60)+' h ago';}}catch(e){}
+  return`<div class="bar" style="margin:0 0 8px;align-items:center;gap:8px"><button onclick="feedsPullNow(this)">🎯 Pull props now</button><span class="propPullStatus sub mono" style="font-size:10px">${age?'DraftKings board read '+age:'DraftKings board not read yet'}</span></div>`;}
 async function feedsPullNow(btn,o){if(FEED_PULL)return FEED_PULL;o=o||{};const wait=o.wait!=null?o.wait:20e3,tries=o.tries||12;
   const st=t=>{try{document.querySelectorAll('.propPullStatus').forEach(e=>{e.textContent=t;});}catch(e){}};
   const lab=t=>{if(btn)btn.textContent=t;};const say=(m,ms)=>{st(m);try{deskToast(m,ms||5000);}catch(e){}};
@@ -137,7 +141,7 @@ async function feedsPullNow(btn,o){if(FEED_PULL)return FEED_PULL;o=o||{};const w
       if(!started){await read().catch(()=>null);const n=feedPropsN();say(`Couldn't start the robot: ${why}. Read its newest board instead: ${n} player ladders.`,8000);return{ok:false,why,n};}
       for(let i=0;i<tries;i++){lab('Pulling… '+(i+1));st(`Robot is pulling DraftKings' board (about a minute)…`);await new Promise(r=>setTimeout(r,wait));
         const pd=await read().catch(()=>null);const ts=pd&&pd.ts||null;
-        if(ts&&ts!==before){const n=feedPropsN();say(`🎯 Fresh DraftKings props in: ${n} player ladders.`,4500);
+        if(ts&&ts!==before){const n=feedPropsN();say(`🎯 Fresh DraftKings props in: ${n} player ladders. Reopen a game's Props to see them.`,5000);
           try{if(typeof renderToday==='function'&&document.getElementById('v-today'))renderToday();}catch(e){}return{ok:true,n,ts};}}
       say("The robot started but hasn't finished yet. Its props come in on the next background read, within 30 minutes.",7000);return{ok:false,why:'slow'};}
     finally{if(btn){btn.disabled=false;btn.textContent='🎯 Pull props now';}FEED_PULL=null;}})();return FEED_PULL;}
