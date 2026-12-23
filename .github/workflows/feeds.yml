@@ -30,6 +30,8 @@ jobs:
         with:
           node-version: '20'
       - run: node feeds/build.mjs out
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
       - name: Publish to the feeds branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
