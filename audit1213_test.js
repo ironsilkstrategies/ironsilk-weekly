@@ -24,7 +24,7 @@ const LED=[call('BOS@TOR','ml',{price:-400,mq:0.79,cf:0.70}),call('NYR@NJ','ml',
   call('VAN@SEA','ml',{price:-175,mq:0.64,cf:0.76}),call('LA@ANA','ml',{price:-175,mq:0.63,cf:0.75}),call('DAL@MIN','ml',{price:-175,mq:0.63,cf:0.74})];
 const w=boot(AT,w=>{w.__CAP_FROM__=D;w.localStorage.setItem('d4.voices',JSON.stringify(LED));});
 setTimeout(()=>{try{
-  T('the machine reports the build.json version (3.5.75 or later)',w.eval('DESK_VER')===BJ.ver&&BJ.ver>='3.5.75',w.eval('DESK_VER'));
+  T('the machine reports the build.json version (3.5.75 or later)',w.eval('DESK_VER')===BJ.ver&&((a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return true;})(BJ.ver,'3.5.75'),w.eval('DESK_VER'));
   const raw=w.eval(`roGet(VOICES_KEY,[]).filter(x=>x.date==='${D}'&&capBase(x)).length`);
   T('the fixture is real: six official calls before the cap',raw===6,raw);
   /* the rank the seats use: own confidence over the market chance */

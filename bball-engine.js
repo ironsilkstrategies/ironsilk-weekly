@@ -440,11 +440,11 @@ const BB_PANELS={
     const pr=Object.keys(C.per).filter(k=>k!=='full').map(k=>{const x=bbSimFor(C,g,k);return[C.perLab[k].toLowerCase(),`${x.awayProj}–${x.homeProj}`,x.total.toFixed(1),Math.round(x.hw*100)+'%'];});
     return'<div class="sub">Model fair prices — compare against your book\'s alt board.</div>'+bbTable(['home','model','fair','away','model','fair'],r)+bbTable(['total','over','fair','under','fair'],t)+bbTable(['period','model score','total',H+' win'],pr);},
   roster:async(C,g)=>rosterPanel(C.sp,g),   /* v2.36 · the shared roster: injuries, numbers, 70%+ lines; loads logs on open */
-  props:(C,g)=>{const sp=C.sp,game=bbKey(g);let h='';try{h+=propBoardHtml(sp,game,20)||'';}catch(e){}
+  props:(C,g)=>{const sp=C.sp,game=bbKey(g);let h='';try{h+=propBoardHtml(sp,game,20)||'';}catch(e){}const pb=(typeof feedPullBar==='function'?feedPullBar():'');
     try{const L=propLikely(sp,60).filter(x=>x.team===g.away.abbr||x.team===g.home.abbr);if(L.length)h+='<div class="mktlab">Likely outcomes (from game logs)</div>'+L.map(x=>{const f5=pstForm(sp,x.player,x.k,5),f10=pstForm(sp,x.player,x.k,10);
       return`<div class="mono" style="font-size:10.5px;padding:3px 0;border-bottom:1px solid var(--rule)"><b>${bbEsc(x.player)}</b> ${bbEsc(x.team)} · <b>${x.thr}+ ${x.k}</b> · <span style="color:var(--win)">${Math.round(x.p*100)}%</span> · avg ${x.mu.toFixed(1)}${f5?` · L5 <b>${f5.avg.toFixed(1)}</b> (${f5.hit(x.thr)}/${f5.n} cleared)`:''}${f10?` · L10 ${f10.avg.toFixed(1)} (${f10.hit(x.thr)}/${f10.n})`:''}</div>`;}).join('');}catch(e){}
     try{h+=pstCardHtml(sp,g)||'';}catch(e){}
-    return h||`<div class="sub">No player data yet — paste ${C.lab} prop lines (PROP: Name PTS 24.5 (-110/-110)) and the app pulls each player's game log.</div>`;},
+    return pb+(h||`<div class="sub">No player data yet — paste ${C.lab} prop lines (PROP: Name PTS 24.5 (-110/-110)) and the app pulls each player's game log.</div>`);},
   box:(C,g,s)=>{const L=bbLive(C,g);const pa=L?L.projA:s.awayProj,ph=L?L.projH:s.homeProj;
     const head=['PTS','REB','AST','3PM','L5 pts','L10 pts'];
     const side=(ab,proj)=>{const rows=bbPlayerRows(C,g,ab,proj);return rows.length?bbTable([bbEsc(ab)+' '+proj.toFixed(0),...head],rows):`<div class="sub">${bbEsc(ab)}: no player logs yet — they fill in as box scores and game logs arrive.</div>`;};

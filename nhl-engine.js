@@ -611,7 +611,7 @@ const NHL_PANELS={
     const orphan=book.filter((x,i)=>!used.has(i)).map(x=>rung(x.player,x.stat,x.line,x.side,x.price,`${nhlEsc(x.player)} ${x.side==='atleast'?x.line+'+':x.side+' '+x.line} ${x.stat}`)||
       `<span style="color:var(--mute)">${nhlEsc(x.player)} ${x.stat} ${x.line} — no model match</span>`);
     if(orphan.length)body+=`<div style="margin-top:6px"><b>Book lines</b><div class="mono" style="font-size:10px;line-height:1.7">${orphan.join('<br>')}</div></div>`;
-    return`<div class="sub" style="margin-bottom:8px"><b>Model props</b> — season rates (blended with last season early on), scaled to this game's projected goals. % = chance of clearing. Tap any rung to add it to your slip — it grades off the live box score.</div>
+    return`${(typeof feedPullBar==='function'?feedPullBar():'')}<div class="sub" style="margin-bottom:8px"><b>Model props</b> — season rates (blended with last season early on), scaled to this game's projected goals. % = chance of clearing. Tap any rung to add it to your slip — it grades off the live box score.</div>
       <div class="sub mono" style="font-size:9.5px;color:var(--mute)">${nhlEsc(NHL_STATUS.players||'player stats not loaded yet')}</div>`+
       (body||'<div class="sub">No player stats loaded and no PROP: lines uploaded. Upload lines as <code>PROP: Name SOG 2.5 (-120/+100)</code>.</div>');},
   box:(g,s)=>{const t=(ab,x)=>{const p=[NHL_P1,0.33,0.36].map(f=>(x*f).toFixed(2));return[ab,...p,x.toFixed(2),Math.round(x/0.098)];};

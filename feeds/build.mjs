@@ -125,14 +125,17 @@ async function dkProps(sp,evs,out,D){const lg=DK_LG[sp],fam=DK_FAM[sp];if(!lg||!
   Object.values(out.ev).forEach(E=>{if(E._have)delete E._have;E.p=E.p.map(r=>r.length>5?r.slice(0,5):r);});
   S.ev=touched.size;S.props=n;D.props+=n;return n;}
 async function buildProps(diag){const now=Date.now();const ath=read('ath.json')||{v:1,a:{}};const A=ath.a||{};const out={v:1,ts:new Date(now).toISOString(),ev:{}};const D={ev:0,items:0,props:0,half:0,types:{},err:[]};
-  const days=[0,1].map(b=>etDay(now+b*864e5).replace(/-/g,''));
-  for(const [sp,[path,core,q]] of Object.entries(PROP_SP)){let evs=[];
+  /* v3.5.100 · football reads 10 days ahead for DraftKings' board only: bowl props go up days early (Army @ Virginia Tech, Dec 28, was on
+     DraftKings by Dec 23), and a team plays once a week. ESPN's own prop pull stays on the next 36 hours */
+  const PROP_WIDE={ncaaf:10,nfl:8};
+  for(const [sp,[path,core,q]] of Object.entries(PROP_SP)){let evs=[];const wide=[];
+    const days=[...Array(PROP_WIDE[sp]||2).keys()].map(b=>etDay(now+b*864e5).replace(/-/g,''));
     for(const d of days){try{const sb=await getJSON(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${q||''}`);
-      (sb.events||[]).forEach(ev=>{const st=ev.date;const s=(((ev.status||{}).type)||{}).state;if(s!=='pre'||!st||Date.parse(st)>now+36*36e5||evs.some(e=>e.id===ev.id))return;
+      (sb.events||[]).forEach(ev=>{const st=ev.date;const s=(((ev.status||{}).type)||{}).state;if(s!=='pre'||!st||evs.some(e=>e.id===ev.id)||wide.some(e=>e.id===ev.id))return;const far=Date.parse(st)>now+36*36e5;if(far&&!PROP_WIDE[sp])return;
         const cs=(((ev.competitions||[])[0]||{}).competitors)||[];const aw=cs.find(x=>x.homeAway==='away'),hm=cs.find(x=>x.homeAway==='home');if(!aw||!hm)return;
         const nm=t=>[t.location,t.displayName,t.shortDisplayName,t.abbreviation,t.name].filter(Boolean);
-        evs.push({id:String(ev.id),st,a:String(aw.team.abbreviation).toUpperCase(),h:String(hm.team.abbreviation).toUpperCase(),ta:String(aw.team.id),th:String(hm.team.id),na:nm(aw.team),nh:nm(hm.team),
-          rank:Math.min(+(((aw.curatedRank||{}).current)||99),+(((hm.curatedRank||{}).current)||99))});});}catch(e){D.err.push(sp+' sb '+String(e.message).slice(0,40));}}
+        const E0={id:String(ev.id),st,a:String(aw.team.abbreviation).toUpperCase(),h:String(hm.team.abbreviation).toUpperCase(),ta:String(aw.team.id),th:String(hm.team.id),na:nm(aw.team),nh:nm(hm.team),
+          rank:Math.min(+(((aw.curatedRank||{}).current)||99),+(((hm.curatedRank||{}).current)||99))};(far?wide:evs).push(E0);});}catch(e){D.err.push(sp+' sb '+String(e.message).slice(0,40));}}
     const allEvs=evs.slice();evs.sort((x,y)=>x.rank-y.rank||x.st.localeCompare(y.st));evs=evs.slice(0,PROP_MAX_EV[sp]||16);
     await pool(evs,async e=>{let items=[];try{for(let pg=1;pg<=4;pg++){const j=await getJSON(`https://sports.core.api.espn.com/v2/sports/${core}/events/${e.id}/competitions/${e.id}/odds/100/propBets?lang=en&region=us&limit=1000&page=${pg}`);
           items=items.concat(j.items||[]);if(!j.pageCount||pg>=j.pageCount)break;}}catch(err){if(!/404/.test(err.message))D.err.push(sp+' '+e.id+' '+String(err.message).slice(0,40));return;}
@@ -162,7 +165,7 @@ async function buildProps(diag){const now=Date.now();const ath=read('ath.json')|
       await pool(need,async id=>{try{const j=await getJSON(`https://sports.core.api.espn.com/v2/sports/${core}/athletes/${id}?lang=en&region=us`);A[id]=j.displayName||j.fullName||'';}catch(err){A[id]=A[id]||'';}});
       E.p=E.p.map(r=>[A[r[0]]||'',r[1],r[2],r[3],r[4]]).filter(r=>r[0]);D.props+=E.p.length;out.ev[e.id]=E;});
     /* v3.5.98 · DraftKings' own board, every game it lists (bowl games included — ESPN's odds API carries no college props) */
-    try{await dkProps(sp,allEvs,out,D);}catch(e){D.err.push(sp+' dk '+String(e.message).slice(0,60));}}
+    try{await dkProps(sp,allEvs.concat(wide),out,D);}catch(e){D.err.push(sp+' dk '+String(e.message).slice(0,60));}}
   fs.writeFileSync(path.join(OUT,'props.json'),JSON.stringify(out));
   const ids=Object.keys(A);if(ids.length>30000)ids.slice(0,ids.length-30000).forEach(k=>delete A[k]);fs.writeFileSync(path.join(OUT,'ath.json'),JSON.stringify({v:1,a:A}));
   D.types=Object.entries(D.types).sort((x,y)=>y[1]-x[1]).slice(0,40).map(([k,n])=>k+':'+n).join(' | ');D.err=D.err.slice(0,8);diag.props=D;return out;}

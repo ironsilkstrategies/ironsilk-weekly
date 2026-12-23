@@ -2437,7 +2437,7 @@ function nflPropsPanel(g,s){
   const props=buildNFLProps(g,s);
   /* Player form always shows; book prop pricing joins it when PROP: lines exist. */
   const fid='nflform-'+g.id;
-  const formBlock=`<div class="sub" style="margin-bottom:8px"><b>Model props</b> — season + last-5 from ESPN, scaled to this game's projected score. % = chance of going over.</div>
+  const formBlock=`${(typeof feedPullBar==='function'?feedPullBar():'')}<div class="sub" style="margin-bottom:8px"><b>Model props</b> — season + last-5 from ESPN, scaled to this game's projected score. % = chance of going over.</div>
     <div id="${fid}">${nflFormHTML(g,s)}</div>`;
   if(!props.length)return formBlock+'<div class="sub" style="margin-top:8px;color:var(--mute)">No PROP: lines uploaded for this game — add them (e.g. <span class="mono">PROP: Jared Goff Pass Yds 245.5 (-115/-105)</span> or <span class="mono">PROP: Jared Goff passing yards 245.5+ (-115)</span>) to price overs against your book.</div>';
   return formBlock+'<div style="height:10px"></div>'+(
@@ -3921,7 +3921,7 @@ async function cfbLoadForm(g){
   clearTimeout(t);if(el())el().innerHTML=cfbFormHTML(g,NCAAF_SIMS[g.id]);
 }
 function ncaafPropsPanel(g){
-  return`<div class="sub" style="margin-bottom:8px"><b>Model props</b> — the players who are playing: the book's list when it has one (📋), else each team's leaders and next men up, season + last-5 blend. % = chance of going over. Book lines price in when a PROP: line is uploaded.</div>
+  return`${(typeof feedPullBar==='function'?feedPullBar():'')}<div class="sub" style="margin-bottom:8px"><b>Model props</b> — the players who are playing: the book's list when it has one (📋), else each team's leaders and next men up, season + last-5 blend. % = chance of going over. Book lines price in when a PROP: line is uploaded.</div>
     <div id="cfbform-${g.id}">${cfbFormHTML(g,NCAAF_SIMS[g.id])}</div>`;
 }
 
