@@ -774,7 +774,7 @@ function pstProb(sp,name,k,thr,dir){const J=pstProj(sp,name,k);if(!J)return null
   const pOver=pstPAt(J,J.mu,thr);const p=dir==='under'?1-pOver:pOver;return{p:Math.max(0.001,Math.min(0.999,p)),proj:J};}
 /* Top players for a team (used by the cards' Player stats panel) */
 function pstTeam(sp,team,limit){const D=pstDb(sp);const key=Object.keys(PST_STATS[sp]||{})[0];
-  return Object.values(D.p).filter(x=>x.team===team&&x.n>=1).map(x=>({x,score:Object.values(x.s).reduce((a,s)=>a+(s.gp?s.sum/s.gp:0),0)}))
+  return Object.values(D.p).filter(x=>x.team===team&&x.n>=1&&propShown(sp,x.name,team)).map(x=>({x,score:Object.values(x.s).reduce((a,s)=>a+(s.gp?s.sum/s.gp:0),0)}))
     .sort((a,b)=>b.score-a.score).slice(0,limit||8).map(o=>o.x);}
 function pstCardHtml(sp,g){try{
   const teams=[g.away.abbr,g.home.abbr];const rows=[];const KEYS={nhl:['g','a','s'],mlb:['h','hr','rbi','k'],nfl:['py','ry','rec','wy','td'],ncaaf:['py','ry','rec','wy','td'],nba:['pts','reb','ast','fg3'],ncaab:['pts','reb','ast','fg3']}[sp]||[];
@@ -1314,7 +1314,7 @@ function pstStandout(sp,games){
   const K={nhl:['g',1,'anytime goal'],mlb:['hr',1,'to hit a home run'],nfl:['td',1,'anytime TD'],ncaaf:['td',1,'anytime TD'],nba:['pts',25,'25+ points'],ncaab:['pts',20,'20+ points']}[sp];if(!K)return null;
   const open=(games||[]).filter(g=>{const a=String(g.abstract||'').toLowerCase();return !a||a==='pre'||a==='preview';});
   const teams=new Map();open.forEach(g=>{teams.set(g.away.abbr,g);teams.set(g.home.abbr,g);});
-  let best=null;Object.values(pstDb(sp).p).forEach(P=>{if(!teams.has(P.team)||(P.s[K[0]]||{}).gp<3)return;
+  let best=null;Object.values(pstDb(sp).p).forEach(P=>{if(!teams.has(P.team)||(P.s[K[0]]||{}).gp<3)return;if(!propPlays(sp,P.name,P.team,{k:K[0]}))return;
     const r=pstProb(sp,P.name,K[0],K[1],'over');if(!r)return;
     if(!best||r.p>best.p){const g=teams.get(P.team);best={sp,player:P.name,team:P.team,game:g.away.abbr+'@'+g.home.abbr,label:K[2],p:r.p,avg:r.proj.mu,n:r.proj.n};}});
   return best;
@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261223a',DESK_VER='3.5.96';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261223b',DESK_VER='3.5.97';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -16733,8 +16733,8 @@ function teamsToday(sp){const s=new Set();const d=today();try{(sportGames(sp)||[
     /* v2.87.5 · every game on the schedule today (not just the ones with a colored pick), so prop calls cover every game on every page */
     const now=Date.now();(B.games||[]).forEach(x=>{if(!x||!x.g||!x.s||tdDay(x.s)!==d||Date.parse(x.s)<=now)return;String(x.g).split('@').forEach(t=>s.add(t));});}}catch(e){}return s;}
 function propLikely(sp,limit){const L=LIKELY_LADDER[sp];if(!L)return[];const teams=teamsToday(sp);if(!teams.size)return[];const out=[];
-  Object.values(pstDb(sp).p).forEach(P=>{if(!teams.has(P.team)||(P.n||0)<3)return;if(rsOut(rsInjury(sp,P.name)))return;
-    Object.entries(L).forEach(([k,ths])=>{const S=pstStatOf(P,k);if(!S||(S.gp||0)<3)return;if(!pstPlays(sp,P,k))return;let best=null;
+  Object.values(pstDb(sp).p).forEach(P=>{if(!teams.has(P.team)||(P.n||0)<3)return;if(rsOut(rsInjury(sp,P.name)))return;if(!propPlays(sp,P.name,P.team))return;
+    Object.entries(L).forEach(([k,ths])=>{const S=pstStatOf(P,k);if(!S||(S.gp||0)<3)return;if(!pstPlays(sp,P,k))return;if(PW_FB(sp)&&!propPlays(sp,P.name,P.team,{k}))return;let best=null;
       ths.forEach(t=>{const r=pstProb(sp,P.name,k,t,'over');if(r&&r.p>=0.65)best={sp,player:P.name,team:P.team,k,thr:t,p:r.p,mu:r.proj.mu,n:r.proj.n};});
       if(best)out.push(best);});});
   return out.sort((a,b)=>b.p-a.p).slice(0,limit||12);}
@@ -19757,7 +19757,7 @@ function pickWhyPlayers(x,team,opp,A,H){const sp=x.sp,B=[],S=[];const d=String(x
   try{const st=[A,H].map(t=>scStyle(sp,t)).filter(Boolean);if(st.length)B.push(`Style: ${st.join('; ')}.`);}catch(e){}
   /* tonight's player projections */
   try{const K={nfl:[['py','pass yds'],['ry','rush yds'],['wy','rec yds']],ncaaf:[['py','pass yds'],['ry','rush yds'],['wy','rec yds']],nhl:[['pts','points'],['s','shots']],nba:[['pts','pts']],ncaab:[['pts','pts']]}[sp]||[];
-    const proj=[];[team||A,opp||H].forEach(tm=>{K.forEach(([k,lab])=>{const P=Object.values(pstDb(sp).p).filter(p=>p.team===tm&&p.s[k]&&p.s[k].gp>=2).sort((a,b)=>b.s[k].sum/b.s[k].gp-a.s[k].sum/a.s[k].gp)[0];
+    const proj=[];[team||A,opp||H].forEach(tm=>{K.forEach(([k,lab])=>{const P=Object.values(pstDb(sp).p).filter(p=>p.team===tm&&p.s[k]&&p.s[k].gp>=2&&propShown(sp,p.name,tm,{k})).sort((a,b)=>b.s[k].sum/b.s[k].gp-a.s[k].sum/a.s[k].gp)[0];
       if(!P)return;const J=pstProj(sp,P.name,k);if(!J||!J.mu)return;let extra='';if(sp==='nhl'&&k==='pts'){const r=pstProb(sp,P.name,'g',1,'over');if(r)extra=`, ${Math.round(r.p*100)}% to score`;}
       if(!proj.some(q=>q.n===P.name))proj.push({n:P.name,t:`${P.name} ~${J.mu.toFixed(J.mu<10?1:0)} ${lab}${extra}`});});});
     if(proj.length)B.push(`Tonight's player projections: ${proj.slice(0,6).map(q=>q.t).join(' · ')}.`);}catch(e){}
@@ -19873,6 +19873,87 @@ function engineRoomHtml(){const D=engineData();const t=x=>x?new Date(x).toLocale
     <div class="tkt"><h3>🧪 Chemistry & squads</h3>${(()=>{try{return squadsHtml();}catch(e){return'';}})()}</div>
     ${(()=>{try{return learnHealthHtml();}catch(e){return'';}})()}`;}
 
+/* ── PROP WHO (v3.5.97) — does this player actually play tonight? ─────────────────────────────────────────────────────────
+   Dec 23, Chris: "the players from college games are always a different set of players the books are actually listing" … then
+   "I want it fixed on all sports no matter it college or pro". New Orleans Bowl, UL@JXST: the machine's props named each team's
+   season leaders (Caden Creel, whose coach said Dec 15 he won't play; JJ Garner, entering the portal; Deondre Johnson) while the
+   book listed Steven Blanco, Justus Savage, Luke Gilbert, Shelton Sampson Jr.… Nothing between the player store and a prop ever
+   asked whether he still plays: the store keeps everyone who ever logged a game for a team, and only the injury report was read
+   (college has none worth the name — opt-outs and portal moves are never on it). One door now, read by every prop list (the
+   characters' calls, Best 3 props, the desk's tickets, Forge, the Context check, the likely outcomes, the standout, the cards'
+   Model props and player lists). A player gets no prop when:
+     · out    the injury report lists him Out / Doubtful / IR (as before);
+     · board  the book has posted this game's props for his team (DraftKings through the robot, or the day's PROP: / football
+              paste) and he isn't on it — the book's list is the truth about who plays (football: per kind, pass / rush / catch);
+     · roster he isn't on his team's current ESPN roster (pro leagues and college hoops — transfers, trades, cuts; ESPN's college
+              football rosters stop near 100 names, so it isn't read there);
+     · stale  his newest game is from last season;
+     · missed his team has played 2+ games since his last one (hurt, benched, gone — whatever the report says);
+     · bowl   college football from Dec 13 on, with no book board for the game: soft — the card shows him as unconfirmed, but he
+              never becomes an official call (bowl opt-outs and portal entries aren't on any feed the machine can read).
+   → {ok:true, listed} or {ok:false, tag, why, soft} */
+const PW_MEMO={b:{},t:{},r:null};
+const pwName=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,' ').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+const pwKey=n=>pwName(n).replace(/ /g,'');
+const pwLI=n=>{const q=pwName(n).split(' ').filter(Boolean);return q.length>1?q[0].charAt(0)+'|'+q[q.length-1]:(q[0]||'');};
+const PW_FB=sp=>sp==='nfl'||sp==='ncaaf';
+/* which kind of line a stat is: football splits passing / rushing / receiving (the book posts them as separate lists) */
+function pwFam(sp,k){if(!PW_FB(sp)||k==null)return'all';k=String(k).toLowerCase();if(/^(py|ptd|pint|cmp|att|pass|passing.*)$/.test(k)||/pass/.test(k))return'pass';
+  if(/^(ry|rtd|car|lry|rush)$/.test(k)||/rush/.test(k))return'rush';if(/^(rec|recs|wy|wtd|lwy|rry)$/.test(k)||/rec|catch/.test(k))return'rec';return'all';}
+/* the bowl window: college football's postseason (conference title games are done by Dec 12) */
+function pwBowl(d){d=String(d||today());const m=+d.slice(5,7),day=+d.slice(8,10);return(m===12&&day>=13)||m===1;}
+/* the book's boards for one sport today: team → {game, names:Map(key→Set(fam)), li:Map(initial|last→Set(fam)), src} */
+function pwBoards(sp){const d=today();let fd=null;try{fd=typeof feedPropsIdx==='function'?feedPropsIdx():null;}catch(e){}
+  let up=null,fb=null;try{up=(get(PROPLINES_KEY,{})||{})[d]||[];}catch(e){up=[];}try{fb=PW_FB(sp)?((get(sp==='nfl'?'d4.nflprops':'d4.ncaafprops',{})||{})[d]||[]):[];}catch(e){fb=[];}
+  const sig=d+'|'+((fd&&fd.ts)||'')+'|'+up.length+'|'+fb.length+'|'+(up.length?up[up.length-1].ts||'':'');const M=PW_MEMO.b[sp];if(M&&M.sig===sig&&Date.now()-M.at<60e3)return M.v;
+  const B={};const board=(game,src)=>{const [a,h]=String(game||'').split('@');if(!a||!h)return null;const k=a+'@'+h;let o=B[a]&&B[a].game===k?B[a]:null;
+      if(!o){o={game:k,names:new Map(),li:new Map(),src:new Set()};B[a]=o;B[h]=o;}o.src.add(src);return o;};
+  const add=(o,name,fam)=>{if(!o||!name)return;const k=pwKey(name),l=pwLI(name);(o.names.get(k)||o.names.set(k,new Set()).get(k)).add(fam);(o.li.get(l)||o.li.set(l,new Set()).get(l)).add(fam);};
+  try{Object.entries((fd&&fd.G)||{}).forEach(([key,v])=>{const i=key.indexOf('|');if(key.slice(0,i)!==sp||!v||!v.p)return;if(v.st&&typeof tdDay==='function'&&tdDay(v.st)!==d)return;
+      const o=board(key.slice(i+1),'book');Object.entries(v.p).forEach(([nm,ks])=>{(ks&&ks.length?ks:['all']).forEach(k=>add(o,nm,pwFam(sp,k)));});});}catch(e){}
+  try{up.forEach(x=>{if(!x||x.sp!==sp||!x.player)return;let g=x.game;if(!g){const P=propFindPlayer(sp,x.player);if(P&&P.team)g=cpxPropGame(sp,P.team);}if(!g)return;
+      add(board(g,'paste'),x.player,pwFam(sp,(x.keys||[])[0]||x.stat));});}catch(e){}
+  try{fb.forEach(x=>{if(!x||!x.player||!x.game)return;add(board(x.game,'paste'),x.player,pwFam(sp,x.stat));});}catch(e){}
+  PW_MEMO.b[sp]={sig,at:Date.now(),v:B};return B;}
+function pwFamCount(o,fam){let n=0;o.names.forEach(fs=>{if(fs.has(fam))n++;});return n;}
+function pwOnBoard(o,name,fam){const hit=o.names.get(pwKey(name))||o.li.get(pwLI(name));if(!hit)return false;return fam==='all'||hit.has(fam)||hit.has('all');}
+/* how many of this team's own players the board names (by the player store's team), per kind */
+function pwBoardCount(sp,o,team,fam){const ck=team+'|'+fam;o._c=o._c||{};if(o._c[ck]!=null)return o._c[ck];let n=0;
+  Object.values(pstDb(sp).p).forEach(P=>{if(P&&P.team===team&&pwOnBoard(o,P.name,fam))n++;});return o._c[ck]=n;}
+/* a team's game days in the store (yymmdd numbers, newest first) — from every player's last-10 log */
+function pwTeamDays(sp){const D=pstDb(sp);let n=0;for(const id in D.p)n+=(D.p[id].n||0);const M=PW_MEMO.t[sp];if(M&&M.n===n&&Date.now()-M.at<60e3)return M.v;
+  const T={};Object.values(D.p).forEach(P=>{if(!P||!P.team||!Array.isArray(P.r))return;const s=T[P.team]||(T[P.team]=new Set());P.r.forEach(r=>{if(r&&r[0])s.add(r[0]);});});
+  const v={};Object.entries(T).forEach(([t,s])=>{v[t]=[...s].sort((a,b)=>b-a);});PW_MEMO.t[sp]={n,at:Date.now(),v};return v;}
+const pwLast=P=>{let m=0;((P&&P.r)||[]).forEach(r=>{if(r&&r[0]>m)m=r[0];});return m||(P&&P.gl)||0;};
+const pwDay=y=>{const s=String(y);return s.length===6?(+s.slice(2,4))+'/'+(+s.slice(4,6)):s;};
+/* the current rosters the machine has read (12-hour cache, kept up to 4 days for this check) */
+function pwRosters(){const C=roGet('d4.rsroster',{},60e3)||{};const n=Object.keys(C).length;const M=PW_MEMO.r;if(M&&M.n===n&&Date.now()-M.at<60e3)return M.v;
+  const v={};Object.entries(C).forEach(([k,o])=>{if(!o||!o.ts||o.ts<Date.now()-4*864e5)return;const a=(o.a||[]).map(rsUnpack);if(a.length<5)return;v[k]={keys:new Set(a.map(x=>pwKey(x.name))),li:new Set(a.map(x=>pwLI(x.name))),n:a.length};});
+  PW_MEMO.r={n,at:Date.now(),v};return v;}
+function propWho(sp,name,team,o){o=o||{};try{
+  const no=(tag,why,soft)=>({ok:false,tag,why,soft:!!soft});
+  const inj=rsInjury(sp,name);if(rsOut(inj))return no('out','listed '+inj);
+  team=team||((propFindPlayer(sp,name)||{}).team)||'';const fam=pwFam(sp,o.k);
+  /* the book's board: on it → he plays (only the report can still take him off); left off a board that covers his team → no prop */
+  const B=pwBoards(sp)[team];
+  /* covered: basketball and hockey, 3+ of his team's players on it; football, 3+ names in that kind for the game (the book's alt-rushing
+     list for UL@JXST: Blanco, Savage, Lando) with his team on the board at all */
+  if(B){const cov=PW_FB(sp)?(fam==='all'?pwBoardCount(sp,B,team,'all')>=3:pwFamCount(B,fam)>=3&&pwBoardCount(sp,B,team,'all')>=1):pwBoardCount(sp,B,team,'all')>=3;
+    if(cov){if(pwOnBoard(B,name,fam))return{ok:true,listed:true};return no('board',`the book has no ${fam==='all'?'':fam+' '}line on him for ${B.game}`);}
+    if(pwOnBoard(B,name,fam))return{ok:true,listed:true};}
+  const P=pstDb(sp).p[pstId(name)]||propFindPlayer(sp,name);
+  if(sp!=='ncaaf'&&team){const R=pwRosters()[sp+':'+rsAb(sp,team)];
+    const skill=!PW_FB(sp)||!P||!P.pos||(RS_SKILL[sp]||/./).test(String(P.pos).toUpperCase());
+    if(R&&skill&&!R.keys.has(pwKey(name))&&!R.li.has(pwLI(name)))return no('roster',`not on ${team}'s current roster`);}
+  if(P){const last=pwLast(P);
+    if(last&&last<pstYmd(rsSeasonStart(sp,today())))return no('stale','no games this season');
+    if(last&&team){const days=pwTeamDays(sp)[team]||[];const miss=days.filter(x=>x>last).length;if(miss>=2)return no('missed',`hasn't played since ${pwDay(last)}: ${team} has played ${miss} games since`);}}
+  if(sp==='ncaaf'&&pwBowl(o.d||today()))return no('bowl','bowl season, not on a book board yet: opt-outs and portal moves aren\'t on any injury report',true);
+  return{ok:true,listed:false};}catch(e){return{ok:true,listed:false};}}
+/* a prop list's one-line test: hard stops always; soft ones (bowl, unconfirmed) only keep a player off the official lists */
+const propPlays=(sp,name,team,o)=>propWho(sp,name,team,o).ok;
+const propShown=(sp,name,team,o)=>{const W=propWho(sp,name,team,o);return W.ok||W.soft;};
+
 /* ══ CHARACTER PROPS — 70%+ calls, graded, calibrated ══════════════════════
    Four characters read every player on today's slate, each its own way:
      ★ Sim         — the stat engine: season mean blended with recent form
@@ -19940,7 +20021,8 @@ function cpropToday0(){const d=today();const out=[];const BR=cpropBrier();const 
     const last=roGet('d4.pstlast.'+sp,{})||{};
     Object.values(pstDb(sp).p).forEach(P=>{if(!teams.has(P.team)||(P.n||0)<5)return;if(last[pstId(P.name)]&&last[pstId(P.name)].d>=d)return; // already played today
       if(rsOut(rsInjury(sp,P.name)))return;   /* v2.36 · listed Out / Doubtful / on IR: no call on a player who won't play */
-      Object.entries(L).forEach(([k,ths])=>{const S=pstStatOf(P,k);if(!S||(S.gp||0)<5)return;if(!pstPlays(sp,P,k))return;
+      if(!propPlays(sp,P.name,P.team))return;   /* v3.5.97 · Prop Who: off the book's board, off the roster, last season's, missing games, bowl-unconfirmed */
+      Object.entries(L).forEach(([k,ths])=>{const S=pstStatOf(P,k);if(!S||(S.gp||0)<5)return;if(!pstPlays(sp,P,k))return;if(PW_FB(sp)&&!propPlays(sp,P.name,P.team,{k}))return;
         const best={},bestU={};ths.forEach(t=>{const R0=cpropReads(sp,P.name,k,t,BR);if(!R0)return;
           CPROP_VOICES.forEach(v=>{const p=R0.r[v];if(p!=null&&p>=0.70)best[v]={p,thr:t,mu:R0.J.mu,why:v==='Coach'&&R0.J.match?R0.J.match.why:''};
             /* v2.99 · its lowest line it's 70%+ sure he stays UNDER — used only when no over clears for this character */
@@ -23596,7 +23678,7 @@ async function injBoot(){const sp=window.__PAGE_SPORT__||(typeof ACTIVE_SPORT!==
 if(typeof window!=='undefined'&&!window.__NO_BACKFILL__){window.addEventListener('load',()=>setTimeout(injBoot,6000));setInterval(()=>{if(!document.hidden)injBoot();},INJ_TTL);}
 /* players who matter for this pick, with form: season average vs recent */
 function whyPlayers(sp,team,n){const K={nfl:[['py','pass yds'],['ry','rush yds'],['wy','rec yds']],ncaaf:[['py','pass yds'],['ry','rush yds'],['wy','rec yds']],nhl:[['pts','pts'],['g','goals']],nba:[['pts','pts']],ncaab:[['pts','pts']],mlb:[['tb','total bases']]}[sp]||[];
-  const D=pstDb(sp);const out=[];K.forEach(([k,lab])=>{const P=Object.values(D.p).filter(x=>x.team===team&&x.s[k]&&x.s[k].gp>=2).sort((a,b)=>(b.s[k].sum/b.s[k].gp)-(a.s[k].sum/a.s[k].gp))[0];
+  const D=pstDb(sp);const out=[];K.forEach(([k,lab])=>{const P=Object.values(D.p).filter(x=>x.team===team&&x.s[k]&&x.s[k].gp>=2&&propShown(sp,x.name,team,{k})).sort((a,b)=>(b.s[k].sum/b.s[k].gp)-(a.s[k].sum/a.s[k].gp))[0];
     if(!P||out.some(o=>o.name===P.name))return;const S=P.s[k];const mean=S.sum/S.gp,ema=S.ema;if(!mean)return;const hot=ema>=mean*1.15,cold=ema<=mean*0.85;
     out.push({name:P.name,txt:`${P.name} ${mean.toFixed(mean<10?1:0)} ${lab}/g${hot?` 🔥 ${ema.toFixed(ema<10?1:0)} lately`:cold?` 🧊 ${ema.toFixed(ema<10?1:0)} lately`:''}`});});return out.slice(0,n||3);}
 /* the deeper read: standing, matchup, form, history, players, injuries, conditions, props */

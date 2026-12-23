@@ -37,7 +37,7 @@ function vxGame(sp,game){try{return(sportGames(sp)||[]).find(z=>z.away.abbr+'@'+
 /* the players behind a team's numbers: season average, recent form (from the box scores the app has read) */
 function vxPlayers(sp,team,n){const K={nfl:[['py','passing yards'],['ry','rushing yards'],['wy','receiving yards']],ncaaf:[['py','passing yards'],['ry','rushing yards'],['wy','receiving yards']],
     nhl:[['pts','points'],['g','goals'],['s','shots']],nba:[['pts','points'],['reb','rebounds'],['ast','assists']],ncaab:[['pts','points']],mlb:[['tb','total bases'],['h','hits']]}[sp]||[];
-  const out=[];try{const D=pstDb(sp);K.forEach(([k,lab])=>{const P=Object.values(D.p).filter(p=>p.team===team&&p.s&&p.s[k]&&p.s[k].gp>=3).sort((a,b)=>(b.s[k].sum/b.s[k].gp)-(a.s[k].sum/a.s[k].gp))[0];
+  const out=[];try{const D=pstDb(sp);K.forEach(([k,lab])=>{const P=Object.values(D.p).filter(p=>p.team===team&&p.s&&p.s[k]&&p.s[k].gp>=3&&(typeof propShown!=='function'||propShown(sp,p.name,team,{k}))).sort((a,b)=>(b.s[k].sum/b.s[k].gp)-(a.s[k].sum/a.s[k].gp))[0];
       if(!P||out.some(o=>o.name===P.name))return;const S=P.s[k];const mean=S.sum/S.gp,ema=S.ema;if(!(mean>0))return;
       out.push({name:P.name,k,lab,mean,ema:isFinite(ema)?ema:null,gp:S.gp,hot:isFinite(ema)&&ema>=mean*1.2&&ema-mean>=(sp==='nhl'?0.25:sp==='nfl'||sp==='ncaaf'?12:1.5),cold:isFinite(ema)&&ema<=mean*0.8&&mean-ema>=(sp==='nhl'?0.25:sp==='nfl'||sp==='ncaaf'?12:1.5)});});}catch(e){}
   return out.slice(0,n||3);}
