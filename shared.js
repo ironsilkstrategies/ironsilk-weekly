@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261223c',DESK_VER='3.5.98';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261223d',DESK_VER='3.5.99';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -20472,9 +20472,9 @@ function dailyLoopInject(){
       const v1=document.createElement('div');v1.className='view';v1.id='v-today';
       v1.innerHTML=`<div class="sbar" style="margin-top:0"><h2>Today</h2><div class="ln"></div></div>
         <div id="todayBody"></div>
-        <details class="tkt today-tools" style="margin-top:10px"><summary class="mono" style="cursor:pointer;font-size:10.5px;color:var(--mute)">🧰 Tools — load every sport · pull sharp lines · what the colors mean</summary>
+        <details class="tkt today-tools" style="margin-top:10px"><summary class="mono" style="cursor:pointer;font-size:10.5px;color:var(--mute)">🧰 Tools — load every sport · pull sharp lines · pull props · what the colors mean</summary>
         <div class="sub" style="margin:8px 0 6px">The full board lists every gold, cyan, green and purple pick on today's boards — one per game and market, strongest first, conflicts left off. The letters are the characters on that side. Faded rows are already on a ticket.</div>
-        <div class="bar"><button onclick="loadAllSports()">⟳ Load all sports</button><button onclick="pullSharpBtn()">⚡ Pull sharp lines</button></div><div class="sharpStatus sub mono" style="font-size:10px"></div><div class="lasStatus sub mono" style="font-size:10px"></div></details>
+        <div class="bar"><button onclick="loadAllSports()">⟳ Load all sports</button><button onclick="pullSharpBtn()">⚡ Pull sharp lines</button><button onclick="feedsPullNow(this)">🎯 Pull props now</button></div><div class="sharpStatus sub mono" style="font-size:10px"></div><div class="propPullStatus sub mono" style="font-size:10px"></div><div class="lasStatus sub mono" style="font-size:10px"></div></details>
         <div class="bar"><button class="primary" onclick="renderToday()">Refresh</button></div>`;
       const v2=document.createElement('div');v2.className='view';v2.id='v-mine';
       v2.innerHTML=`<div class="sbar" style="margin-top:0"><h2>My games</h2><div class="ln"></div></div><div id="mineBody"></div>

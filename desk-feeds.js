@@ -18,7 +18,7 @@ let FEED_BUSY=false;
 /* one feed file, at most every 30 minutes; a failure keeps what it had and says nothing */
 async function feedFetch(n,force){const k=FEED_KEY(n);const c=get(k,null);if(!force&&c&&Date.now()-(+c.at||0)<FEED_EVERY)return null;
   try{const ctl=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},15000);
-    const r=await fetch(FEED_BASE+n+'.json?t='+Math.floor(Date.now()/FEED_EVERY),{cache:'no-store',signal:ctl?ctl.signal:undefined});clearTimeout(t);
+    const r=await fetch(FEED_BASE+n+'.json?t='+(force==='now'?Date.now():Math.floor(Date.now()/FEED_EVERY)),{cache:'no-store',signal:ctl?ctl.signal:undefined});clearTimeout(t);
     if(!r||!r.ok){set(k,{...(c||{}),at:Date.now(),fail:(r&&r.status)||'error'});return null;}
     const data=await r.json();if(!data||data.v!==1){set(k,{...(c||{}),at:Date.now(),fail:'format'});return null;}
     set(k,{at:Date.now(),ts:data.ts||null,n:data.n||0});return data;}catch(e){try{set(k,{...(c||{}),at:Date.now(),fail:'offline'});}catch(err){}return null;}}
@@ -118,7 +118,29 @@ function feedBoardHtml(){const H=feedHealth();const ico={ok:'🟢',stale:'🟡',
   /* v3.5.23 · the 1st-half / 1st-period lines the characters' half calls run on, by sport */
   let hl='';try{const LN=get(HALFLN_KEY,null);if(LN&&LN.d===today()&&LN.g){const by={};Object.keys(LN.g).forEach(k=>{const sp=k.split('|')[0];by[sp]=(by[sp]||0)+1;});
       const lab={nba:'NBA',ncaab:'CBB',nhl:'NHL',nfl:'NFL',ncaaf:'CFB'};if(Object.keys(by).length)hl=`<div class="mono" style="font-size:10.5px">🕐 1st-half lines today — ${Object.entries(by).map(([k,n])=>`${lab[k]||k} ${n}`).join(' · ')}</div>`;}}catch(e){}
-  return`<div class="tkt"><h3 style="margin:0 0 4px">📡 The feeds</h3><div class="mono" style="font-size:10.5px">${ico} Closing lines (DraftKings, every final) — ${txtEsc(H.lab)}</div>${fin}${prl}${hl}<div class="sub" style="font-size:10px">Built off the phone every hour from public ESPN data, scores checked against the leagues' own feeds; read in the background, never synced.</div></div>`;}
+  return`<div class="tkt"><h3 style="margin:0 0 4px">📡 The feeds</h3><div class="mono" style="font-size:10.5px">${ico} Closing lines (DraftKings, every final) — ${txtEsc(H.lab)}</div>${fin}${prl}${hl}<div class="bar" style="margin-top:4px"><button onclick="feedsPullNow(this)">🎯 Pull props now</button></div><div class="propPullStatus sub mono" style="font-size:10px"></div><div class="sub" style="font-size:10px">Built off the phone every hour from public ESPN data, scores checked against the leagues' own feeds; read in the background, never synced.</div></div>`;}
+/* v3.5.99 · Dec 23, Chris: "Is there a way to manually force the worker to pull draft king prop lines?" — 🎯 Pull props now starts the
+   feeds robot right away (the same saved GitHub token the Telegram robot's ▶ Run now uses), waits for its run (about a minute), then
+   reads the new props.json straight past the cache. With no token it still re-reads the robot's newest board at once. */
+let FEED_PULL=null;
+function feedPropsN(){try{const c=get(FEED_PROPS_K,null);return c&&c.P?Object.keys(c.P).length:0;}catch(e){return 0;}}
+async function feedsPullNow(btn,o){if(FEED_PULL)return FEED_PULL;o=o||{};const wait=o.wait!=null?o.wait:20e3,tries=o.tries||12;
+  const st=t=>{try{document.querySelectorAll('.propPullStatus').forEach(e=>{e.textContent=t;});}catch(e){}};
+  const lab=t=>{if(btn)btn.textContent=t;};const say=(m,ms)=>{st(m);try{deskToast(m,ms||5000);}catch(e){}};
+  const read=async()=>{const pd=await feedFetch('props','now');if(pd){try{feedStoreProps(pd);}catch(e){}}return pd;};
+  FEED_PULL=(async()=>{if(btn)btn.disabled=true;
+    try{const before=(get(FEED_KEY('props'),null)||{}).ts||null;let started=false,why='';lab('Starting…');st('Starting the props robot…');
+      try{const{toks}=await tgwGh();why=toks.length?'':'no GitHub token saved on this phone';
+        for(const token of toks){const r=await fetch(`https://api.github.com/repos/${TGW_WORKER_REPO}/actions/workflows/feeds.yml/dispatches`,{method:'POST',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({ref:'main'})}).catch(()=>null);
+          if(r&&(r.ok||r.status===204)){started=true;break;}
+          why=!r?'no connection':r.status===403||r.status===404?'your GitHub token needs the "Actions: Read and write" permission':r.status===401?'GitHub token expired or wrong':'GitHub said '+r.status;}}catch(e){why=String(e&&e.message||e);}
+      if(!started){await read().catch(()=>null);const n=feedPropsN();say(`Couldn't start the robot: ${why}. Read its newest board instead: ${n} player ladders.`,8000);return{ok:false,why,n};}
+      for(let i=0;i<tries;i++){lab('Pulling… '+(i+1));st(`Robot is pulling DraftKings' board (about a minute)…`);await new Promise(r=>setTimeout(r,wait));
+        const pd=await read().catch(()=>null);const ts=pd&&pd.ts||null;
+        if(ts&&ts!==before){const n=feedPropsN();say(`🎯 Fresh DraftKings props in: ${n} player ladders.`,4500);
+          try{if(typeof renderToday==='function'&&document.getElementById('v-today'))renderToday();}catch(e){}return{ok:true,n,ts};}}
+      say("The robot started but hasn't finished yet. Its props come in on the next background read, within 30 minutes.",7000);return{ok:false,why:'slow'};}
+    finally{if(btn){btn.disabled=false;btn.textContent='🎯 Pull props now';}FEED_PULL=null;}})();return FEED_PULL;}
 if(typeof bookViewHtml==='function'&&typeof window!=='undefined'&&!window.__FEED_BV__){window.__FEED_BV__=1;const BV2=bookViewHtml;
   bookViewHtml=function(){const h=BV2();try{const i=h.indexOf('<div class="tkt"><h3 style="margin:0 0 4px">Today\'s story');return i>=0?h.slice(0,i)+feedBoardHtml()+h.slice(i):h+feedBoardHtml();}catch(e){return h;}};}
 try{if(typeof AP_STEPS!=='undefined'&&!AP_STEPS.some(s=>s[0]==='feeds')){const i=AP_STEPS.findIndex(s=>s[0]==='voices');
