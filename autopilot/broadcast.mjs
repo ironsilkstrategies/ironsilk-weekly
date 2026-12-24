@@ -312,3 +312,5 @@ export async function render(card, opt = {}) { if (!card || !await assets()) ret
     return { mp4, P, secs: (Date.now() - t0) / 1000, w: D.w, h: D.h, shape }; }
   catch (e) { log('failed:', String(e && e.message || e).slice(0, 200)); try { ff.kill(); } catch (_) {} return null; }
   finally { for (const w of pool) w.terminate(); rmSync(dir, { recursive: true, force: true }); } }
+/* Dec 24 · the pieces The Reads (readcast.mjs) borrows, so both videos keep one look */
+export { E, prog, rise, slam, stack, mono, tf, clamp, lerp, header, legal, bandTop, bandBottom, partCall, partClose, assets, cut, fitW, up, txt };

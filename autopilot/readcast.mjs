@@ -1,0 +1,310 @@
+/* ═══ THE READS · every pick told whole, by its city's narrator, on the app's own 3D court (Dec 24) ══════════════════════════
+   Dec 24, Chris: "the videos that go to socials should let it be known who's out and how it could affect a game… also it should
+   slow down the vid so it's time to see what each read is… it goes so fast it's difficult for the average eyes to keep up… we wanna
+   know The Who what when where and whys for every pick when the video rolls". And: "make all of the fixes visually epic and easy on
+   the eyes with all the same kind of tech Candice put into the 3d football gamecast", and: "have our curated mascot versions of said
+   team to narrate the read of the game… epic, eye and ear candy, soundtrack playing in the background".
+   What The Broadcast did with a pick: one cream slip sliding in every 0.72 s, the pick's words and nothing else.
+   The Reads gives each pick its own scene, as long as it takes to say it:
+     · the stage: the app's own 3D court, rink or field (desk/arena3d.js, desk/field3d.js, drawn here with resvg), the camera pushing
+       in slowly; each player who's out stands on his team's end as a red pin with his name; the pick floats over its side in gold.
+     · the narrator: the original mascot of the pick's city (mascots.mjs) reads the pick aloud (Kokoro, a free open voice that runs
+       on the worker), its mouth moving with its own voice; the words run underneath as big captions, lit word by word.
+     · the four W's, as each is said: WHEN and WHERE, then WHO called it and WHAT it is (price and chance), then WHO'S OUT with HOW
+       it moves the game, then WHY, the machine's own reasons for the pick, two at a time.
+   Every word comes off the read handed in (readsOf in reads.mjs builds them from the machine's card, its why bullets, ESPN's injury
+   report and the character's box score); nothing here makes a claim of its own. The call opens it and The Desk closes it, both
+   borrowed from The Broadcast, with the 21+ line and 1-800-MY-RESET on every frame. Music runs under the voice and dips while it
+   talks. Over 60 s would cut an Instagram or Facebook story, so a video carries at most three reads.
+   readsClip(spec, opt) → { mp4, secs, len, w, h, music, voice } or null. */
+import { spawn, spawnSync } from 'node:child_process';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
+import v8 from 'node:v8';
+import vm from 'node:vm';
+import * as Bc from './broadcast.mjs';
+import * as K from './look.mjs';
+import * as Mz from './mascots.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
+const { W, H, FPS, S } = Bc, { h, img, at, hexA, L: T } = K, { E, prog, rise, slam, mono, tf, clamp, lerp, cut, fitW, up } = Bc;
+const DISP = 'Archivo', SANS = 'Plex', MONO = 'Mono', SLIPT = K.TEXT;
+const log = (...a) => console.log('[reads]', ...a);
+export const MAX_READS = 2;
+export const PACE = { call: 3.6, lead: 0.9, gap: 0.42, tail: 1.1, close: 4.6, xf: 0.35, minSeg: 2.6, wpm: 160 };
+
+/* ── words a voice can say ── */
+const half = s => String(s).replace(/(\d+)\.5\b/g, '$1 and a half');
+export function spokenLine(x) { const s = String(x ?? '').trim(); if (!s) return '';
+  return half(s.replace(/^([+-])(\d+(?:\.\d+)?)$/, (m, g, n) => `${g === '-' ? 'minus' : 'plus'} ${n}`)); }
+export const spokenPrice = p => { const n = +p; if (!isFinite(n) || !n) return ''; return n < 0 ? `minus ${Math.abs(n)}` : `plus ${n}`; };
+export const shownPrice = p => { const n = +p; if (!isFinite(n) || !n) return ''; return n < 0 ? `−${Math.abs(n)}` : `+${n}`; };
+const teamOf = (r, ab) => (r.away && r.away.ab === ab) ? r.away : (r.home && r.home.ab === ab) ? r.home : null;
+/* "Under 225.5" → the under 225 and a half; "MIN -5.5" → the Timberwolves minus 5 and a half; "ORST ML" → Oregon State to win */
+export function pickWords(r) { const p = String(r.pick || '').trim(); let m;
+  if ((m = p.match(/^(over|under)\s+(\d+(?:\.\d+)?)/i))) return { say: `the ${m[1].toLowerCase()}, ${half(m[2])}`, show: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}`, side: null, total: true };
+  if ((m = p.match(/^([A-Z0-9&.]{2,6})\s+ML\b/i))) { const t = teamOf(r, m[1].toUpperCase()); return { say: `${t ? t.name : m[1]} to win it outright`, show: `${m[1].toUpperCase()} to win`, side: t === r.home ? 'h' : 'a' }; }
+  if ((m = p.match(/^([A-Z0-9&.]{2,6})\s+([+-]\d+(?:\.\d+)?)/i))) { const t = teamOf(r, m[1].toUpperCase()); return { say: `${t ? t.name : m[1]}, ${spokenLine(m[2])}`, show: `${m[1].toUpperCase()} ${m[2].replace('-', '−')}`, side: t === r.home ? 'h' : 'a' }; }
+  return { say: p, show: p, side: null }; }
+const ctTime = iso => { const t = Date.parse(iso || ''); if (!isFinite(t)) return null; const f = o => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', ...o }).format(new Date(t));
+  const hm = f({ hour: 'numeric', minute: '2-digit' }).replace(':00', ''), wd = f({ weekday: 'long' }), md = f({ month: 'short', day: 'numeric' });
+  return { hm, wd, md, show: `${wd.slice(0, 3).toUpperCase()} ${md.toUpperCase()} · ${hm} CT` }; };
+const list = a => a.length <= 1 ? (a[0] || '') : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+const clean = s => String(s ?? '').replace(/[→⇒]/g, ',').replace(/\s*[·•]\s*/g, ', ').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+const sentence = s => { s = clean(s); return s && !/[.!?]$/.test(s) ? s + '.' : s; };
+
+/* the narration: what is said, what is shown, and which panel lights while it's said */
+export function script(r, i, n) { const pw = pickWords(r), tm = ctTime(r.start), out = [], outs = [...(r.out?.a || []).map(x => ({ ...x, s: 'a' })), ...(r.out?.h || []).map(x => ({ ...x, s: 'h' }))];
+  /* short on purpose: every sentence is on screen as long as it takes to say, so the words set the pace, and one read has to fit
+     a 60-second story with the open and the close around it */
+  out.push({ k: 'open', say: sentence(`${r.away.name} at ${r.home.name}, ${tm ? `${tm.hm} Central` : 'tonight'}${r.venue ? `, ${r.venue}` : ''}`) });
+  const who = (r.chars || []).slice(0, 2), pr = spokenPrice(r.price), pct = r.p ? Math.round(r.p * 100) : null;
+  out.push({ k: 'what', say: sentence(`Pick ${r.n || i + 1}: ${pw.say}${pr ? `, ${pr}` : ''}${who.length ? `. ${list(who)}${pct ? `, ${pct} percent` : ''}` : pct ? `. ${pct} percent` : ''}`) });
+  if (outs.length) { const part = s => { const all = outs.filter(x => x.s === s), a = all.slice(0, 2), t = s === 'a' ? r.away : r.home;
+      const nm = a.map(x => x.n + (/^(questionable|doubtful|day-to-day|game-time)/i.test(x.st || '') ? ` (${String(x.st).toLowerCase()})` : ''));
+      return a.length ? `${all.length > 2 ? `${nm.join(', ')} and ${all.length - 2} more` : list(nm)} for ${t.short || t.name}` : ''; };
+    out.push({ k: 'out', say: sentence(`Out: ${[part('a'), part('h')].filter(Boolean).join('. ')}`) }); }
+  else out.push({ k: 'out', say: 'Nobody who matters is on the injury report.' });
+  if (r.how) out.push({ k: 'how', say: sentence(r.how) });
+  /* the first reason is read aloud; both are on screen */
+  if ((r.why || []).length) out.push({ k: 'why', j: 0, say: sentence(`Why: ${r.why[0]}`) });
+  return out; }
+
+/* ── the voice: one Kokoro run for the whole video ── */
+export function ttsOk(env = process.env) { const d = env.TTS_DIR || path.join(HERE, '.tts'); return existsSync(path.join(d, 'kokoro-v1.0.int8.onnx')) && existsSync(path.join(d, 'voices-v1.0.bin')); }
+function speak(jobs, dir, env) { const jf = path.join(dir, 'tts.json'); writeFileSync(jf, JSON.stringify(jobs));
+  const r = spawnSync(env.PYTHON || 'python3', ['-I', path.join(HERE, 'tts.py'), jf], { encoding: 'utf8', timeout: 600000, env: { ...env, TTS_DIR: env.TTS_DIR || path.join(HERE, '.tts') } });
+  if (r.status !== 0) { log('voice failed:', String(r.stderr || r.error || '').slice(-300)); return null; }
+  const got = new Map(String(r.stdout).split('\n').filter(l => l.trim().startsWith('{')).map(l => { const j = JSON.parse(l); return [j.out, j]; })); return jobs.map(j => got.get(j.out) || null); }
+/* a mono 16-bit wav → Float32 samples */
+function readWav(f) { const b = readFileSync(f); let o = 12, sr = 24000, data = null, ch = 1;
+  while (o + 8 <= b.length) { const id = b.toString('ascii', o, o + 4), n = b.readUInt32LE(o + 4); if (id === 'fmt ') { ch = b.readUInt16LE(o + 10); sr = b.readUInt32LE(o + 12); } if (id === 'data') { data = b.subarray(o + 8, o + 8 + n); break; } o += 8 + n + (n & 1); }
+  const N = data ? Math.floor(data.length / 2 / ch) : 0, x = new Float32Array(N); for (let i = 0; i < N; i++) x[i] = data.readInt16LE(i * 2 * ch) / 32768; return { sr, x }; }
+function writeWav(f, x, sr) { const n = x.length, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[i])) * 32767), 44 + i * 2); writeFileSync(f, b); }
+
+/* ── the plan: segment times come from the voice (or, with no voice, from the words at 160 a minute) ── */
+export function plan(spec, lens) { const reads = (spec.reads || []).slice(0, MAX_READS), at0 = { call: 0 }, R = [];
+  let t = PACE.call, q = 0;
+  reads.forEach((r, i) => { const segs = script(r, i, reads.length).map(s => { const secs = lens ? (lens[q++] || 0) : 0;
+      const est = Math.max(1.2, s.say.split(/\s+/).length / (PACE.wpm / 60)); return { ...s, secs: secs || est }; });
+    const st = t; let c = st + PACE.lead; segs.forEach(s => { s.t = c; s.hold = Math.max(PACE.minSeg, s.secs + PACE.gap); c += s.hold; });
+    t = c + PACE.tail; R.push({ r, i, t: st, end: t, segs, pw: pickWords(r), tm: ctTime(r.start), m: Mz.mascotOf(r.sp, (pickWords(r).side === 'a' ? r.away : r.home).ab, (pickWords(r).side === 'a' ? r.away : r.home).city) }); });
+  const total = +(t + PACE.close).toFixed(2);
+  return { reads: R, at: { ...at0, close: t }, total, hook: spec.hook || ['TONIGHT\'S', `BEST ${reads.length}.`, 'THE READS.'],
+    sub: spec.sub || 'Who, what, when, where and why, for every pick.', rows: [], more: 0, shots: ['cotd', 'backing'], kicker: spec.kicker || 'The reads' }; }
+export function cuesOf(P) { const out = [{ t: 0, kind: 'boot', d: 0.6 }, { t: 0.05, kind: 'type', d: 0.5 }];
+  P.hook.forEach((_, i) => out.push({ t: Math.max(0.02, -0.22 + i * 0.4 + 0.1), kind: 'stamp', d: 0.3, small: i < P.hook.length - 1, p: 0.3 + i * 0.2 }));
+  for (const R of P.reads) { out.push({ t: R.t - 0.2, kind: 'sweep', d: 0.5 }, { t: R.t + 0.3, kind: 'servo', d: 0.45, p: 0.4 });
+    for (const s of R.segs) out.push({ t: s.t - 0.05, kind: s.k === 'out' ? 'lock' : 'blip', p: 0.35 }); }
+  const a = P.at.close; out.push({ t: a - 0.2, kind: 'sweep', d: 0.5 }, { t: a + 0.2, kind: 'slide', d: 0.45, p: 0.7 });
+  [0, 1, 2].forEach(i => out.push({ t: a + 0.8 + i * 0.3, kind: 'stamp', d: 0.3, small: i < 2, p: 0.35 + i * 0.2 })); out.push({ t: a + 2.0, kind: 'chime', p: 0.7 });
+  return out.filter(c => c.t < P.total - 0.25).map(c => ({ ...c, t: +c.t.toFixed(3) })); }
+
+/* ── the stage: the app's 3D court, rink or field, drawn once per read ── */
+let G3 = null;
+async function g3() { if (G3) return G3; const A = await import('../desk/arena3d.js'), F = await import('../desk/field3d.js');
+  G3 = { A, F, css: svgCss(readFileSync(path.join(ROOT, 'desk', 'gamecast.css'), 'utf8')) }; return G3; }
+/* gamecast.css, made plain for resvg: the .gcx scope dropped, the app's variables filled in, motion left out (the video moves it) */
+export function svgCss(cssText) { let css = cssText.replace(/\/\*[\s\S]*?\*\//g, ''); const V = {};
+  for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;}]+)/gi)) if (!(m[1] in V)) V[m[1]] = m[2].trim();
+  let out = '', i = 0; while (i < css.length) { if (css[i] === '@') { const j = css.indexOf('{', i); if (j < 0) break; let d = 0, k = j; for (; k < css.length; k++) { if (css[k] === '{') d++; else if (css[k] === '}') { d--; if (!d) break; } } i = k + 1; continue; } out += css[i++]; }
+  out = out.replace(/var\((--[a-z0-9-]+)\s*(?:,\s*([^)]+))?\)/gi, (m, n, fb) => V[n] ?? fb ?? 'inherit'); const rules = [];
+  for (const m of out.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const sels = m[1].split(',').map(s => s.trim()).filter(s => /\b(a3|f3|gc-svg)/.test(s)); if (!sels.length) continue;
+    const body = m[2].replace(/(animation|transition|will-change|filter|mix-blend-mode|cursor|pointer-events)[^;]*;?/g, '');
+    const ss = sels.map(s => s.replace(/^\.gcx\s+/, '').replace(/:(hover|focus|active)\S*/g, '')).filter(s => !/[>~+]/.test(s) && !/::/.test(s)); if (ss.length) rules.push(ss.join(',') + '{' + body + '}'); }
+  return rules.join('\n'); }
+const SPORT = sp => /^(nba|ncaab|wnba|ncaaw)$/.test(sp) ? 'court' : sp === 'nhl' ? 'rink' : /^(nfl|ncaaf)$/.test(sp) ? 'field' : 'court';
+/* where the pins stand on each kind of stage (floor feet), and the camera that turns them into the picture */
+const SPOTS = { court: { a: [[16, 13], [27, 33], [12, 40], [34, 20]], h: [[78, 37], [67, 17], [82, 10], [60, 30]], mid: [47, 20], len: 94 },
+  rink: { a: [[46, 22], [66, 60], [36, 50], [74, 32]], h: [[154, 62], [134, 26], [164, 36], [126, 52]], mid: [100, 34], len: 200 },
+  field: { a: [[22, 14], [36, 38], [14, 30], [42, 22]], h: [[78, 38], [64, 14], [86, 24], [58, 30]], mid: [50, 20], len: 100 } };
+export async function stageOf(r, R) { const { A, F, css } = await g3(), kind = SPORT(r.sp), col = t => t.color || Mz.mascotOf(r.sp, t.ab, t.city).c.pop;
+  const d = { sp: r.sp, a: { ab: r.away.ab, color: col(r.away) }, h: { ab: r.home.ab, color: col(r.home) } };
+  const raw = kind === 'court' ? A.court(d, {}).svg : kind === 'rink' ? (A.rink(d, {}).svg || A.rink(d, {})) : F.scene(d, {});
+  const vb = (raw.match(/viewBox="([^"]+)"/) || [])[1].split(/\s+/).map(Number), wpx = 1080, sx = wpx / vb[2], hpx = Math.round(vb[3] * sx);
+  const svg = raw.replace(/<svg([^>]*)>/, (m, a) => `<svg xmlns="http://www.w3.org/2000/svg"${a}><style>${css}</style>`);
+  const png = new R.Resvg(svg, { fitTo: { mode: 'width', value: wpx }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo' } }).render().asPng();
+  const P = kind === 'court' ? A.BB.P : kind === 'rink' ? A.NH.P : F.P, proj = (u, v, z = 0) => { const [x, y] = P(u, v, z); return [(x - vb[0]) * sx, (y - vb[1]) * sx]; };
+  return { src: 'data:image/png;base64,' + Buffer.from(png).toString('base64'), w: wpx, h: hpx, proj, kind, spots: SPOTS[kind] }; }
+const fontFiles = () => [['archivo', 'archivo-latin-900-normal.woff']].map(([p, f]) => path.join(HERE, 'node_modules', '@fontsource', p, 'files', f)).filter(f => existsSync(f));
+
+/* ── the narrator: each mascot's poses, drawn once (six mouths × open/shut eyes) ── */
+const MOUTHS = 6;
+function posesOf(m, R) { const out = [];
+  for (let b = 0; b < 2; b++) for (let k = 0; k < MOUTHS; k++) { const s = Mz.svg(m, { mouth: k / (MOUTHS - 1), blink: b ? 0.92 : 0, bob: 0 });
+    out.push('data:image/png;base64,' + Buffer.from(new R.Resvg(s, { fitTo: { mode: 'width', value: 340 }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo' } }).render().asPng()).toString('base64')); }
+  return out; }
+
+/* ── one read's frame ── */
+const PIN_RED = '#E5484D';
+const lastName = n => { const w = String(n || '').split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x)); return w[w.length - 1] || n; };
+function pinAt(x, y, name, sub, col, p, t) { const w = Math.max(130, Math.round(Math.max(name.length * 15, String(sub).length * 11.5) + 44)), fl = 4 * Math.sin(t * 2.2 + x);
+  return at(Math.round(Math.max(8, Math.min(W - w - 8, x - w / 2))), Math.round(y - 104 + fl), { width: w, flexDirection: 'column', alignItems: 'center', opacity: clamp(p * 2), transform: tf(0, 40 * (1 - E.back(p)), lerp(0.6, 1, E.back(p))) },
+    h('div', { flexDirection: 'column', alignItems: 'center', borderRadius: 14, background: col, padding: '8px 16px', border: '3px solid rgba(255,255,255,0.85)', boxShadow: '0 10px 0 rgba(0,0,0,0.35)' },
+      h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 26, color: '#fff', letterSpacing: 0.5, lineHeight: 1 }, up(name)),
+      h('div', { marginTop: 4, fontFamily: MONO, fontWeight: 600, fontSize: 16, letterSpacing: 2, color: 'rgba(255,255,255,0.9)', whiteSpace: 'nowrap' }, sub)),
+    h('div', { width: 4, height: 34, background: col }), h('div', { width: 22, height: 10, borderRadius: 11, background: hexA(col, 0.55) })); }
+function tile(x, y, w, hh, label, value, p, hot) { return at(x, y, { width: w, height: hh, borderRadius: 18, background: hot ? 'rgba(242,201,76,0.12)' : S.tile, border: `2px solid ${hot ? S.gold2 : S.line}`, flexDirection: 'column', justifyContent: 'center', padding: '0 22px', opacity: clamp(p * 2), transform: tf(0, 24 * (1 - E.expo(p))) },
+  mono(label, 17, S.gold, 5), h('div', { marginTop: 4, fontFamily: SANS, fontWeight: 600, fontSize: fitW(value, w - 44, 32, 20, 0.52), color: S.white, lineHeight: 1.1 }, value)); }
+/* the caption: the sentence on screen, the words already said in white, the one being said in gold, the rest dim */
+function caption(t, s, x, y, w) { const words = s.say.split(/\s+/), p = clamp((t - s.t) / Math.max(0.5, s.secs)), n = words.length, cur = Math.min(n - 1, Math.floor(p * n));
+  const fs = s.say.length > 130 ? 29 : s.say.length > 90 ? 33 : 37;
+  return at(x, y, { width: w, flexWrap: 'wrap', ...rise(t, s.t - 0.1, { dy: 16, dur: 0.35 }) }, ...words.map((wd, i) => h('div', { fontFamily: SANS, fontWeight: 600, fontSize: fs, lineHeight: 1.28, marginRight: 11,
+    color: i < cur ? S.white : i === cur ? S.gold : 'rgba(244,246,248,0.42)' }, wd))); }
+function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.poses[R.m.key], out = [], a = R.t, segs = R.segs, kids = [];
+  const seg = [...segs].reverse().find(s => t >= s.t - 0.05) || null, k = seg ? seg.k : 'pre', saw = kk => segs.some(s => s.k === kk && t >= s.t - 0.05);
+  const pw = R.pw, tm = R.tm, n = P.reads.length;
+  /* the heading */
+  out.push(at(64, 162, rise(t, a + 0.05, { dy: -16 }), mono(`READ ${R.i + 1} OF ${n}  ·  ${up(r.kind || 'Best 3')}  ·  ${up(r.sp)}`, 24, S.gold, 6)));
+  const mt = `${up(r.away.name)} AT ${up(r.home.name)}`;
+  out.push(at(64, 198, { width: W - 128, ...rise(t, a + 0.12, { dy: 22 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(mt, W - 128, 66, 34, 0.72), lineHeight: 1, letterSpacing: -1.5, color: S.white, whiteSpace: 'nowrap' }, mt)));
+  /* the stage, pushing in */
+  const pin = E.expo(prog(t, a + 0.15, 0.9)), zoom = lerp(1.0, 1.075, E.inOut(prog(t, a, R.end - a))), sy = 292, drift = 10 * Math.sin((t - a) * 0.5);
+  const ox = (W - st.w * zoom) / 2 + drift, oy = sy + (st.h - st.h * zoom) * 0.35;
+  kids.push(at(Math.round(ox), Math.round(oy + 60 * (1 - pin)), { opacity: clamp(pin * 1.6) }, img(st.src, { width: Math.round(st.w * zoom), height: Math.round(st.h * zoom) })));
+  const pj = (u, v, z) => { const [x, y] = st.proj(u, v, z); return [ox + x * zoom, oy + y * zoom]; };
+  /* the pick's side glows, its words float over it in gold */
+  const sp = st.spots, side = pw.side, mid = side === 'a' ? [sp.len * 0.18, sp.mid[1]] : side === 'h' ? [sp.len * 0.82, sp.mid[1]] : sp.mid;
+  if (saw('what')) { const s0 = segs.find(s => s.k === 'what').t, p = prog(t, s0, 0.5), [gx, gy] = pj(mid[0], mid[1], 0), lab = `${pw.show}${r.price ? '  ' + shownPrice(r.price) : ''}`, bw = Math.max(300, lab.length * 28 + 70);
+    kids.push(at(Math.round(gx - 230), Math.round(gy - 70), { width: 460, height: 150, borderRadius: 75, background: 'radial-gradient(ellipse, rgba(242,201,76,0.6) 0%, rgba(242,201,76,0) 70%)', opacity: clamp(p) * (0.65 + 0.35 * Math.sin(t * 3)) }));
+    kids.push(at(Math.round((W - bw) / 2), sy - 6 + Math.round(5 * Math.sin(t * 1.7)), { width: bw, height: 72, borderRadius: 36, background: K.FOIL_X, alignItems: 'center', justifyContent: 'center', border: `3px solid ${S.bg}`, opacity: clamp(p * 2), transform: tf(0, -30 * (1 - E.back(p)), lerp(0.5, 1, E.back(p))), boxShadow: '0 14px 0 rgba(0,0,0,0.35)' },
+      h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 38, color: T.ink, letterSpacing: -0.5 }, lab))); }
+  /* who's out: red pins on their team's end */
+  if (saw('out')) { const s0 = segs.find(s => s.k === 'out').t; ['a', 'h'].forEach(sd => { (r.out?.[sd] || []).slice(0, 2).forEach((x, j) => { const [u, v] = sp[sd][j], [px, py] = pj(u, v, 0);
+      kids.push(pinAt(px, py, lastName(x.n), `${up(x.st || 'OUT')}${x.pos ? ' · ' + x.pos : ''}`, PIN_RED, prog(t, s0 + 0.25 + j * 0.22 + (sd === 'h' ? 0.5 : 0), 0.45), t)); }); }); }
+  out.push(...kids);
+  /* the narrator and its caption */
+  const mo = AS.mouth(t), blink = ((t + R.i * 1.3) % 3.6) < 0.12 ? 1 : 0, mi = Math.round(clamp(mo) * (MOUTHS - 1)) + blink * MOUTHS, bob = 4 * mo + 3 * Math.sin(t * 2.1);
+  const mp = E.back(prog(t, a + 0.35, 0.6)), mx = 14, my = 606;
+  out.push(at(0, my - 70, { width: W, height: 240, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.88) 30%, rgba(10,14,19,0.95) 100%)' }));
+  out.push(at(mx, my - 92 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
+  out.push(at(330, my - 22, { opacity: clamp(mp * 2), alignItems: 'center' }, h('div', { width: 12, height: 12, borderRadius: 6, background: S.green, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`${Mz.plate(R.m)}  ·  ON THE CALL`, 17, S.gold, 4)));
+  if (seg) out.push(caption(t, seg, 330, my + 14, W - 330 - 48));
+  
+  /* the four W's and the story under them */
+  const y0 = 812, tw = (W - 128 - 16) / 2;
+  const when = tm ? tm.show : 'TBA', where = [r.venue, r.city].filter(Boolean).join(' · ') || 'TBA';
+  if (saw('open')) { const s0 = segs.find(s => s.k === 'open').t; out.push(tile(64, y0, tw, 70, 'WHEN', when, prog(t, s0 + 0.2, 0.45), k === 'open'), tile(64 + tw + 16, y0, tw, 70, 'WHERE', where, prog(t, s0 + 0.5, 0.45), k === 'open')); }
+  if (saw('what')) { const s0 = segs.find(s => s.k === 'what').t, who = (r.chars || []).slice(0, 2).join(' + ') + ((r.chars || []).length > 2 ? ` +${r.chars.length - 2}` : '');
+    out.push(tile(64, y0 + 84, tw, 70, 'WHAT', `${pw.show}${r.price ? ' · ' + shownPrice(r.price) : ''}${r.p ? ' · ' + Math.round(r.p * 100) + '%' : ''}`, prog(t, s0 + 0.2, 0.45), k === 'what'),
+      tile(64 + tw + 16, y0 + 84, tw, 70, 'WHO CALLED IT', who || 'THE DESK', prog(t, s0 + 0.5, 0.45), k === 'what')); }
+  const py = y0 + 170;
+  if (k === 'out' || k === 'how') { const s0 = segs.find(s => s.k === 'out').t, rows = [...(r.out?.a || []).slice(0, 2).map(x => [r.away.ab, x]), ...(r.out?.h || []).slice(0, 2).map(x => [r.home.ab, x])];
+    out.push(at(64, py, rise(t, s0, { dy: 12 }), mono('WHO\'S OUT', 18, PIN_RED, 5)));
+    rows.forEach(([ab, x], j) => out.push(at(64 + (j % 2) * (tw + 16), py + 28 + Math.floor(j / 2) * 36, { width: tw, ...rise(t, s0 + 0.15 + j * 0.12, { dx: -30, dy: 0 }) },
+      h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 25, color: S.white }, `${ab}  ${cut(x.n, 20)}`), h('div', { marginLeft: 10, fontFamily: MONO, fontSize: 18, color: PIN_RED, letterSpacing: 2, marginTop: 6 }, up(x.st || 'OUT')))));
+    if (!rows.length) out.push(at(64, py + 32, {}, h('div', { fontFamily: SANS, fontSize: 26, color: S.soft }, 'Nobody who matters is on the report.')));
+    if (k === 'how' && r.how) { const s1 = segs.find(s => s.k === 'how').t; out.push(at(64, py + 102, { width: W - 128, ...rise(t, s1, { dy: 14 }) },
+      h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 24, lineHeight: 1.3, color: S.gold }, `HOW IT MOVES IT  ·  ${cut(r.how, 110)}`))); } }
+  if (k === 'why') { const ws = segs.filter(s => s.k === 'why'); out.push(at(64, py, rise(t, ws[0].t, { dy: 12 }), mono('WHY', 18, S.green, 5)));
+    (r.why || []).slice(0, 2).forEach((w, j) => { out.push(at(64, py + 28 + j * 66, { width: W - 128, alignItems: 'flex-start', ...rise(t, ws[0].t + j * 1.2, { dx: -40, dy: 0 }) },
+      h('div', { width: 14, height: 14, borderRadius: 7, background: S.green, marginTop: 10, marginRight: 16 }),
+      h('div', { width: W - 128 - 30, fontFamily: SANS, fontSize: 25, lineHeight: 1.3, color: S.soft }, cut(w, 120)))); }); }
+  return out; }
+
+/* the rail: the call, each read, the desk */
+function rail(t, P) { const parts = [['The call', 0], ...P.reads.map(R => [`Read ${R.i + 1}`, R.t]), ['The desk', P.at.close]], ends = [...parts.slice(1).map(p => p[1]), P.total];
+  const cur = parts.filter(p => t >= p[1]).length - 1, cw = Math.floor((W - 128 - (parts.length - 1) * 18) / parts.length);
+  return at(64, 1176, { width: W - 128, justifyContent: 'space-between' }, ...parts.map(([l, s], i) => { const on = i === cur, done = i < cur, fill = on ? prog(t, s, ends[i] - s) : done ? 1 : 0;
+    return h('div', { width: cw, flexDirection: 'column' },
+      h('div', { width: cw, height: 4, background: S.line2, position: 'relative' }, at(0, 0, { width: Math.round(cw * fill), height: 4, background: on ? S.green : S.gold2 })),
+      h('div', { marginTop: 12, fontFamily: DISP, fontWeight: 900, fontSize: 30, color: on ? S.green : done ? S.gold : S.dim }, String(i + 1).padStart(2, '0')),
+      h('div', { marginTop: 2, fontFamily: SANS, fontSize: 22, color: on ? S.white : S.mute }, l)); })); }
+
+/* ── one frame of the whole video ── */
+export function frameAt(t, P, AS, shape = 'tall') { const xf = PACE.xf, kids = [], A = AS.bc;
+  const part = (s, e, fn) => { if (t < s - 0.01 || t > e + xf) return; const o = t > e ? 1 - prog(t, e, xf) : 1;
+    kids.push(at(0, 0, { width: W, height: H, opacity: o, transform: `translate(0px, ${(-24 * prog(t, e, xf)).toFixed(1)}px)` }, ...fn())); };
+  part(0, (P.reads[0] ? P.reads[0].t : P.at.close) - xf, () => Bc.partCall(t, P, { kicker: P.kicker }));
+  for (const R of P.reads) part(R.t, R.end - xf, () => readFrame(t, P, R, AS));
+  part(P.at.close, P.total + 1, () => Bc.partClose(t, P));
+  kids.push(...Bc.header(t, P.day || ''), at(0, 0, { width: Math.round(W * clamp(t / P.total)), height: 7, background: `linear-gradient(90deg, ${S.gold2}, ${S.gold})` }), rail(t, P), Bc.legal());
+  if (AS.sample) kids.push(at(W - 64 - 300, 166, { width: 300, justifyContent: 'flex-end' }, mono('SAMPLE · NOT A PICK', 18, S.red, 4)));
+  const hits = P.hook.map((_, i) => -0.22 + i * 0.4), fl = Math.max(0, ...hits.map(s => t >= s && t < s + 0.14 ? 0.16 * (1 - (t - s) / 0.14) : 0));
+  if (shape === 'feed') return h('div', { width: W, height: H, position: 'relative', background: S.bg }, A.page ? at(-90, -90, {}, img(A.page, { width: W + 180, height: H + 180 })) : null, ...kids,
+    fl > 0.005 ? at(0, 0, { width: W, height: H, background: `rgba(255,248,225,${fl.toFixed(3)})` }) : null);
+  const D = Bc.dims('tall'), pg = 90 * ((t * 0.05) % 1);
+  return h('div', { width: D.w, height: D.h, position: 'relative', background: S.bg },
+    A.pageTall ? at(-90 + pg * 0.6, -90 + pg, {}, img(A.pageTall, { width: D.w + 180, height: D.h + 180 })) : null,
+    ...Bc.bandTop(t, D, P.day || ''), at(0, D.top, { width: W, height: H }, ...kids), ...Bc.bandBottom(t, D),
+    fl > 0.005 ? at(0, 0, { width: D.w, height: D.h, background: `rgba(255,248,225,${fl.toFixed(3)})` }) : null); }
+
+/* ── assets for one video: the Broadcast's page, each read's stage, each narrator's poses, the mouth's motion from the voice ── */
+async function prep(P, voice) { const bc = await Bc.assets(); if (!bc) return null; const R = bc.R, stage = [], poses = {};
+  for (const X of P.reads) { stage.push(await stageOf(X.r, R)); if (!poses[X.m.key]) poses[X.m.key] = posesOf(X.m, R); }
+  const env = voice ? voice.env : null, mouth = t => { if (!env) return 0; const i = Math.floor(t * FPS); return env[i] || 0; };
+  return { bc, R, stage, poses, mouth, fonts: bc.fonts }; }
+/* the voice's loudness per frame → how far the mouth opens (a little lag and smoothing, so it chews, not flickers) */
+function mouthEnv(x, sr, len) { const n = Math.ceil(len * FPS), out = new Float32Array(n), per = sr / FPS; let pk = 1e-6;
+  for (let i = 0; i < n; i++) { let s = 0; const a = Math.floor(i * per), b = Math.min(x.length, Math.floor((i + 1) * per)); for (let j = a; j < b; j++) s += x[j] * x[j]; out[i] = b > a ? Math.sqrt(s / (b - a)) : 0; pk = Math.max(pk, out[i]); }
+  let y = 0; for (let i = 0; i < n; i++) { const v = Math.min(1, (out[i] / pk) * 1.6); y = v > y ? y + (v - y) * 0.7 : y + (v - y) * 0.35; out[i] = y < 0.08 ? 0 : y; } return out; }
+
+/* ── drawing: worker threads, frames piped to ffmpeg in order (as The Broadcast) ── */
+async function drawOne(P, AS, t, shape) { const D = shape === 'feed' ? { w: W, h: H } : Bc.dims('tall'), svg = await AS.R.satori(frameAt(t, P, AS, shape), { width: D.w, height: D.h, fonts: AS.fonts });
+  const px = new AS.R.Resvg(svg, { fitTo: { mode: 'width', value: D.w } }).render().pixels; return px.buffer.slice(px.byteOffset, px.byteOffset + px.byteLength); }
+if (!isMainThread && workerData && workerData.tdReads) { (async () => { const { spec, lens, envBuf, shape, sample } = workerData, P = plan(spec, lens); P.day = spec.day || '';
+  const AS = await prep(P, envBuf ? { env: new Float32Array(envBuf) } : null); AS.sample = sample;
+  /* resvg's pixels live outside the JS heap, so the collector never feels them: collect by hand every few frames or the thread
+     grows by gigabytes in a minute */
+  let gc = null; try { v8.setFlagsFromString('--expose_gc'); gc = vm.runInNewContext('gc'); } catch (e) { gc = null; } let k = 0;
+  parentPort.on('message', async i => { try { if (gc && ++k % 4 === 0) gc(); const ab = await drawOne(P, AS, i / FPS, shape); parentPort.postMessage({ i, ab }, [ab]); } catch (e) { parentPort.postMessage({ i, err: String(e && e.stack || e) }); } });
+  parentPort.postMessage({ ready: true }); })(); }
+
+/* the voice track: each sentence placed at its start on one timeline (24 kHz mono) */
+export async function voiceTrack(spec, dir, env = process.env) { if (!ttsOk(env)) { log('no voice model on the worker, captions only'); return null; }
+  const reads = (spec.reads || []).slice(0, MAX_READS), jobs = [];
+  reads.forEach((r, i) => { const pw = pickWords(r), t = pw.side === 'a' ? r.away : r.home, m = Mz.mascotOf(r.sp, t.ab, t.city);
+    script(r, i, reads.length).forEach((s, j) => jobs.push({ text: s.say, voice: m.voice, speed: +(env.READS_SPEED || 1.1), out: path.join(dir, `v${i}_${j}.wav`) })); });
+  const got = speak(jobs, dir, env); if (!got || got.some(g => !g)) return null; const lens = got.map(g => g.secs);
+  const P = plan(spec, lens), sr = got[0].sr || 24000, all = new Float32Array(Math.ceil((P.total + 0.5) * sr)); let q = 0;
+  for (const R of P.reads) for (const s of R.segs) { const { x } = readWav(jobs[q++].out), o = Math.round(s.t * sr); for (let i = 0; i < x.length && o + i < all.length; i++) all[o + i] += x[i] * 0.95; }
+  const file = path.join(dir, 'voice.wav'); writeWav(file, all, sr); return { file, lens, sr, env: mouthEnv(all, sr, P.total), P }; }
+
+export async function render(spec, opt = {}) { const env = opt.env || process.env, shape = opt.shape || Bc.shapeOf(env), dir = mkdtempSync(path.join(os.tmpdir(), 'tdr-')), t0 = Date.now();
+  try { const voice = opt.voice === false ? null : await voiceTrack(spec, dir, env), P = voice ? voice.P : plan(spec, null); P.day = spec.day || '';
+    const D = shape === 'feed' ? { w: W, h: H } : Bc.dims('tall'), n = Math.round(P.total * FPS), out = path.join(dir, 'frames.mp4');
+    const ff = spawn(env.FFMPEG_PATH || 'ffmpeg', Bc.ffArgs(out, FPS, D.w, D.h), { stdio: ['pipe', 'ignore', 'pipe'] }); let err = '', dead = false;
+    ff.stderr.on('data', d => { err += d; }); const done = new Promise(res => ff.on('close', res)); ff.on('error', e => { dead = true; err += e.message; }); ff.stdin.on('error', () => { dead = true; });
+    const write = async ab => { if (!ff.stdin.write(Buffer.from(ab))) await new Promise(r => ff.stdin.once('drain', r)); };
+    const nw = Math.max(1, Math.min(opt.workers ?? os.cpus().length, 4)), pool = new Set(), got = new Map(); let next = 0, sent = 0, fail = null, wake = null; const ping = () => { if (wake) { const w = wake; wake = null; w(); } };
+    const envBuf = voice ? voice.env.buffer.slice(0) : null, idle = [], CAP = 12, RECYCLE = 60;
+    /* at most CAP frames waiting for ffmpeg (a 1080×1920 frame is 8 MB), and every thread retired after RECYCLE frames: resvg-js 2.6
+       keeps each frame's pixels until its thread ends (measured Dec 24: about 20 MB a frame, never given back), so a 35-second video
+       drawn on four long-lived threads ran past 16 GB */
+    const feed = () => { while (idle.length && sent < n && sent - next < CAP) { const w = idle.shift(); if (!pool.has(w) || w.__n >= RECYCLE) continue; w.__n++; w.__out++; w.postMessage(sent++); } };
+    const spawnW = () => { const w = new Worker(new URL(import.meta.url), { workerData: { tdReads: true, spec, lens: voice ? voice.lens : null, envBuf: envBuf ? envBuf.slice(0) : null, shape, sample: !!opt.sample } });
+      w.__n = 0; w.__out = 0; pool.add(w); w.on('error', e => { fail = String(e && e.message || e); ping(); });
+      w.on('message', m => { if (m.ready) { idle.push(w, w); feed(); return; } if (m.err) fail = m.err; else got.set(m.i, m.ab); w.__out--;
+        if (w.__n >= RECYCLE) { if (w.__out <= 0) { pool.delete(w); w.terminate(); if (sent < n) spawnW(); } } else idle.push(w); feed(); ping(); }); };
+    for (let k = 0; k < nw; k++) spawnW();
+    try { while (next < n && !dead) { if (fail) throw new Error(fail); if (got.has(next)) { const ab = got.get(next); got.delete(next); await write(ab); next++; feed(); continue; } await new Promise(r => { wake = r; setTimeout(r, 2000); }); } }
+    finally { for (const w of pool) w.terminate(); }
+    ff.stdin.end(); const code = await done; if (code !== 0 || dead) { log('ffmpeg failed:', err.slice(0, 200)); return null; }
+    /* the sound: the voice on top, the music under it (it dips while the narrator talks), the machine's hits */
+    const mixed = path.join(dir, 'out.mp4'), Fx = await import('./soundfx.mjs'), sfx = path.join(dir, 'sfx.wav'); writeFileSync(sfx, Fx.render(cuesOf(P), P.total, { seed: 1224, peak: 0.35 }).wav);
+    const a = ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', out], f = []; let k = 1, vi = -1, mi = -1, si = -1;
+    if (voice) { a.push('-i', voice.file); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
+    const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = P.total.toFixed(3);
+    if (vi >= 0) f.push(`[${vi}:a]${st},volume=1.6,asplit=2[v1][v2]`);
+    if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(P.total - 2).toFixed(2)}:d=2[m0]`,
+      vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
+    f.push(`[${si}:a]${st},volume=-4dB[s]`);
+    const ins = [vi >= 0 ? '[v1]' : '', mi >= 0 ? '[m]' : '', '[s]'].filter(Boolean);
+    f.push(`${ins.join('')}amix=inputs=${ins.length}:duration=longest:normalize=0,alimiter=limit=0.9,apad[a]`);
+    a.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', L, '-movflags', '+faststart', mixed);
+    const r = spawnSync(env.FFMPEG_PATH || 'ffmpeg', a, { encoding: 'utf8', timeout: 300000 }); if (r.status !== 0) { log('mix failed:', String(r.stderr).slice(0, 300)); return null; }
+    const mp4 = readFileSync(mixed); log(`${P.reads.length} reads · ${D.w}×${D.h} · ${P.total.toFixed(1)} s · voice ${voice ? 'on' : 'off'} · ${((Date.now() - t0) / 1000).toFixed(0)} s to make · ${(mp4.length / 1e6).toFixed(2)} MB`);
+    return { mp4, P, len: P.total, w: D.w, h: D.h, voice: !!voice, secs: (Date.now() - t0) / 1000 }; }
+  catch (e) { log('failed:', String(e && e.stack || e).slice(0, 400)); return null; }
+  finally { rmSync(dir, { recursive: true, force: true }); } }
+/* one still, for checking a frame by eye */
+export async function still(spec, t, opt = {}) { const shape = opt.shape || 'tall', P = plan(spec, opt.lens || null); P.day = spec.day || ''; const AS = await prep(P, null); AS.sample = !!opt.sample;
+  if (opt.mouth != null) AS.mouth = () => opt.mouth;
+  const D = shape === 'feed' ? { w: W, h: H } : Bc.dims('tall'), svg = await AS.R.satori(frameAt(t, P, AS, shape), { width: D.w, height: D.h, fonts: AS.fonts });
+  return { png: Buffer.from(new AS.R.Resvg(svg, { fitTo: { mode: 'width', value: D.w } }).render().asPng()), P }; }
+export { prep, drawOne };
