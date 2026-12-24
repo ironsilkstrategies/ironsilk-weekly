@@ -116,14 +116,14 @@ function fakeA(me, extra = {}) {
 /* ── 7 · wired into the app ── */
 { const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), rooms = fs.readFileSync(path.join(W, 'desk/rooms.js'), 'utf8');
   T('#sweat is a tab with its view, its title and its own section', /'tix', 'sweat'/.test(app) && /sweat: viewSweat/.test(app) && /sweat: 'Sweat Board — TheDesk'/.test(app) && /<section class="view" id="v-sweat" aria-label="Sweat Board" hidden><\/section>/.test(idx));
-  T('sweat.js loads only when the board opens', /import\('\.\/sweat\.js\?v=1'\)/.test(app) && !/from '\.\/sweat\.js/.test(app));
+  T('sweat.js loads only when the board opens', /import\('\.\/sweat\.js\?v=\d+'\)/.test(app) && !/from '\.\/sweat\.js/.test(app));
   T('leaving the tab stops its timers and wake lock', /if \(S\.tab === 'sweat' && tab !== 'sweat' && SWM\) SWM\.stop\(\);/.test(app));
   T('the scores loop repaints it', /else if \(S\.tab === 'sweat'\) viewSweat\(\);/.test(app));
   T('My tickets → Active opens it', /data-go="sweat"/.test(app));
   T('typed legs are matched on Track it, and grade themselves after', /\(await swLoad\(\)\)\.matchTicket\(t, S\.slate\)/.test(app) && /const gp = l\.src === 'own' && \/\^m:\/\.test\(l\.ref\) && l\.ref\.slice\(2\)/.test(app) && /pick: gp \|\| l\.pick/.test(app));
   T('Rooms lists it', /\['sweat', 'Sweat Board', 'Your open tickets, live'\]/.test(rooms) && /import\('\.\/rooms\.js\?v=([5-9]|\d\d)'\)/.test(app));
   const av = (idx.match(/app\.js\?v=(\d+)/) || [])[1];
-  T('phones load it: app.js v114+, rooms v5, sweat.js in a new offline shell', +av >= 114 && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sweat.js?v=1'") && /'rooms\.js\?v=([5-9]|\d\d)'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 118);
+  T('phones load it: app.js v114+, rooms v5, sweat.js in a new offline shell', +av >= 114 && sw.includes(`'app.js?v=${av}'`) && /'sweat\.js\?v=\d+'/.test(sw) && /'rooms\.js\?v=([5-9]|\d\d)'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 118);
   T('app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   T('no account change needed: a typed leg’s game rides fields the account already keeps (sp, game, start, ref)', (() => { const w = fs.readFileSync(path.join(W, 'chat/worker.mjs'), 'utf8'); return /src: l\.src === 'pick' \|\| l\.src === 'prop' \? l\.src : 'own'|ref:/.test(w); })()); }
 

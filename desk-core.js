@@ -1651,7 +1651,7 @@ function pubFounder0(L){const d=today(),lo7=dayShift(d,-7),lo30=dayShift(d,-30);
   const hash=x=>{let h=5381;for(const c of String(x))h=((h<<5)+h+c.charCodeAt(0))>>>0;return'f'+h.toString(36);};
   const mine=t=>t&&!t.pubHide&&(t.imported||t.source==='mine')&&Array.isArray(t.legs)&&t.legs.length&&!t.legs.some(l=>pubHeavy({m:/\bML$/i.test(String(l.pick||'').trim())?'ml':'',price:l.price,pick:l.pick}));
   const read=t=>{const legs=t.legs.map(l=>{let r=null;try{r=gradeLeg(l,t.date);}catch(e){}const st=r?(r.push?'push':r.hit===true?'hit':r.hit===false?'miss':r.live?'live':'open'):'open';
-      const pr=r&&r.prog&&isFinite(+r.prog.val)&&isFinite(+r.prog.thr)&&+r.prog.thr>0?{v:+r.prog.val,t:+r.prog.thr,d:r.prog.dir||null}:null;
+      const pr=r&&r.prog&&!r.prog.kind&&isFinite(+r.prog.val)&&isFinite(+r.prog.thr)&&+r.prog.thr>0?{v:+r.prog.val,t:+r.prog.thr,d:r.prog.dir||null}:null;
       let p0=null,q=null;try{p0=l.p>0&&l.p<1?+(+l.p).toFixed(3):l.price!=null&&Math.abs(+l.price)>=100?+imp(+l.price).toFixed(3):null;const qq=liveLegProb(l,r,t.date);q=qq==null?null:+(+qq).toFixed(3);}catch(e){}
       return{sp:l.sport||null,game:l.game||null,pick:String(l.pick||'').slice(0,90),price:l.price!=null&&Math.abs(+l.price)>=100?+l.price:null,start:l.start||null,day:l.gameDate||t.date||null,st,p:p0,q,
         detail:r&&r.detail&&st!=='open'?String(r.detail).slice(0,80):null,prog:pr,prop:!!(l.isProp||l.bbProp||l.fbProp||l.nhlProp||l.mlbProp)};});

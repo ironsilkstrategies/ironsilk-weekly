@@ -12,6 +12,7 @@
    Pure parts (preOf, chanceOf, tone, hedgeState, hedgeMath, order, totals, matchLeg) take plain data so Node can test them. */
 
 import { entitled } from './member.js?v=2';
+import { gl } from './gl.js?v=1';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -122,6 +123,7 @@ function laneHtml(l) { const badge = { won: ['WON', 'won'], lost: ['LOST', 'lost
   let bar = '';
   if (l.prog && fin(+l.prog.v) && fin(+l.prog.t) && +l.prog.t > 0) { const P = l.prog, under = P.d === 'under', fill = Math.max(0, Math.min(100, P.v / P.t * 100)), ok = under ? P.v <= P.t : P.v >= P.t;
     bar = `<div class="sw-bar"><i class="${ok ? 'ok' : under ? 'cool' : 'run'}" style="width:${fill.toFixed(0)}%"></i></div><div class="sw-bt">${P.v} of ${P.t}${ok && !under ? ' · cleared' : ''}${l.st === 'live' && l.q != null ? ` · <b>${pctTxt(l.q)}%</b> to hit` : ''}</div>`; }
+  else if (l.gl) { const G = l.gl; bar = `<div class="sw-bar${G.mark != null ? ' mid' : ''}"><i class="${G.tone === 'push' ? 'cool' : G.tone}" style="width:${G.fill.toFixed(0)}%"></i></div><div class="sw-bt">${esc(G.txt)}${G.mk}${l.st === 'live' && l.q != null ? ` · <b>${pctTxt(l.q)}%</b> to hit` : ''}</div>`; }
   else if (l.st === 'live' && l.q != null) { const c = l.q >= 0.6 ? 'ok' : l.q >= 0.4 ? 'run' : 'cold', mv = l.p0 != null ? Math.round((l.q - l.p0) * 100) : 0;
     bar = `<div class="sw-bar"><i class="${c}" style="width:${Math.round(l.q * 100)}%"></i></div><div class="sw-bt"><b>${pctTxt(l.q)}%</b> to hit${mv ? ` · <span class="${mv > 0 ? 'up' : 'dn'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span> from ${Math.round(l.p0 * 100)}%` : ''}</div>`; }
   else if (l.st === 'pre' && l.p0 != null) bar = `<div class="sw-bt dim">${pctTxt(l.p0)}% before it starts</div>`;
@@ -267,6 +269,7 @@ export function css() { if (typeof document === 'undefined' || document.getEleme
 #v-sweat .sw-lane.live .sw-gm{color:var(--cream)}#v-sweat .sw-sc b{color:#FFE066;font-size:1.12em}#v-sweat .sw-clk{color:#7FDBFF;font-weight:800}#v-sweat .sw-fin{color:var(--cream-2);font-weight:800}#v-sweat .sw-late{color:#ffb38a}
 #v-sweat .sw-bar{height:6px;margin-top:7px;border-radius:3px;background:rgba(243,238,223,.1);overflow:hidden}
 #v-sweat .sw-bar i{display:block;height:100%;border-radius:3px;transition:width .8s ease}
+#v-sweat .sw-bar.mid{position:relative}#v-sweat .sw-bar.mid:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(243,238,223,.7)}
 #v-sweat .sw-bar i.ok{background:linear-gradient(90deg,#2FA36B,#7CF0B4)}#v-sweat .sw-bar i.run{background:linear-gradient(90deg,var(--brass),var(--foil))}#v-sweat .sw-bar i.cold{background:linear-gradient(90deg,#b8432f,#ff8a7a)}#v-sweat .sw-bar i.cool{background:#7FDBFF}
 #v-sweat .sw-bt{margin-top:4px;font-size:11.5px;color:var(--cream-3)}#v-sweat .sw-bt b{color:var(--cream)}#v-sweat .sw-bt.dim{color:rgba(243,238,223,.45)}
 #v-sweat .sw-bd{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:7px;white-space:nowrap;font:800 10.5px var(--text);letter-spacing:.05em;background:rgba(243,238,223,.08);color:var(--foil)}
@@ -294,7 +297,10 @@ const PSTAT = /\d\+\s|\b(over|under|o|u)\s+\d/i;
 function decOfT(t) { if (t.odds && Math.abs(t.odds) >= 100) return { d: decOf(t.odds), real: true };
   const P = (t.legs || []).map(l => l.price); return P.length && P.every(x => x != null && Math.abs(x) >= 100) ? { d: P.reduce((a, x) => a * decOf(x), 1), real: false } : { d: null, real: false }; }
 /* one leg as the lanes draw it. x: the leg as the app grades it ({sp, game, pick, start, day, price}); res: a grade already known */
-function legOf(A, x, res, show) { const [aw, hm] = String(x.game || '').split('@'), p0 = impP(x.price), o = { sp: x.sp, aw: aw || '', hm: hm || '', pick: show || x.pick, price: x.price != null ? +x.price : null, p0 };
+/* v135 · a game line's own live bar (gl.js): a total against its line, a spread or moneyline either side of the cover point */
+function legOf(A, x, res, show) { const o = legOf0(A, x, res, show); if (o.prog || !x.sp || !x.game || typeof A.liveOf !== 'function') return o;
+  let G = null; try { G = gl({ ...x, st: res || (o.st === 'won' ? 'hit' : o.st === 'lost' ? 'miss' : o.st === 'push' ? 'push' : null) }, A.liveOf, A.ab); } catch (e) { } return G ? { ...o, gl: G } : o; }
+function legOf0(A, x, res, show) { const [aw, hm] = String(x.game || '').split('@'), p0 = impP(x.price), o = { sp: x.sp, aw: aw || '', hm: hm || '', pick: show || x.pick, price: x.price != null ? +x.price : null, p0 };
   if (res) return { ...o, st: res === 'hit' ? 'won' : res === 'miss' ? 'lost' : 'push', ...scoreOf(A, x) };
   if (!x.sp || !x.game) return { ...o, st: 'own', aw: '', hm: '' };
   const lv = A.liveOf(x), prop = PSTAT.test(String(x.pick)) && /[A-Za-z]{2,}\s+[A-Za-z]/.test(String(x.pick)) && !/^(over|under)\s/i.test(String(x.pick).trim()), P = prop ? A.propNow(x) : null;

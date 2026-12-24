@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261224j',DESK_VER='3.5.109';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261224k',DESK_VER='3.5.110';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -9500,8 +9500,11 @@ function gradeLeg(leg,ticketDate){
       return{hit:mg+ln>0,detail:`1H ${ha}–${hh}`,live:!!R.live};}
     return{hit:null,detail:null,live:!!R.live};
   }
+  /* v3.5.101 · the game line's live bar (glProgOf): on once the game has a score that's live or decides the leg */
+  const glp=r0=>{if(!r0||!(R.live||r0.hit===true||r0.hit===false||r0.push))return{};const P=glProgOf(pick,leg.game,a,h,leg.sport||'mlb');
+    return P?{prog:{...P,hit:r0.hit===true||r0.hit===false?r0.hit:null,push:!!r0.push}}:{};};
   const sideResult=gradeSideOrTotal();
-  if(sideResult)return{...sideResult,live:!!R.live};
+  if(sideResult)return{...sideResult,live:!!R.live,...glp(sideResult)};
   const rlm=pick.match(/^(.+) ([+-]\d+(?:\.\d+)?)$/);
   if(rlm&&!/^F5 /.test(pick)){
     const who=rlm[1],ln=parseFloat(rlm[2]);
@@ -9510,9 +9513,8 @@ function gradeLeg(leg,ticketDate){
     // of "+1.5") can land EXACTLY on the number — margin+ln===0 — and this
     // used to evaluate that as false (a loss) instead of checking for the
     // tie first. Real push, same treatment as everywhere else.
-    if(!R.live&&(margin+ln)===0)
-      return{hit:null,push:true,detail:`${line} · margin ${margin>0?'+':''}${margin} — push, refunded, not counted as a loss`,live:false};
-    return{hit:R.live?null:(margin+ln)>0,detail:`${line} · margin ${margin>0?'+':''}${margin}`,live:!!R.live};
+    if(!R.live&&(margin+ln)===0){const r1={hit:null,push:true,detail:`${line} · margin ${margin>0?'+':''}${margin} — push, refunded, not counted as a loss`,live:false};return{...r1,...glp(r1)};}
+    const r2={hit:R.live?null:(margin+ln)>0,detail:`${line} · margin ${margin>0?'+':''}${margin}`,live:!!R.live};return{...r2,...glp(r2)};
   }
   if(/^F5 /.test(pick)){
     if(!R.f5ok||R.fa===null||R.fa===undefined)return{hit:null,detail:null,live:!!R.live};
@@ -9546,7 +9548,42 @@ function gradeLeg(leg,ticketDate){
    gradeFBPropLeg/gradeNHLPropLeg already computed (r.prog) — no separate
    fetch, no separate matching logic, just a different way of showing the
    same number. */
-function legProgressBarHtml(prog){
+/* v3.5.101 · Dec 23, 7:17 PM, Chris (Tickets, his SGP on CHA@ORL and CLE@WSH): "I want when on sgp games that the regular beta bar shows up
+   on those respective picks". The props on a same-game parlay filled a live bar (N. Reid 17/20) while the totals and spreads beside them
+   read only "total 115 so far" / "margin +5". Every full-game line now carries the same bar, read off the same score gradeLeg grades from:
+   · a total fills like a prop: the points so far against the line (Over 198.5 → 115/198.5), gold climbing, green once it's over,
+     blue for an under while it stays under, red once it's gone
+   · a spread or a moneyline is a bar with the cover point marked in the middle: the further right, the more room the pick has,
+     the same way for a dog (+10.5 down 5 is covering by 5.5) and a favorite (−7 up 3 is short by 4); ML reads up / down / tied
+   Halves, periods and F5 keep their own lines (they have no full-game score to read). Shown once the game has a score: live and final. */
+const GL_SCALE={nba:12,ncaab:10,nfl:10,ncaaf:14,nhl:2,mlb:3};
+function glProgOf(pick,game,a,h,sp){
+  if(a==null||h==null||!isFinite(+a)||!isFinite(+h))return null;a=+a;h=+h;const pk=String(pick||'').trim();let m;
+  if((m=pk.match(/^(Over|Under)\s+(\d+(?:\.\d+)?)$/i)))return{kind:'tot',sp,val:a+h,thr:+m[2],dir:/over/i.test(m[1])?'over':'under'};
+  const [aw,hm]=String(game||'').split('@').map(x=>String(x||'').toUpperCase());
+  m=pk.match(/^(\S+)\s+(ML|[+-]\d+(?:\.\d+)?)$/i);if(!m||!aw||!hm)return null;const tm=m[1].toUpperCase();
+  if(tm!==aw&&tm!==hm)return null;const mg=tm===hm?h-a:a-h,ml=/^ml$/i.test(m[2]),ln=ml?0:+m[2];
+  return{kind:'side',sp,team:m[1],mg,ln,ml,cush:+(mg+ln).toFixed(1)};}
+/* where a game line's bar sits and what it says: {fill 0-100, mark (the cover point, sides only), tone ok|run|cold|cool|push, txt} */
+function glBarState(P){if(!P)return null;const dec=P.push?'push':P.hit===true?'won':P.hit===false?'lost':null;const n=x=>+(+x).toFixed(1);
+  if(P.kind==='tot'){const over=P.dir!=='under',fill=Math.max(0,Math.min(100,P.thr?P.val/P.thr*100:0));
+    const tone=dec==='push'?'push':dec==='won'||(over&&P.val>P.thr)?'ok':dec==='lost'||(!over&&P.val>P.thr)?'cold':over?'run':'cool';
+    return{fill,mark:null,tone,txt:`${P.val}/${P.thr}`,mk:dec==='won'||(over&&P.val>P.thr&&!dec)?' ✓':dec==='lost'||(!over&&P.val>P.thr&&!dec)?' ✕':dec==='push'?' ↔':''};}
+  if(P.kind==='side'){const S=GL_SCALE[P.sp]||10,c=n(P.cush),fill=Math.max(3,Math.min(100,50+Math.max(-1,Math.min(1,c/S))*50));
+    const tone=dec==='push'?'push':dec==='won'?'ok':dec==='lost'?'cold':c>0?'run':c<0?'cold':'cool';
+    const txt=P.ml?(P.mg>0?`up ${n(P.mg)}`:P.mg<0?`down ${n(-P.mg)}`:'tied'):(c>0?`covering by ${c}`:c<0?`short by ${n(-c)}`:'on the number');
+    return{fill,mark:50,tone,txt,mk:dec==='won'?' ✓':dec==='lost'?' ✕':dec==='push'?' ↔':''};}
+  return null;}
+const GL_TONE={ok:'var(--win)',run:'var(--gold)',cold:'var(--rust)',cool:'var(--cold)',push:'var(--mute)'};
+function legProgressBarHtml(prog,o){
+  if(prog&&prog.kind){const B=glBarState(prog);if(!B)return'';o=o||{};const color=GL_TONE[B.tone]||'var(--gold)';
+    const q=o.q!=null&&isFinite(o.q)&&!(prog.hit===true||prog.hit===false||prog.push)?` · ${Math.round(o.q*100)}%${o.p0!=null&&Math.abs(o.q-o.p0)>=0.005?` ${o.q>o.p0?'▲':'▼'}${Math.abs(Math.round((o.q-o.p0)*100))}`:''}`:'';
+    return`<div class="glbar" style="display:flex;align-items:center;gap:6px;margin:2px 0 1px;min-width:110px">
+    <div style="position:relative;flex:1;height:5px;border-radius:3px;background:var(--rule);overflow:hidden">
+      <div style="height:100%;width:${B.fill.toFixed(0)}%;background:${color}"></div>${B.mark!=null?`<div style="position:absolute;left:${B.mark}%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--ink,#fff);opacity:.75"></div>`:''}
+    </div>
+    <span style="font-family:'IBM Plex Mono';font-size:9px;color:${color};white-space:nowrap">${B.txt}${B.mk}${q}</span>
+  </div>`;}
   if(!prog||prog.thr==null||!prog.thr)return'';
   const{val,thr,dir}=prog;
   const fill=Math.max(0,Math.min(100,val/thr*100));
@@ -9684,6 +9721,7 @@ function gradeDoctorHtml(t){if(t.finalized||t.archived)return'';const rows=[];
   return rows.length?`<div class="tkt" style="margin-top:6px;border-color:var(--gold)"><b style="font-size:11px">🩺 ${rows.length} leg${rows.length>1?'s':''} should be over but aren't graded</b>${rows.join('')}
     <div class="bar"><button onclick="gradeTick(true)">↻ Re-check ESPN now</button></div></div>`:'';}
 function legPctHtml(x,r){
+  if(r.prog&&r.prog.kind){let q=null;if(r.live&&x.price!=null){try{q=liveLegProb(x,r,x.gameDate);}catch(e){}}return legProgressBarHtml(r.prog,{q,p0:x.price!=null?x.p:null});}
   if(r.prog&&r.prog.thr)return legProgressBarHtml(r.prog);
   if(r.hit===true)return'<span class="pp" style="color:var(--win)">100%</span>';
   if(r.hit===false)return'<span class="pp" style="color:var(--rust)">0%</span>';
@@ -22359,7 +22397,8 @@ function legLiveCard(t,l,opts){opts=opts||{};let g=null;try{g=gradeLeg(l,t.date)
   const sc=e&&e.a!=null?`<span class="lg-sc" style="color:#fff">${teamNameHtml(sp,aw)} <b style="color:#FFE066;font-size:1.15em">${e.a}</b> – <b style="color:#FFE066;font-size:1.15em">${e.h}</b> ${teamNameHtml(sp,hm)}</span>${state==='in'&&e.detail?` · <span style="color:#7FDBFF;font-weight:700">${txtEsc(e.detail)}</span>`:state==='post'?' · <b style="color:#fff">FINAL</b>':''}`:`<span style="color:#fff">${teamNameHtml(sp,aw)} @ ${teamNameHtml(sp,hm)}</span>`;
   const col=lp==null?'var(--mute)':lp>=0.6?'var(--win)':lp>=0.4?'var(--gold)':'var(--rust)';const mv=p0!=null&&lp!=null&&state==='in'?Math.round((lp-p0)*100):null;
   let bar='';
-  if(g&&g.prog&&g.prog.thr){try{bar=legProgressBarHtml(g.prog);}catch(err){}}
+  if(g&&g.prog&&g.prog.kind){try{bar=legProgressBarHtml(g.prog,{q:state==='in'?lp:null,p0});}catch(err){}}
+  else if(g&&g.prog&&g.prog.thr){try{bar=legProgressBarHtml(g.prog);}catch(err){}}
   else if(lp!=null&&state==='in')bar=`<div style="display:flex;align-items:center;gap:6px;margin-top:3px"><div style="flex:1;height:6px;border-radius:3px;background:var(--rule);overflow:hidden"><div style="height:100%;width:${Math.round(lp*100)}%;background:${col}"></div></div>
     <span class="mono" style="font-size:10.5px;color:${col};font-weight:800">${Math.round(lp*100)}% to hit</span>${mv?`<span class="mono" style="font-size:9.5px;color:${mv>0?'var(--win)':'var(--rust)'}">${mv>0?'▲':'▼'}${Math.abs(mv)} from ${Math.round(p0*100)}%</span>`:''}</div>`;
   const tid=JSON.stringify(String(t.id)).replace(/"/g,'&quot;');
