@@ -2071,3 +2071,11 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
 .lite .fx-glare,.lite .fx-holo,.lite .fx-shine,.lite .fx-cv,.lite .felt::after{display:none!important}
 .lite .tabs{background:#0a2216!important}.lite .scrim,.lite .sheet-bg{background:rgba(0,0,0,.78)!important}.lite .csheet.fsheet{background:#0b2418!important}
 .foot .restarts{display:block;margin-top:6px;opacity:.85}
+/* Dec 24 · three numbers on a pick (market / character / history), in the gamecast's glass-and-glow look */
+.pc-three{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.pc-three .t3{font:700 10px/1.8 var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:999px;color:rgba(255,255,255,.62);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+.pc-three .t3 b{font-size:12px;letter-spacing:0;margin-left:3px;color:#fff}
+.pc-three .t3.mk{border-color:rgba(125,211,252,.5);box-shadow:inset 0 0 10px rgba(125,211,252,.12)}.pc-three .t3.mk b{color:#7dd3fc}
+.pc-three .t3.hi{border-color:rgba(255,215,94,.55);background:linear-gradient(90deg,rgba(255,215,94,.14),rgba(255,215,94,.02))}.pc-three .t3.hi b{color:#ffe08a}
+.pc-three .t3.hi.up{border-color:rgba(52,211,153,.65);box-shadow:0 0 12px rgba(52,211,153,.35)}.pc-three .t3.hi.up b{color:#6ee7b7}
+.pc-three .t3.hi.dn b{color:#fca5a5}

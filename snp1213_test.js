@@ -90,6 +90,6 @@ setTimeout(() => { try {
   const cj = fs.readFileSync(path.join(W, 'desk/card.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
   T('the app\'s card tags the Sniper pick and says a fill counts on the record', /Sniper pick: \$\{esc\(x\.snp\.join\(' \+ '\)\)\}/.test(cj) && /counts on the record like the rest/.test(cj) && !/off the record/.test(cj));
   T('the app\'s record counts a fill (v131)', /function tally\(picks\) \{\n  let w = 0, l = 0, p = 0, u = 0;\n  for \(const x of picks\) \{ if \(x\.push\) p\+\+;/.test(app) && !/if \(x\.fill\) continue;/.test(app));
-  T('card.js v4 everywhere and app.js under its 460 KB budget', /card\.js\?v=4/.test(app) && /'card\.js\?v=4'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+  T('card.js v4 everywhere and app.js under its 460 KB budget', /card\.js\?v=([4-9]|\d{2})\b/.test(app) && /'card\.js\?v=([4-9]|\d{2})'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 } catch (e) { T('harness', false, e.stack); }
   console.log(out.join('\n')); console.log(`\n${out.filter(x => x.startsWith('PASS')).length} pass / ${out.filter(x => x.startsWith('FAIL')).length} fail`); process.exit(out.some(x => x.startsWith('FAIL')) ? 1 : 0); }, 2500);

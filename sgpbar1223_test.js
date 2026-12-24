@@ -85,5 +85,5 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
   h=lane(['CLE@WSH','Over 217.5']);T('public Sweat lane: Over 217.5 at 130, 130 of 217.5',/sw-bar/.test(h)&&/130 of 217\.5/.test(txt(h)),h);
 
   const ix=fs.readFileSync(path.join(W,'desk/index.html'),'utf8'),swj=fs.readFileSync(path.join(W,'desk/sw.js'),'utf8'),v=+((ix.match(/app\.js\?v=(\d+)/)||[])[1]);
-  T('phones load it: app.js v142+, app.css and sweat.js bumped, new shell cache',v>=142&&swj.includes(`'app.js?v=${v}'`)&&/app\.css\?v=(8[6-9]|9\d|\d{3})/.test(ix)&&swj.includes("'sweat.js?v=2'")&&swj.includes("'gl.js?v=1'")&&/from '\.\/gl\.js\?v=1'/.test(src)&&src.length<460000&&src.includes("import('./sweat.js?v=2')")&&+((swj.match(/thedesk-shell-v(\d+)/)||[])[1])>=145,v);
+  T('phones load it: app.js v143+, app.css and sweat.js bumped, new shell cache',v>=143&&swj.includes(`'app.js?v=${v}'`)&&/app\.css\?v=(8[6-9]|9\d|\d{3})/.test(ix)&&swj.includes("'sweat.js?v=2'")&&swj.includes("'gl.js?v=1'")&&/from '\.\/gl\.js\?v=1'/.test(src)&&src.length<460000&&src.includes("import('./sweat.js?v=2')")&&+((swj.match(/thedesk-shell-v(\d+)/)||[])[1])>=146,v);
   console.log(`${pass} pass / ${fail} fail`);process.exit(fail?1:0);})();
