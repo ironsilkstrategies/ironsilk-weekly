@@ -13,7 +13,8 @@ import * as F3 from './free3.mjs';   /* v3.3.2 · the daily Free 3 promo post (f
 import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widgets read the public card from the chat worker */
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
 import * as Clip from './clip.mjs';   /* Dec 7 · every picture post goes out as a video of that card (clip.mjs); the photo stays as the fallback */
-import * as PV from './proof.mjs';   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
+import * as PV from './proof.mjs';
+import * as Cl from './clips.mjs';   /* Dec 24 · the narrated Best 3 videos (reads-run.mjs makes them, the unlock posts them) */   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
 const env = process.env;
 const REPO = env.GITHUB_REPOSITORY, GH = env.GITHUB_TOKEN, TG = (env.TG_BOT_TOKEN || '').trim(), KEY = (env.AUTOPILOT_KEY || '').trim();
 const BRANCH = 'autopilot-state', FILE = 'tg.enc';
@@ -597,7 +598,18 @@ export async function runPublic(p, deps) { const T = deps?.tg || tg; const now =
   const send = (text, card, kind) => sendPublic(dests, T, deps, text, card, kind);
   const day = (p.pub && p.pub.day) || DAYFMT(p.d);
   /* unlocks */
-  const open = legs.filter(l => l.unlockAt && now >= l.unlockAt && !p.sent['unlock|' + l.k] && !p.st[l.k]);
+  let open = legs.filter(l => l.unlockAt && now >= l.unlockAt && !p.sent['unlock|' + l.k] && !p.st[l.k]);
+  /* Dec 24 · THE READS: a Best 3 pick whose narrated video is on the clip shelf goes out on its own, with that video (and to the
+     Facebook and Instagram Stories); everything else unlocks exactly as before */
+  if (open.length && !beta) { const shelf = await readsShelf(deps);
+    for (const l of open.filter(x => x.kind === 'Best 3' && shelf && shelf.by[x.k])) { const it = shelf.by[l.k], late = isFinite(Date.parse(l.start || '')) && now >= Date.parse(l.start);
+      const txt = [`🔓 <b>UNLOCKED — TheDesk · ${esc(day)}</b>`, `${KIND[l.kind] || l.kind} #${l.n || 1}: <b>${esc(l.label)}</b>${l.game ? ' · ' + (EM[l.sp] || '') + ' ' + esc(l.game) : ''}${l.start ? ' · ' + tStr(l.start) : ''}${late ? ' · <i>underway</i>' : ''}`,
+        `🎙 Read by ${esc(it.narrator || 'the desk')}: who, what, when, where, who's out and why.`, '', late ? '<i>Locked before the game. This post is late: the game has already started. Graded at the final.</i>' : '<i>Locked before the game, posted 30 minutes before the start. Graded at the final.</i>'].join('\n');
+      const card = { kicker: 'Unlocked · ' + day, title: l.kind, sub: l.game ? l.game + (l.start ? ' · ' + tStr(l.start) : '') : '', rows: [{ label: l.label, meta: `${l.kind} #${l.n || 1}` }] };
+      const img = await readsImg(card, it, deps); if (!img) continue;
+      const res = await sendPublic(dests, T, deps, txt, card, 'unlock', img, { story: true });
+      if (res) { p.sent['unlock|' + l.k] = 1; acted++; try { await (deps?.readsNote || ((k, r) => Cl.noteStatus(REPO, GH, k, r)))(l.k, { tg: dests.length ? true : 'skip', ...(LAST_MIRROR || {}) }); } catch (e) { log('reads: status note', e.message || e); } } }
+    open = open.filter(l => !p.sent['unlock|' + l.k]); }
   if (open.length) {
     /* v2.35 · an unlock that goes out after its game has started says so — the post never claims a time it missed */
     const late = l => { const t = Date.parse(l.start || ''); return isFinite(t) && now >= t; };
@@ -686,8 +698,19 @@ export async function runSpotlights(state, p, today, deps) { const mode = String
     if (await sendPublic(dests, T, deps, text, card, 'spotlight')) { p.sent[key] = 1; acted++; log('spotlight ·', s.tag, '·', s.c.name); } }
   return acted; }
 /* the public posts' one way out: Telegram first (picture + words), then the other outlets once Telegram has it */
-async function sendPublic(dests, T, deps, text, card, kind, pic) { const img = pic || await picOf(card, deps); let ok = false; for (const c of dests) ok = (await say(T, c, text, img, deps)) || ok;
-  if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind }); if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); } return ok; }
+let LAST_MIRROR = null;
+async function sendPublic(dests, T, deps, text, card, kind, pic, opt) { const img = pic || await picOf(card, deps); let ok = false; for (const c of dests) ok = (await say(T, c, text, img, deps)) || ok; LAST_MIRROR = null;
+  if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind, ...(opt || {}) }); LAST_MIRROR = { fb: m.fb, ig: m.ig, th: m.th, fbStory: m.fbStory, igStory: m.igStory }; if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); } return ok; }
+/* Dec 24 · the clip shelf (clips.mjs): today's narrated reads, by leg key. A test hands in its own (deps.reads) or none */
+let SHELF = null;
+async function readsShelf(deps) { if (deps) return deps.reads || null; if (/^(off|no|false|0)$/i.test(String(env.READS || '').trim())) return null;
+  if (SHELF && Date.now() - SHELF.at < 4 * 60e3) return SHELF; const ix = await Cl.readJSON(REPO, GH, 'reads/index.json').catch(() => null);
+  SHELF = { at: Date.now(), by: Object.fromEntries(((ix && ix.items) || []).filter(x => x && x.key && x.path).map(x => [x.key, x])) }; return SHELF; }
+/* the unlock card's picture (Telegram's caption photo and every outlet's fallback) carrying the read as its video */
+async function readsImg(card, it, deps) { if (deps) return deps.readsImg ? deps.readsImg(card, it) : null; let mp4 = null; try { mp4 = await Cl.readBytes(REPO, GH, it.path); } catch (e) { mp4 = null; }
+  if (!mp4 || mp4.length < 50e3) { log('reads: the video for', it.game, 'couldn\'t be read'); return null; }
+  let img = null; try { img = await Soc.renderCard(card); } catch (e) { img = null; } if (!img) return null;
+  return Object.assign(img, { mp4, music: it.credit ? { line: it.credit, label: it.track } : null, w: 1080, h: 1920 }); }
 /* ── v2.99 · THE MEGAPHONE: one post every 30 minutes in posting hours (megaphone.mjs says what and why) ── */
 const FEEDS_RAW = () => `https://raw.githubusercontent.com/${REPO || 'ironsilkstrategies/ironsilk-weekly'}/feeds/`;
 let FEEDS = null;
@@ -1053,6 +1076,8 @@ export async function relayNext(state, deps) { if ((env.RELAY || '') === 'off') 
 /* the slate day turns over at 5 AM Central — a game ending after midnight still belongs to its day */
 export function chicagoDay(now) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date((now || Date.now()) - 5 * 36e5)); }
 export { decrypt, encrypt, gradePick, gradeProp };
+/* Dec 24 · the card as handed over (this repo's copy), for reads-run.mjs */
+export async function readCard() { const c = await readStateAt(REPO); return c && c.state; }
 /* v2.98 · the worker's own memory for Threads: its refreshed token, encrypted, in social.enc on the state branch of
    this repo only — never in the card, never in the site's copy, so it never reaches the phone or the public page */
 const SOCFILE = 'social.enc';

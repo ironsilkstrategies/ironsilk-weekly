@@ -95,3 +95,4 @@ jobs:
           GDRIVE_FOLDER: ${{ vars.GDRIVE_FOLDER }}     # the Drive folder the tracks come from (Chris's Production folder when unset)
           VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}         # the same switches as the daily video: pin a track, "random", or "off" for no music
           VIDEO_SFX: ${{ vars.VIDEO_SFX }}             # "off" drops the machine sounds
+          READS: ${{ vars.READS }}                     # Dec 24 · the narrated Best 3 reads at each unlock, with Facebook and Instagram Stories (reads-video.yml makes them) — "off" stops them

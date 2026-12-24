@@ -174,6 +174,23 @@ export async function igSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps
   const N = vurl ? 10 : 4; await w(vurl ? 12000 : 3000);
   for (let i = 0; i < N; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (!s && igLimited(deps)) return false; if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log(vurl ? 'instagram: the reel was refused' : 'instagram: the picture was refused'); return false; } if (vurl && i === N - 1) { log('instagram: the reel was still processing'); return false; } await w(vurl ? 6000 : 3000); }
   const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', caption.split('\n')[0].slice(0, 70)); else igLimited(deps); return !!p; }
+/* Dec 24 · THE STORIES. Chris: "eventually I want it to share from Facebook to the instagram account so it doesn't cost us money to
+   share it there in the stories". Facebook's own share-to-Instagram switch doesn't cover posts a robot makes, so the robot posts
+   both Stories itself, free, with the page's own token: the page's Story (Facebook's video stories: start, upload the file, finish)
+   and Instagram's Story (the same public copy of the page video that its Reel fetches). Only posts that ask (opt.story) go: today
+   the narrated Best 3 reads. A Story that won't take never stops the feed post. */
+export async function fbStory(img, deps) { const c = cfg(deps).fb; if (!c.page || !c.tok || !img || !img.mp4) return false; const F = deps?.fetch || fetch; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  const st = await call(F, `${G}/${encodeURIComponent(c.page)}/video_stories`, new URLSearchParams({ upload_phase: 'start', access_token: c.tok }), [c.tok], 'facebook story'); if (!st || !st.video_id || !st.upload_url) return false;
+  try { const r = await F(st.upload_url, { method: 'POST', headers: { Authorization: `OAuth ${c.tok}`, offset: '0', file_size: String(img.mp4.length) }, body: img.mp4 }); if (!r.ok) { log('facebook story: the upload was refused', r.status); return false; } }
+  catch (e) { log('facebook story: upload', String(e && e.message || e).slice(0, 60)); return false; }
+  const fin = await call(F, `${G}/${encodeURIComponent(c.page)}/video_stories`, new URLSearchParams({ upload_phase: 'finish', video_id: st.video_id, access_token: c.tok }), [c.tok], 'facebook story');
+  if (fin && (fin.success || fin.post_id)) { log('facebook ✓ story'); return true; } return false; }
+export async function igStory(vurl, deps) { const c = cfg(deps).ig; if (!c.user || !c.tok || !vurl) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram story: resting (Meta\'s request limit) — skipped'); return false; }
+  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams({ media_type: 'STORIES', video_url: vurl, access_token: c.tok }), [c.tok], 'instagram story'); if (!m || !m.id) { igLimited(deps); return false; }
+  await w(10000); for (let i = 0; i < 10; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram story status');
+    if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log('instagram: the story was refused'); return false; } if (i === 9) { log('instagram: the story was still processing'); return false; } await w(6000); }
+  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram story publish'); if (p) log('instagram ✓ story'); else igLimited(deps); return !!p; }
 /* Threads: the picture and the words (500 characters), or the words alone */
 export async function thSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).th; if (!c.tok) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const B = 'https://graph.threads.net/v1.0';
   const tail = (opt && opt.bare ? '' : `\n\n📲 ${appUrl(deps)}`) + (vurl && opt && opt.credit ? `\n${opt.credit}` : ''); const text = cut(plain(html), 495 - tail.length) + tail;
@@ -213,7 +230,7 @@ export async function mirror(html, img, deps, opt = {}, done = {}) { const out =
   const vid = !!(img && img.mp4), credit = creditOf(img);
   /* Dec 7 · a video post: Facebook's copy of the video is what Instagram (as a Reel) and Threads fetch; if that can't be had, they
      get the photo (an unpublished page photo's address), and Threads the words if even that fails */
-  const needUrl = vid && opt.only !== 'fb' && ((on(deps, 'ig') && !done.ig && igWants(opt.kind, deps)) || (on(deps, 'th') && !done.th));
+  const needUrl = vid && opt.only !== 'fb' && ((on(deps, 'ig') && ((!done.ig && igWants(opt.kind, deps)) || (opt.story && !done.igStory))) || (on(deps, 'th') && !done.th));
   if (on(deps, 'fb') && !done.fb) { const r = await fbSend(html, img, deps, { ...opt, needUrl }); out.fb = !!r; url = (r && r.url) || null; vurl = (r && r.vurl) || null; out.fbId = (r && r.id) || null; if (r && r.video) out.video = true; }
   if (opt.only === 'fb') return out;   /* v2.99 · a Facebook-only post (the reactions goal lives there) */
   let picUrl = url; const pic = async () => picUrl || (picUrl = vid && on(deps, 'fb') ? await fbPicUrl(img, deps) : null);
@@ -225,4 +242,6 @@ export async function mirror(html, img, deps, opt = {}, done = {}) { const out =
     : (done.fb || !on(deps, 'fb') || (out.fb && !img)) ? 'skip' : false;
   if (on(deps, 'th') && !done.th) out.th = vurl ? ((await thSend(html, null, deps, vo, vurl)) || await thSend(html, await pic(), deps, opt)) : await thSend(html, url || (vid ? await pic() : null), deps, opt);
   if (on(deps, 'x') && !done.x) out.x = xWants(opt.kind, deps) ? await xSend(html, deps, opt) : 'skip';
+  /* Dec 24 · the Stories, after the feed posts (opt.story: the narrated reads) */
+  if (opt.story && vid) { if (on(deps, 'fb') && !done.fbStory) out.fbStory = await fbStory(img, deps); if (on(deps, 'ig') && !done.igStory) out.igStory = vurl ? await igStory(vurl, deps) : false; }
   return out; }
