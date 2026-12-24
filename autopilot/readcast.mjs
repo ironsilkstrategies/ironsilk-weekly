@@ -99,7 +99,7 @@ function writeWav(f, x, sr) { const n = x.length, b = Buffer.alloc(44 + n * 2); 
 
 /* ── the plan: segment times come from the voice (or, with no voice, from the words at 160 a minute) ── */
 /* who reads it: the lifelike narrator of the pick's side when it has a portrait, else the drawn city mascot */
-export function castOf(r, env = process.env) { const t = pickWords(r).side === 'a' ? r.away : r.home; return Nr.narratorOf(r.sp, t.ab, env) || Mz.mascotOf(r.sp, t.ab, t.city); }
+export function castOf(r, env = process.env) { const t = pickWords(r).side === 'a' ? r.away : r.home; return Nr.narratorOf(r.sp, t.name, env) || Mz.mascotOf(r.sp, t.ab, t.city); }
 export function plan(spec, lens) { const reads = (spec.reads || []).slice(0, MAX_READS), at0 = { call: 0 }, R = [];
   let t = PACE.call, q = 0;
   reads.forEach((r, i) => { const segs = script(r, i, reads.length).map(s => { const secs = lens ? (lens[q++] || 0) : 0;
