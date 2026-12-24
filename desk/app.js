@@ -6,6 +6,7 @@ import { pickCard, cardApi } from './card.js?v=4';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
+import { pbxSection } from './pbox.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -1128,7 +1129,7 @@ function gameHtml(g, i) {
     if (g.venue) rows.push(['Where', esc(g.venue)]);
     if (g.note) rows.push(['In the news', esc(g.note)]);
     const bp = b ? boardPicksHtml(b, F, heavy, true) : '', wo = b ? whoOnHtml(b) : '';
-    more = `<div class="g-more">${ddBtns(g)}${bp ? `<div class="g-sec"><h4>The desk’s colored picks</h4>${bp}</div>` : ''}${wo ? `<div class="g-sec"><h4>Who’s with it, who’s against it</h4><p class="g-note">Every character’s call, how sure it is${g.b && g.b.sc ? ' and the final score it calls' : ''}. 👑 marks the character ranked #1 in that kind of bet (it has the say); 🧊 marks the worst (it shouldn’t have one).</p>${wo}</div>` : ''}${b && b.half ? `<div class="g-sec"><h4>The ${halfTag(b.sp)}</h4><p class="g-note">Every character’s ${halfTag(b.sp)} call from its own read, with its record on that kind of bet. None is official until a character proves it there: 20+ graded, 57%+, in profit and 70% sure.</p>${halfOnHtml(b)}</div>` : ''}${fcGameHtml(b)}${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}
+    more = `<div class="g-more">${ddBtns(g)}${bp ? `<div class="g-sec"><h4>The desk’s colored picks</h4>${bp}</div>` : ''}${wo ? `<div class="g-sec"><h4>Who’s with it, who’s against it</h4><p class="g-note">Every character’s call, how sure it is${g.b && g.b.sc ? ' and the final score it calls' : ''}. 👑 marks the character ranked #1 in that kind of bet (it has the say); 🧊 marks the worst (it shouldn’t have one).</p>${wo}</div>` : ''}${pbxSection(g, b, castOf, propsAll)}${b && b.half ? `<div class="g-sec"><h4>The ${halfTag(b.sp)}</h4><p class="g-note">Every character’s ${halfTag(b.sp)} call from its own read, with its record on that kind of bet. None is official until a character proves it there: 20+ graded, 57%+, in profit and 70% sure.</p>${halfOnHtml(b)}</div>` : ''}${fcGameHtml(b)}${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}
       ${g.q && g.q.title ? `<div class="ask"><b>${esc(g.q.title)}</b><span>${esc((g.q.opts || []).join(' or '))}? Make your case in the members’ chat.</span><button type="button" class="btn foil" data-go="chat">Open the chat</button></div>` : ''}</div>`;
   }
   return `<div class="game ${(i || 0) % 2 ? 'zb' : 'za'}${open ? ' g-open' : ''}${b && b.picks && b.picks.length ? ' g-has' : ''}"><button type="button" data-act="game" data-k="${esc(g.k)}" aria-expanded="${open}">${t}
