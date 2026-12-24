@@ -18,6 +18,7 @@ import { fbHook, Inbox } from './fb-inbox.mjs';
 import { Push, pushKeyOf } from './push-do.mjs';
 import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';
 import { keyOk, whopFetch, whopRead, whopKeep, vipOf, whopDue, whopDueOne, whList, whopSync, accessOf, paidOf, yearOf, WHOP_OK } from './whop-lib.mjs';
+import { gwClean, gwEnter, gwDraw, gwPublic, cryptoRnd } from './gw-lib.mjs';   /* v3.5.106 · the Monthly Drop, a free merch drawing */
 import { cardClean, cardFor, CARD_KEYS } from './card-lib.mjs';   /* v3.5.50 · each Whop plan opens its own part of the members' card */   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
 /* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
 const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
@@ -328,6 +329,7 @@ export class Accounts {
       if (req.method === 'GET' && p === '/acct/lgs') return this.lgsList(H);
       if (req.method === 'GET' && p === '/acct/lgs/one') return this.lgsOne(String(url.searchParams.get('id') || ''), H);
       if (req.method === 'GET' && p === '/acct/u') return this.profile(String(url.searchParams.get('name') || ''), H);
+      if (req.method === 'GET' && p === '/acct/gw') return json(gwPublic(await this.ctx.storage.get('gw'), this.now()), 200, H);   /* v3.5.106 · the Monthly Drop */
       if (req.method === 'GET' && p === '/acct/dr') return this.drList(H);
       if (req.method === 'GET' && p === '/acct/dr/one') return this.drOne(String(url.searchParams.get('id') || ''), H);
       if (req.method !== 'POST') return json({ error: 'not found' }, 404, H);
@@ -341,6 +343,9 @@ export class Accounts {
       if (p === '/acct/card/own') return this.cardOwn(b, H);   /* v3.5.54 · the members' card, straight from the machine */
       const s = await this.pass(b.token); if (!s) return json({ error: 'sign in first' }, 401, H);
       if (p === '/acct/me') return this.me(s, H);
+      if (p === '/acct/gw') return this.gwMine(s, H);
+      if (p === '/acct/gw/enter') return this.gwIn(s, b, H);
+      if (p === '/acct/gw/admin') return s.owner ? this.gwAdmin(s, b, H) : json({ error: 'owner only' }, 403, H);
       if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
       if (p === '/acct/card') return this.card(s, H);
       if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name, ...(u.owner ? { owner: true } : {}) }, 200, H); }
@@ -724,6 +729,35 @@ export class Accounts {
   async drPay(R, E) { const rows = drRank(R.players.map(p => ({ key: p.key, name: p.name, joined: p.at, ...(E[p.key] || { bal: R.bank, w: 0, l: 0, p: 0 }) }))), top = rows[0], winners = rows.filter(r => r.bal === top.bal), share = winners.length ? r2((R.pot || 0) / winners.length) : 0;
     for (const r of rows) { const win = winners.includes(r); await this.award(r.key, (win ? DR_XP_WIN : 0) + DR_XP_PLAY, win ? share : 0, `${win ? '🏆' : '🧩'} ${R.name}: ${win ? 'won' : '#' + (rows.indexOf(r) + 1)}`); }
     R.paid = true; R.final = this.now(); R.results = rows.map((r, i) => ({ name: r.name, bal: r.bal, w: r.w || 0, l: r.l || 0, p: r.p || 0, place: winners.includes(r) ? 1 : i + 1, prize: winners.includes(r) ? share : 0, roster: (R.rosters || {})[r.key] || [] })); await this.ctx.storage.put('R:' + R.did, R); this._dr = null; }
+  /* v3.5.106 · THE MONTHLY DROP (chat/gw-lib.mjs). A free merch drawing: one entry per person, the same for a free account and a paid one.
+     "Keep me in" (u.gwAuto) enters the member in every drawing that opens until they turn it off. The owner opens a drawing, keys in email
+     entries, and draws; each winner hears it in their inbox, and the owner answers there with the merch claim link. Never tied to picks or D$. */
+  async gwMine(s, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H);
+    const G = await S.get('gw'), now = this.now(); if (G && u.gwAuto && G.status === 'open' && !G.entries[s.key] && gwEnter(G, s.key, 'app', now, u.name).ok) await S.put('gw', G);
+    return json({ ...gwPublic(G, now, s.key), auto: !!u.gwAuto, hist: ((await S.get('gwh')) || []).slice(0, 6).map(h => gwPublic(h, now)) }, 200, H); }
+  async gwIn(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key), now = this.now(); if (!u) return json({ error: 'sign in first' }, 401, H);
+    if (u.owner) return json({ error: 'the owner runs the drawing and can’t enter it' }, 400, H);
+    if (b.ok !== true) return json({ error: 'confirm you’re 21 or older and a US resident, and that you’ve read the rules' }, 400, H);
+    if (typeof b.auto === 'boolean' && b.auto !== !!u.gwAuto) { u.gwAuto = b.auto; await S.put('u:' + s.key, u); }
+    const G = await S.get('gw'); if (!G) return json({ error: 'no drawing is open right now', auto: !!u.gwAuto }, 404, H);
+    const r = gwEnter(G, s.key, 'app', now, u.name); if (r.error) return json({ error: r.error, auto: !!u.gwAuto }, 409, H); if (r.ok) await S.put('gw', G);
+    return json({ ...gwPublic(G, now, s.key), auto: !!u.gwAuto }, 200, H); }
+  async gwAdmin(s, b, H) { const S = this.ctx.storage, now = this.now(), op = String(b.op || ''); let G = await S.get('gw');
+    if (op === 'open') { if (G && G.status === 'open') return json({ error: 'a drawing is already open' }, 409, H); const N = gwClean(b, now); if (N.error) return json({ error: N.error }, 400, H);
+      if (G) await S.put('gwh', [G, ...((await S.get('gwh')) || [])].slice(0, 24)); G = N;
+      for (const [k, u] of await S.list({ prefix: 'u:' })) if (u && u.gwAuto && !u.owner) gwEnter(G, k.slice(2), 'app', Math.max(now, G.opens), u.name);
+      await S.put('gw', G); return json({ ok: true, gw: gwPublic(G, now) }, 200, H); }
+    if (!G) return json({ error: 'no drawing yet' }, 404, H);
+    if (op === 'add') { const e = String(b.email || '').trim().toLowerCase(); if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e)) return json({ error: 'that email doesn’t look right' }, 400, H);
+      const r = gwEnter(G, 'e:' + e, 'email', now, String(b.name || '').slice(0, 40)); if (r.error) return json({ error: r.error }, 409, H); await S.put('gw', G); return json({ ok: true, already: !!r.already, n: Object.keys(G.entries).length }, 200, H); }
+    if (op === 'draw') { const r = gwDraw(G, cryptoRnd, now); if (r.error) return json({ error: r.error }, 409, H); await S.put('gw', G);
+      for (const w of G.winners) { if (w.key.startsWith('e:')) continue; const t = (await S.get('ib:' + w.key)) || { name: w.name, msgs: [], unread: 0, uread: 0 };
+        t.msgs.push({ from: 'desk', text: `🎁 You won ${w.prize} in ${G.title}. Reply here within 7 days to claim it, and the desk will send your free claim link. You pick the size and enter your address on the claim page; nothing to pay.`, t: now, gw: G.id });
+        t.msgs = t.msgs.slice(-200); t.uread = (t.uread || 0) + 1; t.last = now; await S.put('ib:' + w.key, t); }
+      return json({ ok: true, pool: G.pool, winners: G.winners.map(w => ({ name: w.name, email: w.key.startsWith('e:') ? w.key.slice(2) : '', prize: w.prize })) }, 200, H); }
+    if (op === 'list') return json({ ...gwPublic(G, now), entries: Object.entries(G.entries).map(([k, e]) => ({ who: k.startsWith('e:') ? k.slice(2) : e.name, src: e.src, at: e.at })), winners: (G.winners || []).map(w => ({ name: w.name, email: w.key.startsWith('e:') ? w.key.slice(2) : '', prize: w.prize })) }, 200, H);
+    if (op === 'cancel') { if (G.status !== 'open') return json({ error: 'only an open drawing can be called off' }, 409, H); G.status = 'off'; await S.put('gw', G); return json({ ok: true }, 200, H); }
+    return json({ error: 'unknown op' }, 400, H); }
   /* ── the subscriber inbox: members write to the desk, the desk writes back (one thread per member) ── */
   async inboxSend(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); if (s.owner) return json({ error: 'reply from the admin inbox' }, 400, H);
     const text = clean(String(b.text || '').replace(/[<>]/g, '').trim()).slice(0, 1000); if (text.length < 2) return json({ error: 'write a message' }, 400, H);

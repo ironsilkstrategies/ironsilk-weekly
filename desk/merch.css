@@ -1,0 +1,42 @@
+/* v139 · The Desk Shop and The Monthly Drop: the counter's gold on the felt */
+.mx-hero{position:relative;padding:8px 0 4px}
+.mx-hero::before{content:"";position:absolute;inset:-30px -16px auto;height:280px;z-index:-1;background:radial-gradient(60% 70% at 30% 20%,rgba(242,208,103,.22),transparent 70%),radial-gradient(50% 60% at 85% 0%,rgba(229,72,77,.12),transparent 70%);pointer-events:none}
+.mx-hero.drop::before{background:radial-gradient(60% 70% at 70% 10%,rgba(242,208,103,.26),transparent 70%),radial-gradient(40% 50% at 10% 30%,rgba(22,115,74,.35),transparent 70%)}
+.mx-kick{margin:18px 0 0;font:800 13px/1 var(--text);letter-spacing:.24em;text-transform:uppercase;color:var(--foil)}
+.mx-foil{background:linear-gradient(180deg,var(--foil-hi),var(--foil) 42%,var(--brass) 70%,#8a6512);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6)) drop-shadow(0 16px 26px rgba(0,0,0,.5));animation:mxSheen 6s ease-in-out infinite;background-size:100% 220%}
+@keyframes mxSheen{0%,100%{background-position:0 0}50%{background-position:0 100%}}
+.mx-dropstrip{appearance:none;cursor:pointer;width:100%;display:flex;align-items:center;gap:14px;margin:20px 0 6px;padding:16px 18px;border:0;border-radius:16px;text-align:left;color:var(--ink);background:linear-gradient(115deg,var(--foil-hi),var(--foil) 40%,var(--brass));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #73540f,0 18px 30px rgba(0,0,0,.4);position:relative;overflow:hidden}
+.mx-dropstrip::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-120%);animation:mxGlint 4.5s ease-in-out infinite}
+@keyframes mxGlint{0%,55%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+.mx-dropstrip b{display:block;font:900 22px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}.mx-dropstrip small{display:block;margin-top:4px;font:600 13.5px/1.3 var(--text);color:rgba(21,19,15,.75)}
+.mx-gift{font-size:30px}.mx-go{margin-left:auto;font:800 15px/1 var(--text);white-space:nowrap}
+.mx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:22px 0}
+.mx-card{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#101a14,#06110b);box-shadow:inset 0 0 0 1px rgba(242,208,103,.22),0 18px 34px rgba(0,0,0,.45);transition:transform .35s var(--spring,ease),box-shadow .35s}
+.mx-card:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:inset 0 0 0 1.5px rgba(242,208,103,.6),0 26px 44px rgba(0,0,0,.55)}
+.mx-card.hot{box-shadow:inset 0 0 0 1.5px rgba(242,208,103,.7),0 0 0 1px rgba(0,0,0,.4),0 22px 44px rgba(196,147,42,.25)}
+.mx-shot{position:relative;aspect-ratio:1}.mx-shot img{display:block;width:100%;height:100%;object-fit:cover}
+.mx-tag,.mx-hot{position:absolute;top:12px;padding:5px 9px 4px;border-radius:6px;font:800 11px/1 var(--display);letter-spacing:.16em;text-transform:uppercase}
+.mx-tag{right:12px;color:var(--foil);background:rgba(6,25,15,.72);box-shadow:inset 0 0 0 1px rgba(242,208,103,.4)}
+.mx-hot{left:12px;color:var(--ink);background:linear-gradient(180deg,var(--foil-hi),var(--foil))}
+.mx-body{padding:14px 16px 16px}.mx-body h3{margin:0;font:900 25px/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.mx-body p{margin:6px 0 12px;color:var(--cream-2);font-size:14px;line-height:1.4;min-height:2.8em}
+.mx-buy{display:flex;align-items:center;justify-content:space-between;gap:10px}.mx-buy b{font:900 30px/1 var(--display);color:var(--foil)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}.btn[aria-disabled="true"]{opacity:.7;cursor:default}
+.mx-fine{margin:18px 0}
+.mx-clock{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px}
+.mx-clock>div{padding:14px 12px;border-radius:14px;background:rgba(6,25,15,.5);box-shadow:inset 0 0 0 1px rgba(242,208,103,.25);text-align:center}
+.mx-clock span{display:block;font:700 11.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--cream-3)}.mx-clock b{display:block;margin-top:6px;font:900 30px/1 var(--display);color:var(--foil)}
+.mx-prizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0 0 16px}
+.mx-prize{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:linear-gradient(90deg,rgba(242,208,103,.14),rgba(6,25,15,.35));box-shadow:inset 0 0 0 1px rgba(242,208,103,.25)}
+.mx-prize img{width:76px;height:76px;border-radius:10px;object-fit:cover}.mx-prize b{display:block;font:850 20px/1.05 var(--display);text-transform:uppercase}.mx-prize small{color:var(--cream-2)}
+.mx-enter,.mx-own{padding:18px 18px 16px}
+.mx-enter{margin:8px 0 18px}.mx-enter b{font:900 24px/1 var(--display);text-transform:uppercase}.mx-enter p{margin:6px 0 10px}
+.mx-enter.in{box-shadow:inset 0 0 0 2px var(--win)}
+.mx-chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px;line-height:1.35;cursor:pointer}.mx-chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--brass)}
+.mx-won{margin:10px 0 16px;padding:14px 16px;border-radius:14px;color:var(--ink);background:linear-gradient(115deg,var(--foil-hi),var(--foil))}
+.mx-wins{display:flex;flex-wrap:wrap;gap:10px}.mx-wins>div{padding:10px 14px;border-radius:12px;background:rgba(6,25,15,.5);box-shadow:inset 0 0 0 1px rgba(242,208,103,.3)}
+.mx-wins b{display:block;font:850 20px/1 var(--display);color:var(--foil)}.mx-wins small{color:var(--cream-2)}
+.mx-past{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px solid rgba(243,238,223,.12)}.mx-past span{color:var(--cream-2)}
+.mx-own{margin:28px 0}.mx-own .row{margin:8px 0}.mx-in{min-height:42px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--rule);font:500 15px/1.3 var(--text);background:#fff;color:var(--ink);width:100%;margin:6px 0}
+.mx-own .row .mx-in{flex:1 1 180px;width:auto;margin:0}.mx-lbl{display:block;font-size:13px;margin-top:6px}.mx-adm{margin-top:10px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.mx-foil,.mx-dropstrip::after{animation:none}.mx-card{transition:none}}
