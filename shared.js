@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261224g',DESK_VER='3.5.106';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261224h',DESK_VER='3.5.107';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -16850,8 +16850,8 @@ function bestPublicCardHtml(S,opts){opts=opts||{};const em={mlb:'⚾',nfl:'🏈'
     return`<div class="b3-row"><div class="b3-n">${i+1}</div><div style="flex:1;min-width:0">
       <div class="b3-pick">${txtEsc(pkShow(x,true))} <span class="b3-price">${x.price>0?'+':''}${x.price}</span>${res(x)}</div>
       <div class="b3-meta">${em[x.sp]||''} ${(x.sp||'').toUpperCase()} · ${esc(x.game)}${t(x)?' · '+t(x):''}</div>
-      <div class="b3-meta">${x.spread?'<b style="color:#7dd3fc">🌐 spread pick · below the official bar</b> · ':''}${(()=>{try{return typeof b3How==='function'&&b3How({...x,d:S.d})==='cp'?'<b style="color:#f59e0b">🥊 Counter-punch</b> · ':'';}catch(e){return'';}})()}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div></div>
-      <div class="b3-pct">${Math.round(x.p*100)}%<div class="b3-pl">to hit</div></div></div>`;}).join('');
+      <div class="b3-meta">${x.spread?`<b style="color:#7dd3fc">${txtEsc(typeof b3SpreadTxt==='function'?b3SpreadTxt({...x,d:S.d}):'🌐 spread pick · below the official bar')}</b> · `:''}${(()=>{try{return typeof b3How==='function'&&b3How({...x,d:S.d})==='cp'?'<b style="color:#f59e0b">🥊 Counter-punch</b> · ':'';}catch(e){return'';}})()}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${x.sns&&typeof snsTag==='function'?`<b style="color:var(--gold)">${txtEsc(snsTag(x))}</b> · `:(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div>${(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>
+      <div class="b3-pct">${Math.round((x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:S.d}):x.p)*100)}%<div class="b3-pl">${x.spread?'market':'to hit'}</div></div></div>`;}).join('');
   const empty=`<div class="rc-empty-slot">${S.locked?'No play cleared the bar today — we don\'t force picks.':(S.why3&&S.why3.total?'Nothing clears the bar yet — still checking as lines move.':'Builds from today\'s boards — open each sport once.')}</div>`;
   return`<div class="recapwrap" id="${opts.id||'bestShareTarget'}"><div class="recapcard">
     <style>.b3-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}

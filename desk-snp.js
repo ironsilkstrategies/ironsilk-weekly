@@ -21,11 +21,12 @@ function snpBadge(v,c){try{const L=sigLaneOf(v,c);return L&&L.badge||null;}catch
 function snpOf(x,sp){const c={sp:x.sp||sp,m:x.m||x.market,sd:x.sd||x.side,price:x.price,line:x.line};
   return[...new Set(x.confBy||[])].filter(v=>snpBadge(v,c)==='sniper');}
 /* best3Pool hands its ranked pool here; null keeps the old pick (before SNB_FROM) */
-function snpSelect(pool,rk){if(!snbOn())return null;pool.forEach(x=>{x.snp=snpOf(x);x.fill=!x.snp.length;});
+function snpSelect(pool,rk){if(!snbOn())return null;pool.forEach(x=>{x.snp=x.sns?[...new Set([...(x.snp||[]),...snpOf(x)])]:snpOf(x);x.fill=!x.snp.length;});
   const u=new Set(),per=new Set(),out=[];
   const take=(L,one)=>{for(const x of L){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k)||one&&per.has(x.sp))continue;u.add(k);per.add(x.sp);out.push(x);}};
-  const S=pool.filter(x=>!x.fill),F=pool.filter(x=>x.fill);take(S,true);take(S,false);take(F,true);take(F,false);
-  out.sort((a,b)=>(a.fill-b.fill)||rk(a,b));return out;}
+  /* v3.5.107 · a 🎯🎯 Sniper pair seats first, then a single Sniper, then the fill */
+  const P=pool.filter(x=>x.sns),S=pool.filter(x=>!x.fill&&!x.sns),F=pool.filter(x=>x.fill&&!x.sns);take(P,true);take(P,false);take(S,true);take(S,false);take(F,true);take(F,false);
+  out.sort((a,b)=>(!!b.sns-!!a.sns)||(a.fill-b.fill)||rk(a,b));return out;}
 /* a main pick that came in another way (the 🌐 spread, a kept seat) and has no Sniper is a fill */
 function snpMark(L,d){if(!snbOn(d))return L;(L||[]).forEach(x=>{if(!Array.isArray(x.snp))x.snp=snpOf(x);x.fill=!x.snp.length;});return L;}
 
@@ -84,3 +85,4 @@ function sncLogHtml(){try{const S=sncState();const e=typeof txtEsc==='function'?
 if(typeof window!=='undefined'&&!window.__SNC_WIRED__){window.__SNC_WIRED__=1;
   if(typeof engineRoomHtml==='function'){const ER3=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=sncLogHtml();}catch(e){}return ER3()+h;};}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>setTimeout(()=>{sncTick().catch(()=>{});},190e3));setInterval(()=>{sncTick().catch(()=>{});},30*60e3);}}
+

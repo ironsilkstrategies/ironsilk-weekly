@@ -67,6 +67,12 @@ function stampHtml(x, key) {
 }
 
 /* one card. opt: no, mini, noRead, label, plain, sub, vip, cta */
+/* v135+ · Dec 24: three numbers on a pick: the market's chance (what the bar tests), the lead character's own, and its history read */
+function threeHtml(t) {
+  if (!t || t.mkt == null) return '';
+  const pc = p => (p == null ? '—' : Math.round(p * 100) + '%'), up = t.hist - t.mkt, tone = up >= 0.02 ? ' up' : up <= -0.02 ? ' dn' : '';
+  return `<div class="pc-three"><span class="t3 mk">Market <b>${pc(t.mkt)}</b></span><span class="t3 own">${esc(String(t.who || '').replace(/^The /, ''))} <b>${pc(t.own)}</b></span><span class="t3 hi${tone}">History <b>${pc(t.hist)}</b></span></div>`;
+}
 export function pickCard(x0, i, key, opt = {}) {
   const no = opt.no || `No. ${i + 1}`, lg = A.LEAGUE[x0.sp] || String(x0.sp || '').toUpperCase();
   if (x0.hidden) {
@@ -97,6 +103,6 @@ export function pickCard(x0, i, key, opt = {}) {
     <div class="slip-head"><span>${esc(no)}</span><span class="pc-sp">${esc(lg)}${sub ? `<i> · ${esc(sub)}</i>` : ''}</span></div>
     <div class="slip-main pc-main${graded ? ' stamped' : ''}">${when}
       <div class="pc-top"><div class="pc-pk"><h3 class="pick" style="--n:${n}">${esc(label)}${priced ? ` <span class="price">${esc(A.odds(x.price))}</span>` : ''}</h3>${plain ? `<p class="plain">${esc(plain)}</p>` : ''}</div>${ringHtml(x.p)}${stampHtml(x, key)}</div>
-      ${score}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${x.snp && x.snp.length ? `<span class="tag">Sniper pick: ${esc(x.snp.join(' + '))}</span>` : ''}${x.fill ? '<p class="fine">No Sniper in this lane is behind it today. It fills the card and counts on the record like the rest.</p>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
+      ${score}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${x.sns ? `<span class="tag">🎯🎯 Sniper pair: ${esc((x.snp || []).join(' + '))} in their lane, none against</span>` : x.snp && x.snp.length ? `<span class="tag">Sniper pick: ${esc(x.snp.join(' + '))}</span>` : ''}${threeHtml(x.three)}${x.fill ? '<p class="fine">No Sniper in this lane is behind it today. It fills the card and counts on the record like the rest.</p>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
     </div>${stub}</article>`;
 }
