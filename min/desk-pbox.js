@@ -12,7 +12,7 @@
    to add up to the character's score exactly. An absence older than two weeks is already in everyone's averages, so it moves nothing
    and is only named. The base rides on the public board (game.pb) so the app draws the same boxes. Display only: no pick, %, record or
    card changes. */
-const PBX_VER='3.5.102',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'];
+const PBX_VER='3.5.108',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'],PBX_OWN=['pts','reb','ast','fg3','stl','blk'];
 const pbxYmd=d=>{const m=String(d||'').match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);return m?+(m[1]+m[2]+m[3]):null;};
 function pbxShift(d,n){try{const t=new Date(String(d).slice(0,10)+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}catch(e){return d;}}
 /* the last day he played (yymmdd as a number), from his game log */
@@ -28,23 +28,40 @@ function pbxTeam(sp,team,P,R,day){const cfg=PBX_SP[sp];if(!cfg)return null;const
     const st=String((R.status&&R.status(p.name))||''),out=/^(out|doubtful|injured reserve|ir|suspended)/i.test(st),last=pbxLast(p);
     if(out){if(last==null||last>=fresh){if(mpg>=10)f.push([p.name,pbxR1(mpg),last,String(p.pos||'').slice(0,2)]);}else if(mpg>=20)o.push([p.name,pbxR1(mpg),last]);return;}
     if(last!=null&&gone!=null&&last<gone)return;   /* not in the rotation lately and not on the report: traded, hurt off the list, or benched */
-    const v=k=>{let x=null;try{x=R.proj?R.proj(p.name,k):null;}catch(e){}if(x==null||!isFinite(+x)){const S=p.s[k];x=S&&S.gp?S.sum/S.gp:0;}return pbxR1(Math.max(0,+x));};
-    rows.push([p.name,pbxR1(mpg),...PBX_KEYS.map(v),m.gp,/^(questionable|day-to-day|probable|game-time)/i.test(st)?'q':'',String(p.pos||'').slice(0,2)]);});
+    const avg=k=>{const S=p.s[k];return S&&S.gp?S.sum/S.gp:0;};
+    const v=k=>{let x=null;try{x=R.proj?R.proj(p.name,k):null;}catch(e){}if(x==null||!isFinite(+x))x=avg(k);return pbxR1(Math.max(0,+x));};
+    /* v3.5.108 · each character's own player read rides too: the season alone (the Scorekeeper) and the form-heavy trend (the Historian) */
+    const rd=(k,f)=>{let J=null;try{J=R.reads?R.reads(p.name,k):null;}catch(e){}const x=J&&J[f]!=null&&isFinite(+J[f])?+J[f]:avg(k);return pbxR1(Math.max(0,x));};
+    rows.push([p.name,pbxR1(mpg),...PBX_KEYS.map(v),m.gp,/^(questionable|day-to-day|probable|game-time)/i.test(st)?'q':'',String(p.pos||'').slice(0,2),
+      ...PBX_OWN.map(k=>rd(k,'season')),...PBX_OWN.map(k=>rd(k,'trend'))]);});
   rows.sort((a,b)=>b[1]-a[1]);f.sort((a,b)=>b[1]-a[1]);o.sort((a,b)=>b[1]-a[1]);
-  return{t:team,r:rows.slice(0,13),...(f.length?{f:f.slice(0,4)}:{}),...(o.length?{o:o.slice(0,3)}:{})};}
+  let cm=1;try{const M=R.match?R.match(team):null;if(M&&isFinite(+M))cm=+(+M).toFixed(3);}catch(e){}   /* the Coach's matchup for this team tonight */
+  return{t:team,r:rows.slice(0,13),...(f.length?{f:f.slice(0,4)}:{}),...(o.length?{o:o.slice(0,3)}:{}),...(cm!==1?{cm}:{})};}
 /* a game's base from the live machine: 'A@H' → {v, sp, a:{…}, h:{…}} (null when either side has fewer than 5 players on file) */
 function pbxGame(sp,game,day,R0){if(!PBX_SP[sp])return null;const [A,H]=String(game||'').split('@');if(!A||!H)return null;
   const R=R0||{players:()=>{try{return pstDb(sp).p;}catch(e){return{};}},proj:(n,k)=>{try{const J=pstProj(sp,n,k);return J?J.mu:null;}catch(e){return null;}},
-    status:n=>{try{return rsInjury(sp,n)||'';}catch(e){return'';}}};
-  const P=R.players(sp),RR={proj:R.proj,status:R.status};const a=pbxTeam(sp,A,P,RR,day),h=pbxTeam(sp,H,P,RR,day);
-  if(!a||!h||a.r.length<5||h.r.length<5)return null;return{v:1,sp,a,h};}
+    reads:(n,k)=>{try{return pstProj(sp,n,k);}catch(e){return null;}},status:n=>{try{return rsInjury(sp,n)||'';}catch(e){return'';}},
+    match:t=>{try{return cpropMatch(sp,t,'pts').m;}catch(e){return 1;}},brier:()=>{try{return cpropBrier();}catch(e){return null;}},hist:()=>pbxHist()};
+  const P=R.players(sp),RR={proj:R.proj,reads:R.reads,status:R.status,match:R.match};const a=pbxTeam(sp,A,P,RR,day),h=pbxTeam(sp,H,P,RR,day);
+  if(!a||!h||a.r.length<5||h.r.length<5)return null;
+  /* the Judge's weights (each prop character's accuracy) and each prop character's record on these players: [won, graded, the % it expected in all] */
+  let br=null;try{const B=R.brier?R.brier():null;if(B)br=Object.fromEntries(['Sim','Most common','Trends','Coach'].map(v=>[v,+(+(B[v]!=null?B[v]:0.2)).toFixed(3)]));}catch(e){}
+  const hx={};try{const H0=R.hist?R.hist():null;if(H0){const names=new Set([...a.r,...h.r].map(r=>pbxNm(r[0])));Object.entries(H0).forEach(([k,o])=>{const [v,s0,id]=k.split('|');if(s0!==sp||!names.has(id)||o.n<3)return;
+      (hx[v]=hx[v]||{})[id]=[o.w,o.n,+o.p.toFixed(2)];});}}catch(e){}
+  return{v:2,sp,a,h,...(br?{br}:{}),...(Object.keys(hx).length?{hx}:{})};}
+const pbxNm=s=>String(s||'').normalize('NFKD').replace(/[^\x00-\x7f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+/* every prop character's graded record on every player it has called, with the % it expected in all (for "it reads him lower") */
+let PBX_HX=null;
+function pbxHist(){if(PBX_HX&&Date.now()-PBX_HX.ts<60e3)return PBX_HX.H;const H={};try{(roGet(typeof CPROP_KEY!=='undefined'?CPROP_KEY:'d4.charprops',[],30e3)||[]).forEach(x=>{
+      if(!x||x.hit==null||x.side==='under'||(typeof cpropNew==='function'&&!cpropNew(x)))return;const k=x.voice+'|'+x.sp+'|'+pbxNm(x.player);const o=H[k]||(H[k]={w:0,n:0,p:0});o.n++;o.p+=+x.p||0;if(x.hit)o.w++;});}catch(e){}
+  PBX_HX={ts:Date.now(),H};return H;}
 /* the board's games get their base (basketball games only) */
 function pbxBoardAdd(B){try{if(!B||!Array.isArray(B.games))return B;const memo={};
     B.games.forEach(g=>{if(!g||!PBX_SP[g.sp]||g.pb||!g.sc)return;   /* only games a character called a score on: the box is that character's */const k=g.sp+'|'+g.game+'|'+g.day;if(!(k in memo))memo[k]=pbxGame(g.sp,g.game,g.day||B.d);if(memo[k])g.pb=memo[k];});}
   catch(e){console.warn('box base',e);}return B;}
 /* ---------- the machine's Proj. Box: every character's own box, drawn by desk/pbox.js ---------- */
 let PBX_MOD=null;
-async function pbxMod(){if(!PBX_MOD)PBX_MOD=import('./desk/pbox.js?v=1').catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
+async function pbxMod(){if(!PBX_MOD)PBX_MOD=import('./desk/pbox.js?v=2').catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
 /* each character's final score on this game today (d4.scorecalls), the Sim's projection first */
 function pbxCalls(sp,g,s){const key=g.away.abbr+'@'+g.home.abbr,d=g.__date||(typeof today==='function'?today():'');const out=[];
   try{Object.values(roGet(SCORECALL_KEY,{},30e3)||{}).forEach(x=>{if(!x||x.sp!==sp||x.game!==key||String(x.date).slice(0,10)!==d)return;if(typeof shownV==='function'&&!shownV(x.voice))return;
@@ -61,4 +78,4 @@ async function pbxPanel(C,g,s){const sp=C.sp;const base=pbxGame(sp,g.away.abbr+'
 if(typeof window!=='undefined'&&!window.__PBX_WIRED__){window.__PBX_WIRED__=1;
   if(typeof BB_PANELS!=='undefined'&&BB_PANELS&&BB_PANELS.box){const OLD=BB_PANELS.box;BB_PANELS.box=async(C,g,s)=>{try{return await pbxPanel(C,g,s);}catch(e){console.warn('character boxes',e);return OLD(C,g,s);}};}
   if(typeof pubBoard0==='function'){const PB0=pubBoard0;pubBoard0=function(V,d){return pbxBoardAdd(PB0(V,d));};}}
-if(typeof module!=='undefined'&&module.exports)module.exports={pbxTeam,pbxGame,pbxBoardAdd,pbxLast,pbxYmd,pbxShift,PBX_SP};
+if(typeof module!=='undefined'&&module.exports)module.exports={pbxNm,pbxHist,pbxTeam,pbxGame,pbxBoardAdd,pbxLast,pbxYmd,pbxShift,PBX_SP};
