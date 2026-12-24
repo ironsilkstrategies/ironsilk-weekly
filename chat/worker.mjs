@@ -467,7 +467,11 @@ export class Accounts {
        the newer list stays, whoever writes last. A new day starts clean. */
     let founderKept = false;
     if (meta && meta.d === c.d) { const old = await S.get('card:founder'), oa = +(old && old.at) || 0, na = +(c.founder && c.founder.at) || 0;
-      if (old && oa > na) { c.founder = old; founderKept = true; } }
+      if (old && oa > na) { c.founder = old; founderKept = true; }
+      /* v3.5.101b · Dec 24, Chris: "Why is there never any games in the this weeks lane leaders". The autopilot re-sends the card it was
+         handed earlier, and that copy can be a board built before the machine had its lane leaders and proven pairs (board.bx). On
+         the same card day a board without bx keeps the last bx this server was given for that board day. */
+      if (c.board && !c.board.bx) { const ob = await S.get('card:board'); if (ob && ob.bx && ob.d === c.board.d) c.board = { ...c.board, bx: ob.bx }; } }
     for (const x of CARD_KEYS) { if (c[x] != null) await S.put('card:' + x, c[x]); else await S.delete('card:' + x); }
     await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json(founderKept ? { ok: true, d: c.d, founderKept } : { ok: true, d: c.d }, 200, H); }
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;

@@ -92,7 +92,7 @@ try { const { CARD_KEYS } = await import(path.join(W, 'chat/card-lib.mjs'));
 const app = rd('desk/app.js'), sw = rd('desk/sw.js'), idx = rd('desk/index.html');
 T('app.js loads shadow.js only on Every result and stays under its 460 KB budget', /<div id="shx"><\/div>/.test(app) && /shX\(\);/.test(app) && /import\('\.\/shadow\.js\?v=1'\)/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 T('…a prop\'s tag shows on Today\'s Best 3 props and on the prop board', /sub: \[x\.team, x\.cx\]\.filter\(Boolean\)/.test(app) && /whenLabel\(x\.start\) : '', x\.cx\]\.filter\(Boolean\)/.test(app));
-T('app v133, shell v137, and the phone caches shadow.js with the shell', /app\.js\?v=13[3-9]/.test(idx) && /thedesk-shell-v13[7-9]/.test(sw) && /'app\.js\?v=13[3-9]'/.test(sw) && /'shadow\.js\?v=1'/.test(sw));
+T('app v133, shell v137, and the phone caches shadow.js with the shell', /app\.js\?v=13[3-9]/.test(idx) && /thedesk-shell-v(13[7-9]|1[4-9]\d)/.test(sw) && /'app\.js\?v=13[3-9]'/.test(sw) && /'shadow\.js\?v=1'/.test(sw));
 const mod = await import('data:text/javascript,' + encodeURIComponent(rd('desk/shadow.js')));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const odds = p => (p > 0 ? '+' : '−') + Math.abs(p); const txt = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

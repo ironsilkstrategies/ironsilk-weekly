@@ -155,6 +155,7 @@ function oracleCardHtml(){try{const D=oracleIdx();if(!D||!D.rec)return'';const s
   const live=Object.entries(D.src||{}).filter(([k,o])=>!oraIsPT(k)&&o&&o.ok).map(([k,o])=>`${txtEsc(o.lab)}${o.rest?' 💤':''}`);const ptn=Object.keys(D.src||{}).filter(oraIsPT).length;
   return`<div class="tkt ora-card" style="margin-top:8px;border-left:3px solid #e8c15a"><h3 style="margin:0 0 2px">🔮 The Oracle — the outside world's consensus</h3>
     <div class="sub mono" style="font-size:9.5px">Reads ${live.join(' · ')}${ptn?` · ${ptn} rating systems on the Prediction Tracker`:''}${Object.keys(oraUploadRec()).length?' · your uploads':''} — every source graded after every final. A source that loses counts against the side it takes.</div>
-    ${body||'<div class="sub mono" style="font-size:10px;margin-top:4px">His sources start earning records as tonight\'s games go final.</div>'}${today_}</div>`;}catch(e){return'';}}
+    ${body||'<div class="sub mono" style="font-size:10px;margin-top:4px">His sources start earning records as tonight\'s games go final.</div>'}${today_}
+    <a href="https://ironsilkweekly.com/desk/sources.html" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:7px 12px;border-radius:10px;background:linear-gradient(180deg,#FFF2BD,#F2D067);color:#0a0f0c;font-weight:700;text-decoration:none">🛰 The Source Wire: every platform, every pull ↗</a></div>`;}catch(e){return'';}}
 if(typeof window!=='undefined'&&!window.__ORA_CARD__){window.__ORA_CARD__=1;
   if(typeof dogCardHtml==='function'){const D0=dogCardHtml;dogCardHtml=function(){return D0()+oracleCardHtml();};}}

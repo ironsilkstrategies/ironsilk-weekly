@@ -36,7 +36,7 @@ export function open(focusSearch) { ROOMS.open = true; ROOMS.edit = false; let n
     <div class="fs-h"><h2>Rooms</h2><button type="button" class="fs-x" data-act="roomsclose" aria-label="Close">✕</button></div>
     <label class="jump"><span class="sr">Jump to a room, team or character</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="jumpQ" placeholder="Jump to a team, character or room" autocomplete="off" enterkeyhint="go" value="${esc(ROOMS.q)}"></label>
     <div id="jumpHits">${jumpHtml(ROOMS.q)}</div><div id="roomsBody">${roomsBody()}</div>
-    <div class="rm-foot"><button type="button" class="btn line sm" data-act="dockedit" aria-pressed="false">Choose your dock</button><button type="button" class="btn line sm" data-act="cc">🔔 Alerts &amp; settings</button></div></section>`;
+    <div class="rm-foot"><button type="button" class="btn line sm" data-act="dockedit" aria-pressed="false">Choose your dock</button><button type="button" class="btn line sm" data-act="cc">🔔 Alerts &amp; settings</button><a class="btn line sm" href="sources.html">🛰 The Source Wire</a></div></section>`;
   dockPaint(); settle(); const f = focusSearch ? $('#jumpQ') : n.querySelector('.fs-x'); try { f && f.focus({ preventScroll: true }); } catch (e) { } }
 export function repaint() { const b = $('#roomsBody'); if (b) b.innerHTML = roomsBody(); const e = $('[data-act="dockedit"]'); if (e) { e.setAttribute('aria-pressed', String(ROOMS.edit)); e.textContent = ROOMS.edit ? 'Done' : 'Choose your dock'; }
   const h = $('.roomsheet h2'); if (h) h.textContent = ROOMS.edit ? 'Your dock: pick up to 4' : 'Rooms'; }

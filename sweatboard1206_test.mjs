@@ -121,9 +121,9 @@ function fakeA(me, extra = {}) {
   T('the scores loop repaints it', /else if \(S\.tab === 'sweat'\) viewSweat\(\);/.test(app));
   T('My tickets → Active opens it', /data-go="sweat"/.test(app));
   T('typed legs are matched on Track it, and grade themselves after', /\(await swLoad\(\)\)\.matchTicket\(t, S\.slate\)/.test(app) && /const gp = l\.src === 'own' && \/\^m:\/\.test\(l\.ref\) && l\.ref\.slice\(2\)/.test(app) && /pick: gp \|\| l\.pick/.test(app));
-  T('Rooms lists it', /\['sweat', 'Sweat Board', 'Your open tickets, live'\]/.test(rooms) && /import\('\.\/rooms\.js\?v=5'\)/.test(app));
+  T('Rooms lists it', /\['sweat', 'Sweat Board', 'Your open tickets, live'\]/.test(rooms) && /import\('\.\/rooms\.js\?v=([5-9]|\d\d)'\)/.test(app));
   const av = (idx.match(/app\.js\?v=(\d+)/) || [])[1];
-  T('phones load it: app.js v114+, rooms v5, sweat.js in a new offline shell', +av >= 114 && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sweat.js?v=1'") && sw.includes("'rooms.js?v=5'") && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 118);
+  T('phones load it: app.js v114+, rooms v5, sweat.js in a new offline shell', +av >= 114 && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sweat.js?v=1'") && /'rooms\.js\?v=([5-9]|\d\d)'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 118);
   T('app.js stays under its 460,000-byte budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   T('no account change needed: a typed leg’s game rides fields the account already keeps (sp, game, start, ref)', (() => { const w = fs.readFileSync(path.join(W, 'chat/worker.mjs'), 'utf8'); return /src: l\.src === 'pick' \|\| l\.src === 'prop' \? l\.src : 'own'|ref:/.test(w); })()); }
 
