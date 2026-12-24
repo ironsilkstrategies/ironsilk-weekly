@@ -14,8 +14,9 @@ const GC = await import(pathToFileURL(path.join(W, 'desk/gamecast.js')).href);
 const tick = () => new Promise(r => setImmediate(r));
 const el = { innerHTML: '', h: null, addEventListener(t, f) { this.h = f; }, removeEventListener() {} };
 const tap = (gc, v) => el.h({ target: { closest: () => ({ dataset: { gc, v } }) }, preventDefault() {} });
-const court = () => (el.innerHTML.match(/<svg class="gc-svg court"[\s\S]*?<\/svg>/) || [''])[0];
-const made = () => (court().match(/class="gc-m"/g) || []).length, miss = () => (court().match(/class="gc-x"/g) || []).length;
+/* Dec 24 · the court is 3D now (arena3d.js): a made shot is a disc on the floor (a3-made), a miss an X (a3-miss), the same Last 4 rules */
+const court = () => (el.innerHTML.match(/<svg class="gc-svg a3 a3-court[\s\S]*?<\/svg>/) || [''])[0];
+const made = () => (court().match(/class="a3-made"/g) || []).length, miss = () => (court().match(/class="a3-miss"/g) || []).length;
 const per = () => [...el.innerHTML.matchAll(/data-gc="per" data-v="([^"]*)" aria-pressed="(true|false)">([^<]*)</g)].map(m => ({ v: m[1], on: m[2] === 'true', l: m[3] }));
 const header = (sp, state, detail) => ({ competitions: [{ date: '2026-12-01T21:00Z', status: { type: { state, completed: state === 'post', shortDetail: detail } },
   competitors: [{ homeAway: 'away', score: '45', team: { id: '1', abbreviation: 'WAU', shortDisplayName: 'Washington Adventist', color: 'c8102e', alternateColor: 'ffffff' } },
@@ -30,8 +31,8 @@ GAME = { header: header('ncaab', 'in', '10:28 - 2nd'), plays };
 GC.mount(el, { sp: 'ncaab', id: '1', back() {} }); await tick(); await tick();
 T('opens on the last 4 shots, not all 16 (2 made, 2 missed)', made() + miss() === 4 && made() === 2 && miss() === 2, `${made()} made, ${miss()} missed`);
 T('…"Last 4" is the picked view, with All, H1 and H2 beside it (men\'s college: halves, no quarters)', JSON.stringify(per().map(p => p.l)) === '["Last 4","All","H1","H2"]' && per()[0].on, JSON.stringify(per()));
-T('…the newest shot (NCAT\'s 4-footer) is the one at full strength, the 3 before it fade a step each', /data-age="0"><title>NCAT team makes 4-foot shot/.test(court()) && /opacity="0\.78" data-age="1"><path[^>]*\/><title>NCAT misses three/.test(court()) && /opacity="0\.38" data-age="3"><title>NCAT layup/.test(court()), court().slice(0, 400));
-T('…the newest is ringed, and since it just came in it flies to the rim', /class="gc-ring"/.test(court()) && /class="gc-fly"/.test(court()));
+T('…the newest shot (NCAT\'s 4-footer) is the one at full strength, the 3 before it fade a step each', /data-age="0"><title>NCAT team makes 4-foot shot/.test(court()) && /opacity="0\.8" data-age="1">(?:<path[^>]*\/>)+<title>NCAT misses three/.test(court()) && /opacity="0\.42" data-age="3"><title>NCAT layup/.test(court()), court().slice(0, 400));
+T('…the newest is ringed, and since it just came in it flies to the rim', /class="a3-ring"/.test(court()) && /class="a3-trail go"/.test(court()) && /class="a3-ball"/.test(court()));
 T('…the shooting line stays the whole game in Last 4 (NCAT FG 4/9)', /NCAT<\/b> FG 4\/9/.test(el.innerHTML), (el.innerHTML.match(/gc-stats">[\s\S]*?<\/div>/) || [''])[0]);
 T('…the legend says what you\'re seeing', /the last 4 shots, newest ringed, older ones fade and roll off/.test(el.innerHTML));
 /* the next poll: one more shot (WAU makes a jumper) rotates the oldest of the 4 off */
@@ -41,18 +42,18 @@ T('a new shot comes in: still 4 on the floor, the NCAT layup rolled off, the WAU
 tap('side', 'h');
 T('one team (NCAT): its own last 4', made() + miss() === 4 && !/WAU makes jumper|Jaden French/.test(court()) && /NCAT layup in the paint/.test(court()));
 tap('per', '0');
-T('All: every NCAT shot of the game again (9), no fading', made() + miss() === 9 && !/opacity=/.test(court()) && /every shot of the game/.test(el.innerHTML));
+T('All: every NCAT shot of the game again (9), no fading', made() + miss() === 9 && !/ opacity="/.test(court()) && /every shot of the game/.test(el.innerHTML));
 tap('per', '2'); tap('side', 'all');
 T('H2: only 2nd-half shots (10), shooting for H2', made() + miss() === 10 && /2nd half|H2 shots/.test(el.innerHTML) && per().find(p => p.on).l === 'H2', JSON.stringify(per()));
-T('…the newest shot isn\'t ringed outside Last 4 unless it just came in', !/gc-ring still/.test(court()));
+T('…outside Last 4 the shot in view keeps a still ring (no pulse) unless it just came in', /a3-ring still/.test(court()));
 GC.unmount();
 /* NBA (played in quarters): halves and quarters both offered */
 GAME = { header: header('nba', 'post', 'Final'), plays: [1, 1, 2, 2, 3, 3, 4, 4, 5].map((q, i) => shot(100 + i, i % 2 ? '1' : '2', 20 + i, 5 + i, i % 2 === 0, `nba shot ${i}`, q)) };
 el.innerHTML = ''; GC.mount(el, { sp: 'nba', id: '2', back() {} }); await tick(); await tick();
 T('NBA: Last 4, All, H1, H2, Q1–Q4 and OT', JSON.stringify(per().map(p => p.l)) === '["Last 4","All","H1","H2","Q1","Q2","Q3","Q4","OT"]', JSON.stringify(per().map(p => p.l)));
-T('…a final opens on the last 4 too, the newest ringed', made() + miss() === 4 && /class="gc-ring/.test(court()));
+T('…a final opens on the last 4 too, the newest ringed', made() + miss() === 4 && /class="a3-ring/.test(court()));
 el.h({ target: { closest: () => ({ dataset: { gc: 'side', v: 'all' } }) }, preventDefault() {} });
-T('…tapping around after that: the ring stays put without pulsing, nothing flies again', /gc-ring still/.test(court()) && !/gc-fly/.test(court()));
+T('…tapping around after that: the ring stays put without pulsing, nothing flies again', /a3-ring still/.test(court()) && !/a3-ball/.test(court()));
 tap('per', 'h1');
 T('…H1 = Q1 + Q2 (4 shots)', made() + miss() === 4 && !/nba shot 4/.test(court()) && /nba shot 3/.test(court()));
 tap('per', '3');

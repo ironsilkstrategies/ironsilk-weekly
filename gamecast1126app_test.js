@@ -83,31 +83,33 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: {}, days: [{ d: day
     T('…once you leave, it stops asking ESPN (no new fetch in 13 s)', nflN === n0, `${n0} → ${nflN}`);
     /* basketball */
     await p.click('#v-slate .g-gc[data-go="gc=nba:401909320"]'); await p.waitForTimeout(1500);
-    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { court: !!v.querySelector('svg.court'), made: v.querySelectorAll('svg.court .gc-m').length, miss: v.querySelectorAll('svg.court .gc-x').length, stats: (v.querySelector('.gc-stats') || {}).innerText || '', vb: v.querySelector('svg.court').getAttribute('viewBox') }; });
-    T('basketball (Dec 1): the court opens on the last 4 shots, the newest ringed', gc.court && gc.made + gc.miss === 4 && !!(await p.$('#v-gc svg.court .gc-ring')), JSON.stringify(gc));
+    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { court: !!v.querySelector('svg.a3-court'), made: v.querySelectorAll('svg.a3-court .a3-made').length, miss: v.querySelectorAll('svg.a3-court .a3-miss').length, stats: (v.querySelector('.gc-stats') || {}).innerText || '', vb: v.querySelector('svg.a3-court').getAttribute('viewBox') }; });
+    T('basketball (Dec 1): the court opens on the last 4 shots, the newest ringed', gc.court && gc.made + gc.miss === 4 && !!(await p.$('#v-gc svg.a3-court .a3-ring')), JSON.stringify(gc));
     await p.click('[data-gc="per"][data-v="0"]'); await p.waitForTimeout(150);
-    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { court: !!v.querySelector('svg.court'), made: v.querySelectorAll('svg.court .gc-m').length, miss: v.querySelectorAll('svg.court .gc-x').length, stats: (v.querySelector('.gc-stats') || {}).innerText || '', vb: v.querySelector('svg.court').getAttribute('viewBox') }; });
+    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { court: !!v.querySelector('svg.a3-court'), made: v.querySelectorAll('svg.a3-court .a3-made').length, miss: v.querySelectorAll('svg.a3-court .a3-miss').length, stats: (v.querySelector('.gc-stats') || {}).innerText || '', vb: v.querySelector('svg.a3-court').getAttribute('viewBox') }; });
     T('…All: the whole shot chart — 3 made (●), 3 missed (✕), the free throw left off the floor', gc.court && gc.made === 3 && gc.miss === 3, JSON.stringify(gc));
     T('…each team\'s shooting adds up (MIN FG 1/3, OKC FG 2/3 · 3PT 1/1)', /MIN FG 1\/3/.test(gc.stats) && /OKC FG 2\/3/.test(gc.stats) && /3PT 1\/1/.test(gc.stats), gc.stats);
-    const xy = await p.evaluate(() => [...document.querySelectorAll('#v-gc svg.court .gc-m')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]));
-    T('…the away team shoots at the left rim, home at the right (Gobert\'s layup by the left rim, Mitchell\'s corner three on the right)', xy.some(([x, y]) => x < 7 && Math.abs(y - 24) < 1) && xy.some(([x, y]) => x > 80 && y < 5), JSON.stringify(xy));
+    /* Dec 24 · the court is 3D (arena3d.js): a made shot is a disc drawn in perspective, so its place is read from its box on the screen */
+    const xy = await p.evaluate(() => [...document.querySelectorAll('#v-gc svg.a3-court .a3-made')].map(c => { const b = c.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }));
+    T('…the away team shoots at the left rim, home at the right (Gobert\'s layup by the left rim, Mitchell\'s corner three on the right)', xy.some(([x]) => x < 110) && xy.some(([x]) => x > 290), JSON.stringify(xy));
     await p.click('[data-gc="side"][data-v="h"]'); await p.waitForTimeout(150);
-    T('…filter one team (OKC: 2 made, 1 missed)', (await p.locator('#v-gc svg.court .gc-m').count()) === 2 && (await p.locator('#v-gc svg.court .gc-x').count()) === 1);
+    T('…filter one team (OKC: 2 made, 1 missed)', (await p.locator('#v-gc svg.a3-court .a3-made').count()) === 2 && (await p.locator('#v-gc svg.a3-court .a3-miss').count()) === 1);
     await p.click('[data-gc="per"][data-v="2"]'); await p.waitForTimeout(150);
-    T('…and one period (OKC in Q2: 1 made)', (await p.locator('#v-gc svg.court .gc-m').count()) === 1 && (await p.locator('#v-gc svg.court .gc-x').count()) === 0);
+    T('…and one period (OKC in Q2: 1 made)', (await p.locator('#v-gc svg.a3-court .a3-made').count()) === 1 && (await p.locator('#v-gc svg.a3-court .a3-miss').count()) === 0);
     await p.click('[data-gc="zoom"][data-v="h"]'); await p.waitForTimeout(150);
-    T('…zoom to one end of the floor', (await p.getAttribute('#v-gc svg.court', 'viewBox')) === '47 0 47 50');
+    T('…zoom to one end of the floor', +((await p.getAttribute('#v-gc svg.a3-court', 'viewBox')) || '').split(' ')[2] < 300);
     await p.goBack(); await p.waitForTimeout(500);
     T('the phone\'s back gesture works too: back to the Slate', /#slate$/.test(p.url()) && !(await p.evaluate(() => document.querySelector('#v-slate').hidden)));
     /* hockey */
     await p.click('#v-slate .g-gc[data-go="gc=nhl:401892782"]'); await p.waitForTimeout(1500);
-    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { rink: !!v.querySelector('svg.rink'), goals: [...v.querySelectorAll('svg.rink .gc-goal circle:first-child')].map(c => +c.getAttribute('cx')), stats: (v.querySelector('.gc-stats') || {}).innerText || '' }; });
-    T('hockey: the rink, both BUF goals at the right-hand net even though the teams switched ends in the 2nd', gc.rink && gc.goals.length === 2 && gc.goals.every(x => x > 50), JSON.stringify(gc));
+    await p.click('[data-gc="per"][data-v="0"]'); await p.waitForTimeout(150);   /* Dec 24 · the 3D rink opens on its last 5 shots: All shows every one */
+    gc = await p.evaluate(() => { const v = document.querySelector('#v-gc'); return { rink: !!v.querySelector('svg.a3-rink'), goals: [...v.querySelectorAll('svg.a3-rink .a3-goal')].map(c => { const b = c.getBBox(); return b.x + b.width / 2; }), stats: (v.querySelector('.gc-stats') || {}).innerText || '' }; });
+    T('hockey: the rink, both BUF goals at the right-hand net even though the teams switched ends in the 2nd', gc.rink && gc.goals.length === 2 && gc.goals.every(x => x > 200), JSON.stringify(gc));
     T('…shots on goal and goals per team (BUF 2 G · 4 SOG; NYR 0 G · 2 SOG)', /BUF 2 G · 4 SOG/.test(gc.stats) && /NYR 0 G · 2 SOG/.test(gc.stats), gc.stats);
     await p.click('[data-gc="back"]'); await p.waitForTimeout(400);
     /* a straight link to a Gamecast (opened from outside the app): Back still lands on the Slate */
     await p.goto('https://desk.test/desk/#gc=nba:401909320', { waitUntil: 'load' }); await p.waitForTimeout(1500);
-    T('a shared Gamecast link opens straight to the game', !!(await p.$('#v-gc svg.court')));
+    T('a shared Gamecast link opens straight to the game', !!(await p.$('#v-gc svg.a3-court')));
     await p.click('[data-gc="back"]'); await p.waitForTimeout(500);
     T('…and Back takes it to the Slate', /#slate$/.test(p.url()));
     T('no page errors', errs.length === 0, errs.join(' | '));
