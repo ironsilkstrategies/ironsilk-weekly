@@ -166,7 +166,7 @@ function charRead(v,x,c){try{const k=v+'|'+x.sp+'|'+x.game+'|'+mkNorm(x.m||x.mar
       under:cf!=null&&!(c&&isOfficial(c))};R.priceLine=vxPriceLine(F,cf,rec);
     VX_CACHE.set(k,R);return R;}catch(e){return null;}}
 /* who speaks for a pick: the ticket's own character, else the most confident official one, then up to two more */
-/* ══ v3.5.107 · Dec 24, Chris: "Why when I look at character reads are there characters with major losing records represented in
+/* ══ v3.5.109 · Dec 24, Chris: "Why when I look at character reads are there characters with major losing records represented in
    those reads… they should be able to bet but their insight should be shot… even if their confidence is high on it". From Dec 24 a
    read (the lead line on the Best 3, the VIP card, "Why we like it", the public page) only goes to a character whose record in THAT
    lane (sport · bet type · favorite/dog/over/under, the same lanes as Sniper/Steady/Trap) is not losing money once it has 20+ graded
@@ -179,7 +179,7 @@ function vxReadOk(c){const L=vxSigLane(c);if(!L)return true;if(L.badge==='trap'|
 function vxProvenRank(c){const L=vxSigLane(c);return L&&L.badge==='sniper'?2:L&&L.badge==='steady'?1:0;}
 function pickReads(x,max){try{const sp=x.sp,m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=String(x.date||x.d||today()).slice(0,10);
     const V=roGet(VOICES_KEY,[],30e3)||[];let on=V.filter(c=>c.sp===sp&&c.game===x.game&&c.market===m&&c.side===sd&&String(c.date).slice(0,10)===d&&CHARS[c.voice]);
-    if(d>=VX_PROVEN_FROM){if(x.v){const own=on.find(c=>c.voice===x.v);if(own&&!vxReadOk(own))return[];}on=on.filter(c=>vxReadOk(c));}   /* v3.5.107 · only a character not losing money in this lane speaks */
+    if(d>=VX_PROVEN_FROM){if(x.v){const own=on.find(c=>c.voice===x.v);if(own&&!vxReadOk(own))return[];}on=on.filter(c=>vxReadOk(c));}   /* v3.5.109 · only a character not losing money in this lane speaks */
     const rank=c=>(d>=VX_PROVEN_FROM?vxProvenRank(c)*100:0)+(isOfficial(c)?1:0)*10+(confOf(c)||0);on.sort((a,b)=>rank(b)-rank(a));
     const lead=x.v&&on.find(c=>c.voice===x.v)?on.find(c=>c.voice===x.v):on[0];if(!lead&&(!x.v||d>=VX_PROVEN_FROM))return[];
     const who=[lead?lead.voice:x.v,...on.filter(c=>!lead||c.voice!==lead.voice).map(c=>c.voice)].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,max||3);

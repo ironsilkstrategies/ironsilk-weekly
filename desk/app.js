@@ -6,7 +6,7 @@ import { pickCard, cardApi } from './card.js?v=5';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
-import { pbxSection } from './pbox.js?v=1';
+import { pbxSection } from './pbox.js?v=2';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its

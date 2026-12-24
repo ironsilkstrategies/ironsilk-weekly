@@ -1,4 +1,4 @@
-/* ══ machine v3.5.107 · THE HISTORY READ: TWO NUMBERS ON EVERY PICK (desk-hrd.js) ══
+/* ══ machine v3.5.109 · THE HISTORY READ: TWO NUMBERS ON EVERY PICK (desk-hrd.js) ══
    Dec 24, Chris: "Why do the confidence of character picks seem to be unnaturally numbers based… just because something is -110 that
    the characters can still have a great confidence in it because of all the variable situational circumstances… based on their
    history of their own picks and wins and mistakes". Then "Stage all three".
@@ -14,10 +14,10 @@
    until its game starts, then graded: the panel scores each number (how close it came, Brier) on the same calls, forward from
    HRD_FROM. Judged at HRD_JUDGE graded calls; only if the history read beats the market there can it move the official bar, and
    that takes your yes. */
-const HRD_FROM='2026-12-25',HRD_KEY='d4.hrd',HRD_JUDGE=300,HRD_VER='3.5.107';
+const HRD_FROM='2026-12-25',HRD_KEY='d4.hrd',HRD_JUDGE=300,HRD_VER='3.5.109';
 function hrdFrom(){try{return(typeof window!=='undefined'&&window.__HRD_FROM__)||HRD_FROM;}catch(e){return HRD_FROM;}}
 const hrdClamp=p=>Math.max(0.03,Math.min(0.97,p));
-/* v3.5.107 · Dec 24, 11:37 AM, Chris: "no character should have duplicated any other character because each character has its own
+/* v3.5.109 · Dec 24, 11:37 AM, Chris: "no character should have duplicated any other character because each character has its own
    outcomes for their picks with each team… if the commissioner has went 5-11 with said team and the scorekeeper is 12-4… there
    confidence and reads should surely vary". So the history read takes TWO records of that character: its lane (above) and its own
    book with THIS team: every graded call it made backing the team (moneyline and spread together), or on that team's games for a total
@@ -70,7 +70,7 @@ function hrdLogHtml(){try{const S=hrdState();const A=S&&S.agg;const head=`<h3 st
     const sc=v=>(v/A.n).toFixed(4);const best=[['market',A.mk],['own',A.own],['history',A.hi]].sort((a,b)=>a[1]-b[1])[0][0];
     const bins=Object.entries(A.bins).sort().map(([b,B])=>`${b*10}s: said ${(B.s/B.n*100).toFixed(0)}%, hit ${(B.w/B.n*100).toFixed(0)}% (${B.n})`).join(' · ');
     return`<div class="tkt" id="hrdLog" style="border-left:3px solid #7dd3fc">${head}${intro}<div class="mono" style="font-size:10.5px;margin-top:4px">${A.n} graded${A.n<HRD_JUDGE?` (${A.n}/${HRD_JUDGE})`:''} · miss score: market ${sc(A.mk)} · own ${sc(A.own)} · history ${sc(A.hi)} · closest so far: <b>${best}</b></div><div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${bins}</div></div>`;}catch(e){return'';}}
-/* ══ v3.5.107 · THE SNIPER PAIR SEAT (Dec 24, Chris: "Stage all three") ══
+/* ══ v3.5.109 · THE SNIPER PAIR SEAT (Dec 24, Chris: "Stage all three") ══
    Why no Sniper ever reached the Best 3: from Dec 12 a call is official only at a 62%+ market chance, and 12 of the 13 Sniper lanes
    are spreads, totals and dogs near -110 (about 50%), so their calls are never official, and the Best 3 takes official calls only.
    Dec 13 to 23: 351 calls in Sniper lanes, 17 official, 5 the Best 3 could use. Lanes that were Sniper on Dec 12 went 70-62 (-15.4u)
@@ -102,7 +102,7 @@ function snsJoin(pool,by,sp,why){if(!snsOn())return pool;let P;try{P=snsPairs();
 /* the tag on its row */
 function snsTag(x){const nm=v=>{try{return charName(v).replace(/^The /,'');}catch(e){return v;}};return`🎯🎯 Sniper pair · ${(x.snp||[]).map(nm).join(' + ')} in their lane, none against`;}
 
-/* ══ v3.5.107 · EACH CHARACTER'S PROP % CARRIES ITS OWN BOOK (Dec 24, Chris: "no character should have duplicated any other character") ══
+/* ══ v3.5.109 · EACH CHARACTER'S PROP % CARRIES ITS OWN BOOK (Dec 24, Chris: "no character should have duplicated any other character") ══
    The prop reads all start from one projection (Sim: season + form, Scorekeeper: season, Historian: form, Coach: × the matchup, Judge:
    the blend), so on 386 of 526 props since Dec 20 two characters showed the same whole %. From PRB_FROM each character's % is bent by
    its OWN graded book: with this player (any stat, shrunk toward 10 calls) and with his team (half weight, shrunk toward 20), by how far

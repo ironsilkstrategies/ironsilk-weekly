@@ -1,4 +1,4 @@
-/* v3.5.107 · Dec 24 "Stage all three": the 🎯🎯 Sniper pair seat, the history read (three numbers), the quiet characters' leans */
+/* v3.5.109 · Dec 24 "Stage all three": the 🎯🎯 Sniper pair seat, the history read (three numbers), the quiet characters' leans */
 const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path');const WD='/home/claude/work';let pass=0,fail=0;const T=(n,c,x)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(c?'':'  — '+(x||'')));};
 let html=fs.readFileSync(path.join(WD,'nba.html'),'utf8');html=html.replace(/<script src="min\/([^"?]+)\?v=[^"]+"><\/script>/g,(m,f)=>`<script>${fs.readFileSync(path.join(WD,f),'utf8')}</script>`);
 const NOW=Date.parse('2026-12-25T15:00:00Z');

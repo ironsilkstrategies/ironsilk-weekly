@@ -81,7 +81,7 @@ const DOG_PS={};
 function dogCallsV2(sp,g,s,Ln,hl,hlSim,add,tl){const o={sp,a:g.away.abbr,h:g.home.abbr,mlA:Ln.mlA&&amerOk(Ln.mlA.price),mlH:Ln.mlH&&amerOk(Ln.mlH.price),hl:hlSim?null:hl,tl};
   const R=dogGut(o);if(!R)return null;if(R.ps)DOG_PS[sp+'|'+o.a+'@'+o.h]={...R.ps,G:R.G};if(!R.known)return R;
   const ex={dG:R.G,dP:+(R.G/100).toFixed(2),why:R.why.slice(0,5).map(x=>`${x.v>0?'+':''}${x.v} ${x.lab}`),...(R.ps?{pa:R.ps.a,ph:R.ps.h}:{})};
-  if(hl!=null&&!hlSim){if(R.G>=DOG_CALL)add('Dog','spread',R.dog,ex);else if(typeof leanOn==='function'&&leanOn((g&&g.__date)||undefined)&&R.G>50)add('Dog','spread',R.dog,{...ex,lean:1});}   /* v3.5.107 · a lean under his gut bar */
+  if(hl!=null&&!hlSim){if(R.G>=DOG_CALL)add('Dog','spread',R.dog,ex);else if(typeof leanOn==='function'&&leanOn((g&&g.__date)||undefined)&&R.G>50)add('Dog','spread',R.dog,{...ex,lean:1});}   /* v3.5.109 · a lean under his gut bar */
   const pr=R.dog==='away'?o.mlA:o.mlH;if(R.G>=DOG_ML_CALL&&pr!=null&&+pr>0&&+pr<=DOG_ML_MAX)add('Dog','ml',R.dog,ex);
   return R;}
 function dogPredFor(sp,g){return DOG_PS[sp+'|'+g.away.abbr+'@'+g.home.abbr]||null;}

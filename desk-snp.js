@@ -24,7 +24,7 @@ function snpOf(x,sp){const c={sp:x.sp||sp,m:x.m||x.market,sd:x.sd||x.side,price:
 function snpSelect(pool,rk){if(!snbOn())return null;pool.forEach(x=>{x.snp=x.sns?[...new Set([...(x.snp||[]),...snpOf(x)])]:snpOf(x);x.fill=!x.snp.length;});
   const u=new Set(),per=new Set(),out=[];
   const take=(L,one)=>{for(const x of L){if(out.length===3)break;const k=x.sp+'|'+x.game;if(u.has(k)||one&&per.has(x.sp))continue;u.add(k);per.add(x.sp);out.push(x);}};
-  /* v3.5.107 · a 🎯🎯 Sniper pair seats first, then a single Sniper, then the fill */
+  /* v3.5.109 · a 🎯🎯 Sniper pair seats first, then a single Sniper, then the fill */
   const P=pool.filter(x=>x.sns),S=pool.filter(x=>!x.fill&&!x.sns),F=pool.filter(x=>x.fill&&!x.sns);take(P,true);take(P,false);take(S,true);take(S,false);take(F,true);take(F,false);
   out.sort((a,b)=>(!!b.sns-!!a.sns)||(a.fill-b.fill)||rk(a,b));return out;}
 /* a main pick that came in another way (the 🌐 spread, a kept seat) and has no Sniper is a fill */

@@ -173,7 +173,7 @@ const HEAVY_ML=-500,HV_FROM='2026-11-08';
 const isHeavyML=x=>!!x&&(x.market==='ml'||x.market==='moneyline')&&x.price!=null&&x.price!==''&&isFinite(+x.price)&&Math.abs(+x.price)>=100&&+x.price<=HEAVY_ML;
 /* v2.93 · the Coach's clipboard decides how much confidence each call may carry (desk-coach.js) */
 const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
-/* ══ v3.5.107 · Dec 24, Chris: "Why are some characters sitting from making predictions on certain games" / "Why do some characters only
+/* ══ v3.5.109 · Dec 24, Chris: "Why are some characters sitting from making predictions on certain games" / "Why do some characters only
    pick props". The Historian, the Underdog Spotter and the Brain only logged a game call when their gut cleared its bar (since Nov 21:
    the Historian 16 game calls and 2,034 props, the Spotter 141, the Brain 170; the Judge 2,571). From LEAN_FROM each of them also logs
    a LEAN on every game it reads where it stays under its bar: graded, in its lanes (Sniper, Steady, Trap read every call) and its book,
@@ -562,7 +562,7 @@ function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3Pool
     const o=pickConf(x,s0,true)||ruleFloorAdmit(x,s0);if(!o){why.conf++;return;}
     const p=o.cf,ev=(p*americanToDecimal(+x.price)-1)*100;if(ev<0.5){why.ev++;return;}
     pool.push({...x,p,ev,cf:p,conf:o.n,confBy:o.who,fit:pickFit(x,s0,o,R),...(o.tuned?{tuned:true}:{})});});});
-  /* v3.5.107 · from Dec 25: a side with 2+ Snipers in their lane, none against, joins under the 62% bar (desk-snp.js) */
+  /* v3.5.109 · from Dec 25: a side with 2+ Snipers in their lane, none against, joins under the 62% bar (desk-snp.js) */
   try{if(typeof snsJoin==='function')snsJoin(pool,by,sp,why);}catch(e){}
   /* v3.5.38 · from Dec 1: ranked by the proven lanes of the characters on it (the gates above are unchanged) */
   const LN=b3LaneOn();if(LN)pool.forEach(x=>{const o=b3LaneScore(x,x.sp);x.lane=o.s;x.laneBy=o.by;});
@@ -2127,7 +2127,7 @@ function b3How(x){try{if(x.sns)return'sns';if(x.spread)return'spread';if(x.fill&
       const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
       if(plain)floor=true;else{try{if(isCounterPunch(c))cp=true;}catch(e){}}});
     return floor?'floor':cp?'cp':'';}catch(e){return'';}}
-/* v3.5.107 · Dec 24, Chris: "Why does the machine call such a big percentage a near miss". The 🌐 row showed the most confident
+/* v3.5.109 · Dec 24, Chris: "Why does the machine call such a big percentage a near miss". The 🌐 row showed the most confident
    character's own number (UNLV ML -164: the Commissioner's 84%) while the bar tests the MARKET's no-vig chance (60.7%, under 62%).
    A near-miss row now shows the number the bar tests, the bar, and the character's own number beside it. Display only. */
 function b3Mkt(x){try{const q=+x.mkt;if(x.mkt!=null&&isFinite(q)&&q>0&&q<1)return q;const d=String(x.d||x.date||today()).slice(0,10);
