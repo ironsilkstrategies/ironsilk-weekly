@@ -7,6 +7,8 @@ mkdir -p min
 for f in $(grep -ho 'src="min/[a-z0-9-]*\.js' *.html | sed 's#src="min/##' | sort -u); do
   $T "$f" -c passes=1 -m --ecma 2020 -o "min/$f"
 done
+# v3.5.103 · the machine's 3D gamecast styles, written from the public app's (desk/gamecast.css)
+node gamecast-css.mjs
 ls -la min | awk 'NR>1{s+=$5}END{print "min total:",s}'
 # v3.5.62 · build.json: the build every open machine asks for (shared.js buildCheck), written from shared.js so it can't drift
 B=$(grep -o "PAGE_BUILD='[0-9a-z]*'" shared.js | head -1 | cut -d"'" -f2); V=$(grep -o "DESK_VER='[0-9.]*'" shared.js | head -1 | cut -d"'" -f2)

@@ -210,7 +210,7 @@ export function scene(d, o = {}) {
 /* ── the desk's picks on this game, live: is it covering right now? ── d: the game, pick: "CHI ML" | "CHI -3.5" | "Over 44.5" */
 export function pickNow(pick, d) {
   const p = String(pick || '').trim(), A = d.a.score, Hs = d.h.score, live = d.state === 'in', fin = d.state === 'post'; let m;
-  if (d.state === 'pre') return { tone: 'wait', text: 'Starts at kickoff' };
+  if (d.state === 'pre') return { tone: 'wait', text: d.preText || 'Starts at kickoff' };
   const side = ab => (ABN(ab) === ABN(d.a.ab) ? 'a' : ABN(ab) === ABN(d.h.ab) ? 'h' : '');
   const word = (n, good) => (fin ? (good ? 'Won' : n === 0 ? 'Push' : 'Lost') : good ? 'Covering' : n === 0 ? 'Right on the number' : 'Short');
   if ((m = p.match(/^(Over|Under)\s+([\d.]+)$/i))) {
@@ -218,7 +218,7 @@ export function pickNow(pick, d) {
     if (fin) { const good = over ? tot > ln : tot < ln; return { tone: good ? 'win' : tot === ln ? 'push' : 'loss', text: `${good ? 'Won' : tot === ln ? 'Push' : 'Lost'} · ${tot} total` }; }
     const pc = pace != null ? ` · on pace for ${pace}` : '';
     if (over) return tot > ln ? { tone: 'win', text: `Over already · ${tot} total` } : { tone: pace != null && pace > ln ? 'risk' : 'loss', text: `Needs ${Math.floor(ln - tot) + 1} more${pc}` };
-    return tot < ln ? { tone: pace == null || pace < ln ? 'win' : 'risk', text: `${Math.ceil(ln - tot) - 1} points of room${pc}` } : { tone: 'loss', text: `Over the number at ${tot}` };
+    return tot < ln ? { tone: pace == null || pace < ln ? 'win' : 'risk', text: `${Math.ceil(ln - tot) - 1} ${d.sp === 'nhl' ? (Math.ceil(ln - tot) - 1 === 1 ? 'goal' : 'goals') : 'points'} of room${pc}` } : { tone: 'loss', text: `Over the number at ${tot}` };
   }
   if ((m = p.match(/^(\S+)\s+ML$/i))) { const s = side(m[1]); if (!s) return null; const mar = s === 'a' ? A - Hs : Hs - A;
     return { tone: fin ? (mar > 0 ? 'win' : 'loss') : mar > 0 ? 'win' : mar === 0 ? 'risk' : 'loss', text: fin ? (mar > 0 ? `Won by ${mar}` : mar < 0 ? `Lost by ${-mar}` : 'Tie') : mar > 0 ? `Up ${mar}` : mar < 0 ? `Down ${-mar}` : 'Tied' }; }
