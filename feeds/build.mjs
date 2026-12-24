@@ -124,7 +124,7 @@ async function dkProps(sp,evs,out,D){const lg=DK_LG[sp],fam=DK_FAM[sp];if(!lg||!
   /* the DraftKings rows were tagged while being added (so ESPN's own rows win); the tag comes off before the file is written */
   Object.values(out.ev).forEach(E=>{if(E._have)delete E._have;E.p=E.p.map(r=>r.length>5?r.slice(0,5):r);});
   S.ev=touched.size;S.props=n;D.props+=n;return n;}
-async function buildProps(diag){const now=Date.now();const ath=read('ath.json')||{v:1,a:{}};const A=ath.a||{};const out={v:1,ts:new Date(now).toISOString(),ev:{}};const D={ev:0,items:0,props:0,half:0,types:{},err:[]};
+async function buildProps(diag){const now=+process.env.FEEDS_NOW||Date.now();const ath=read('ath.json')||{v:1,a:{}};const A=ath.a||{};const out={v:1,ts:new Date(now).toISOString(),ev:{}};const D={ev:0,items:0,props:0,half:0,types:{},err:[]};
   /* v3.5.100 · football reads 10 days ahead for DraftKings' board only: bowl props go up days early (Army @ Virginia Tech, Dec 28, was on
      DraftKings by Dec 23), and a team plays once a week. ESPN's own prop pull stays on the next 36 hours */
   const PROP_WIDE={ncaaf:10,nfl:8};
