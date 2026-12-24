@@ -19,12 +19,23 @@
    from today's injury report and the market line the judge stored, both known before the game, and frozen the first time a call
    is seen. The NCAAB dog tag is also replayed after the fact for the days before CCH_FROM (the line was known before the game).
    Prop calls carry no price, so every record here is the hit rate against the model's own %, not units. */
-const CCH_KEY='d4.ctx',CCH_FROM='2026-12-23',CCH_VER='3.5.94',CCH_JUDGE=60;
+const CCH_KEY='d4.ctx',CCH_FROM='2026-12-23',CCH_VER='3.5.102',CCH_JUDGE=60;
 /* the player's team is an underdog by at least this many points → "dog" (skip); NBA a 13+ line either way → "blowout" (caution) */
 const CCH_DOG={ncaab:10,ncaaf:14},CCH_BLOW={nba:13},CCH_STAR_MIN=30,CCH_TOP=3;
 const CCH_SCORING=new Set(['pts','pra','pr','pa','fg3']);
 const CCH_TAGS={dog:{lab:'Big underdog (college)',verdict:'skip'},blowout:{lab:'Blowout line 13+ (NBA starter)',verdict:'caution'},
-  mate:{lab:'Teammate top-3 out (NBA scoring)',verdict:'boost'},oppout:{lab:'Opponent top-3 out (NBA starter)',verdict:'caution'}};
+  mate:{lab:'Teammate top-3 out, new (NBA scoring)',verdict:'boost'},oppout:{lab:'Opponent top-3 out (NBA starter)',verdict:'caution'},
+  mateold:{lab:'Teammate top-3 out 2+ weeks (NBA scoring)',verdict:'none'}};
+/* v3.5.102 · Dec 24, Chris: "Anthony Edward's is out so you'd think everybody on the team especially lamelo would have to step up".
+   Edwards played Oct 21–26 and has been out since, so LaMelo's 24 games are already the stepped-up version. On Dec 23 the old rule
+   tagged 204 of 559 NBA props "teammate out": when the teammate had played in the last two weeks they hit 76.8% vs the model's 75.9%,
+   when he'd been out longer (Edwards, Chet, Jalen Williams, Cade, Dame) 64.4% vs 75.5%. So "mate" now means a new absence (played in
+   the last CCH_FRESH days); an older one gets its own tag, "mateold", and its own record. Rows already tagged stay as they were. */
+const CCH_FRESH=14;
+/* the last day a player played (yymmdd as a number) from his game log, or null when the log isn't on file */
+function cchLast(p){try{const r=p&&p.r;if(!Array.isArray(r)||!r.length)return p&&p.gl?+p.gl:null;let m=0;r.forEach(x=>{if(Array.isArray(x)&&+x[0]>m)m=+x[0];});return m||null;}catch(e){return null;}}
+const cchYmd=d=>{const m=String(d||'').match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);return m?+(m[1]+m[2]+m[3]):null;};
+function cchFreshCut(td){try{const t=new Date(String(td).slice(0,10)+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-CCH_FRESH);return cchYmd(t.toISOString());}catch(e){return null;}}
 /* the player's team's expected margin from a stored judge day ({gid:{game:'A@H',w:[{src:'market',a,h}]}}) or a closes day
    ({'sp|A@H':{spread:{home:{cl}}}}); + = favored. null = no line on file */
 function cchMargin(sp,team,J,CLd){try{for(const g of Object.values(J||{})){if(!g||!g.game)continue;const [a,h]=String(g.game).split('@');if(team!==a&&team!==h)continue;
@@ -33,7 +44,7 @@ function cchMargin(sp,team,J,CLd){try{for(const g of Object.values(J||{})){if(!g
       const cl=g&&g.spread&&g.spread.home&&g.spread.home.cl;if(cl==null||!isFinite(+cl))continue;const mh=-(+cl);return +(team===h?mh:-mh).toFixed(2);}
   }catch(e){}return null;}
 /* a team's top players by minutes a game from the player numbers ({id:{name,team,s:{min:{sum,gp}}}}), most first */
-function cchTopMin(P,team,k){const L=[];Object.values(P||{}).forEach(x=>{if(!x||x.team!==team)return;const m=x.s&&x.s.min;if(!m||!(m.gp>=3))return;L.push({name:x.name,mpg:m.sum/m.gp});});
+function cchTopMin(P,team,k){const L=[];Object.values(P||{}).forEach(x=>{if(!x||x.team!==team)return;const m=x.s&&x.s.min;if(!m||!(m.gp>=3))return;L.push({name:x.name,mpg:m.sum/m.gp,p:x});});
   return L.sort((a,b)=>b.mpg-a.mpg).slice(0,k||CCH_TOP);}
 const cchNm=s=>String(s||'').normalize('NFKD').replace(/[^\x00-\x7f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 /* the tags for one call. c = {sp,player,team,k,side}; x = {mm, mpg, mateOut:[names], oppOut:[names]} */
@@ -42,13 +53,16 @@ function cchTags(c,x){x=x||{};const T=[];const over=(c.side||'over')!=='under';c
   if(c.sp==='nba'){const star=(x.mpg||0)>=CCH_STAR_MIN;
     if(CCH_BLOW.nba&&mm!=null&&Math.abs(mm)>=CCH_BLOW.nba&&star&&over)T.push('blowout');
     if(over&&CCH_SCORING.has(c.k)&&(x.mateOut||[]).length)T.push('mate');
+    else if(over&&CCH_SCORING.has(c.k)&&(x.mateOld||[]).length)T.push('mateold');
     if(star&&over&&(x.oppOut||[]).length)T.push('oppout');}
   return T;}
 /* everything cchTags needs for one call today, from the live feeds (each argument is a reader so tests can stand in) */
-function cchContext(c,R){const x={mm:null,mpg:null,mateOut:[],oppOut:[]};try{x.mm=cchMargin(c.sp,c.team,R.judge(c.sp),R.closes());
+function cchContext(c,R){const x={mm:null,mpg:null,mateOut:[],mateOld:[],oppOut:[]};try{x.mm=cchMargin(c.sp,c.team,R.judge(c.sp),R.closes());
     if(c.sp!=='nba')return x;const P=R.players(c.sp);const me=Object.values(P||{}).find(p=>p&&cchNm(p.name)===cchNm(c.player));
     if(me&&me.s&&me.s.min&&me.s.min.gp)x.mpg=+(me.s.min.sum/me.s.min.gp).toFixed(1);
-    x.mateOut=cchTopMin(P,c.team,CCH_TOP+1).filter(p=>cchNm(p.name)!==cchNm(c.player)).slice(0,CCH_TOP).filter(p=>R.out(c.sp,p.name)).map(p=>p.name);
+    const outs=cchTopMin(P,c.team,CCH_TOP+1).filter(p=>cchNm(p.name)!==cchNm(c.player)).slice(0,CCH_TOP).filter(p=>R.out(c.sp,p.name));
+    const cut=R.day?cchFreshCut(R.day):null;const fresh=p=>{if(cut==null)return true;const l=cchLast(p.p);return l==null||l>=cut;};
+    x.mateOut=outs.filter(fresh).map(p=>p.name);x.mateOld=outs.filter(p=>!fresh(p)).map(p=>p.name);
     const opp=R.opp(c.sp,c.team);if(opp)x.oppOut=cchTopMin(P,opp,CCH_TOP).filter(p=>R.out(c.sp,p.name)).map(p=>p.name);}catch(e){}return x;}
 /* one row per player, stat, line and side for a day (the characters call the same prop many times) */
 const cchKey=c=>[c.sp,cchNm(c.player),c.k,c.thr,c.side||'over'].join('|');
@@ -56,7 +70,7 @@ const cchKey=c=>[c.sp,cchNm(c.player),c.k,c.thr,c.side||'over'].join('|');
 function cchSnap(S,calls,td,R){const D=S.days[td]||(S.days[td]={rows:{}});(calls||[]).forEach(c=>{if(!c||!c.player)return;const k=cchKey(c);const r=D.rows[k];
     if(r){if(r.ps.length<12&&!r.vs.includes(c.voice)){r.ps.push(+c.p);r.vs.push(c.voice);}return;}
     const x=cchContext(c,R);D.rows[k]={sp:c.sp,player:c.player,team:c.team,k:c.k,thr:c.thr,side:c.side||'over',ps:[+c.p],vs:[c.voice],mm:x.mm,mpg:x.mpg,
-      mateOut:x.mateOut,oppOut:x.oppOut,tags:cchTags(c,x),at:Date.now()};});return D;}
+      mateOut:x.mateOut,...(x.mateOld&&x.mateOld.length?{mateOld:x.mateOld}:{}),oppOut:x.oppOut,tags:cchTags(c,x),at:Date.now()};});return D;}
 /* after-the-fact replay of the line-based tags for days before the forward record (the line was known before tip) */
 function cchReplay(L,d,J,CLd){const rows={};(L||[]).forEach(c=>{if(!c||c.d!==d||!CCH_DOG[c.sp])return;const k=cchKey(c);const r=rows[k];
     if(r){r.ps.push(+c.p);return;}const mm=cchMargin(c.sp,c.team,(J||{})[c.sp],CLd);rows[k]={sp:c.sp,player:c.player,team:c.team,k:c.k,thr:c.thr,side:c.side||'over',
@@ -83,7 +97,7 @@ function cchStep(S0,L,J,CL,calls,td,R,o){o=o||{};const S={from:o.from||CCH_FROM,
   const keep=Object.keys(S.days).sort();while(keep.length>45)delete S.days[keep.shift()];return S;}
 function cchState(){try{return(typeof roGet==='function'?roGet(CCH_KEY,null,60e3):get(CCH_KEY,null))||null;}catch(e){return null;}}
 let CCH_BUSY=false;
-function cchReaders(td){const J={};return{judge:sp=>{if(!(sp in J)){try{J[sp]=((roGet('d4.'+sp+'judge',{},60e3)||{})[td])||{};}catch(e){J[sp]={};}}return J[sp];},
+function cchReaders(td){const J={};return{day:td,judge:sp=>{if(!(sp in J)){try{J[sp]=((roGet('d4.'+sp+'judge',{},60e3)||{})[td])||{};}catch(e){J[sp]={};}}return J[sp];},
   closes:()=>{try{return((roGet(typeof CLOSES_KEY!=='undefined'?CLOSES_KEY:'d4.closes',{},60e3)||{})[td])||{};}catch(e){return{};}},
   players:sp=>{try{return pstDb(sp).p;}catch(e){return{};}},
   out:(sp,name)=>{try{return rsOut(rsInjury(sp,name));}catch(e){return false;}},
@@ -101,7 +115,7 @@ async function cchTick(force){if(CCH_BUSY)return null;if(typeof location!=='unde
 function cchLogHtml(){try{const S=cchState();const e=typeof txtEsc==='function'?txtEsc:String;
     const row=(t,b)=>`<div class="mono" style="font-size:10.5px;padding:4px 0;border-top:1px solid var(--rule)"><b>${t}</b> ${b}</div>`;
     const head=`<h3 style="margin:0 0 4px">🧭 Context check <span style="color:var(--mute);font-size:11px">(shadow, props)</span></h3>`;
-    const rule=`Tags each prop call with what the box score hides: a college player on a ${CCH_DOG.ncaab}+ point underdog (skip), an NBA starter in a ${CCH_BLOW.nba}+ point line (caution), an NBA teammate from the top ${CCH_TOP} in minutes out (boost on scoring overs), the opponent's top-${CCH_TOP} player out (caution). It changes no pick.`;
+    const rule=`Tags each prop call with what the box score hides: a college player on a ${CCH_DOG.ncaab}+ point underdog (skip), an NBA starter in a ${CCH_BLOW.nba}+ point line (caution), an NBA teammate from the top ${CCH_TOP} in minutes newly out, played in the last ${CCH_FRESH} days (boost on scoring overs; out longer is already in his averages and keeps its own record), the opponent's top-${CCH_TOP} player out (caution). It changes no pick.`;
     const back=row('Replay, Dec 3 to 21 (not proof)','College props, team a big dog (NCAAB 10+, NCAAF 14+): 68-39 (63.6%) vs the model\'s 80.0% · every other college prop 80.1% vs 79.3%<br>NBA scoring overs with a top-3 teammate out: 64-5 (92.8%) vs 78.4%<br>NBA starters, 13+ line: 2.9 fewer minutes (43 games) · opponent top-3 out: 1.5 fewer minutes, 1.9 fewer points');
     if(!S)return`<div class="tkt" id="ctxCheck" style="border-left:3px solid var(--teal,#2dd4bf)">${head}<div class="sub" style="font-size:10.5px">${rule} The first read runs the next time the Desk sits idle.</div>${back}</div>`;
     const fw=cchTally(S,S.from,null,false),rp=cchTally(S,'0000',null,true);
@@ -115,4 +129,4 @@ function cchLogHtml(){try{const S=cchState();const e=typeof txtEsc==='function'?
 if(typeof window!=='undefined'&&!window.__CCH_WIRED__){window.__CCH_WIRED__=1;
   if(typeof engineRoomHtml==='function'){const ER5=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=cchLogHtml();}catch(e){}return ER5()+h;};}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>setTimeout(()=>{cchTick().catch(()=>{});},230e3));setInterval(()=>{cchTick().catch(()=>{});},30*60e3);}}
-if(typeof module!=='undefined'&&module.exports)module.exports={cchMargin,cchTopMin,cchTags,cchContext,cchSnap,cchReplay,cchGrade,cchRec,cchTally,cchStep,CCH_DOG,CCH_BLOW};
+if(typeof module!=='undefined'&&module.exports)module.exports={cchMargin,cchTopMin,cchTags,cchLast,cchFreshCut,cchContext,cchSnap,cchReplay,cchGrade,cchRec,cchTally,cchStep,CCH_DOG,CCH_BLOW};
