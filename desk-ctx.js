@@ -15,11 +15,11 @@
      props 81.6% vs 84.6% on the rest. A lean.
    · What the market already prices: NBA sides with a top-3 player out went 48-48 against the spread; back-to-backs moved
      minutes by nothing that beats chance; minutes trends were noise; no free feed says who guards whom.
-   This module only tags calls and keeps a record per tag. It changes no pick, no %, no record and no card. Live tags are taken
+   This module tagged calls and kept a record per tag; since 3.5.104 the situations that held move the live prop reads (below). Live tags are taken
    from today's injury report and the market line the judge stored, both known before the game, and frozen the first time a call
    is seen. The NCAAB dog tag is also replayed after the fact for the days before CCH_FROM (the line was known before the game).
    Prop calls carry no price, so every record here is the hit rate against the model's own %, not units. */
-const CCH_KEY='d4.ctx',CCH_FROM='2026-12-23',CCH_VER='3.5.102',CCH_JUDGE=60;
+const CCH_KEY='d4.ctx',CCH_FROM='2026-12-23',CCH_VER='3.5.104',CCH_JUDGE=60;
 /* the player's team is an underdog by at least this many points → "dog" (skip); NBA a 13+ line either way → "blowout" (caution) */
 const CCH_DOG={ncaab:10,ncaaf:14},CCH_BLOW={nba:13},CCH_STAR_MIN=30,CCH_TOP=3;
 const CCH_SCORING=new Set(['pts','pra','pr','pa','fg3']);
@@ -111,11 +111,51 @@ async function cchTick(force){if(CCH_BUSY)return null;if(typeof location!=='unde
     let calls=[];try{calls=typeof cpropToday==='function'?cpropToday():[];}catch(e){}
     const S=cchStep(S0,L,J,CL,calls,td,cchReaders(td));S.td=td;set(CCH_KEY,S);return S;}
   catch(e){console.warn('context check',e);return null;}finally{CCH_BUSY=false;}}
+/* ══ v3.5.104 · Dec 24, 11:24 AM, Chris: "I don't want to wait… we are mid season… if it's got a working situation then it should be live".
+   The situations the replay measured in the real box scores now move the live prop reads (every character's %, the Judge's blend too):
+   · NCAAB, the player's team a 10+ point underdog in the market line the Judge stored: the model said 80.7%, they hit 66.3% (61-31), so
+     the % is pulled most of the way back toward even (×0.55 of its distance from 50%). Almost none of those clear 70% any more: skipped.
+   · NBA, a player who plays 30+ minutes:
+       a top-3 teammate out NEW (played in the last 14 days): +0.7 minutes, +1.25 points (129 games);
+       a 13+ point line: −2.9 minutes, and the points those minutes carry (43 games, both halves);
+       the opponent's top-3 player out: −1.5 minutes, −1.9 points (159 games, both halves).
+     Points move the points (and the points inside pts+reb, pts+ast, pts+reb+ast; threes with them); minutes move everything else.
+   Not used, because they don't hold: NBA sides with a star out (48-48 against the spread: the market has it), back-to-backs, minutes
+   trends, foul trouble, NCAAF dogs (7-8, too few). The Context check above keeps its tag record, now on props that already carry this. */
+const CCH_LIVE={dogShrink:0.55,mate:{dm:0.7,dp:1.25},blow:{dm:-2.9},opp:{dm:-1.5,dp:-1.9}};
+const CCH_PTS=new Set(['pts','pra','pr','pa']);
+/* what a call's context does to it: {dm, dp, shrink, why[]} (pure: tests call it) */
+function cchAdjust(sp,k,x,mpg){const A={dm:0,dp:0,shrink:1,why:[]};x=x||{};
+  if(sp==='ncaab'&&x.mm!=null&&x.mm<=-CCH_DOG.ncaab){A.shrink=CCH_LIVE.dogShrink;A.why.push(`team a ${Math.abs(x.mm)}-pt dog`);}
+  if(sp==='nba'&&(mpg||0)>=CCH_STAR_MIN){
+    if((x.mateOut||[]).length&&(CCH_PTS.has(k)||k==='fg3')){A.dm+=CCH_LIVE.mate.dm;A.dp+=CCH_LIVE.mate.dp;A.why.push(`${x.mateOut[0]} out`);}
+    if(x.mm!=null&&Math.abs(x.mm)>=CCH_BLOW.nba){A.dm+=CCH_LIVE.blow.dm;A.blow=1;A.why.push(`${Math.abs(x.mm)}-pt line, starters sit late`);}
+    if((x.oppOut||[]).length){A.dm+=CCH_LIVE.opp.dm;A.dp+=CCH_LIVE.opp.dp;A.why.push(`${x.oppOut[0]} out for them`);}}
+  return A;}
+/* one mean under that context. ptsMu: his points projection; mpg: his minutes */
+function cchMean(k,mean,A,ptsMu,mpg){if(mean==null||!isFinite(mean))return mean;const fm=mpg>0?Math.max(0.5,(mpg+A.dm)/mpg):1;
+  let dp=A.dp;if(A.blow&&ptsMu>0&&mpg>0)dp+=CCH_LIVE.blow.dm*ptsMu/mpg;   /* a blowout's lost minutes take their points with them */
+  if(k==='pts')return Math.max(0,mean+dp);
+  if(k==='fg3')return Math.max(0,mean*(ptsMu>0?Math.max(0.5,1+dp/ptsMu):1));
+  if(CCH_PTS.has(k)){const sh=ptsMu>0&&mean>0?Math.min(1,ptsMu/mean):0.6;return Math.max(0,mean*(1-sh)*fm+mean*sh+dp);}
+  return Math.max(0,mean*fm);}
+let CCH_LV={ts:0,td:'',R:null,m:new Map()};
+function cchLiveCtx(sp,name,team,k){const td=typeof today==='function'?today():'';if(CCH_LV.td!==td||Date.now()-CCH_LV.ts>60e3)CCH_LV={ts:Date.now(),td,R:cchReaders(td),m:new Map()};
+  const key=sp+'|'+name;if(CCH_LV.m.has(key))return CCH_LV.m.get(key);let x=null;try{x=cchContext({sp,player:name,team,k:'pts'},CCH_LV.R);}catch(e){}CCH_LV.m.set(key,x);return x;}
+function cchApply(sp,name,k,thr,BR,R){if(!R||!R.J||(sp!=='nba'&&sp!=='ncaab'))return R;const J=R.J;const x=cchLiveCtx(sp,name,J.team,k);if(!x)return R;
+  const A=cchAdjust(sp,k,x,x.mpg);if(A.shrink===1&&!A.dm&&!A.dp)return R;
+  let ptsMu=null;try{const P=pstProj(sp,name,'pts');ptsMu=P?P.mu:null;}catch(e){}const mpg=x.mpg||0;const r=R.r,M=J.match||{m:1};
+  if(A.dm||A.dp){const at=mean=>{const m2=cchMean(k,mean,A,ptsMu,mpg);return m2==null?null:cpropPAt(J,m2,thr);};
+    r.Sim=at(J.mu);r['Most common']=at(J.season);r.Trends=at(J.trend);if(r.Coach!=null)r.Coach=at(J.mu*(M.m||1));
+    BR=BR||cpropBrier();let sw=0,s_=0;['Sim','Most common','Trends','Coach'].forEach(v=>{if(r[v]==null)return;const w=1/(BR[v]+0.02);sw+=w;s_+=w*r[v];});r.Judge=sw?s_/sw:null;}
+  if(A.shrink!==1)Object.keys(r).forEach(v=>{if(r[v]!=null)r[v]=0.5+(r[v]-0.5)*A.shrink;});
+  Object.keys(r).forEach(v=>{if(r[v]!=null)r[v]=Math.max(0.001,Math.min(0.999,r[v]));});
+  J.ctx={why:A.why,dm:A.dm,dp:A.dp,shrink:A.shrink};if(J.match&&A.why.length)J.match={...J.match,why:[J.match.why,...A.why].filter(Boolean).join(' · ')};return R;}
 /* ---------- the Command Deck panel ---------- */
 function cchLogHtml(){try{const S=cchState();const e=typeof txtEsc==='function'?txtEsc:String;
     const row=(t,b)=>`<div class="mono" style="font-size:10.5px;padding:4px 0;border-top:1px solid var(--rule)"><b>${t}</b> ${b}</div>`;
     const head=`<h3 style="margin:0 0 4px">🧭 Context check <span style="color:var(--mute);font-size:11px">(shadow, props)</span></h3>`;
-    const rule=`Tags each prop call with what the box score hides: a college player on a ${CCH_DOG.ncaab}+ point underdog (skip), an NBA starter in a ${CCH_BLOW.nba}+ point line (caution), an NBA teammate from the top ${CCH_TOP} in minutes newly out, played in the last ${CCH_FRESH} days (boost on scoring overs; out longer is already in his averages and keeps its own record), the opponent's top-${CCH_TOP} player out (caution). It changes no pick.`;
+    const rule=`Live since 3.5.104: a college player on a ${CCH_DOG.ncaab}+ point underdog has his % pulled back toward even, and an NBA 30-minute player's projection moves for a new top-3 teammate absence (+0.7 min, +1.25 pts), a ${CCH_BLOW.nba}+ point line (−2.9 min) and the opponent's top-3 player out (−1.5 min, −1.9 pts). Tags each prop call with what the box score hides: a college player on a ${CCH_DOG.ncaab}+ point underdog (skip), an NBA starter in a ${CCH_BLOW.nba}+ point line (caution), an NBA teammate from the top ${CCH_TOP} in minutes newly out, played in the last ${CCH_FRESH} days (boost on scoring overs; out longer is already in his averages and keeps its own record), the opponent's top-${CCH_TOP} player out (caution). The tags themselves keep a record.`;
     const back=row('Replay, Dec 3 to 21 (not proof)','College props, team a big dog (NCAAB 10+, NCAAF 14+): 68-39 (63.6%) vs the model\'s 80.0% · every other college prop 80.1% vs 79.3%<br>NBA scoring overs with a top-3 teammate out: 64-5 (92.8%) vs 78.4%<br>NBA starters, 13+ line: 2.9 fewer minutes (43 games) · opponent top-3 out: 1.5 fewer minutes, 1.9 fewer points');
     if(!S)return`<div class="tkt" id="ctxCheck" style="border-left:3px solid var(--teal,#2dd4bf)">${head}<div class="sub" style="font-size:10.5px">${rule} The first read runs the next time the Desk sits idle.</div>${back}</div>`;
     const fw=cchTally(S,S.from,null,false),rp=cchTally(S,'0000',null,true);
@@ -127,6 +167,7 @@ function cchLogHtml(){try{const S=cchState();const e=typeof txtEsc==='function'?
     ${lines}${row('No tag',cchRecTxt(fw.none))}${rp.dog.n?row('College big underdog, replayed on this device',cchRecTxt(rp.dog)+' · rest '+cchRecTxt(rp.none)):''}
     ${td?row('Today, '+e(S.td),todayTxt):''}${back}</div>`;}catch(err){return'';}}
 if(typeof window!=='undefined'&&!window.__CCH_WIRED__){window.__CCH_WIRED__=1;
+  if(typeof cpropReads==='function'){const CR0=cpropReads;cpropReads=function(sp,name,k,thr,BR){const R=CR0(sp,name,k,thr,BR);try{return cchApply(sp,name,k,thr,BR,R);}catch(e){return R;}};}
   if(typeof engineRoomHtml==='function'){const ER5=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=cchLogHtml();}catch(e){}return ER5()+h;};}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>setTimeout(()=>{cchTick().catch(()=>{});},230e3));setInterval(()=>{cchTick().catch(()=>{});},30*60e3);}}
-if(typeof module!=='undefined'&&module.exports)module.exports={cchMargin,cchTopMin,cchTags,cchLast,cchFreshCut,cchContext,cchSnap,cchReplay,cchGrade,cchRec,cchTally,cchStep,CCH_DOG,CCH_BLOW};
+if(typeof module!=='undefined'&&module.exports)module.exports={cchAdjust,cchMean,cchApply,CCH_LIVE,cchMargin,cchTopMin,cchTags,cchLast,cchFreshCut,cchContext,cchSnap,cchReplay,cchGrade,cchRec,cchTally,cchStep,CCH_DOG,CCH_BLOW};
