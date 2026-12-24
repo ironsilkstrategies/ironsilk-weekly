@@ -223,7 +223,7 @@
    "alias": "Wolf Pack Alpha",
    "voice": "af_sarah",
    "portrait": "brand/narrators/NBA_MINNESOTA_TIMBERWOLVES.jpg",
-   "status": "draft"
+   "status": "made: original 3D render (autopilot/narr3d.py), Dec 24"
   },
   {
    "id": "NBA_NEW_ORLEANS_PELICANS",
@@ -259,7 +259,7 @@
    "alias": "The Loud City Storm Chaser",
    "voice": "am_liam",
    "portrait": "brand/narrators/NBA_OKLAHOMA_CITY_THUNDER.jpg",
-   "status": "draft"
+   "status": "made: original 3D render (autopilot/narr3d.py), Dec 24"
   },
   {
    "id": "NBA_ORLANDO_MAGIC",
@@ -439,7 +439,7 @@
    "alias": "The Lakefront Grinder",
    "voice": "am_michael",
    "portrait": "brand/narrators/NFL_CHICAGO_BEARS.jpg",
-   "status": "draft"
+   "status": "made: original 3D render (autopilot/narr3d.py), Dec 24"
   },
   {
    "id": "NFL_CINCINNATI_BENGALS",
@@ -511,7 +511,7 @@
    "alias": "The Dairyland Diehard",
    "voice": "am_eric",
    "portrait": "brand/narrators/NFL_GREEN_BAY_PACKERS.jpg",
-   "status": "draft"
+   "status": "made: original 3D render (autopilot/narr3d.py), Dec 24"
   },
   {
    "id": "NFL_HOUSTON_TEXANS",
@@ -1137,5 +1137,6 @@
    "portrait": "brand/narrators/NHL_WINNIPEG_JETS.jpg",
    "status": "not made"
   }
- ]
+ ],
+ "made_with": "autopilot/narr3d.py: Blender (bpy) renders of original designer-toy streetwear characters, team colors only, no logos"
 }
