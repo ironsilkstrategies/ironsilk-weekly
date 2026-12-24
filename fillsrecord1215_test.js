@@ -26,7 +26,7 @@ T('Dec 14 (Sharks ML -196, a fill that won) is a won day on the calendar, +0.51u
 T('the fill row in the slip says "no Sniper", not "off the record"', /SJ ML[\s\S]*?no Sniper/.test(html) && !/off the record/.test(html));
 T('the app\'s card says a fill counts on the record', /counts on the record like the rest/.test(card) && !/off the record/.test(card));
 const idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8');
-T('app v131+, shell v135+, app.js under its 460 KB budget', /app\.js\?v=13[1-9]/.test(idx) && /thedesk-shell-v(13[5-9]|1[4-9]\d)/.test(sw) && /'app\.js\?v=13[1-9]'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+T('app v131+, shell v135+, app.js under its 460 KB budget', /app\.js\?v=(13[1-9]|1[4-9]\d)/.test(idx) && /thedesk-shell-v(13[5-9]|1[4-9]\d)/.test(sw) && /'app\.js\?v=(13[1-9]|1[4-9]\d)'/.test(sw) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 /* the machine */
 let page = fs.readFileSync(path.join(W, 'nhl.html'), 'utf8'); page = page.replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g, (m, f) => `<script>${fs.readFileSync(path.join(W, f), 'utf8')}</script>`);
 const NOW = Date.parse('2026-12-15T18:00:00Z');

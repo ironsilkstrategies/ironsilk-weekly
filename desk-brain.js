@@ -77,7 +77,11 @@ function brainToughCalls(sp,g,m,sides,Ln,add){if(!sides||sides.length!==2)return
   const K=sp+'|'+g.away.abbr+'@'+g.home.abbr;const P=BRN_PS[K]||(BRN_PS[K]={});const home=R.find(r=>r.sd==='home'||r.sd==='over');
   if(home){if(m==='ml')P.pH=home.p;if(m==='spread'){P.pc=home.p;P.hl=home.line;}if(m==='total'){P.po=home.p;P.tl=home.line;}}
   const ok=r=>m!=='ml'||(+r.price>=BRN_LO&&+r.price<=BRN_HI);const best=R.filter(ok).sort((a,b)=>b.ev-a.ev)[0];
-  if(!best||best.ev<BRN_EV||(m==='ml'&&+best.price>250&&best.ev<BRN_EV_LONG))return true;
+  if(!best||best.ev<BRN_EV||(m==='ml'&&+best.price>250&&best.ev<BRN_EV_LONG)){
+    /* v3.5.109 · no edge worth taking: he still leans on his better side (graded, never official) */
+    const lb=R.filter(ok).sort((a,b)=>b.p-a.p)[0];if(lb&&typeof leanOn==='function'&&leanOn(d))add('Brain',m,lb.sd,{bG:Math.round(lb.p*100),ev:+lb.ev.toFixed(4),fb:+lb.fb.toFixed(4),bc:lb.bc,simP:+lb.p.toFixed(4),mktP:+lb.fb.toFixed(4),lean:1,
+      why:[`a lean, no edge worth taking: his ${Math.round(lb.p*100)}% vs the price's ${Math.round(100/brnDec(lb.price))}%`].concat(lb.why.length?lb.why.slice(0,3):[])});
+    return true;}
   add('Brain',m,best.sd,{bG:Math.round(best.p*100),ev:+best.ev.toFixed(4),fb:+best.fb.toFixed(4),bc:best.bc,simP:+best.p.toFixed(4),mktP:+best.fb.toFixed(4),
     why:[`edge ${best.ev>=0?'+':''}${(best.ev*100).toFixed(1)}% — his ${Math.round(best.p*100)}% vs the price's ${Math.round(100/brnDec(best.price))}%`].concat(best.why.length?best.why:['the book\'s own number, nothing to beat it'])});
   return true;}

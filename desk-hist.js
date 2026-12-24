@@ -63,9 +63,10 @@ function histCalls(sp,g,Ln,hl,hlSim,tl,tlSim,add,trends){const o={sp,a:g.away.ab
   const R=histGut(o);if(!R)return null;if(R.ps)HIST_PS[sp+'|'+o.a+'@'+o.h]=R.ps;if(!R.known)return R;
   const w=L=>L.slice(0,5).map(x=>`${x.v>0?'+':''}${x.v} ${x.lab}`);
   const ex={hG:R.G,why:w(R.why),...(R.ps?{pa:R.ps.a,ph:R.ps.h}:{})};
-  if(R.G>=70&&hl!=null&&!hlSim)add('Trends','spread',R.side,ex);
+  const lean=typeof leanOn==='function'&&leanOn((g&&g.__date)||undefined);   /* v3.5.109 · under his bar he still leans (graded, never official) */
+  if(hl!=null&&!hlSim){if(R.G>=70)add('Trends','spread',R.side,ex);else if(lean&&R.G>50)add('Trends','spread',R.side,{...ex,lean:1});}
   const pr=R.side==='home'?o.mlH:o.mlA;if(R.G>=75&&pr!=null&&+pr>=-300&&+pr<=250)add('Trends','ml',R.side,ex);
-  if(R.TG>=70&&tl!=null&&!tlSim)add('Trends','total',R.tside,{hG:R.TG,why:w(R.twhy),...(R.ps?{pa:R.ps.a,ph:R.ps.h}:{})});
+  if(tl!=null&&!tlSim){const tex={hG:R.TG,why:w(R.twhy),...(R.ps?{pa:R.ps.a,ph:R.ps.h}:{})};if(R.TG>=70)add('Trends','total',R.tside,tex);else if(lean&&R.TG>50)add('Trends','total',R.tside,{...tex,lean:1});}
   return R;}
 function histPredFor(sp,g){return HIST_PS[sp+'|'+g.away.abbr+'@'+g.home.abbr]||null;}
 

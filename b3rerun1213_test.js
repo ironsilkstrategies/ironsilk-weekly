@@ -27,7 +27,7 @@ setTimeout(()=>{try{
   const how=w.eval(`b3How(${JSON.stringify(top[0])})`);T('the 56% total reads as a 🥊 Counter-punch',how==='cp',how);
   const hd=w.eval(`b3HeadTxt({d:today()},${JSON.stringify(top)})`);T('the header says what a Counter-punch is',/🥊 Counter-punch: 56%\+ on a total or 64%\+ on a side/.test(hd)&&/🌐/.test(hd),hd);
   const tg=w.eval(`b3TagHtml(${JSON.stringify(top[0])})`);T('its row carries 🎯 Sniper and 🥊 Counter-punch',/🎯 Sniper/.test(tg)&&/🥊 Counter-punch/.test(tg),tg);
-  T('the 🌐 row says it is below the bar',/🌐 near-miss · below the official bar/.test(w.eval(`b3TagHtml(${JSON.stringify(top[1])})`)));
+  T('the 🌐 row says it is below the bar',/🌐 near-miss · market (\d+%|—) vs the \d+% bar/.test(w.eval(`b3TagHtml(${JSON.stringify(top[1])})`)));
   w.eval(`set(BEST5_KEY,{d:today(),locked:true,lockedAt:Date.now(),why:'master evaluation ran',top3:${JSON.stringify(top.map(x=>({...x,cf:x.spread?0.715:0.5609,price:-112})))}})`);
   const hero=w.eval('todayBestHero()');T('Today\'s Best shows the new header and tags',/Counter-punch/.test(hero)&&/near-miss/.test(hero)&&!/every one official/.test(hero),hero.slice(0,300));
   const pub=w.eval('bestPublicCardHtml(best5State())');T('the public Best card tags the Counter-punch too',/🥊 Counter-punch/.test(pub));

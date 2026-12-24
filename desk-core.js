@@ -173,7 +173,14 @@ const HEAVY_ML=-500,HV_FROM='2026-11-08';
 const isHeavyML=x=>!!x&&(x.market==='ml'||x.market==='moneyline')&&x.price!=null&&x.price!==''&&isFinite(+x.price)&&Math.abs(+x.price)>=100&&+x.price<=HEAVY_ML;
 /* v2.93 · the Coach's clipboard decides how much confidence each call may carry (desk-coach.js) */
 const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
-function isOfficial(x){if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
+/* ══ v3.5.109 · Dec 24, Chris: "Why are some characters sitting from making predictions on certain games" / "Why do some characters only
+   pick props". The Historian, the Underdog Spotter and the Brain only logged a game call when their gut cleared its bar (since Nov 21:
+   the Historian 16 game calls and 2,034 props, the Spotter 141, the Brain 170; the Judge 2,571). From LEAN_FROM each of them also logs
+   a LEAN on every game it reads where it stays under its bar: graded, in its lanes (Sniper, Steady, Trap read every call) and its book,
+   never official, never on a headline record. A lean says so (x.lean). */
+const LEAN_FROM='2026-12-25';
+const leanOn=d=>{const f=(typeof window!=='undefined'&&window.__LEAN_FROM__)||LEAN_FROM;d=String(d||(typeof today==='function'?today():'')).slice(0,10);return!!d&&d>=f;};
+function isOfficial(x){if(x&&x.lean)return false;if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
   if(x&&String(x.date||'').slice(0,10)>=HV_FROM){if(isHeavyML(x)&&x.voice!=='Sim')return false;
     if(x.voice==='Brain'&&x.bG!=null)return typeof brainOfficial==='function'?brainOfficial(x):false;
     if(x.voice==='Sim'&&!isHeavyML(x)){const c=coachOk(x);return c!=null&&c>=0.80-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x,c);}}
@@ -555,6 +562,8 @@ function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3Pool
     const o=pickConf(x,s0,true)||ruleFloorAdmit(x,s0);if(!o){why.conf++;return;}
     const p=o.cf,ev=(p*americanToDecimal(+x.price)-1)*100;if(ev<0.5){why.ev++;return;}
     pool.push({...x,p,ev,cf:p,conf:o.n,confBy:o.who,fit:pickFit(x,s0,o,R),...(o.tuned?{tuned:true}:{})});});});
+  /* v3.5.109 · from Dec 25: a side with 2+ Snipers in their lane, none against, joins under the 62% bar (desk-snp.js) */
+  try{if(typeof snsJoin==='function')snsJoin(pool,by,sp,why);}catch(e){}
   /* v3.5.38 · from Dec 1: ranked by the proven lanes of the characters on it (the gates above are unchanged) */
   const LN=b3LaneOn();if(LN)pool.forEach(x=>{const o=b3LaneScore(x,x.sp);x.lane=o.s;x.laneBy=o.by;});
   const rk=LN?(a,b)=>b.lane-a.lane||b.fit-a.fit||b.ev-a.ev:(a,b)=>b.fit-a.fit||b.ev-a.ev;
@@ -1810,8 +1819,8 @@ function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=
    no board meant no Quick Pick and no ticket builder in the app. The hand-off now always builds the members' form (member=true); the
    public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
 function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
-  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+x.p).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
-    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
+  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+(x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:x.d0||x.d}):x.p)).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
+    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,sns:x.sns?true:undefined,three:(()=>{try{if(typeof hrdRowCall!=='function'||!x.d0)return undefined;const c=hrdRowCall({...x,d:x.d0||x.d});const H=c&&hrdOf(c);return H?{mkt:H.mkt,own:H.own,hist:H.hist,who:charName(c.voice)}:undefined;}catch(e){return undefined;}})(),tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
   const hist=Object.keys(log).sort().reverse().slice(0,30).map(d=>({d,picks:(log[d].picks||[]).filter(x=>x.main).map(slim)})).filter(x=>x.picks.length);
   const logOf=x=>(log[S.d]&&log[S.d].picks||[]).find(y=>y.main&&y.game===x.game&&y.pick===x.pick);
@@ -2112,29 +2121,43 @@ function b5CheckHtml(){if(typeof best5Recheck!=='function')return'';if(!B5CHK||D
    a call is official on the market's number at 62%+, or as a 🥊 Counter-punch (56%+ on a total, 64%+ on a side, the price pays, 3+
    proven characters on it and none against), and a 🌐 spread pick is a near-miss under the bar. The header now says which of those
    are on today's card, and each row carries its own tag. Display only: nothing here picks, ranks or locks. */
-function b3How(x){try{if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).length)return'fill';const who=new Set(x.confBy||[]);if(!who.size)return'';
+function b3How(x){try{if(x.sns)return'sns';if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).length)return'fill';const who=new Set(x.confBy||[]);if(!who.size)return'';
     const V=roGet(VOICES_KEY,[],30e3)||[];const d=String(x.d||today()).slice(0,10);let floor=false,cp=false;
     V.forEach(c=>{if(!who.has(c.voice)||String(c.date).slice(0,10)!==d||c.sp!==x.sp||c.game!==x.game||mkNorm(c.market)!==mkNorm(x.m||x.market)||c.side!==(x.sd||x.side))return;
       const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
       if(plain)floor=true;else{try{if(isCounterPunch(c))cp=true;}catch(e){}}});
     return floor?'floor':cp?'cp':'';}catch(e){return'';}}
-function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?'<span style="color:#7dd3fc">🌐 near-miss · below the official bar</span>':h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
+/* v3.5.109 · Dec 24, Chris: "Why does the machine call such a big percentage a near miss". The 🌐 row showed the most confident
+   character's own number (UNLV ML -164: the Commissioner's 84%) while the bar tests the MARKET's no-vig chance (60.7%, under 62%).
+   A near-miss row now shows the number the bar tests, the bar, and the character's own number beside it. Display only. */
+function b3Mkt(x){try{const q=+x.mkt;if(x.mkt!=null&&isFinite(q)&&q>0&&q<1)return q;const d=String(x.d||x.date||today()).slice(0,10);
+    const V=roGet(VOICES_KEY,[],30e3)||[];const c=V.find(c=>c&&c.sp===x.sp&&c.game===x.game&&String(c.date).slice(0,10)===d&&mkNorm(c.market)===mkNorm(x.m||x.market)&&c.side===(x.sd||x.side));
+    return c?confMktOf(c):null;}catch(e){return null;}}
+function b3TopVoice(x){try{const d=String(x.d||x.date||today()).slice(0,10);const V=roGet(VOICES_KEY,[],30e3)||[];let b=null;
+    V.forEach(c=>{if(!c||!CHARS[c.voice]||c.sp!==x.sp||c.game!==x.game||String(c.date).slice(0,10)!==d||mkNorm(c.market)!==mkNorm(x.m||x.market)||c.side!==(x.sd||x.side))return;
+      const f=confOf(c);if(f!=null&&(!b||f>b.cf))b={v:c.voice,cf:f};});return b;}catch(e){return null;}}
+/* the % a Best 3 row shows: the number that put it on the card (a 🌐 near-miss: the market's chance the bar tested) */
+function b3ShowP(x){if(x&&(x.spread||x.sns)){const q=b3Mkt(x);if(q!=null)return q;}return x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);}
+function b3SpreadTxt(x){let fp=62;try{fp=floorPct(x.d);}catch(e){}const q=b3Mkt(x),T=b3TopVoice(x);
+  const nm=T?(()=>{try{return charName(T.v).replace(/^The /,'');}catch(e){return T.v;}})():'';
+  return`🌐 near-miss · market ${q!=null?Math.round(q*100)+'%':'—'} vs the ${fp}% bar${T?` · ${nm} says ${Math.round(T.cf*100)}%`:''}`;}
+function b3TagHtml(x){const h=b3How(x);if(h==='sns')return` · <span class="b3-sns" style="color:var(--gold)">${txtEsc(typeof snsTag==='function'?snsTag(x):'🎯🎯 Sniper pair')}</span>`;const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?`<span class="b3-nm" style="color:#7dd3fc">${txtEsc(b3SpreadTxt(x))}</span>`:h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
   const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
 function b3HeadTxt(S,top){let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
-  const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill');
+  const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill'),sn=H.includes('sns');
   const R=(typeof CP_RULE!=='undefined'&&CP_RULE)||{total:0.56,side:0.64};
-  let t=cp||sp||fl?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
+  let t=cp||sp||fl||sn?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
   if(cp)t+=`, or a 🥊 Counter-punch: ${Math.round(R.total*100)}%+ on a total or ${Math.round(R.side*100)}%+ on a side, the price pays, 3+ proven characters on it and none against`;
-  if(sp)t+=` · 🌐 = near-miss under the bar (the spread switch)`;if(fl)t+=` · fill = no Sniper in its lane, still on the record`;return t;}
+  if(sn)t+=` · 🎯🎯 = 2+ Snipers in their own lane on one side, none against (seated under the bar, the number is the market's)`;if(sp)t+=` · 🌐 = near-miss under the bar (the spread switch)`;if(fl)t+=` · fill = no Sniper in its lane, still on the record`;return t;}
 /* the Best 3 on Today: each pick's % is the confidence that made it official, and who's behind it */
 function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const top=(S&&S.top3)||[];if(!top.length)return'';
   const R=best3Record();const rec=R.w+R.l?`${R.w}-${R.l}${R.pu?'-'+R.pu:''} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u`:'new';
   const res=x=>{try{if(best5NotYet(x))return'';const g=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:S.d,gid:x.gid},S.d);if(g&&!g.live){if(g.push)return'<span style="color:var(--mute)">PUSH</span>';if(g.hit===true)return'<span style="color:var(--win)">✓ WON</span>';if(g.hit===false)return'<span style="color:var(--rust)">✗ LOST</span>';}if(g&&g.live)return'<span style="color:#ff4b5c">● live</span>';}catch(e){}return'';};
   return`<div class="tkt today-best" id="todayBestHero"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0">🏆 Today's Best ${top.length}</h3><span class="mono" style="font-size:10.5px;color:${R.u>=0?'var(--win)':'var(--rust)'}">${rec}</span></div>
     <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — ${b3HeadTxt(S,top)}.</div>
-    ${top.map((x,i)=>{const p=x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);return`<div class="tb-row"><div class="tb-n">${i+1}</div>
+    ${top.map((x,i)=>{const p=b3ShowP({...x,d:S.d});return`<div class="tb-row"><div class="tb-n">${i+1}</div>
       <div style="flex:1;min-width:0"><b style="font-size:14px">${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:11px;color:var(--gold)">${x.price!=null?tcSgn(x.price):''}</span>
-      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div></div>
+      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div>${(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>
       <div style="text-align:right"><div class="tb-p" style="color:${recColor(p,9)}">${Math.round((p||0)*100)}%</div><div class="mono" style="font-size:10px">${res(x)}</div></div></div>`;}).join('')}</div>`;}
 if(typeof renderToday==='function'){const RT0=renderToday;renderToday=function(noSnap){const r=RT0(noSnap);try{const el=document.getElementById('todayBody');if(el)el.insertAdjacentHTML('afterbegin',`<div id="todayTop">${todayTopHtml()}</div>`);}catch(e){console.warn('today top',e);}return r;};}
 
