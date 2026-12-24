@@ -104,7 +104,7 @@ const PB0 = { d: '2026-12-25', games: [{ sp: 'nba', game: 'MIN@MIL', day: '2026-
 global.pstDb = () => ({ p: P }); global.pstProj = () => null; global.rsInjury = (sp, n) => STATUS[n] || '';
 B.pbxBoardAdd(PB0);
 T('the board game with scores gets its base; without scores or not basketball it doesn\'t', !!PB0.games[0].pb && !PB0.games[1].pb && !PB0.games[2].pb);
-T('the base on the board is small (under 3 KB a game)', JSON.stringify(PB0.games[0].pb).length < 3000, JSON.stringify(PB0.games[0].pb).length);
+T('the base on the board is small (under 6 KB a game, every character\'s read included)', JSON.stringify(PB0.games[0].pb).length < 6000, JSON.stringify(PB0.games[0].pb).length);
 
 /* 8 · the Context check: a new absence boosts, an old one gets its own tag */
 { const PP = { a: { name: 'LaMelo Ball', team: 'MIN', s: { min: { sum: 330, gp: 10 } }, r: [[261223]] }, b: { name: 'Anthony Edwards', team: 'MIN', s: { min: { sum: 350, gp: 10 } }, r: [[261026]] },
@@ -120,8 +120,8 @@ T('the base on the board is small (under 3 KB a game)', JSON.stringify(PB0.games
 
 /* 9 · the wiring */
 const app = fs.readFileSync('desk/app.js', 'utf8'), sw = fs.readFileSync('desk/sw.js', 'utf8'), pages = ['nba.html', 'ncaab.html'].map(f => fs.readFileSync(f, 'utf8'));
-T('the public app imports the box and draws it in an open game', /import \{ pbxSection \} from '\.\/pbox\.js\?v=1';/.test(app) && /\$\{pbxSection\(g, b, castOf, propsAll\)\}/.test(app));
-T('the offline shell keeps pbox.js', sw.includes("'pbox.js?v=1'"));
+T('the public app imports the box and draws it in an open game', /import \{ pbxSection \} from '\.\/pbox\.js\?v=2';/.test(app) && /\$\{pbxSection\(g, b, castOf, propsAll\)\}/.test(app));
+T('the offline shell keeps pbox.js', sw.includes("'pbox.js?v=2'"));
 T('the basketball pages load desk-pbox.js after desk-shpub.js', pages.every(h => /min\/desk-shpub\.js\?v=\w+"><\/script><script src="min\/desk-pbox\.js\?v=\w+"><\/script>/.test(h)));
 T('the machine\'s min copy is the source', fs.readFileSync('min/desk-pbox.js', 'utf8') === fs.readFileSync('desk-pbox.js', 'utf8') && fs.readFileSync('min/desk-ctx.js', 'utf8') === fs.readFileSync('desk-ctx.js', 'utf8'));
 console.log(`\n${pass}/${pass + fail} pass`); if (fail) process.exit(1);

@@ -1,4 +1,4 @@
-/* TheDesk · every character's own predicted box score (public app v136, machine 3.5.102) — shared by the public app and the machine.
+/* TheDesk · every character's own predicted box score (public app v136, machine 3.5.102; each character's own read since 3.5.108) — shared by the public app and the machine.
    Dec 24, Chris: "why can't each character have a predicted box score with each players predicted stat lines showing up to back their
    predictions… at this point it all seems like guess work". And, a minute later: "make all of the fixes visually epic and easy on the
    eyes with all the same kind of tech Candice put into the 3d football gamecast".
@@ -42,9 +42,10 @@ function give(R, amt, w, cap) { for (let pass = 0; pass < 6 && amt > 0.01; pass+
 
 /* one side of one character's box. B: the side's base ({t, r, f, o}); pts: that character's score for this side; margin: this side's
    margin in that score (+ = winning). Returns {t, rows, pts, notes}. */
-export function pbxSide(sp, B, pts, margin) {
+export function pbxSide(sp, B, pts, margin, rd) {
   const C = CFG[sp] || CFG.nba, notes = [];
-  const R = (B && B.r || []).map(a => ({ n: a[0], mpg: +a[1] || 0, av: Object.fromEntries(KEYS.map((k, i) => [k, +a[2 + i] || 0])), gp: a[9], q: a[10] === 'q', pos: a[11] || '', m: +a[1] || 0, why: [] }))
+  const R = (B && B.r || []).map(a => { const own = rd ? rd(a) : null, av = own ? own.av : Object.fromEntries(KEYS.map((k, i) => [k, +a[2 + i] || 0]));
+      return { n: a[0], mpg: +a[1] || 0, av, hm: own ? own.hm : 1, hx: own ? own.hx : null, dm: own ? own.dm || 0 : 0, gp: a[9], q: a[10] === 'q', pos: a[11] || '', m: +a[1] || 0, why: [] }; })
     .filter(r => r.mpg > 0);
   if (!R.length) return { t: B && B.t, rows: [], pts, notes };
   /* 1 · a new absence: the rotation that's left fills the game's minutes. Who gets them: the players with room under the cap, twice as
@@ -53,7 +54,7 @@ export function pbxSide(sp, B, pts, margin) {
   const posOf = s => /C/.test(s) ? 'C' : /F/.test(s) ? 'F' : /G/.test(s) ? 'G' : '', fpos = new Set(F.map(x => posOf(x[3] || '')).filter(Boolean));
   /* a full-strength game first: everyone who's been playing, the new absences too, scaled to one game's minutes (averages add up to more
      than 240 because nobody plays every night), then the absent players' share goes to the ones left */
-  const G = Math.max(1, ...R.map(r => +r.gp || 0)), ex = r => r.mpg * Math.min(1, (+r.gp || G) / G / 0.7);   /* a player who sits a lot of nights (under 70% of the team's games) counts for less */
+  const G = Math.max(1, ...R.map(r => +r.gp || 0)), ex = r => (r.mpg + (r.dm || 0)) * Math.min(1, (+r.gp || G) / G / 0.7);   /* a player who sits a lot of nights (under 70% of the team's games) counts for less */
   const all = R.reduce((a, r) => a + ex(r), 0) + freed, k0 = all > C.tot ? C.tot / all : 1;
   R.forEach(r => { r.m = ex(r) * k0; }); before.splice(0, before.length, ...R.map(r => r.m));
   const need0 = C.tot - R.reduce((a, r) => a + r.m, 0);
@@ -80,14 +81,72 @@ export function pbxSide(sp, B, pts, margin) {
   R.forEach(r => { r.x.pts *= f; r.x.fg3 *= f; r.x.ast *= Math.pow(f, 0.7); });
   const keep = R.filter(r => r.m >= 0.5).sort((a, b) => b.m - a.m);
   const mins = lr(keep.map(r => r.m * C.tot / keep.reduce((a, x) => a + x.m, 0)), C.tot), pp = lr(keep.map(r => r.x.pts * pts / Math.max(1e-9, keep.reduce((a, x) => a + x.x.pts, 0))), Math.max(0, Math.round(pts)));
-  const rows = keep.map((r, i) => { const o = { n: r.n, min: mins[i], d: Math.round(r.m - r.mpg), q: r.q, pos: r.pos, why: [...new Set(r.why)], s: i < 5 };
+  const rows = keep.map((r, i) => { const o = { n: r.n, min: mins[i], d: Math.round(r.m - r.mpg), q: r.q, pos: r.pos, why: [...new Set(r.why)], s: i < 5, hm: +(r.hm || 1).toFixed(3), hx: r.hx || null };
     KEYS.forEach(s => o[s] = s === 'pts' ? pp[i] : Math.max(0, Math.round(r.x[s]))); o.fg3 = Math.min(o.fg3, Math.floor(o.pts / 3)); return o; });
   rows.filter(r => r.q).forEach(r => notes.push({ k: 'q', t: `${r.n} is questionable; his line has him playing.` }));
   return { t: B.t, rows, pts: Math.round(pts), notes };
 }
 /* a character's whole box: sc = [away, home] */
-export function pbxBuild(base, sc) { if (!base || !Array.isArray(sc)) return null; const a = +sc[0], h = +sc[1];
-  return { sp: base.sp, sc: [a, h], a: pbxSide(base.sp, base.a, a, a - h), h: pbxSide(base.sp, base.h, h, h - a) }; }
+export function pbxBuild(base, sc, v, cast) { if (!base || !Array.isArray(sc)) return null; const a = +sc[0], h = +sc[1];
+  const ra = pbxReader(base, 'a', v), rh = pbxReader(base, 'h', v);
+  return { sp: base.sp, sc: [a, h], v: v || null, how: pbxHow(base, v, cast), a: pbxSide(base.sp, base.a, a, a - h, ra), h: pbxSide(base.sp, base.h, h, h - a, rh) }; }
+/* v3.5.108 · Dec 24, Chris: "the characters shouldn't rely on the machines predictions and rather have them rely on their own predictions".
+   The five characters that read players each build their box from their own read, the same one behind their props:
+   the Simulator (season plus tuned form), the Scorekeeper (the season alone), the Historian (form-heavy), the Coach (the Simulator's
+   read times tonight's defense) and the Judge (the four blended by how accurate each has been). Each one's record on a player moves its
+   read of him: graded props that hit less often than it expected pull him down, more often push him up, up to 12.5% after enough calls.
+   A character that makes no player reads of its own says so, and its box uses the machine's numbers scaled to its own score. */
+export const PBX_OWN = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk'];
+/* Dec 24, 2:23 PM, Chris: "I'd like every character to do this". Every character reads players its own way, true to how it reads games:
+   the Underdog Spotter sees the dog's players at their ceiling, the Oracle takes the middle of every read, the Brain a player's typical
+   night (his median), the Commissioner the season with the better players carrying more minutes, the Scout what he's seen on film lately
+   (last 5), the Banker whichever read has the best account on each player, Covers the last 10 games, the Crowd the stars' best form, and
+   each heir the two reads of its parents together. */
+export const PBX_READS = { Sim: 'season plus recent form', 'Most common': 'the season averages alone', Trends: 'recent form, weighted heavy', Coach: "the season plus form, adjusted for tonight's defense", Judge: 'a blend of the other four, weighted by how accurate each has been',
+  Dog: "the underdog's players at their ceiling (a good night for each), the favorite's at their season", Pred: 'the consensus, the middle of every other read of him', Brain: 'his typical night, the median of his last 10 games',
+  Power: "the season, with each team's three best players carrying 2 more minutes", Scout: 'what he has shown on film lately, his last 5 games', Banker: "whichever read has the best account on him, weighted by each one's record on him",
+  Covers: 'his last 10 games', Consensus: "each team's top two scorers at their best recent form, everyone else at the season" };
+const PROPV = ['Sim', 'Most common', 'Trends', 'Coach', 'Judge'];
+const own = (v, base) => Object.prototype.hasOwnProperty.call(PBX_READS, v) || !!(base && base.kids && base.kids[v]);
+const vecAt = (a, at) => a.length >= at + 6 ? Object.fromEntries(PBX_OWN.map((k, i) => [k, +a[at + i] || 0])) : null;
+const VEC = { season: 12, trend: 18, l5: 24, l10: 30, md: 36, hi: 42 };
+function pbxReader(base, side, v, depth) {
+  if (!base || !own(v, base)) return null; const B = base[side] || {}, cm = +B.cm || 1, br = base.br || null, hxAll = base.hx || {}, hx = hxAll[v] || {};
+  const kid = base.kids && base.kids[v];
+  const sc = (o, m) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, x * m]));
+  const muOf = a => Object.fromEntries(KEYS.map((k, i) => [k, +a[2 + i] || 0]));
+  const vec = (a, f) => { const x = vecAt(a, VEC[f]); return x ? { ...muOf(a), ...x } : null; };
+  const raw = (w, a) => { const mu = muOf(a);
+    if (w === 'Sim') return mu; if (w === 'Most common') return vec(a, 'season') || mu; if (w === 'Trends') return vec(a, 'trend') || mu; if (w === 'Coach') return sc(mu, cm);
+    return null; };
+  const blend = (L, wt) => { let sw = 0; const acc = Object.fromEntries(KEYS.map(k => [k, 0])); L.forEach((o, i) => { const w = wt ? wt[i] : 1; sw += w; KEYS.forEach(k => acc[k] += w * (o[k] || 0)); }); return sw ? Object.fromEntries(KEYS.map(k => [k, acc[k] / sw])) : null; };
+  const judge = a => { const W = ['Sim', 'Most common', 'Trends', ...(cm !== 1 ? ['Coach'] : [])]; return blend(W.map(w => raw(w, a)), W.map(w => 1 / (((br && br[w] != null) ? +br[w] : 0.2) + 0.02))); };
+  const fourOf = a => [...['Sim', 'Most common', 'Trends', 'Coach'].map(w => raw(w, a)), judge(a)];
+  /* each team's three best by the season (points + rebounds + assists) for the Commissioner; top two scorers for the Crowd */
+  const rank = f => { const R = (B.r || []).map(a => { const x = vec(a, 'season') || muOf(a); return [a[0], f(x)]; }).sort((x, y) => y[1] - x[1]); return R.map(x => x[0]); };
+  const best3 = v === 'Power' ? new Set(rank(x => x.pts + x.reb + x.ast).slice(0, 3)) : null, top2 = v === 'Consensus' ? new Set(rank(x => x.pts).slice(0, 2)) : null;
+  const sub = kid && (depth || 0) < 2 ? kid.map(p => pbxReader(base, side, p, (depth || 0) + 1)) : null;
+  return a => { const mu = muOf(a); let av = mu, dm = 0;
+    if (PROPV.includes(v) && v !== 'Judge') av = raw(v, a);
+    else if (v === 'Judge') av = vecAt(a, VEC.trend) ? judge(a) : mu;
+    else if (v === 'Dog') av = base.dog === side ? (vec(a, 'hi') || mu) : (vec(a, 'season') || mu);
+    else if (v === 'Pred') { const L = fourOf(a); av = Object.fromEntries(KEYS.map(k => { const xs = L.map(o => o[k] || 0).sort((p, q) => p - q); return [k, xs[2]]; })); }
+    else if (v === 'Brain') av = vec(a, 'md') || mu;
+    else if (v === 'Power') { av = vec(a, 'season') || mu; if (best3.has(a[0])) dm = 2; }
+    else if (v === 'Scout') av = vec(a, 'l5') || mu;
+    else if (v === 'Covers') av = vec(a, 'l10') || mu;
+    else if (v === 'Consensus') { const s0 = vec(a, 'season') || mu, f = vec(a, 'l5') || s0; av = top2.has(a[0]) ? Object.fromEntries(KEYS.map(k => [k, Math.max(s0[k] || 0, f[k] || 0)])) : s0; }
+    else if (v === 'Banker') { const id = nm(a[0]), L = fourOf(a), W = [...PROPV].map((w, i) => { const H = (hxAll[w] || {})[id]; const acc = H && H[1] >= 3 ? (H[0] + 1) / (H[1] + 2) : 0.5; const b0 = (br && br[w] != null) ? +br[w] : 0.2; return Math.max(0.05, acc - 0.4) / (b0 + 0.02); }); av = blend(L, W); }
+    else if (sub) { const R2 = sub.map(r => r ? r(a) : null).filter(Boolean); if (R2.length) { av = blend(R2.map(x => x.av)); dm = R2.reduce((s, x) => s + (x.dm || 0), 0) / R2.length; } }
+    const H = hx[nm(a[0])]; let hm = 1;
+    if (H && H[1] >= 3) { const gap = (H[0] - H[2]) / H[1], k = H[1] / (H[1] + 6); hm = 1 + Math.max(-0.25, Math.min(0.25, gap * k)) * 0.5; }
+    if (hm !== 1) av = sc(av, hm);
+    return { av, hm, dm, hx: H && H[1] >= 3 ? H : null }; }; }
+/* the line under the score bug: whose numbers these are */
+export function pbxHow(base, v, cast) { if (!v) return ''; if (!own(v, base)) return 'none';
+  if (base.kids && base.kids[v] && !PBX_READS[v]) { const nmv = w => String((cast && cast(w)) || w).replace(/^The /, ''); return `its two parents' reads together (${base.kids[v].map(nmv).join(' and ')})`; }
+  if (v === 'Dog' && base.dog) return `${PBX_READS.Dog} (${base[base.dog] && base[base.dog].t} is the dog)`;
+  return v === 'Coach' && [base.a, base.h].some(B => B && B.cm && B.cm !== 1) ? `${PBX_READS.Coach} (${[base.a, base.h].filter(B => B && B.cm && B.cm !== 1).map(B => `${B.t} ${B.cm > 1 ? '+' : '−'}${Math.round(Math.abs(B.cm - 1) * 100)}%`).join(', ')})` : PBX_READS[v]; }
 /* the value a box gives a prop's stat (combos add up) */
 export function pbxVal(row, k) { if (!row) return null; const parts = COMBO[k] || [k]; let t = 0; for (const p of parts) { if (row[p] == null) return null; t += row[p]; } return t; }
 /* the character's props on this game, each matched to its player's line: ok true = the box clears it */
@@ -153,7 +212,8 @@ export function pbxHtml(o) {
   const want = PICK.get('pbx-' + uid), on = want != null && chars[want] && chars[want].v === PICKV.get('pbx-' + uid) ? want : 0;
   const inputs = chars.map((c, i) => `<input type="radio" class="pbx-i pbx-i${i}" name="pbx-${uid}" id="pbx-${uid}-${i}" data-v="${esc(c.v)}"${i === on ? ' checked' : ''}>`).join('');
   const tabs = chars.map((c, i) => `<label for="pbx-${uid}-${i}" class="pbx-l pbx-l${i}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${esc(String(c.name || c.v).replace(/^The /, ''))} <b>${+c.sc[0]}–${+c.sc[1]}</b></label>`).join('');
-  const panels = chars.map((c, i) => { const box = pbxBuild(o.base, c.sc); const backs = pbxBacks(box, (o.props || {})[c.v]); return `<div class="pbx-p pbx-p${i}">${panel(sp, box, c, ta, th, backs, uid + i)}</div>`; }).join('');
+  const sim = chars.find(c => c.v === 'Sim'), base = o.base.dog || !sim || +sim.sc[0] === +sim.sc[1] ? o.base : { ...o.base, dog: +sim.sc[0] < +sim.sc[1] ? 'a' : 'h' };
+  const panels = chars.map((c, i) => { const box = pbxBuild(base, c.sc, c.v, o.cast); const backs = pbxBacks(box, (o.props || {})[c.v]); return `<div class="pbx-p pbx-p${i}">${panel(sp, box, c, ta, th, backs, uid + i)}</div>`; }).join('');
   return `<div class="pbx" style="--ca:${ta.color};--ch:${th.color}">${inputs}<div class="pbx-tabs" role="tablist" aria-label="Whose box score">${tabs}</div><div class="pbx-ps">${panels}</div></div>`;
 }
 /* the public app's section in an open game: every character with a final score on it, the ones with props on this game first.
@@ -164,7 +224,7 @@ export function pbxSection(g, b, cast, propsAll) {
     const props = {}; for (const p of (propsAll ? propsAll() : [])) { if (p.sp !== b.sp) continue; for (const c of (p.by || [])) (props[c.v] = props[c.v] || []).push({ player: p.player, k: p.k, thr: p.thr, side: p.side, p: c.p }); }
     const chars = Object.entries(b.sc).map(([v, x]) => { const k = cast ? cast(v) : { name: v }; return { v, name: k.name, color: k.color, sc: [x[0], x[1]], n: (props[v] || []).length }; })
       .sort((x, y) => (y.n > 0) - (x.n > 0) || (x.v === 'Sim' ? -1 : y.v === 'Sim' ? 1 : 0));
-    const h = pbxHtml({ sp: b.sp, id: g.k, a: { ab: g.a.ab, nick: g.a.nick || g.a.ab }, h: { ab: g.h.ab, nick: g.h.nick || g.h.ab }, base: b.pb, chars, props });
+    const h = pbxHtml({ sp: b.sp, id: g.k, a: { ab: g.a.ab, nick: g.a.nick || g.a.ab }, h: { ab: g.h.ab, nick: g.h.nick || g.h.ab }, base: b.pb, chars, props, cast: v => { const k = cast ? cast(v) : null; return (k && k.name) || v; } });
     return h ? `<div class="g-sec"><h4>Every character’s box score</h4><p class="g-note">Tap a character to see the box its final score makes: each player’s minutes and stat line, who’s out, and its props on those players, ✓ when its own box clears the line.</p>${h}</div>` : '';
   } catch (e) { return ''; }
 }
@@ -173,28 +233,33 @@ function panel(sp, box, c, ta, th, backs, uid) {
   const bug = `<div class="pbx-bug"><div class="pbx-sd"><span class="pbx-mk" style="--tc:${ta.color}">${esc(ta.ab)}</span><em>${a}</em></div>
     <div class="pbx-mid"><small>${esc(c.name || c.v)} calls it</small><b>${win ? `${esc(win)} by ${by}` : 'Dead even'}</b><span>Total ${a + h}</span></div>
     <div class="pbx-sd h"><em>${h}</em><span class="pbx-mk" style="--tc:${th.color}">${esc(th.ab)}</span></div></div>`;
+  const nmC = esc(String(c.name || c.v).replace(/^The /, '')), pos = /s$/i.test(nmC) ? nmC + '’' : nmC + '’s';
+  const how = box.how === 'none' ? `<div class="pbx-how none">${nmC} doesn’t read players yet, so this box is the machine’s player numbers, scaled to ${pos} score.</div>`
+    : box.how ? `<div class="pbx-how">${pos} own read of every player: ${esc(box.how)}${[...box.a.rows, ...box.h.rows].some(r => r.hm !== 1) ? ', moved by its record on each player' : ''}.</div>` : '';
+  const recs = [...box.a.rows, ...box.h.rows].filter(r => r.hm !== 1 && Math.abs(r.hm - 1) >= 0.02).sort((x, y) => Math.abs(y.hm - 1) - Math.abs(x.hm - 1)).slice(0, 3);
   const notes = [...box.a.notes.map(n => [n, ta]), ...box.h.notes.map(n => [n, th])];
+  if (recs.length) notes.push([{ k: 'rec', t: `${pos} own record moves ${recs.length === 1 ? 'one player' : recs.length + ' players'}: ${recs.map(r => `${r.n} ${r.hx ? `${r.hx[0]}-${r.hx[1] - r.hx[0]} on its props (it expected ${Math.round(r.hx[2])} hits)` : ''}, read ${Math.round(Math.abs(r.hm - 1) * 100)}% ${r.hm < 1 ? 'lower' : 'higher'}`).join('; ')}.` }, { color: c.color || '#d8c690', ab: '★' }]);
   const seen = new Set(), ns = notes.filter(([n]) => { const k = n.k + n.t; if (seen.has(k)) return false; seen.add(k); return true; })
     .map(([n, t]) => `<div class="pbx-n ${n.k}" style="--tc:${t.color}"><span class="pbx-mk" style="--tc:${t.color}">${esc(t.ab)}</span><p>${esc(n.t)}</p></div>`).join('');
   const nb = [...backs.values()].reduce((a, L) => a + L.length, 0), ok = [...backs.values()].reduce((a, L) => a + L.filter(x => x.ok).length, 0);
-  const who = esc(String(c.name || c.v).replace(/^The /, ''));
+  const who = nmC;
   const sum = nb ? `<div class="pbx-sum${ok === nb ? ' all' : ''}">${ok === nb ? `<b>All ${nb}</b> of ${who}'s props on this game clear` : `<b>${ok} of ${nb}</b> of ${who}'s props on this game clear`} in its own box.</div>` : '';
-  return `${bug}<div class="pbx-court">${pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
-    <p class="pbx-ft">Each line is the player's own numbers a minute times the minutes this score gives him, and the points add up to ${a}–${h}. A box score changes no pick.</p>`;
+  return `${bug}${how}<div class="pbx-court">${pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
+    <p class="pbx-ft">Each line is the player's numbers a minute, as this character reads them, times the minutes this score gives him, and the points add up to ${a}–${h}. A box score changes no pick.</p>`;
 }
 function team(S, t, backs) {
   const maxM = 44;
   const row = r => { const B = backs.get(nm(r.n)) || [], tag = r.why.includes('fresh') ? `<i class="pbx-tg up">+${Math.max(1, r.d)} min</i>` : r.why.includes('blow') ? `<i class="pbx-tg dn">${Math.min(-1, r.d)} min</i>` : '';
     return `<div class="pbx-r${r.s ? ' st' : ''}${B.length ? ' has' : ''}"><div class="pbx-nm"><b>${esc(r.n)}</b>${r.q ? '<i class="pbx-tg q">Q</i>' : ''}${tag}
       <span class="pbx-mn" style="--w:${Math.min(100, r.min / maxM * 100).toFixed(0)}%"><s></s>${r.min} min</span></div>
-      <div class="pbx-pt">${r.pts}</div><div class="pbx-c">${r.reb}</div><div class="pbx-c">${r.ast}</div><div class="pbx-c">${r.fg3}</div>
+      <div class="pbx-pt">${r.pts}</div><div class="pbx-c">${r.reb}</div><div class="pbx-c">${r.ast}</div><div class="pbx-c">${r.fg3}</div><div class="pbx-c">${r.stl}</div><div class="pbx-c">${r.blk}</div>
       ${B.length ? `<div class="pbx-bk">${B.slice().sort((x, y) => (y.p || 0) - (x.p || 0)).slice(0, 3).map(x => `<span class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'} ${esc(x.lab)} <small>box ${x.v}</small></span>`).join('')}${B.length > 3 ? `<span class="mr">+${B.length - 3} more · ${B.filter(x => x.ok).length} of ${B.length} clear</span>` : ''}</div>` : ''}</div>`; };
   /* ten players a side; the rest of the bench in one row, so the column still adds up to the score */
   const top = S.rows.slice(0, 10), rest = S.rows.slice(10), rs = k => rest.reduce((a, r) => a + r[k], 0);
   const restRow = rest.length ? `<div class="pbx-r rest"><div class="pbx-nm"><b>Rest of the bench (${rest.length})</b><span class="pbx-mn" style="--w:${Math.min(100, rs('min') / maxM * 100).toFixed(0)}%"><s></s>${rs('min')} min</span></div>
-      <div class="pbx-pt">${rs('pts')}</div><div class="pbx-c">${rs('reb')}</div><div class="pbx-c">${rs('ast')}</div><div class="pbx-c">${rs('fg3')}</div></div>` : '';
+      <div class="pbx-pt">${rs('pts')}</div><div class="pbx-c">${rs('reb')}</div><div class="pbx-c">${rs('ast')}</div><div class="pbx-c">${rs('fg3')}</div><div class="pbx-c">${rs('stl')}</div><div class="pbx-c">${rs('blk')}</div></div>` : '';
   return `<div class="pbx-t" style="--tc:${t.color}"><div class="pbx-th"><span class="pbx-mk" style="--tc:${t.color}">${esc(t.ab)}</span><b>${esc(t.nick)}</b><em>${S.pts}</em>
-    <span class="pbx-hd"><i>PTS</i><i>REB</i><i>AST</i><i>3PM</i></span></div>${top.map(row).join('')}${restRow}</div>`;
+    <span class="pbx-hd"><i>PTS</i><i>REB</i><i>AST</i><i>3PM</i><i>STL</i><i>BLK</i></span></div>${top.map(row).join('')}${restRow}</div>`;
 }
 
 export const PBX_CSS = `.pbx{position:relative;margin:6px -4px 0;padding:12px 10px 10px;border-radius:16px;overflow:hidden;isolation:isolate;color:#F3EEDF;font-family:"Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;
@@ -202,7 +267,7 @@ background:radial-gradient(70% 70% at 0% 0%,color-mix(in srgb,var(--ca) 50%,tran
 .pbx::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px);pointer-events:none}
 .pbx-i{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 .pbx-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -10px 10px;padding:0 10px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pbx-tabs::-webkit-scrollbar{display:none}
-.pbx-l{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;border:1px solid rgba(243,238,223,.16);background:rgba(0,0,0,.32);font:700 12.5px/1 inherit;color:rgba(243,238,223,.74);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pbx-l{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:999px;border:1px solid rgba(243,238,223,.16);background:rgba(0,0,0,.32);font-weight:700;font-size:12.5px;line-height:1;font-family:inherit;color:rgba(243,238,223,.74);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pbx-l i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}.pbx-l b{color:#F3EEDF;font-weight:800}
 .pbx-p{display:none;animation:pbxin .35s ease-out}@keyframes pbxin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 ${Array.from({ length: 24 }, (_, i) => `.pbx-i${i}:checked~.pbx-ps .pbx-p${i}{display:block}.pbx-i${i}:checked~.pbx-tabs .pbx-l${i}{background:color-mix(in srgb,var(--c) 26%,rgba(0,0,0,.4));border-color:var(--c);color:#F3EEDF}`).join('')}
@@ -224,18 +289,18 @@ ${Array.from({ length: 24 }, (_, i) => `.pbx-i${i}:checked~.pbx-ps .pbx-p${i}{di
 .pbx-sum{margin-top:8px;padding:8px 11px;border-radius:12px;background:rgba(255,180,61,.13);font-size:13px;color:rgba(243,238,223,.86)}.pbx-sum.all{background:rgba(61,220,132,.13)}.pbx-sum b{color:#F3EEDF}
 .pbx-t{margin-top:12px;border-radius:14px;background:rgba(0,0,0,.34);overflow:hidden;border-top:3px solid var(--tc)}
 .pbx-th{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:9px 10px 7px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 30%,transparent),transparent 80%)}
-.pbx-th b{font:800 14px/1.1 inherit}.pbx-th em{font:900 26px/1 "Big Shoulders","Arial Narrow",Impact,sans-serif;font-style:normal}
-.pbx-hd,.pbx-r{--cols:minmax(0,1fr) 40px 30px 30px 30px}.pbx-hd{grid-column:1/-1;display:grid;grid-template-columns:var(--cols);font-style:normal}
-.pbx-hd i{font:800 10px/1 inherit;letter-spacing:.08em;color:rgba(243,238,223,.5);text-align:center;font-style:normal}.pbx-hd i:first-child{grid-column:2}
+.pbx-th b{font-weight:800;font-size:14px;line-height:1.1;font-family:inherit}.pbx-th em{font:900 26px/1 "Big Shoulders","Arial Narrow",Impact,sans-serif;font-style:normal}
+.pbx-hd,.pbx-r{--cols:minmax(0,1fr) 36px repeat(5,28px)}.pbx-hd{margin-top:4px;padding-top:6px;border-top:1px solid rgba(243,238,223,.08)}.pbx-hd{grid-column:1/-1;display:grid;grid-template-columns:var(--cols);font-style:normal}
+.pbx-hd i{font-weight:800;font-size:9.5px;line-height:1;font-family:inherit;letter-spacing:.02em;white-space:nowrap;overflow:hidden;color:rgba(243,238,223,.5);text-align:center;font-style:normal}.pbx-hd i:first-child{grid-column:2}
 .pbx-r{display:grid;grid-template-columns:var(--cols);align-items:center;padding:7px 10px;border-top:1px solid rgba(243,238,223,.08);font-variant-numeric:tabular-nums}
 .pbx-r.st .pbx-nm b{color:#fff}.pbx-r:not(.st) .pbx-nm b{color:rgba(243,238,223,.82);font-weight:700}.pbx-r.st+.pbx-r:not(.st){border-top:1px dashed rgba(243,238,223,.22)}
 .pbx-nm{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.pbx-nm b{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pbx-mn{flex:1 0 100%;position:relative;display:block;font-size:10.5px;color:rgba(243,238,223,.55);padding-top:5px}.pbx-mn s{position:absolute;left:0;top:1px;height:3px;width:var(--w);border-radius:2px;background:var(--tc);box-shadow:0 0 6px var(--tc);text-decoration:none}
-.pbx-pt{font:900 22px/1 "Big Shoulders","Arial Narrow",Impact,sans-serif;text-align:center}.pbx-c{font-size:14px;font-weight:700;text-align:center;color:rgba(243,238,223,.9)}
-.pbx-tg{font:800 10px/1 inherit;font-style:normal;padding:3px 5px 2px;border-radius:999px}.pbx-tg.up{background:rgba(61,220,132,.2);color:#7ff0b0}.pbx-tg.dn{background:rgba(255,180,61,.2);color:#ffd28a}.pbx-tg.q{background:rgba(255,143,128,.2);color:#ff9a88}
+.pbx-pt{font:900 22px/1 "Big Shoulders","Arial Narrow",Impact,sans-serif;text-align:center}.pbx-c{font-size:13.5px;font-weight:700;text-align:center;color:rgba(243,238,223,.9)}
+.pbx-tg{font-weight:800;font-size:10px;line-height:1;font-family:inherit;font-style:normal;padding:3px 5px 2px;border-radius:999px}.pbx-tg.up{background:rgba(61,220,132,.2);color:#7ff0b0}.pbx-tg.dn{background:rgba(255,180,61,.2);color:#ffd28a}.pbx-tg.q{background:rgba(255,143,128,.2);color:#ff9a88}
 .pbx-bk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.pbx-bk span{font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.4);border-left:3px solid}
 .pbx-bk .ok{border-color:#3ddc84;color:#7ff0b0}.pbx-bk .no{border-color:#ffb43d;color:#ffd28a}.pbx-bk small{color:rgba(243,238,223,.6);font-weight:600}.pbx-bk .mr{border:0;background:none;color:rgba(243,238,223,.6);font-weight:600;padding-left:2px}
-.pbx-r.rest .pbx-nm b{color:rgba(243,238,223,.6);font-weight:600;font-style:italic}.pbx-ft{margin:10px 2px 0;font-size:11.5px;line-height:1.35;color:rgba(243,238,223,.55)}
+.pbx-r.rest .pbx-nm b{color:rgba(243,238,223,.6);font-weight:600;font-style:italic}.pbx-how{margin:8px 2px 0;font-size:12.5px;line-height:1.35;color:rgba(243,238,223,.78)}.pbx-how.none{color:#ffd28a}.pbx-n.rec{background:linear-gradient(90deg,rgba(242,208,103,.14),rgba(0,0,0,.42))}.pbx-ft{margin:10px 2px 0;font-size:11.5px;line-height:1.35;color:rgba(243,238,223,.55)}
 @media (prefers-reduced-motion:reduce){.pbx-p{animation:none}}`;
 /* the character a reader picked stays picked when the page draws again (live scores redraw the Slate) */
 const PICK = new Map(), PICKV = new Map();
