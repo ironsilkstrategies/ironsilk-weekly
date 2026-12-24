@@ -558,6 +558,29 @@ function orGrade(s,f){const m=f.hs-f.as;const pc=f.pc||{};const cl=pc.spread&&pc
   return r;}
 const OR_SRC_V={public:2};
 const OR_SRC={espn:{lab:'ESPN FPI/BPI',kind:'model'},kalshi:{lab:'Kalshi',kind:'market'},poly:{lab:'Polymarket',kind:'market'},dr:{lab:'DRatings',kind:'model'},os:{lab:'OddsShark computer',kind:'model'},pw:{lab:'Pickswise experts',kind:'expert'},cbs:{lab:'CBS Sports experts',kind:'expert'},covers:{lab:'Covers contest consensus',kind:'crowd'},public:{lab:'The betting public',kind:'crowd'}};
+/* v3.5.101b · Dec 24, Chris: "I'd like to be able to proof check the platforms we are so called pulling from". THE WIRE: every source
+   the robot reads, with the page it reads (so anyone can open it and compare), this run's games per sport, the games carried from an
+   earlier read, when it last brought data, its misses in a row, whether it's resting, and its last 24 pulls (time, games). */
+const WIRE_PAGE={espn:{nfl:'https://www.espn.com/nfl/fpi',ncaaf:'https://www.espn.com/college-football/fpi',nba:'https://www.espn.com/nba/bpi',ncaab:'https://www.espn.com/mens-college-basketball/bpi'},
+  kalshi:{all:'https://kalshi.com/sports'},poly:{all:'https://polymarket.com/sports'},
+  public:{nfl:'https://www.actionnetwork.com/nfl/public-betting',ncaaf:'https://www.actionnetwork.com/ncaaf/public-betting',nba:'https://www.actionnetwork.com/nba/public-betting',ncaab:'https://www.actionnetwork.com/ncaab/public-betting',nhl:'https://www.actionnetwork.com/nhl/public-betting'},
+  pt:{nfl:'https://www.thepredictiontracker.com/nflpredictions.csv',ncaaf:'https://www.thepredictiontracker.com/ncaapredictions.csv',nba:'https://www.thepredictiontracker.com/nbapreds.csv',ncaab:'https://www.thepredictiontracker.com/ncaabbpreds.csv'}};
+const WIRE_HOLD=6*36e5;   /* a held read is at most 6 hours old: a source resting longer than that drops off the game */
+const WIRE_LAB={pt:{lab:'The Prediction Tracker (50+ rating systems)',kind:'model'}};
+function wirePages(k){const W=WIRE_PAGE[k];if(W)return W;const o={};
+  if(k==='dr')Object.entries(DR_URL).forEach(([sp,u])=>o[sp]='https://www.dratings.com/predictor/'+u);
+  if(k==='os')Object.entries(OS_URL).forEach(([sp,u])=>o[sp]=`https://www.oddsshark.com/${u}/computer-picks`);
+  if(k==='pw')Object.entries(PW_URL).forEach(([sp,u])=>o[sp]=`https://www.pickswise.com/${u}/picks/`);
+  if(k==='cbs')Object.entries(CBS_URL).forEach(([sp,u])=>o[sp]=`https://www.cbssports.com/${u}/picks/experts/`);
+  if(k==='covers')Object.entries(CV_URL).forEach(([sp,u])=>o[sp]=`https://contests.covers.com/consensus/topconsensus/${u}/overall`);
+  return o;}
+function orWire(C,D,out,held,now){const W=C.wh||(C.wh={});const keys=[...Object.keys(OR_SRC),'pt'];const src={};
+  keys.forEach(k=>{const H=C.h[k]||{},R=D.src[k]||{};const by={},hb={};
+    Object.entries(out.g).forEach(([K,o])=>{const sp=o.sp;const has=Object.keys(o.s).some(kk=>(kk.startsWith('pt.')?'pt':kk)===k);if(!has)return;
+      if(held[k]&&held[k].has(K))hb[sp]=(hb[sp]||0)+1;else by[sp]=(by[sp]||0)+1;});
+    const n=R.rest!=null?0:(R.n||0),h=(W[k]=(W[k]||[]).concat([[now,n]]).slice(-24));
+    src[k]={...(OR_SRC[k]||WIRE_LAB[k]||{lab:k}),page:wirePages(k),games:by,held:hb,n,last:H.ok?new Date(H.ok).toISOString():null,miss:H.fail||0,rest:R.rest!=null,err:R.err||null,hist:h};});
+  return{at:new Date(now).toISOString(),games:Object.keys(out.g).length,src};}
 async function buildOracle(diag,finals){const now=+process.env.FEEDS_NOW||Date.now();const C=read('oraclecache.json')||{v:1};['espn','p','led','h'].forEach(k=>C[k]=C[k]||{});
   /* a source rebuilt on a new endpoint starts with a clean slate: the betting public failed 85 runs straight on Action Network's dead
      v1 board and was resting (one try every 6 hours) — on v2 it gets its next try now, not hours later */
@@ -576,8 +599,17 @@ async function buildOracle(diag,finals){const now=+process.env.FEEDS_NOW||Date.n
   Object.entries(got).forEach(([k,R])=>{const acc={};R.forEach(({g,v})=>{const K=orKey(g);(acc[K]=acc[K]||[]).push(v);});
     Object.entries(acc).forEach(([K,L])=>{if(!out.g[K])return;let v=L.length===1?L[0]:{...L[0],wp:L.every(x=>x.wp!=null)?+(L.reduce((s,x)=>s+x.wp,0)/L.length).toFixed(4):L[0].wp};
       if(L.some(x=>x.pk)){const seen=new Set();v={pk:L.map(x=>x.pk).filter(p=>{const q=p.mk+p.side+p.line;if(seen.has(q))return false;seen.add(q);return true;})};}out.g[K].s[k]=v;});});
-  /* remember every pre-game read until the final (the last read before kickoff is the one graded) */
-  Object.entries(out.g).forEach(([K,o])=>{if(Object.keys(o.s).length)C.p[K]={st:o.st,s:o.s};});
+  /* v3.5.101b · Dec 24, Chris: "the outside picks from other platforms not showing up or not being pulled consistently". A source
+     that came back empty on one run (DRatings and the Prediction Tracker did at 10:29 AM) dropped off every game for that hour, and
+     its last read was wiped from the memory the grading uses. Now a source that answers nothing this run keeps its last read of each
+     game it still has (held), the memory keeps every source's last read until the final, and wire records every pull. */
+  const runN={};Object.entries(D.src).forEach(([k,o])=>{runN[k]=o&&o.n||0;});const baseOf=kk=>kk.startsWith('pt.')?'pt':kk;const held={};
+  const fresh={};Object.entries(out.g).forEach(([K,o])=>{fresh[K]=new Set(Object.keys(o.s));});
+  Object.entries(out.g).forEach(([K,o])=>{const P=C.p[K];if(!P||!P.s)return;const at=P.at||{};Object.entries(P.s).forEach(([kk,v])=>{const b=baseOf(kk);
+    if(o.s[kk]!=null||runN[b]>0||v==null||!(now-(+at[kk]||0)<=WIRE_HOLD))return;o.s[kk]=v;(held[b]=held[b]||new Set()).add(K);});});
+  /* remember every pre-game read until the final (the last read before kickoff is the one graded), with when each source read it */
+  Object.entries(out.g).forEach(([K,o])=>{if(!Object.keys(o.s).length)return;const P=C.p[K]||{},at={...(P.at||{})};fresh[K].forEach(kk=>{at[kk]=now;});
+    C.p[K]={st:o.st,s:{...(P.s||{}),...o.s},at};});
   const F={};Object.values(finals||{}).forEach(f=>{if(f&&f.sp&&f.st)F[f.sp+'|'+f.a+'@'+f.h+'|'+etDay(Date.parse(f.st))]=f;});let graded=0;
   Object.entries(C.p).forEach(([K,o])=>{const f=F[K];if(!f){if(now-Date.parse(o.st)>4*864e5)delete C.p[K];return;}const sp=K.split('|')[0],d=K.split('|')[2];
     Object.entries(o.s).forEach(([k,s])=>{const r=orGrade(s,f);const L=C.led[k+'|'+sp]||(C.led[k+'|'+sp]={});const B=L[d]||(L[d]={n:0,su:[0,0],ats:[0,0],ou:[0,0],ae:[0,0],br:[0,0]});B.n++;
@@ -590,11 +622,12 @@ async function buildOracle(diag,finals){const now=+process.env.FEEDS_NOW||Date.n
       return{n:o.n,su:o.su,ats:o.ats,ou:o.ou,mae:o.ae[1]?+(o.ae[0]/o.ae[1]).toFixed(2):null,br:o.br[1]?+(o.br[0]/o.br[1]).toFixed(4):null};};
     (out.rec[k]=out.rec[k]||{})[sp]={all:sum(d60),d14:sum(d14)};});
   Object.entries(OR_SRC).forEach(([k,o])=>{const H=C.h[k]||{};out.src[k]={...o,ok:H.ok?new Date(H.ok).toISOString():null,rest:H.fail>=24};});
-  const ptH=C.h.pt||{};Object.keys(got).filter(k=>k.startsWith('pt.')).forEach(k=>{out.src[k]={lab:(PT_LAB[k.slice(3)]||k.slice(3))+' (Prediction Tracker)',kind:'model',ok:ptH.ok?new Date(ptH.ok).toISOString():null};});
+  const ptH=C.h.pt||{};[...new Set([...Object.keys(got),...Object.values(out.g).flatMap(o=>Object.keys(o.s))])].filter(k=>k.startsWith('pt.')).forEach(k=>{out.src[k]={lab:(PT_LAB[k.slice(3)]||k.slice(3))+' (Prediction Tracker)',kind:'model',ok:ptH.ok?new Date(ptH.ok).toISOString():null};});
   /* discovery, every 6 hours */
   if(!FIX&&(!C.probeAt||now-C.probeAt>6*36e5||C.probeV!==OR_PROBE_V||process.env.FEEDS_PROBE)){C.probeAt=now;C.probeV=OR_PROBE_V;D.probe=[];
     await pool(OR_PROBE,async([k,sp,u])=>{let h;try{h=orHint(await getText(u),G,sp);}catch(e){h={err:String(e.message||e).slice(0,50)};}D.probe.push({k,sp,u:u.replace(/^https?:\/\/(www\.)?/,'').slice(0,60),...h});});}
   Object.keys(C.espn).forEach(id=>{if(now-C.espn[id].at>3*864e5)delete C.espn[id];});
+  out.wire=orWire(C,D,out,held,now);
   fs.writeFileSync(path.join(OUT,'oraclecache.json'),JSON.stringify(C));fs.writeFileSync(path.join(OUT,'oracle.json'),JSON.stringify(out));
   D.games=Object.keys(out.g).length;D.graded=graded;diag.oracle=D;return out;}
 /* ═══ THE SCOREKEEPER'S BOX SCORES (v2.96) ══════════════════════════════════════════════════════════════════════════

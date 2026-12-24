@@ -90,6 +90,46 @@ function forgeCopyText(t,gameName){if(!t||!t.legs||!t.legs.length)return'';const
 /* v3.5.96 · Dec 23, Chris: every total names its game AND its start — a leg's start time, from the leg or the boards */
 function fgWhen(l){try{return typeof gameWhen==='function'&&l&&l.game?gameWhen(l.sp,l.game,l.start||null)||'':'';}catch(e){return'';}}
 
+/* ── v3.5.102 · Dec 24, Chris: "What happened to the filters we created this week and why aren't they on the public app". The five character
+   filters (Dec 13, the public app's ⚡ Quick Pick, desk/qpx.js) come to the Forge too, as a row of chips over the tickets. Each one only
+   narrows the pool the three tickets are built from; no pick, guard, record or freeze moves. More than one on means a leg passes them all.
+     🧩 Character parlays   the leg rides on a character's game parlay, strong-suit ticket or the Banker's today
+     🤝 Proven pairs        two characters on it won together when they agreed (the board's bx.pr: 60 days, 10+, 55%+, up units)
+     🔥 Top confidence      the 10 most confident legs in the pool (ties at the 10th stay in)
+     🎯 Sniper calls only   a character on it holds Sniper status in that lane
+     📅 Week's lane leaders the lane's best character over the last 7 days is on it (bx.wk: 3+ graded, up units)
+   Pure (forgeFx takes plain data) so Node tests it: forgefx1224_test.js. ── */
+const FORGE_FX=[['cp','🧩 Character parlays'],['pr','🤝 Proven pairs'],['hi','🔥 Top confidence'],['sn','🎯 Sniper calls only'],['wk','📅 Week’s lane leaders']],FORGE_FX_KEY='d4.forgefx',FORGE_FX_TOP=10;
+const fxKey=l=>[l.sp,l.game,l.mk,l.side].join('|');
+/* ctx: par Set of 'sp|game|mk|side' on a character's parlay · pr [[a,b,w,l,u]] · wk {lane:[v,w,l,u]} · lane(l)→lane key · sn(v,l)→bool */
+function forgeFx(pool,F,ctx){F=F||{};ctx=ctx||{};const on=FORGE_FX.filter(([k])=>F[k]).map(([k])=>k);if(!on.length)return pool.slice();
+  const par=ctx.par||new Set(),pr=ctx.pr||[],wk=ctx.wk||{},lane=ctx.lane||(()=>null),sn=ctx.sn||(()=>false);
+  let cut=-1;if(F.hi){const cf=pool.map(l=>+l.cf||0).sort((a,b)=>b-a);cut=cf.length>FORGE_FX_TOP?cf[FORGE_FX_TOP-1]:(cf.length?cf[cf.length-1]:1);}
+  return pool.filter(l=>{const who=l.who||[];
+    if(F.cp&&(l.prop||!par.has(fxKey(l))))return false;
+    if(F.pr&&!pr.some(r=>who.includes(r[0])&&who.includes(r[1])))return false;
+    if(F.hi&&!((+l.cf||0)>=cut-1e-9))return false;
+    if(F.sn&&(l.prop||!who.some(v=>sn(v,l))))return false;
+    if(F.wk){const k=l.prop?null:lane(l),L=k&&wk[k];if(!L||!who.includes(L[0]))return false;}
+    return true;});}
+/* why a leg made the cut, for the filters that are on */
+function forgeFxWhy(l,F,ctx){F=F||{};ctx=ctx||{};const w=[];const who=l.who||[],nm=ctx.name||(v=>v);
+  if(F.pr){const r=(ctx.pr||[]).find(r=>who.includes(r[0])&&who.includes(r[1]));if(r)w.push(`🤝 ${nm(r[0])} + ${nm(r[1])} ${r[2]}–${r[3]} together`);}
+  if(F.wk){const k=ctx.lane&&ctx.lane(l),L=k&&(ctx.wk||{})[k];if(L)w.push(`📅 ${nm(L[0])} leads this lane this week ${L[1]}–${L[2]}`);}
+  if(F.sn){const v=who.find(v=>ctx.sn&&ctx.sn(v,l));if(v)w.push(`🎯 ${nm(v)} is a Sniper here`);}
+  if(F.cp)w.push('🧩 on a character parlay');
+  return w.join(' · ');}
+function forgeFxNow(){try{const o=JSON.parse(localStorage.getItem(FORGE_FX_KEY)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return{};}}
+function forgeFxTap(k){if(!FORGE_FX.some(([x])=>x===k))return;const F=forgeFxNow();F[k]=!F[k];try{localStorage.setItem(FORGE_FX_KEY,JSON.stringify(F));}catch(e){}if(typeof deckRender==='function')deckRender();}
+/* what the filters read on the machine: today's character parlays and the Banker, the board's bx (desk-core.js PUB_BX), Sniper lanes */
+function forgeFxCtx(){const ctx={par:new Set(),pr:[],wk:{},lane:()=>null,sn:()=>false,name:v=>{try{return typeof charName==='function'?charName(v):v;}catch(e){return v;}}};
+  try{const C=typeof subCard==='function'?subCard():null;const add=l=>{if(!l||!l.game)return;const mk=typeof deckMk==='function'?deckMk(l.market||l.m):(l.market||l.m);const sd=l.side||l.sd;if(l.sp&&mk&&sd)ctx.par.add([l.sp,l.game,mk,sd].join('|'));};
+    if(C){[...(C.chars||[])].forEach(P=>(P.legs||[]).forEach(add));if(C.banker)(C.banker.legs||[]).forEach(add);}}catch(e){}
+  try{const B=typeof PUB_BX!=='undefined'&&PUB_BX&&PUB_BX.v;if(B){ctx.pr=(B.pr||[]).filter(r=>Array.isArray(r)&&r.length>=5);ctx.wk=B.wk||{};}}catch(e){}
+  ctx.lane=l=>{try{return typeof specKeys==='function'?specKeys(l.sp,l.mk,l.side,l.price!=null?+l.price:null,l.line!=null?+l.line:null).type:null;}catch(e){return null;}};
+  ctx.sn=(v,l)=>{try{const L=typeof sigLaneOf==='function'?sigLaneOf(v,{sp:l.sp,market:l.mk,side:l.side,price:l.price,line:l.line}):null;return!!(L&&L.badge==='sniper');}catch(e){return false;}};
+  return ctx;}
+
 /* ── reading the machine ── */
 const FORGE={last:null};
 /* games on open tickets, not counting the Forge's own tickets from today (those are spread across its three tickets already) */
@@ -100,8 +140,10 @@ function forgeProps(){try{if(typeof sgpLegs!=='function')return[];const f=typeof
 function forgeData(board){const d=typeof today==='function'?today():new Date().toISOString().slice(0,10);const open=forgeOpenByGame();
   const started=(sp,game)=>{try{return typeof deskStarted==='function'&&!!deskStarted({sp,game});}catch(e){return false;}};
   const startOf=(sp,game)=>{try{return typeof boardStart==='function'?boardStart(sp,game,d):null;}catch(e){return null;}};
-  const P=forgePool({board,props:forgeProps(),started,open,startOf});const tickets=forgeTickets(P.pool,{open});
-  FORGE.last={d,board,pool:P.pool,held:P.held,tickets,checks:forgeChecks(tickets,board)};return FORGE.last;}
+  const P=forgePool({board,props:forgeProps(),started,open,startOf});const FX=forgeFxNow(),fxOn=FORGE_FX.some(([k])=>FX[k]);
+  let ctx=null,pool=P.pool;if(fxOn){ctx=forgeFxCtx();pool=forgeFx(P.pool,FX,ctx).map(l=>({...l,fxWhy:forgeFxWhy(l,FX,ctx)}));}
+  const tickets=forgeTickets(pool,{open});
+  FORGE.last={d,board,pool,all:P.pool,held:P.held,tickets,checks:forgeChecks(tickets,board),fx:FX,fxOn,bx:!!(ctx&&(ctx.pr.length||Object.keys(ctx.wk).length))};return FORGE.last;}
 function forgeTabNow(){let k='bal';try{k=localStorage.getItem(FORGE_TAB)||'bal';}catch(e){}return FORGE_KEYS.includes(k)?k:'bal';}
 function forgeTrackRec(){try{const T=JSON.parse(localStorage.getItem(FORGE_TRACK)||'null');const d=typeof today==='function'?today():'';return T&&T.d===d?T:{d,sig:{},ids:[]};}catch(e){return{d:'',sig:{},ids:[]};}}
 function forgeTracked(){return forgeTrackRec().sig||{};}
@@ -152,9 +194,18 @@ function forgeCss(){if(typeof document==='undefined'||document.getElementById('f
 #deckLayer .fgHeld li small{display:block;font:10.5px 'IBM Plex Mono',monospace;color:#ffb38a}
 #deckLayer .fgHeld li.split small{color:#ff8a7a}
 #deckLayer .fgNote{font:10px/1.45 'IBM Plex Mono',monospace;color:#6f7b88;margin-top:8px}
+#deckLayer .fgFxRow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#deckLayer .fgFxRow::-webkit-scrollbar{display:none}
+#deckLayer .fgFx{flex:none;display:flex;align-items:center;gap:6px;border:1px solid rgba(242,208,103,.22);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));color:#d6dee6;
+  font:700 12.5px Inter,sans-serif;padding:8px 11px;border-radius:999px;cursor:pointer;transition:transform .15s,box-shadow .2s}
+#deckLayer .fgFx small{font:700 10.5px 'IBM Plex Mono',monospace;color:#9aa6b2;background:rgba(0,0,0,.35);border-radius:999px;padding:2px 6px}
+#deckLayer .fgFx.on{background:linear-gradient(135deg,#FFE58A,#E0A82E);color:#1a1205;border-color:transparent;box-shadow:0 6px 20px rgba(242,208,103,.28)}
+#deckLayer .fgFx.on small{background:rgba(26,18,5,.18);color:#1a1205}
+#deckLayer .fgFx:active{transform:scale(.97)}
+#deckLayer .fgFxOn{font:10.5px/1.4 'IBM Plex Mono',monospace;color:#c9b56a;margin:-2px 0 10px}
 @media (prefers-reduced-motion:reduce){#deckLayer .fgTkt:after{animation:none}#deckLayer .fgRing circle.arc{transition:none}}`;document.head.appendChild(s);}
 function forgeLegHtml(l){const who=(l.who||[]).slice(0,4).join(', ')+((l.who||[]).length>4?' +'+((l.who||[]).length-4):'');
-  return`<li><span class="fgSp ${fgEsc(l.sp)}">${FORGE_LAB[l.sp]||fgEsc(l.sp)}</span><div><b>${fgEsc(l.pick)} ${fgEsc(fgSgn(l.price))}</b><small>${fgEsc(fgName(l.sp,l.game))}${fgWhen(l)?' · '+fgEsc(fgWhen(l)):''}${l.prop?' · prop':''}${who?' · '+fgEsc(who):''}</small></div><span class="p">${Math.round(l.cf*100)}</span></li>`;}
+  return`<li><span class="fgSp ${fgEsc(l.sp)}">${FORGE_LAB[l.sp]||fgEsc(l.sp)}</span><div><b>${fgEsc(l.pick)} ${fgEsc(fgSgn(l.price))}</b><small>${fgEsc(fgName(l.sp,l.game))}${fgWhen(l)?' · '+fgEsc(fgWhen(l)):''}${l.prop?' · prop':''}${who?' · '+fgEsc(who):''}${l.fxWhy?'<br>'+fgEsc(l.fxWhy):''}</small></div><span class="p">${Math.round(l.cf*100)}</span></li>`;}
 function forgeTicketHtml(F,k){const t=F.tickets[k];
   if(!t||!t.legs.length){const why=!F.pool.length?(F.board.length?'Every official call today was held by a guard. The reasons are below.':'No official calls yet. Lines first, then ▶ Run every sport, and the Forge builds itself.'):t&&t.short||'';
     return`<div class="fgShort"><b>No ${fgEsc(FORGE_TIERS[k].lab)} ticket yet.</b><br>${fgEsc(why)}</div>`;}
@@ -170,12 +221,18 @@ function forgeTicketHtml(F,k){const t=F.tickets[k];
     <button class="dkB" type="button" onclick="forgeTrack('${k}')"${tracked?' disabled':''}>${tracked?'✓ Tracked':'🔒 Track it'}</button></div>`;}
 function forgeHeldHtml(F){if(!F.held.length)return'';const ord={split:0,exposure:1,started:2,noprice:3};const H=F.held.slice().sort((a,b)=>(ord[a.k]??9)-(ord[b.k]??9)||(b.cf||0)-(a.cf||0));
   return`<details class="fgHeld"><summary>Held off the tickets · ${H.length}</summary><ul>${H.map(h=>`<li class="${h.k}">${fgEsc(h.pick)}${h.price!=null?' '+fgEsc(fgSgn(h.price)):''} · ${FORGE_LAB[h.sp]||fgEsc(h.sp)} · ${fgEsc(fgName(h.sp,h.game))}${h.cf?' · '+Math.round(h.cf*100)+'%':''}<small>${fgEsc(h.why)}</small></li>`).join('')}</ul></details>`;}
+/* the five character filters, one chip each; the count is what that chip alone would leave, the strip says what's on */
+function forgeFxRow(F){const all=F.all||F.pool,ctx=forgeFxCtx();
+  const chips=FORGE_FX.map(([k,lab])=>{const a=!!(F.fx||{})[k];const n=forgeFx(all,{[k]:true},ctx).length;
+    return`<button type="button" class="fgFx${a?' on':''}" aria-pressed="${a}" onclick="forgeFxTap('${k}')">${lab}<small>${n}</small></button>`;}).join('');
+  const none=!ctx||(!ctx.pr.length&&!Object.keys(ctx.wk).length);
+  return`<div class="fgFxRow" role="group" aria-label="The characters">${chips}</div>${F.fxOn?`<div class="fgFxOn">${F.pool.length} of ${all.length} legs pass ${FORGE_FX.filter(([x])=>F.fx[x]).map(([,l])=>l).join(' + ')}</div>`:''}${none?'<div class="fgFxOn">Proven pairs and lane leaders fill in about 20 seconds after the machine opens.</div>':''}`;}
 /* the section the deck draws under its board */
 function forgeSection(D){try{forgeCss();const F=forgeData((D&&D.board)||[]);const k=forgeTabNow();
     const seg=FORGE_KEYS.map(x=>{const t=F.tickets[x];return`<button type="button" aria-pressed="${x===k}" onclick="forgeTab('${x}')">${FORGE_TIERS[x].lab}${t&&t.legs.length?'':' ·'}</button>`;}).join('');
     return`<div class="fgBox" id="forgeBox"><div class="dkH">🎟 Ticket Forge · ${F.pool.length} leg${F.pool.length===1?'':'s'} in play</div>
       <div class="fgLede">Built from today's official board and props at 70%+, every sport. Guards run first.</div>
-      <div class="fgSeg" role="group" aria-label="Ticket style">${seg}</div>${forgeTicketHtml(F,k)}${forgeHeldHtml(F)}
+      <div class="fgSeg" role="group" aria-label="Ticket style">${seg}</div>${forgeFxRow(F)}${forgeTicketHtml(F,k)}${forgeHeldHtml(F)}
       <div class="fgNote">Hit chance multiplies each leg's confidence as if the legs are independent. Payout is the product of the prices shown.</div></div>`;}
   catch(e){console.warn('forge',e);return'';}}
 function forgeTab(k){if(!FORGE_KEYS.includes(k))return;try{localStorage.setItem(FORGE_TAB,k);}catch(e){}if(typeof deckRender==='function')deckRender();}
@@ -201,4 +258,4 @@ function forgeBoot(){if(typeof document==='undefined'||(typeof BG_MODE!=='undefi
   if(!/[?&]forge=1/.test(location.search||'')&&location.hash!=='#forge')return;
   if(typeof deckOpen==='function'&&!document.getElementById('deckLayer'))deckOpen();setTimeout(forgeJump,60);}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(forgeBoot,0));else setTimeout(forgeBoot,0);}
-if(typeof module!=='undefined'&&module.exports)module.exports={forgePool,forgeTickets,forgeChecks,forgeCopyText,fgDec,fgAm,FORGE_TIERS,FORGE_EXPO_AT};
+if(typeof module!=='undefined'&&module.exports)module.exports={forgePool,forgeTickets,forgeChecks,forgeCopyText,fgDec,fgAm,FORGE_TIERS,FORGE_EXPO_AT,forgeFx,forgeFxWhy,FORGE_FX};

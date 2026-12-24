@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TheDesk · The Source Wire</title>
+<meta name="description" content="Every outside platform TheDesk's robot reads, every hour: when it last pulled, how many games it brought, and a link to the page itself so you can check it.">
+<meta name="theme-color" content="#050807">
+<meta property="og:title" content="TheDesk · The Source Wire">
+<meta property="og:description" content="Every outside platform the robot reads, every hour, with a link to check each one yourself.">
+<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="canonical" href="https://ironsilkweekly.com/desk/sources.html">
+<!-- v3.5.101b · Dec 24, Chris: "Why are the outside picks from other platforms not showing up or not being pulled consistently… I'd like to be
+     able to proof check the platforms we are so called pulling from". THE SOURCE WIRE reads the robot's own file (oracle.json on the feeds
+     branch, written every hour) and shows each platform: is it live, when it last brought data, how many games this hour by league, the
+     games held from an earlier pull, its last 24 pulls, its record, and the page it reads. Tap a source for every game it read and its
+     numbers, side by side with the book's line, to check against the page. The look borrows the 3D gamecast: a field in perspective,
+     a scan line, glass and foil. Nothing here is a Desk pick. -->
+<style>
+@font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(fonts/plex-mono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--bg:#050807;--bg2:#0a1210;--felt:#0E3B2C;--turf:#145a3f;--panel:rgba(13,23,20,.78);--line:rgba(242,208,103,.18);--line2:rgba(255,255,255,.08);
+  --foil:#F2D067;--foil-hi:#FFF2BD;--brass:#C4932A;--txt:#eef1ea;--txt2:#b9c2b8;--mute:#8d988f;--live:#33e09a;--held:#ffc14d;--miss:#ff6b5b;--rest:#7d8a99;
+  --mono:"Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--txt);font:16px/1.45 Franklin,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(120% 70% at 50% -10%,#123a2b 0%,#07120e 55%,var(--bg) 100%)}
+a{color:var(--foil)}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+/* ── the field, in perspective, with the scan line ── */
+.hero{position:relative;height:250px;overflow:hidden;margin:0 -14px;perspective:520px;perspective-origin:50% 0%}
+.field{position:absolute;left:-40%;right:-40%;top:42%;height:420px;transform:rotateX(64deg);transform-origin:50% 0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 2px,transparent 2px 9.09%),linear-gradient(180deg,var(--turf),#0b3324 70%,#06190f);
+  box-shadow:inset 0 0 120px rgba(0,0,0,.75);border-top:2px solid rgba(255,255,255,.35)}
+.field::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 34px)}
+.field::after{content:"";position:absolute;left:0;right:0;top:0;height:46px;background:linear-gradient(180deg,rgba(51,224,154,0),rgba(51,224,154,.55) 60%,rgba(51,224,154,0));
+  filter:blur(2px);animation:scan 4.2s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes scan{0%{transform:translateY(-60px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(420px);opacity:0}}
+.pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--c,var(--live));box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 14px var(--c,var(--live));
+  transform:translate(-50%,-50%);animation:ping 2.6s ease-out infinite;animation-delay:var(--d,0s)}
+.pin::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--c,var(--live));opacity:0;animation:ring 2.6s ease-out infinite;animation-delay:var(--d,0s)}
+@keyframes ping{0%,100%{filter:brightness(1)}50%{filter:brightness(1.6)}}
+@keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.title{position:absolute;left:0;right:0;top:26px;text-align:center;z-index:2;text-shadow:0 3px 18px rgba(0,0,0,.8)}
+.kick{font:600 12px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--foil);opacity:.9}
+h1{margin:4px 0 0;font:900 46px/0.95 "Big Shoulders",Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;
+  background:linear-gradient(180deg,var(--foil-hi),var(--foil) 45%,var(--brass));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:8px auto 0;max-width:30em;color:var(--txt2);font-size:14px}
+/* ── the scoreboard strip ── */
+.board{position:relative;z-index:3;margin:-34px 0 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:linear-gradient(180deg,rgba(20,36,30,.92),rgba(8,15,12,.92));border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cell b{display:block;font:800 30px/1 "Big Shoulders",Impact,sans-serif;color:var(--foil-hi)}
+.cell small{display:block;margin-top:4px;color:var(--mute);font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font:600 13px Franklin,system-ui,sans-serif;color:var(--txt2);background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:999px;padding:7px 13px}
+.chips button[aria-pressed="true"]{color:#0a0f0c;background:linear-gradient(180deg,var(--foil-hi),var(--foil));border-color:transparent}
+/* ── a source ── */
+.src{position:relative;margin:0 0 12px;border-radius:18px;padding:14px 14px 12px;background:var(--panel);border:1px solid var(--line2);
+  box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;transform:translateZ(0)}
+.src::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.src::after{content:"";position:absolute;right:-60px;top:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,var(--c) 0%,transparent 68%);opacity:.16}
+.hd{display:flex;align-items:center;gap:10px}
+.light{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px rgba(255,255,255,.04),0 0 16px var(--c)}
+.src.live .light{animation:ping 2.2s ease-in-out infinite}
+.nm{flex:1;min-width:0}.nm b{display:block;font:800 20px/1.1 "Big Shoulders",Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.nm small{color:var(--mute);font:500 11.5px var(--mono);letter-spacing:.04em}
+.st{flex:none;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:4px 9px}
+.say{margin:9px 0 0;color:var(--txt2);font-size:14.5px}
+.say b{color:var(--txt)}
+.lg{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0}
+.lg span{font:600 12px var(--mono);border-radius:8px;padding:4px 8px;background:rgba(255,255,255,.05);border:1px solid var(--line2)}
+.lg span.h{border-style:dashed;color:var(--held)}
+/* the last 24 pulls: one bar each, tallest = most games */
+.strip{display:flex;align-items:flex-end;gap:3px;height:34px;margin:11px 0 2px}
+.strip i{flex:1;min-width:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,var(--live),rgba(51,224,154,.35));transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*22ms)}
+.strip i.z{background:var(--miss);opacity:.7;height:4px!important}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.stripk{display:flex;justify-content:space-between;color:var(--mute);font:500 10.5px var(--mono)}
+.rec{margin:9px 0 0;font:500 12.5px var(--mono);color:var(--txt2)}
+.rec b{color:var(--foil-hi)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 0}
+.links a{font:600 13px Franklin,system-ui,sans-serif;text-decoration:none;color:#0a0f0c;background:linear-gradient(180deg,var(--foil-hi),var(--foil));border-radius:10px;padding:7px 11px;box-shadow:0 4px 14px rgba(242,208,103,.18)}
+.links a::after{content:" ↗"}
+details{margin:10px 0 0;border-top:1px solid var(--line2);padding-top:8px}
+summary{cursor:pointer;list-style:none;font:600 13.5px Franklin,system-ui,sans-serif;color:var(--foil)}
+summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}details[open] summary::after{content:" ▴"}
+.gm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.gm:last-child{border-bottom:0}.gm b{font-weight:700}.gm .r{text-align:right;font:500 12.5px var(--mono);color:var(--txt2)}
+.gm .v{grid-column:1/-1;color:var(--txt);font:500 13px var(--mono)}.gm .v em{font-style:normal;color:var(--held)}
+.note{margin:18px 2px 0;color:var(--mute);font-size:13px}
+.err{margin:20px 0;padding:16px;border-radius:14px;border:1px solid var(--miss);color:var(--txt2);background:rgba(255,107,91,.06)}
+.back{display:inline-block;margin:14px 0 0;font:600 14px Franklin,system-ui,sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+@media (min-width:640px){h1{font-size:58px}.hero{height:280px}}
+</style></head>
+<body>
+<div class="wrap">
+  <header class="hero" aria-hidden="false">
+    <div class="field"></div><div class="pins" id="pins"></div>
+    <div class="title"><div class="kick">TheDesk · checked every hour</div><h1>The Source Wire</h1>
+      <p class="sub">Every outside platform the robot reads, when it last pulled, and the page itself so you can check it.</p></div>
+  </header>
+  <section class="board" id="board" aria-live="polite"><div class="cell"><b>…</b><small>Loading</small></div><div class="cell"><b>…</b><small></small></div><div class="cell"><b>…</b><small></small></div></section>
+  <nav class="chips" id="chips" aria-label="League"></nav>
+  <main id="list"></main>
+  <p class="note">The robot reads each page every hour and saves the numbers to a public file. These are the platforms' own numbers, not the Desk's picks. A game marked held kept the platform's last read because the latest pull came back empty (at most 6 hours old).</p>
+  <a class="back" href="./">← Back to TheDesk</a>
+</div>
+<script type="module">
+const FEED = ['https://raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly/feeds/oracle.json'];
+const LEAGUE = { nfl: 'NFL', ncaaf: 'College football', nba: 'NBA', ncaab: 'College hoops', nhl: 'NHL', all: 'Every league' };
+const SHORT = { nfl: 'NFL', ncaaf: 'CFB', nba: 'NBA', ncaab: 'CBB', nhl: 'NHL', all: 'All' };
+const KIND = { market: 'Prediction market', model: 'Computer ratings', expert: 'Expert picks', crowd: 'The crowd' };
+const ORDER = ['kalshi', 'poly', 'espn', 'dr', 'os', 'pt', 'pw', 'cbs', 'public', 'covers'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/* only the platforms' own https pages are linked */
+const OK_HOST = /^(www\.)?(espn\.com|kalshi\.com|polymarket\.com|dratings\.com|oddsshark\.com|thepredictiontracker\.com|pickswise\.com|cbssports\.com|contests\.covers\.com|actionnetwork\.com)$/;
+const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && OK_HOST.test(x.hostname) ? x.href : null; } catch { return null; } };
+const fin = x => x != null && x !== '' && isFinite(+x);
+const ago = iso => { const t = Date.parse(iso); if (!fin(t)) return 'never'; const m = Math.round((Date.now() - t) / 60e3); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 36) return h + (h === 1 ? ' hour ago' : ' hours ago'); return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' }).format(new Date(t)); };
+const clock = iso => { const t = Date.parse(iso); return fin(t) ? new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }).format(new Date(t)) + ' CT' : ''; };
+const pct = p => Math.round(+p * 100) + '%';
+const sg = x => (x > 0 ? '+' : '') + x;
+let D = null, SP = 'all';
+/* before the robot's first run with the wire (or if a run leaves it out), the page still reads what the file has: each source's last good
+   pull and resting flag (src), and the games it holds this hour (g) */
+const PAGE = { espn: { nfl: 'https://www.espn.com/nfl/fpi', ncaaf: 'https://www.espn.com/college-football/fpi', nba: 'https://www.espn.com/nba/bpi', ncaab: 'https://www.espn.com/mens-college-basketball/bpi' },
+  kalshi: { all: 'https://kalshi.com/sports' }, poly: { all: 'https://polymarket.com/sports' },
+  dr: { nfl: 'https://www.dratings.com/predictor/nfl-football-predictions/upcoming/1', ncaaf: 'https://www.dratings.com/predictor/ncaa-football-predictions/upcoming/1', nba: 'https://www.dratings.com/predictor/nba-basketball-predictions/upcoming/1', ncaab: 'https://www.dratings.com/predictor/ncaa-basketball-predictions/upcoming/1', nhl: 'https://www.dratings.com/predictor/nhl-hockey-predictions/upcoming/1' },
+  os: { nfl: 'https://www.oddsshark.com/nfl/computer-picks', ncaaf: 'https://www.oddsshark.com/ncaaf/computer-picks', nba: 'https://www.oddsshark.com/nba/computer-picks', ncaab: 'https://www.oddsshark.com/ncaab/computer-picks', nhl: 'https://www.oddsshark.com/nhl/computer-picks' },
+  pw: { nfl: 'https://www.pickswise.com/nfl/picks/', ncaaf: 'https://www.pickswise.com/college-football/picks/', nba: 'https://www.pickswise.com/nba/picks/', ncaab: 'https://www.pickswise.com/college-basketball/picks/', nhl: 'https://www.pickswise.com/nhl/picks/' },
+  cbs: { nfl: 'https://www.cbssports.com/nfl/picks/experts/', ncaaf: 'https://www.cbssports.com/college-football/picks/experts/' },
+  covers: { nfl: 'https://contests.covers.com/consensus/topconsensus/nfl/overall', nba: 'https://contests.covers.com/consensus/topconsensus/nba/overall', nhl: 'https://contests.covers.com/consensus/topconsensus/nhl/overall' },
+  public: { nfl: 'https://www.actionnetwork.com/nfl/public-betting', ncaaf: 'https://www.actionnetwork.com/ncaaf/public-betting', nba: 'https://www.actionnetwork.com/nba/public-betting', ncaab: 'https://www.actionnetwork.com/ncaab/public-betting', nhl: 'https://www.actionnetwork.com/nhl/public-betting' },
+  pt: { nfl: 'https://www.thepredictiontracker.com/nflpredictions.csv', ncaaf: 'https://www.thepredictiontracker.com/ncaapredictions.csv', nba: 'https://www.thepredictiontracker.com/nbapreds.csv', ncaab: 'https://www.thepredictiontracker.com/ncaabbpreds.csv' } };
+function wireOf(F) { if (F && F.wire && F.wire.src) return F.wire; if (!F || !F.src) return null; const src = {};
+  const keys = Object.keys(F.src).filter(k => !k.startsWith('pt.')); if (Object.keys(F.src).some(k => k.startsWith('pt.')) || Object.values(F.g || {}).some(g => Object.keys(g.s || {}).some(k => k.startsWith('pt.')))) keys.push('pt');
+  for (const k of keys) { const o = k === 'pt' ? { lab: 'The Prediction Tracker (50+ rating systems)', kind: 'model', ok: (Object.entries(F.src).find(([x]) => x.startsWith('pt.')) || [, {}])[1].ok } : F.src[k]; const games = {};
+    Object.values(F.g || {}).forEach(g => { if (Object.keys(g.s || {}).some(x => (x.startsWith('pt.') ? 'pt' : x) === k)) games[g.sp] = (games[g.sp] || 0) + 1; });
+    const n = Object.values(games).reduce((a, b) => a + b, 0), fresh = o.ok && Date.parse(F.ts) - Date.parse(o.ok) < 90 * 60e3;
+    src[k] = { lab: o.lab || k, kind: o.kind, page: PAGE[k] || {}, games: fresh ? games : {}, held: fresh ? {} : games, n: fresh ? n : 0, last: o.ok || null, miss: fresh ? 0 : 1, rest: !!o.rest, hist: [] }; }
+  return { at: F.ts, games: Object.keys(F.g || {}).length, src }; }
+async function load() { for (const u of FEED) { try { const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) return await r.json(); } catch { /* next */ } } return null; }
+/* what one platform said about one game, in words (home and away from the game's own teams) */
+function readOf(k, v, g) { if (!v) return ''; const A = g.a, H = g.h, side = mg => mg > 0 ? `${H} by ${Math.abs(mg).toFixed(1)}` : mg < 0 ? `${A} by ${Math.abs(mg).toFixed(1)}` : 'a pick ’em';
+  const out = [];
+  if (fin(v.wp)) out.push(+v.wp >= 0.5 ? `${H} ${pct(v.wp)} to win` : `${A} ${pct(1 - v.wp)} to win`);
+  if (fin(v.pa) && fin(v.ph)) out.push(`score ${A} ${(+v.pa).toFixed(1)}, ${H} ${(+v.ph).toFixed(1)}`);
+  else if (fin(v.mg)) out.push(side(+v.mg));
+  if (v.pk) { const L = Array.isArray(v.pk) ? v.pk : [v.pk]; L.forEach(p => { const who = p.side === 'home' ? H : p.side === 'away' ? A : p.side === 'over' ? 'Over' : p.side === 'under' ? 'Under' : p.side;
+    out.push(`${p.st ? '★'.repeat(Math.min(5, +p.st)) + ' ' : ''}${p.mk === 'total' ? `${who} ${p.line}` : p.mk === 'ml' ? `${who} ML` : `${who} ${fin(p.line) ? (+p.line === 0 ? 'PK' : sg(+p.line)) : ''}`}`); }); }
+  if (v.xp) out.push(`experts ${A} ${v.xp.a}, ${H} ${v.xp.h}`);
+  if (v.pub) { const P = v.pub; if (fin(P.sp)) out.push(`${H} spread ${P.sp}% of bets${fin(P.spm) ? `, ${P.spm}% of money` : ''}`); if (fin(P.ml)) out.push(`${H} ML ${P.ml}% of bets`); if (fin(P.ou)) out.push(`Over ${P.ou}% of bets`); if (fin(P.n)) out.push(`${P.n} players`); }
+  return out.join(' · '); }
+const lineOf = g => { const L = g.ln || {}; const b = []; if (fin(L.spH)) b.push(`${g.h} ${+L.spH === 0 ? 'PK' : sg(+L.spH)}`); if (fin(L.mlH)) b.push(`${g.h} ${sg(+L.mlH)}`); if (fin(L.tot)) b.push(`O/U ${L.tot}`); return b.join(' · '); };
+/* the Prediction Tracker's systems, as one line per game: how many, and their average margin */
+function ptRead(g) { const M = Object.entries(g.s || {}).filter(([k]) => k.startsWith('pt.')).map(([, v]) => +v.mg).filter(fin); if (!M.length) return '';
+  const avg = M.reduce((a, b) => a + b, 0) / M.length; return `${M.length} systems, average ${avg > 0 ? g.h : g.a} by ${Math.abs(avg).toFixed(1)}`; }
+function stateOf(o) { const n = o.n || 0, held = Object.values(o.held || {}).reduce((a, b) => a + b, 0);
+  if (o.rest) return ['rest', 'Resting', 'var(--rest)'];
+  if (n > 0) return ['live', 'Live', 'var(--live)'];
+  if (held > 0) return ['held', 'Held', 'var(--held)'];
+  return ['miss', 'Missed', 'var(--miss)']; }
+function recOf(k) { const R = (D.rec || {}), sps = SP === 'all' ? Object.keys(LEAGUE).filter(x => x !== 'all') : [SP];
+  const pick = kk => { const o = { n: 0, su: [0, 0], ats: [0, 0] }; sps.forEach(sp => { const r = ((R[kk] || {})[sp] || {}).d14; if (!r) return; o.n += r.n || 0; ['su', 'ats'].forEach(x => { o[x][0] += (r[x] || [0, 0])[0]; o[x][1] += (r[x] || [0, 0])[1]; }); }); return o; };
+  let o; if (k === 'pt') { const L = Object.keys(R).filter(kk => kk.startsWith('pt.')).map(pick).filter(x => x.ats[1]); if (!L.length) return ''; o = L.reduce((a, b) => ({ n: a.n + b.n, su: [a.su[0] + b.su[0], a.su[1] + b.su[1]], ats: [a.ats[0] + b.ats[0], a.ats[1] + b.ats[1]] })); }
+  else o = pick(k);
+  const p = ([w, n]) => n ? `<b>${Math.round(100 * w / n)}%</b> (${w} of ${n})` : '';
+  const su = p(o.su), ats = p(o.ats); if (!su && !ats) return '';
+  return `<p class="rec">Last 14 days${k === 'pt' ? ', every system together' : ''}: ${su ? 'picked the winner ' + su : ''}${su && ats ? ' · ' : ''}${ats ? 'against the spread ' + ats : ''}</p>`; }
+function games(k) { const G = Object.values(D.g || {}).filter(g => SP === 'all' || g.sp === SP).sort((a, b) => Date.parse(a.st) - Date.parse(b.st)); const held = new Set();
+  return G.map(g => { const txt = k === 'pt' ? ptRead(g) : readOf(k, (g.s || {})[k], g); if (!txt) return '';
+    return `<div class="gm"><b>${esc(g.a)} at ${esc(g.h)}</b><span class="r">${esc(SHORT[g.sp] || g.sp)} · ${esc(clock(g.st))}</span><span class="v">${esc(txt)}</span><span class="v" style="color:var(--mute)">Book: ${esc(lineOf(g)) || 'no line yet'}</span></div>`; }).filter(Boolean); }
+function card(k, o) { const [cls, word, c] = stateOf(o); const by = o.games || {}, hb = o.held || {}; const sps = SP === 'all' ? Object.keys({ ...by, ...hb }) : [SP];
+  const now = sps.reduce((a, sp) => a + (by[sp] || 0), 0), hn = sps.reduce((a, sp) => a + (hb[sp] || 0), 0);
+  const say = o.rest ? `No data since <b>${esc(ago(o.last))}</b>. The robot rests it and tries again every 6 hours.`
+    : o.n > 0 ? `Last good pull <b>${esc(ago(o.last))}</b>. ${now ? `<b>${now}</b> game${now === 1 ? '' : 's'} this hour${hn ? `, ${hn} held` : ''}.` : `Nothing in ${esc(LEAGUE[SP])} this hour.`}`
+    : hn ? `This hour's pull came back empty. <b>${hn}</b> game${hn === 1 ? '' : 's'} kept the last read from ${esc(ago(o.last))}.`
+    : `This hour's pull came back empty${o.last ? `. Last good pull ${esc(ago(o.last))}` : ''}${o.miss > 1 ? `, ${o.miss} misses in a row` : ''}.`;
+  const lg = Object.keys({ ...by, ...hb }).filter(sp => SP === 'all' || sp === SP).map(sp => `${by[sp] ? `<span>${esc(SHORT[sp] || sp)} ${by[sp]}</span>` : ''}${hb[sp] ? `<span class="h">${esc(SHORT[sp] || sp)} ${hb[sp]} held</span>` : ''}`).join('');
+  const H = (o.hist || []).slice(-24), mx = Math.max(1, ...H.map(x => +x[1] || 0));
+  const strip = H.length ? `<div class="strip" role="img" aria-label="Last ${H.length} pulls: ${H.filter(x => +x[1] > 0).length} brought games">${H.map(([, n], i) => `<i class="${+n > 0 ? '' : 'z'}" style="height:${Math.max(12, Math.round(100 * (+n || 0) / mx))}%;--i:${i}"></i>`).join('')}</div><div class="stripk"><span>${esc(ago(new Date(H[0][0]).toISOString()))}</span><span>last ${H.length} pulls</span><span>now</span></div>` : '';
+  const pages = Object.entries(o.page || {}).filter(([sp]) => sp === 'all' || SP === 'all' || sp === SP).map(([sp, u]) => { const s = safeUrl(u); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${sp === 'all' ? 'Open their page' : esc(SHORT[sp] || sp)}</a>` : ''; }).join('');
+  const G = games(k);
+  return `<article class="src ${cls}" style="--c:${c}"><div class="hd"><span class="light" aria-hidden="true"></span><span class="nm"><b>${esc(o.lab || k)}</b><small>${esc(KIND[o.kind] || o.kind || '')}</small></span><span class="st">${word}</span></div>
+    <p class="say">${say}</p>${lg ? `<div class="lg">${lg}</div>` : ''}${strip}${recOf(k)}
+    ${pages ? `<div class="links" aria-label="${esc(o.lab)} pages">${pages}</div>` : ''}
+    ${G.length ? `<details><summary>See the ${G.length} game${G.length === 1 ? '' : 's'} it read</summary>${G.join('')}</details>` : ''}</article>`; }
+function render() { if (D && !D.wire) { const w = wireOf(D); if (w) D.wire = w; }
+  if (!D || !D.wire) { $('#list').innerHTML = `<div class="err">The robot's file couldn't be read just now. It updates every hour, so try again in a moment.</div>`; return; }
+  const S = D.wire.src || {}, keys = ORDER.filter(k => S[k]).concat(Object.keys(S).filter(k => !ORDER.includes(k)));
+  const live = keys.filter(k => stateOf(S[k])[0] === 'live').length;
+  const G = Object.values(D.g || {}).filter(g => SP === 'all' || g.sp === SP).length;
+  $('#board').innerHTML = `<div class="cell"><b>${live}<span style="font-size:.55em;color:var(--mute)"> / ${keys.length}</span></b><small>Live this hour</small></div><div class="cell"><b>${G}</b><small>Games on the wire</small></div><div class="cell"><b style="font-size:22px;line-height:30px">${esc(ago(D.wire.at))}</b><small>Last robot run</small></div>`;
+  const sps = ['all', ...['nfl', 'ncaaf', 'nba', 'ncaab', 'nhl'].filter(sp => Object.values(D.g || {}).some(g => g.sp === sp))];
+  $('#chips').innerHTML = sps.map(sp => `<button type="button" data-sp="${sp}" aria-pressed="${SP === sp}">${esc(LEAGUE[sp])}</button>`).join('');
+  const rank = { live: 0, held: 1, miss: 2, rest: 3 };
+  $('#list').innerHTML = keys.slice().sort((a, b) => rank[stateOf(S[a])[0]] - rank[stateOf(S[b])[0]]).map(k => card(k, S[k])).join('');
+  $('#pins').innerHTML = keys.map((k, i) => { const c = stateOf(S[k])[2], x = 12 + (i * 76 / Math.max(1, keys.length - 1)), y = 64 + ((i * 37) % 26); return `<span class="pin" style="left:${x}%;top:${y}%;--c:${c};--d:${(i * 0.23).toFixed(2)}s"></span>`; }).join(''); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; SP = b.dataset.sp; render(); });
+D = await load(); render();
+setInterval(async () => { const n = await load(); if (n) { D = n; render(); } }, 5 * 60e3);
+</script>
+</body></html>

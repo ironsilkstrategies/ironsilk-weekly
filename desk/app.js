@@ -2184,7 +2184,7 @@ function qpFiltHtml(Q) { const F = Q.F, own = !!Q.own, E = own ? qpOwnGames(Q.c,
       row('How sure', CONF.map(([v, l]) => chip('cf', v, v ? l : 'Any')).join('')),
       row('Characters on it', QPF_N.map(([v, l]) => chip('n', v, l)).join('')),
       cast.length ? `<div class="qp-tl qp-fr"><span>With</span><label class="qp-fsel${F.ch !== 'all' ? ' on' : ''}"><span class="sr">Only picks this character is on</span><select data-change="qpfch"><option value="all">Any character</option>${cast.map(([v, c0]) => `<option value="${esc(v)}"${F.ch === v ? ' selected' : ''}>${esc(c0.name)} · ${n({ ...F, ch: v })}</option>`).join('')}</select></label></div>` : '',
-      row('The characters', QX.map(([k, l]) => chip(k, k, l)).join(''), 'Their parlays, pairs that win together, top confidence, Snipers, this week’s lane leaders'),
+      row('The characters', QX.map(([k, l]) => chip(k, k, l)).join(''), 'Their parlays, pairs that win together, top confidence, Snipers, this week’s lane leaders' + ((boardOf() || {}).bx ? '' : ' · pairs and lane leaders fill in with the machine’s next publish')),   /* v136 · Dec 24: no board.bx yet, so say why those two read 0 */
       row('Only', QPF_TOG.map(([k, l]) => chip(k, k, l)).join('') + ((boardOf() || {}).fc ? FCF.map(([v, l]) => chip('fc', v, l)).join('') : '')),
       row('Fill by', QPF_SORT.map(([v, l]) => chip('sort', v, l, false)).join(''), 'What the free seats go by: one leg a game')])].join('');
   return `<details class="qp-filt"${QP.filt ? ' open' : ''} data-toggle="qpfilt"><summary>🎛 Filters${nOn ? ` <small>${nOn} on</small>` : ''}${nOn ? `<em class="qp-fw">${esc(words.join(' · '))}</em>` : ''}</summary>
@@ -2443,7 +2443,7 @@ function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = 
   if (pill) { if (!cur || !bar.offsetParent) { pill.style.opacity = '0'; return; } const B = bar.getBoundingClientRect(), C = cur.getBoundingClientRect();
     pill.style.opacity = '1'; pill.style.width = C.width + 'px'; pill.style.transform = `translateX(${(C.left - B.left).toFixed(1)}px)`; requestAnimationFrame(() => pill.classList.add('ready')); } }
 addEventListener('resize', () => dockPaint());
-let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=5').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
+let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=6').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
 const RMAPI = { S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
 function roomsOpen(f) { roomsLoad().then(m => m.open(f), () => toast('Rooms need a connection: try again in a moment')); }
 function roomsClose() { if (!ROOMS.open) return; ROOMS.open = false; ROOMS.edit = false; const n = $('#roomsLayer'); if (n) n.innerHTML = ''; dockPaint(); fsSettle(); try { const r = $('.tabs .rooms-btn'); r && r.offsetParent && r.focus({ preventScroll: true }); } catch (e) { } }

@@ -79,5 +79,5 @@ T('automated test browsers skip the sheet (the app harnesses click through the c
 
 /* 7 · the build */
 T('app v132 and shell v136; the shell keeps terms.html and door.js v2; app.js under its 460 KB budget',
-  /app\.js\?v=13[2-9]/.test(idx) && /app\.css\?v=85/.test(idx) && /thedesk-shell-v13[6-9]/.test(sw) && /'app\.js\?v=13[2-9]'/.test(sw) && /'app\.css\?v=85'/.test(sw) && /'terms\.html'/.test(sw) && /'door\.js\?v=2'/.test(sw) && /from '\.\/door\.js\?v=2'/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+  /app\.js\?v=13[2-9]/.test(idx) && /app\.css\?v=8[5-9]/.test(idx) && /thedesk-shell-v(13[6-9]|1[4-9]\d)/.test(sw) && /'app\.js\?v=13[2-9]'/.test(sw) && /'app\.css\?v=8[5-9]'/.test(sw) && /'terms\.html'/.test(sw) && /'door\.js\?v=2'/.test(sw) && /from '\.\/door\.js\?v=2'/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

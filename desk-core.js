@@ -1694,9 +1694,17 @@ function pubBx(V,d){const lo60=dayShift(d,-60),lo7=dayShift(d,-7),G=new Map(),W=
 /* v3.5.81 · Dec 13, 1:26 PM: the machine showed a blank screen after 3.5.80. pubBx reads up to 60 days of the ledger (about 3 s on a phone
    with a big ledger), so it never runs while the board is built: it runs 20 s later, off to the side, once every 30 minutes, and the board
    carries the last result (none until the first run). */
-let PUB_BX={d:'',ts:0,v:null,busy:0};
+/* v3.5.101b · Dec 24, Chris: "Why is there never any games in the this weeks lane leaders". The list lived only in memory: a board built
+   in the first 20 s after the machine opened carried none, a failed run cleared the last good one, and the board's 5-minute memo kept a
+   leader-less board even after the run finished. Now the day's last good list is saved on the phone (d4.pubbx) and read back at once
+   after a reopen, a failed run keeps the last good list, and the board rebuilds as soon as a new list lands. */
+const PUB_BX_KEY='d4.pubbx';
+let PUB_BX=(()=>{try{const o=JSON.parse(localStorage.getItem(PUB_BX_KEY)||'null');if(o&&o.d&&o.v&&typeof o.v==='object')return{d:o.d,ts:+o.ts||0,v:o.v,busy:0};}catch(e){}return{d:'',ts:0,v:null,busy:0};})();
 function pubBxLater(V,d){const fresh=PUB_BX.d===d&&Date.now()-PUB_BX.ts<30*60e3;
-  if(!fresh&&!PUB_BX.busy){PUB_BX.busy=1;setTimeout(()=>{try{PUB_BX.v=pubBx(V,d);}catch(e){PUB_BX.v=null;}PUB_BX.d=d;PUB_BX.ts=Date.now();PUB_BX.busy=0;},20e3);}
+  if(!fresh&&!PUB_BX.busy){PUB_BX.busy=1;setTimeout(()=>{let v=null;try{v=pubBx(V,d);}catch(e){console.warn('pub bx',e);}
+      if(v){PUB_BX.v=v;PUB_BX.d=d;try{localStorage.setItem(PUB_BX_KEY,JSON.stringify({d,ts:Date.now(),v}));}catch(e){}}
+      else if(PUB_BX.d!==d){PUB_BX.v=null;PUB_BX.d=d;}
+      PUB_BX.ts=Date.now();PUB_BX.busy=0;PUB_BOARD_MEMO=null;},20e3);}
   return PUB_BX.d===d?PUB_BX.v:null;}
 function pubBoard0(V,d){const R=slotGames();const last=dayShift(d,6);const VI=new Map(),cast={};const r3=x=>x!=null&&isFinite(+x)?+(+x).toFixed(3):null;
   V.forEach(c=>{if(!c||!shownV(c.voice))return;const day=String(c.date).slice(0,10);if(day<d||day>last)return;const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;   /* v3.5.6 · heirs too (they show; they don't vote) */
