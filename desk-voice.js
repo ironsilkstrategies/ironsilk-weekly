@@ -166,17 +166,36 @@ function charRead(v,x,c){try{const k=v+'|'+x.sp+'|'+x.game+'|'+mkNorm(x.m||x.mar
       under:cf!=null&&!(c&&isOfficial(c))};R.priceLine=vxPriceLine(F,cf,rec);
     VX_CACHE.set(k,R);return R;}catch(e){return null;}}
 /* who speaks for a pick: the ticket's own character, else the most confident official one, then up to two more */
+/* ══ v3.5.102 · Dec 24, Chris: "Why when I look at character reads are there characters with major losing records represented in
+   those reads… they should be able to bet but their insight should be shot… even if their confidence is high on it". From Dec 24 a
+   read (the lead line on the Best 3, the VIP card, "Why we like it", the public page) only goes to a character whose record in THAT
+   lane (sport · bet type · favorite/dog/over/under, the same lanes as Sniper/Steady/Trap) is not losing money once it has 20+ graded
+   calls there, and never to one marked Trap or Noise there. A lane with fewer than 20 graded calls can still speak (no verdict yet).
+   The character still bets: its call, its confidence and its official status don't change. Ranked: proven lanes first (Sniper,
+   then Steady), then official, then confidence. On Dec 24 at 10 AM, 4 of 16 lead reads came from a character losing money in that lane. */
+const VX_PROVEN_FROM='2026-12-24',VX_PROVEN_N=20;
+function vxSigLane(c){try{return typeof sigLaneOf==='function'?sigLaneOf(c.voice,{sp:c.sp,m:mkNorm(c.market),sd:c.side,price:c.price,line:c.line}):null;}catch(e){return null;}}
+function vxReadOk(c){const L=vxSigLane(c);if(!L)return true;if(L.badge==='trap'||L.badge==='noise')return false;return!(L.n>=VX_PROVEN_N&&L.u<0);}
+function vxProvenRank(c){const L=vxSigLane(c);return L&&L.badge==='sniper'?2:L&&L.badge==='steady'?1:0;}
 function pickReads(x,max){try{const sp=x.sp,m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=String(x.date||x.d||today()).slice(0,10);
-    const V=roGet(VOICES_KEY,[],30e3)||[];const on=V.filter(c=>c.sp===sp&&c.game===x.game&&c.market===m&&c.side===sd&&String(c.date).slice(0,10)===d&&CHARS[c.voice]);
-    const rank=c=>(isOfficial(c)?1:0)*10+(confOf(c)||0);on.sort((a,b)=>rank(b)-rank(a));
-    const lead=x.v&&on.find(c=>c.voice===x.v)?on.find(c=>c.voice===x.v):on[0];if(!lead&&!x.v)return[];
+    const V=roGet(VOICES_KEY,[],30e3)||[];let on=V.filter(c=>c.sp===sp&&c.game===x.game&&c.market===m&&c.side===sd&&String(c.date).slice(0,10)===d&&CHARS[c.voice]);
+    if(d>=VX_PROVEN_FROM){if(x.v){const own=on.find(c=>c.voice===x.v);if(own&&!vxReadOk(own))return[];}on=on.filter(c=>vxReadOk(c));}   /* v3.5.102 · only a character not losing money in this lane speaks */
+    const rank=c=>(d>=VX_PROVEN_FROM?vxProvenRank(c)*100:0)+(isOfficial(c)?1:0)*10+(confOf(c)||0);on.sort((a,b)=>rank(b)-rank(a));
+    const lead=x.v&&on.find(c=>c.voice===x.v)?on.find(c=>c.voice===x.v):on[0];if(!lead&&(!x.v||d>=VX_PROVEN_FROM))return[];
     const who=[lead?lead.voice:x.v,...on.filter(c=>!lead||c.voice!==lead.voice).map(c=>c.voice)].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,max||3);
-    return who.map(v=>charRead(v,{...x,sp,m,sd,date:d},on.find(c=>c.voice===v))).filter(Boolean);}catch(e){return[];}}
+    return who.map(v=>{const c=on.find(c=>c.voice===v);const R=charRead(v,{...x,sp,m,sd,date:d},c);if(R&&c&&d>=VX_PROVEN_FROM){const L=vxSigLane(c);if(L)R.slane={w:L.w,l:L.l,u:L.u,b:L.badge||null,lab:L.lab};}return R;}).filter(Boolean);}catch(e){return[];}}
+/* the lane chip on a read: its record where it's speaking (glows gold for a Sniper lane) */
+function vxLaneChip(R){const L=R&&R.slane;if(!L||!(L.w+L.l))return'';const sn=L.b==='sniper';
+  return` <span class="vx-lane${sn?' sn':''}" title="${txtEsc(L.lab||'')}">${sn?'🎯 ':''}${L.w}-${L.l} · ${L.u>=0?'+':''}${(+L.u).toFixed(1)}u in this lane</span>`;}
+if(typeof document!=='undefined'&&!document.getElementById('vxLaneCss')){try{const st=document.createElement('style');st.id='vxLaneCss';
+  st.textContent='.vx-lane{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;font:600 9.5px/1.6 ui-monospace,monospace;color:#9fe7c4;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35);letter-spacing:.02em;vertical-align:1px}'
+   +'.vx-lane.sn{color:#ffe08a;background:linear-gradient(90deg,rgba(255,215,94,.16),rgba(255,215,94,.04));border-color:rgba(255,215,94,.55);box-shadow:0 0 10px rgba(255,215,94,.25)}'
+   +'.b3-nm{text-shadow:0 0 8px rgba(125,211,252,.35)}';(document.head||document.documentElement).appendChild(st);}catch(e){}}
 /* as text (the public page, Telegram, the reel) and as a card (the app) */
 function readText(R,short){if(!R)return'';if(short)return R.take;return[R.take,...R.story,...R.proof,'The worry: '+R.worry,R.priceLine].filter(Boolean).join(' ');}
 function readHtml(R,lead){if(!R)return'';const C=CHARS[R.v]||{};const st=R.status&&BOOK_ENDS[R.status]?`<span title="${txtEsc(BOOK_ENDS[R.status].lab)}">${BOOK_ENDS[R.status].ico}</span>`:'';
-  if(!lead)return`<div class="vx-one"><b style="color:${C.color||'var(--chalk)'}">${txtEsc(R.name)}</b>${st} <span>“${txtEsc(R.take)}”</span></div>`;
-  return`<div class="vx-read" style="border-left:3px solid ${C.color||'var(--gold)'}"><div class="vx-who"><b style="color:${C.color||'var(--gold)'}">${txtEsc(R.name)}</b>${st}${R.cf!=null?` <span class="mono" style="font-size:10px;color:var(--mute)">${vxPct(R.cf)}${R.under?' · under the 70% bar':''}</span>`:''}</div>
+  if(!lead)return`<div class="vx-one"><b style="color:${C.color||'var(--chalk)'}">${txtEsc(R.name)}</b>${st}${vxLaneChip(R)} <span>“${txtEsc(R.take)}”</span></div>`;
+  return`<div class="vx-read" style="border-left:3px solid ${C.color||'var(--gold)'}"><div class="vx-who"><b style="color:${C.color||'var(--gold)'}">${txtEsc(R.name)}</b>${st}${vxLaneChip(R)}${R.cf!=null?` <span class="mono" style="font-size:10px;color:var(--mute)">${vxPct(R.cf)}${R.under?' · under the 70% bar':''}</span>`:''}</div>
     <div class="vx-take">“${txtEsc(R.take)}”</div>${R.story.length?`<div class="vx-b">${R.story.map(txtEsc).join(' ')}</div>`:''}${R.proof.length?`<div class="vx-b">${R.proof.map(txtEsc).join(' ')}</div>`:''}
     <div class="vx-b vx-w"><b>The worry:</b> ${txtEsc(R.worry)}</div>${R.priceLine?`<div class="vx-b vx-p">${txtEsc(R.priceLine)}</div>`:''}</div>`;}
 /* "Why we like it": the characters speak first; the numbers sit under "Show the math" */

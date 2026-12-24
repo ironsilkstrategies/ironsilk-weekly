@@ -1802,7 +1802,7 @@ function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=
    no board meant no Quick Pick and no ticket builder in the app. The hand-off now always builds the members' form (member=true); the
    public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
 function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
-  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+x.p).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
+  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+(x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:x.d0||x.d}):x.p)).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
     tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
   const hist=Object.keys(log).sort().reverse().slice(0,30).map(d=>({d,picks:(log[d].picks||[]).filter(x=>x.main).map(slim)})).filter(x=>x.picks.length);
@@ -2110,7 +2110,21 @@ function b3How(x){try{if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).leng
       const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
       if(plain)floor=true;else{try{if(isCounterPunch(c))cp=true;}catch(e){}}});
     return floor?'floor':cp?'cp':'';}catch(e){return'';}}
-function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?'<span style="color:#7dd3fc">🌐 near-miss · below the official bar</span>':h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
+/* v3.5.102 · Dec 24, Chris: "Why does the machine call such a big percentage a near miss". The 🌐 row showed the most confident
+   character's own number (UNLV ML -164: the Commissioner's 84%) while the bar tests the MARKET's no-vig chance (60.7%, under 62%).
+   A near-miss row now shows the number the bar tests, the bar, and the character's own number beside it. Display only. */
+function b3Mkt(x){try{const q=+x.mkt;if(x.mkt!=null&&isFinite(q)&&q>0&&q<1)return q;const d=String(x.d||x.date||today()).slice(0,10);
+    const V=roGet(VOICES_KEY,[],30e3)||[];const c=V.find(c=>c&&c.sp===x.sp&&c.game===x.game&&String(c.date).slice(0,10)===d&&mkNorm(c.market)===mkNorm(x.m||x.market)&&c.side===(x.sd||x.side));
+    return c?confMktOf(c):null;}catch(e){return null;}}
+function b3TopVoice(x){try{const d=String(x.d||x.date||today()).slice(0,10);const V=roGet(VOICES_KEY,[],30e3)||[];let b=null;
+    V.forEach(c=>{if(!c||!CHARS[c.voice]||c.sp!==x.sp||c.game!==x.game||String(c.date).slice(0,10)!==d||mkNorm(c.market)!==mkNorm(x.m||x.market)||c.side!==(x.sd||x.side))return;
+      const f=confOf(c);if(f!=null&&(!b||f>b.cf))b={v:c.voice,cf:f};});return b;}catch(e){return null;}}
+/* the % a Best 3 row shows: the number that put it on the card (a 🌐 near-miss: the market's chance the bar tested) */
+function b3ShowP(x){if(x&&x.spread){const q=b3Mkt(x);if(q!=null)return q;}return x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);}
+function b3SpreadTxt(x){let fp=62;try{fp=floorPct(x.d);}catch(e){}const q=b3Mkt(x),T=b3TopVoice(x);
+  const nm=T?(()=>{try{return charName(T.v).replace(/^The /,'');}catch(e){return T.v;}})():'';
+  return`🌐 near-miss · market ${q!=null?Math.round(q*100)+'%':'—'} vs the ${fp}% bar${T?` · ${nm} says ${Math.round(T.cf*100)}%`:''}`;}
+function b3TagHtml(x){const h=b3How(x);const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?`<span class="b3-nm" style="color:#7dd3fc">${txtEsc(b3SpreadTxt(x))}</span>`:h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
   const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
 function b3HeadTxt(S,top){let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
   const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill');
@@ -2124,7 +2138,7 @@ function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const
   const res=x=>{try{if(best5NotYet(x))return'';const g=gradeLeg({sport:x.sp,game:x.game,pick:x.pick,gameDate:S.d,gid:x.gid},S.d);if(g&&!g.live){if(g.push)return'<span style="color:var(--mute)">PUSH</span>';if(g.hit===true)return'<span style="color:var(--win)">✓ WON</span>';if(g.hit===false)return'<span style="color:var(--rust)">✗ LOST</span>';}if(g&&g.live)return'<span style="color:#ff4b5c">● live</span>';}catch(e){}return'';};
   return`<div class="tkt today-best" id="todayBestHero"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0">🏆 Today's Best ${top.length}</h3><span class="mono" style="font-size:10.5px;color:${R.u>=0?'var(--win)':'var(--rust)'}">${rec}</span></div>
     <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — ${b3HeadTxt(S,top)}.</div>
-    ${top.map((x,i)=>{const p=x.cf!=null?x.cf:x.p!=null?x.p:best5Prob(x);return`<div class="tb-row"><div class="tb-n">${i+1}</div>
+    ${top.map((x,i)=>{const p=b3ShowP({...x,d:S.d});return`<div class="tb-row"><div class="tb-n">${i+1}</div>
       <div style="flex:1;min-width:0"><b style="font-size:14px">${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:11px;color:var(--gold)">${x.price!=null?tcSgn(x.price):''}</span>
       <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div></div>
       <div style="text-align:right"><div class="tb-p" style="color:${recColor(p,9)}">${Math.round((p||0)*100)}%</div><div class="mono" style="font-size:10px">${res(x)}</div></div></div>`;}).join('')}</div>`;}
