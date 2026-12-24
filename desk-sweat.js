@@ -59,7 +59,7 @@ function sweatLeg(t,l){let g=null;try{g=gradeLeg(l,t.date);}catch(e){}
   let pick=String(l.pick||'');try{if(typeof pkShow==='function')pick=pkShow(l,true);}catch(err){}
   return{sp,game:l.game,aw,hm,pick,price:l.price!=null&&isFinite(+l.price)?+l.price:null,st,q,p0,
     a:e&&e.a!=null?e.a:null,h:e&&e.h!=null?e.h:null,clock:e&&e.state==='in'?(e.detail||''):'',start,when,
-    late:st==='pre'&&start&&Date.parse(start)<Date.now(),prog:g&&g.prog&&g.prog.thr?g.prog:null,
+    late:st==='pre'&&start&&Date.parse(start)<Date.now(),prog:g&&g.prog&&(g.prog.thr||g.prog.kind)?g.prog:null,
     detail:g&&g.detail?String(g.detail):''};}
 function sweatView(t){const legs=(t.legs||[]).map(l=>sweatLeg(t,l));
   const pre=sweatPre(t);let L=null;try{L=liveTicketChance({...t,p:pre||t.p});}catch(e){}
@@ -100,7 +100,11 @@ function sweatLaneHtml(l){const badge={won:['WON','won'],lost:['LOST','lost'],pu
   const score=l.a!=null&&(l.st!=='pre')?`<span class="swSc">${swEsc(l.aw)} <b>${l.a}</b> – <b>${l.h}</b> ${swEsc(l.hm)}</span>${l.st==='live'&&l.clock?` <span class="swClk">${swEsc(l.clock)}</span>`:l.st!=='live'?' <span class="swFin">FINAL</span>':''}`
     :`<span class="swSc">${swEsc(l.aw)} @ ${swEsc(l.hm)}</span>${l.late?' <span class="swLate">should be under way, waiting on the score</span>':''}`;
   let bar='';
-  if(l.prog){const P=l.prog,over=P.dir!=='under',fill=Math.max(0,Math.min(100,P.val/P.thr*100));const ok=over?(P.dir==='atleast'?P.val>=P.thr:P.val>P.thr):P.val<=P.thr;
+  /* v3.5.101 · a game line's bar (glBarState in shared.js): a total fills toward its line, a spread or ML sits either side of the cover point */
+  let G=null;if(l.prog&&l.prog.kind){try{G=glBarState(l.prog);}catch(e){}}
+  if(G){const cls={ok:'ok',run:'run',cold:'cold',cool:'cool',push:'cool'}[G.tone]||'run';
+    bar=`<div class="swBar${G.mark!=null?' swMid':''}"><i class="${cls}" style="width:${G.fill.toFixed(0)}%"></i></div><div class="swBarT">${l.prog.kind==='tot'?`${l.prog.val} of ${l.prog.thr}`:swEsc(G.txt)}${G.mk}${l.st==='live'&&l.q!=null?` · <b>${swPct(l.q)}%</b> to hit`:''}</div>`;}
+  else if(l.prog&&l.prog.thr){const P=l.prog,over=P.dir!=='under',fill=Math.max(0,Math.min(100,P.val/P.thr*100));const ok=over?(P.dir==='atleast'?P.val>=P.thr:P.val>P.thr):P.val<=P.thr;
     bar=`<div class="swBar"><i class="${ok?'ok':over?'run':'cool'}" style="width:${fill.toFixed(0)}%"></i></div><div class="swBarT">${P.val} of ${P.thr}${ok&&over?' · cleared':''}</div>`;}
   else if(l.st==='live'&&l.q!=null){const c=l.q>=0.6?'ok':l.q>=0.4?'run':'cold';const mv=l.p0!=null?Math.round((l.q-l.p0)*100):0;
     bar=`<div class="swBar"><i class="${c}" style="width:${Math.round(l.q*100)}%"></i></div><div class="swBarT"><b>${swPct(l.q)}%</b> to hit${mv?` · <span class="${mv>0?'up':'dn'}">${mv>0?'▲':'▼'}${Math.abs(mv)}</span> from ${Math.round(l.p0*100)}%`:''}</div>`;}
@@ -226,6 +230,7 @@ function sweatCss(){if(typeof document==='undefined'||document.getElementById('s
 #sweatLayer .swLate{color:#ffb38a}
 #sweatLayer .swBar{height:6px;border-radius:3px;background:#1f2731;overflow:hidden;margin-top:7px}
 #sweatLayer .swBar i{display:block;height:100%;border-radius:3px;transition:width .8s ease}
+#sweatLayer .swBar.swMid{position:relative}#sweatLayer .swBar.swMid:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#e6edf3;opacity:.7}
 #sweatLayer .swBar i.ok{background:linear-gradient(90deg,#2FA36B,#7CF0B4)}#sweatLayer .swBar i.run{background:linear-gradient(90deg,#C9962A,#F2D067)}#sweatLayer .swBar i.cold{background:linear-gradient(90deg,#b8432f,#ff8a7a)}#sweatLayer .swBar i.cool{background:#7FDBFF}
 #sweatLayer .swBarT{font:10.5px 'IBM Plex Mono',monospace;color:#9aa7b4;margin-top:4px}#sweatLayer .swBarT b{color:#e6edf3}#sweatLayer .swBarT.dim{color:#6b7682}
 #sweatLayer .swBadge{font:800 10px 'IBM Plex Mono',monospace;letter-spacing:.06em;padding:5px 7px;border-radius:7px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}

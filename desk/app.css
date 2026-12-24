@@ -650,6 +650,10 @@ body.embed .view{padding-bottom:20px}
 .fl-bar{display:block;height:6px;border-radius:99px;background:rgba(21,19,15,.1);margin-top:5px;overflow:hidden}
 .fl-bar i{display:block;height:100%;background:#E0A800;border-radius:99px}
 .fl.hit .fl-bar i{background:var(--win)}
+/* v135 · game-line bars on a ticket leg: a total against its line, a spread or ML either side of the cover point (the mark) */
+.fl-bar.gl{position:relative}.fl-bar.gl b{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(21,19,15,.55)}
+.fl-bar.gl.ok i{background:var(--win)}.fl-bar.gl.cold i{background:var(--loss)}.fl-bar.gl.cool i{background:#3A86C8}.fl-bar.gl.push i{background:var(--push)}
+.fl-pk .fl-bt{display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:#9A6F00}.fl-pk .fl-bt.ok{color:var(--win)}.fl-pk .fl-bt.cold{color:var(--loss)}.fl-pk .fl-bt.cool{color:#2F6FA6}.fl-pk .fl-bt.push{color:var(--push)}
 .slip.founder .row{padding:10px 0 0}
 .f-rec{font-size:14px;color:var(--cream-2)}.f-rec b{color:var(--cream)}
 .slip.founder .slip-head>span:first-child{white-space:nowrap}
