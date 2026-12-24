@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamecast 3D preview</title>
+<link rel="stylesheet" id="css">
+<style>
+  body{margin:0;background:#06190F}
+  .wrap{max-width:430px;margin:0 auto;padding:12px 16px 24px}
+  .sheet{background:#12151c;color:#e6edf3;font:14px system-ui,-apple-system,sans-serif;padding:12px;max-width:430px;margin:0 auto;border-radius:16px 16px 0 0;border:1px solid #2a2f3a;box-sizing:border-box}
+  .mono{font-family:ui-monospace,Menlo,monospace}
+  .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.hd button{font-size:16px;padding:3px 10px;margin-left:6px;background:#1d222c;color:#e6edf3;border:1px solid #2a2f3a;border-radius:8px}
+  .subnav{display:flex;gap:6px;margin:10px 0 6px}.subnav button{background:#1d222c;color:#c9d1d9;border:1px solid #2a2f3a;border-radius:999px;padding:6px 12px;font-size:12px}.subnav button.on{background:#f5b82e;color:#000}
+  .row{padding:6px 8px;margin:3px 0;border-radius:8px;border:1px solid #2a2f3a;font-size:12px}
+</style></head><body>
+<div id="root"></div>
+<script type="module">
+const Q = new URLSearchParams(location.search), sp = Q.get('sp') || 'nba', mode = Q.get('mode') || 'app', cut = +Q.get('cut') || 0, T = Q.get('t'), base = Q.get('base') || '';
+document.getElementById('css').href = (mode === 'machine' ? 'gamecast.css' : 'app.css') + '?p=' + Date.now();
+const J = await (await fetch('preview3d/' + (sp === 'ncaaf' ? 'cfb' : sp) + '.json')).json();
+function liveAt(j) {
+  const g = JSON.parse(JSON.stringify(j)), C = g.header.competitions[0];
+  let last;
+  if (sp === 'ncaaf' || sp === 'nfl') { const [di, pj] = String(Q.get('dp') || '0,0').split(',').map(Number), D = g.drives.previous;
+    const cur = { ...D[di], plays: D[di].plays.slice(0, pj + 1) }; g.drives = { previous: D.slice(0, di), current: cur }; last = cur.plays[cur.plays.length - 1];
+    const e = last.end || {}; g.situation = { down: e.down, distance: e.distance, yardLine: e.yardLine, possessionText: e.possessionText, downDistanceText: e.downDistanceText, shortDownDistanceText: e.shortDownDistanceText, possession: (e.team || {}).id, homeTimeouts: 2, awayTimeouts: 3 };
+    const ids = new Set([...g.drives.previous.flatMap(d => d.plays), ...cur.plays].map(p => String(p.id))); g.winprobability = (g.winprobability || []).filter(w => ids.has(String(w.playId)));
+  } else { const P = g.plays.slice(0, cut); g.plays = P; last = P[P.length - 1]; const ids = new Set(P.map(p => String(p.id))); g.winprobability = (g.winprobability || []).filter(w => ids.has(String(w.playId))); }
+  const pd = last.period.displayValue || `${last.period.number}`;
+  C.status = { period: last.period.number, displayClock: last.clock.displayValue, type: { state: 'in', completed: false, shortDetail: `${last.clock.displayValue} - ${pd}` } };
+  if (sp === 'nhl') { const el = last.clock.displayValue.split(':'), rem = 1200 - (+el[0] * 60 + +el[1]); C.status.displayClock = `${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}`; C.status.type.shortDetail = `${C.status.displayClock} - ${pd}`; }
+  C.competitors.forEach(c => { c.score = String(c.homeAway === 'home' ? last.homeScore : last.awayScore); });
+  return g;
+}
+const GAME = liveAt(J), real = window.fetch.bind(window);
+window.fetch = async (u, o) => (String(u).includes('site.api.espn.com') ? { ok: true, json: async () => JSON.parse(JSON.stringify(GAME)) } : real(u, o));
+const GC = await import('./gamecast.js?p=' + Date.now());
+const PK = { nba: [{ pick: 'CHA ML', by: ['The Judge'] }, { pick: 'Over 226.5', by: ['The Grinder'] }, { pick: 'ORL +4.5', by: ['The Sniper'] }], nhl: [{ pick: 'NYR ML', by: ['The Sniper'] }, { pick: 'Under 6.5', by: ['The Grinder'] }], ncaaf: [{ pick: 'UL -3.5', by: ['The Judge'] }, { pick: 'Over 48.5', by: ['The Grinder'] }] }[sp] || [];
+const OT = JSON.parse(Q.get('others') || '[]');
+const root = document.getElementById('root');
+let host;
+if (mode === 'machine') {
+  const lab = { nba: 'NBA', ncaab: 'College basketball', nhl: 'NHL', ncaaf: 'College football', nfl: 'NFL' }[sp];
+  const W = GAME.winprobability || [], pts = W.map(x => +x.homeWinPercentage).filter(isFinite), w = 300, h = 64, step = w / Math.max(1, pts.length - 1), last = pts[pts.length - 1];
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(h - p * h).toFixed(1)}`).join(' ');
+  const C = GAME.header.competitions[0].competitors, ab = k => C.find(c => c.homeAway === k).team.abbreviation;
+  root.innerHTML = `<div class="sheet"><div class="hd"><div class="mono" style="font-size:10px;color:#ff4b5c;font-weight:800">● LIVE · ${lab} · 3D</div><div><button>📻</button><button>✕</button></div></div><div id="gc3Host" class="gcx"></div>
+    ${pts.length > 1 ? `<div style="margin:8px 0"><div class="mono" style="display:flex;justify-content:space-between;font-size:10px;color:#8b949e"><span>ESPN win probability</span><b style="color:#e6edf3">${last >= .5 ? ab('home') : ab('away')} ${Math.round((last >= .5 ? last : 1 - last) * 100)}%</b></div><svg viewBox="0 0 ${w} ${h}" style="width:100%;height:64px;display:block"><line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="#2a2f3a" stroke-dasharray="3 3"/><path d="${path}" fill="none" stroke="#f5b82e" stroke-width="2"/></svg></div>` : ''}
+    <div class="subnav"><button class="on">Play-by-play</button><button>💰 My bets</button><button>Leaders</button></div><div class="row">… the machine's play-by-play, bets and leaders, as today</div></div>`;
+  host = document.getElementById('gc3Host');
+} else { root.innerHTML = '<div class="wrap"><div id="h"></div></div>'; host = document.getElementById('h'); }
+GC.mount(host, { sp, id: '1', back() {}, embed: mode === 'machine', picks: () => PK, others: () => OT });
+await new Promise(r => setTimeout(r, 300));
+for (const kv of (Q.get('tap') || '').split(';').filter(Boolean)) { const [gc, v] = kv.split('='); const b = host.querySelector(`[data-gc="${gc}"][data-v="${v}"]`) || host.querySelector(`[data-gc="${gc}"]`); if (b) b.click(); await new Promise(r => setTimeout(r, 100)); }
+if (T != null) { await new Promise(r => setTimeout(r, 400)); const t = +T; document.querySelectorAll('svg').forEach(s => { try { s.pauseAnimations(); s.setCurrentTime(t); } catch (e) {} });
+  document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; }); document.body.dataset.frozen = '1'; }
+</script></body></html>
