@@ -28,6 +28,7 @@ import vm from 'node:vm';
 import * as Bc from './broadcast.mjs';
 import * as K from './look.mjs';
 import * as Mz from './mascots.mjs';
+import * as Nr from './narrators.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const { W, H, FPS, S } = Bc, { h, img, at, hexA, L: T } = K, { E, prog, rise, slam, mono, tf, clamp, lerp, cut, fitW, up } = Bc;
@@ -57,20 +58,29 @@ const clean = s => String(s ?? '').replace(/[→⇒]/g, ',').replace(/\s*[·•]
 const sentence = s => { s = clean(s); return s && !/[.!?]$/.test(s) ? s + '.' : s; };
 
 /* the narration: what is said, what is shown, and which panel lights while it's said */
+/* Dec 24 redo (Chris: "dry… monotoned… you can't tell when it's asking a question or commenting… I need this feature to have
+   charisma"): the read talks like a host working a crowd. Each line is a short question the viewer is already asking, lifted at
+   the end so it sounds like one (prosody.py), then the answer, said faster and landed flat. The questions turn over from read
+   to read so two reads never sound the same. `say` is the caption; `parts` is how it is spoken. */
+const Q = { out: ['Who\'s out?', 'Who\'s sitting this one out?', 'Anybody big missing?'], how: ['So what does that change?', 'What does that do to this game?', 'Why does that matter?'],
+  why: ['Why this side?', 'So why do we like it?', 'What\'s the edge?'], none: ['Anybody big missing?', 'Who\'s out?'], call: ['Here\'s the call.', 'Our pick?', 'The call?'] };
+const capFirst = x => String(x).replace(/^\s*([a-z])/, (m, c) => c.toUpperCase()), NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+const pickQ = (k, i) => Q[k][i % Q[k].length];
+const ASK = { speed: 1.0, lift: 4.5, gap: 0.24 }, ANS = { speed: 1.12, gap: 0.2 }, HIT = { speed: 1.04, gap: 0.26 };
+const line = (k, parts, extra = {}) => ({ k, ...extra, parts: parts.filter(p => p && p.text), say: parts.filter(p => p && p.text).map(p => p.text).join(' ') });
 export function script(r, i, n) { const pw = pickWords(r), tm = ctTime(r.start), out = [], outs = [...(r.out?.a || []).map(x => ({ ...x, s: 'a' })), ...(r.out?.h || []).map(x => ({ ...x, s: 'h' }))];
-  /* short on purpose: every sentence is on screen as long as it takes to say, so the words set the pace, and one read has to fit
-     a 60-second story with the open and the close around it */
-  out.push({ k: 'open', say: sentence(`${r.away.name} at ${r.home.name}, ${tm ? `${tm.hm} Central` : 'tonight'}${r.venue ? `, ${r.venue}` : ''}`) });
-  const who = (r.chars || []).slice(0, 2), pr = spokenPrice(r.price), pct = r.p ? Math.round(r.p * 100) : null;
-  out.push({ k: 'what', say: sentence(`Pick ${r.n || i + 1}: ${pw.say}${pr ? `, ${pr}` : ''}${who.length ? `. ${list(who)}${pct ? `, ${pct} percent` : ''}` : pct ? `. ${pct} percent` : ''}`) });
-  if (outs.length) { const part = s => { const all = outs.filter(x => x.s === s), a = all.slice(0, 2), t = s === 'a' ? r.away : r.home;
-      const nm = a.map(x => x.n + (/^(questionable|doubtful|day-to-day|game-time)/i.test(x.st || '') ? ` (${String(x.st).toLowerCase()})` : ''));
-      return a.length ? `${all.length > 2 ? `${nm.join(', ')} and ${all.length - 2} more` : list(nm)} for ${t.short || t.name}` : ''; };
-    out.push({ k: 'out', say: sentence(`Out: ${[part('a'), part('h')].filter(Boolean).join('. ')}`) }); }
-  else out.push({ k: 'out', say: 'Nobody who matters is on the injury report.' });
-  if (r.how) out.push({ k: 'how', say: sentence(r.how) });
+  out.push(line('open', [{ ...HIT, text: sentence(`${r.away.name} at ${r.home.name}`) }, { ...ANS, text: sentence(`${r.venue ? `${r.venue}, ` : ''}${tm ? `${tm.hm} Central` : 'tonight'}`) }]));
+  const who = (r.chars || []).slice(0, 2), pr = spokenPrice(r.price), pct = r.p ? Math.round(r.p * 100) : null, cq = pickQ('call', i);
+  out.push(line('what', [{ ...(cq.endsWith('?') ? ASK : HIT), text: cq }, { ...HIT, speed: 0.98, text: sentence(capFirst(`${pw.say}${pr ? `, ${pr}` : ''}`)) },
+    who.length || pct ? { ...ANS, text: sentence(`${who.length ? `${list(who)} on it` : 'The model'}${pct ? `, ${pct} percent` : ''}`) } : null]));
+  if (outs.length) { const part = sd => { const all = outs.filter(x => x.s === sd), a = all.slice(0, 2), t = sd === 'a' ? r.away : r.home;
+      const nm = a.map(x => x.n + (/^(questionable|doubtful|day-to-day|game-time)/i.test(x.st || '') ? `, ${String(x.st).toLowerCase()}` : ''));
+      return a.length ? `For the ${t.name}, ${all.length > 2 ? `${nm.join(', ')} and ${NUMW[all.length - 2] || all.length - 2} more` : list(nm)}` : ''; };
+    out.push(line('out', [{ ...ASK, text: pickQ('out', i) }, { ...ANS, text: sentence([part('a'), part('h')].filter(Boolean).join('. ')) }])); }
+  else out.push(line('out', [{ ...ASK, text: pickQ('none', i) }, { ...HIT, text: 'Nope. Both sides at full strength.' }]));
+  if (r.how) out.push(line('how', [{ ...ASK, text: pickQ('how', i) }, { ...ANS, text: sentence(r.how) }]));
   /* the first reason is read aloud; both are on screen */
-  if ((r.why || []).length) out.push({ k: 'why', j: 0, say: sentence(`Why: ${r.why[0]}`) });
+  if ((r.why || []).length) out.push(line('why', [{ ...ASK, text: pickQ('why', i) }, { ...ANS, text: sentence(r.why[0]) }, { ...HIT, text: i === n - 1 ? 'That\'s the read.' : 'Next one.' }], { j: 0 }));
   return out; }
 
 /* ── the voice: one Kokoro run for the whole video ── */
@@ -88,12 +98,14 @@ function writeWav(f, x, sr) { const n = x.length, b = Buffer.alloc(44 + n * 2); 
   for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[i])) * 32767), 44 + i * 2); writeFileSync(f, b); }
 
 /* ── the plan: segment times come from the voice (or, with no voice, from the words at 160 a minute) ── */
+/* who reads it: the lifelike narrator of the pick's side when it has a portrait, else the drawn city mascot */
+export function castOf(r, env = process.env) { const t = pickWords(r).side === 'a' ? r.away : r.home; return Nr.narratorOf(r.sp, t.ab, env) || Mz.mascotOf(r.sp, t.ab, t.city); }
 export function plan(spec, lens) { const reads = (spec.reads || []).slice(0, MAX_READS), at0 = { call: 0 }, R = [];
   let t = PACE.call, q = 0;
   reads.forEach((r, i) => { const segs = script(r, i, reads.length).map(s => { const secs = lens ? (lens[q++] || 0) : 0;
       const est = Math.max(1.2, s.say.split(/\s+/).length / (PACE.wpm / 60)); return { ...s, secs: secs || est }; });
     const st = t; let c = st + PACE.lead; segs.forEach(s => { s.t = c; s.hold = Math.max(PACE.minSeg, s.secs + PACE.gap); c += s.hold; });
-    t = c + PACE.tail; R.push({ r, i, t: st, end: t, segs, pw: pickWords(r), tm: ctTime(r.start), m: Mz.mascotOf(r.sp, (pickWords(r).side === 'a' ? r.away : r.home).ab, (pickWords(r).side === 'a' ? r.away : r.home).city) }); });
+    t = c + PACE.tail; R.push({ r, i, t: st, end: t, segs, pw: pickWords(r), tm: ctTime(r.start), m: castOf(r) }); });
   const total = +(t + PACE.close).toFixed(2);
   return { reads: R, at: { ...at0, close: t }, total, hook: spec.hook || ['TONIGHT\'S', `BEST ${reads.length}.`, 'THE READS.'],
     sub: spec.sub || 'Who, what, when, where and why, for every pick.', rows: [], more: 0, shots: ['cotd', 'backing'], kicker: spec.kicker || 'The reads' }; }
@@ -136,6 +148,7 @@ const fontFiles = () => [['archivo', 'archivo-latin-900-normal.woff']].map(([p, 
 /* ── the narrator: each mascot's poses, drawn once (six mouths × open/shut eyes) ── */
 const MOUTHS = 6;
 function posesOf(m, R) { const out = [];
+  if (m.photo) return [`data:image/jpeg;base64,${readFileSync(m.photo).toString('base64')}`];
   for (let b = 0; b < 2; b++) for (let k = 0; k < MOUTHS; k++) { const s = Mz.svg(m, { mouth: k / (MOUTHS - 1), blink: b ? 0.92 : 0, bob: 0 });
     out.push('data:image/png;base64,' + Buffer.from(new R.Resvg(s, { fitTo: { mode: 'width', value: 340 }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo' } }).render().asPng()).toString('base64')); }
   return out; }
@@ -156,6 +169,20 @@ function caption(t, s, x, y, w) { const words = s.say.split(/\s+/), p = clamp((t
   const fs = s.say.length > 130 ? 29 : s.say.length > 90 ? 33 : 37;
   return at(x, y, { width: w, flexWrap: 'wrap', ...rise(t, s.t - 0.1, { dy: 16, dur: 0.35 }) }, ...words.map((wd, i) => h('div', { fontFamily: SANS, fontWeight: 600, fontSize: fs, lineHeight: 1.28, marginRight: 11,
     color: i < cur ? S.white : i === cur ? S.gold : 'rgba(244,246,248,0.42)' }, wd))); }
+/* the lifelike narrator on a live host camera: a slow push-in, a lean into the mic on every word (the voice's own loudness), its
+   ring lit with the team's color while it talks, a level meter under it */
+const CW = 236, CH = 295;
+function hostCam(t, R, src, mo, mp, my) { const a = R.t, ring = R.m.ring || S.gold, z = lerp(1.04, 1.12, E.inOut(prog(t, a, R.end - a))) + 0.018 * clamp(mo), x0 = 28, y0 = my - 92;
+  const iw = Math.round(CW * z), ih = Math.round(CH * z), ix = Math.round((CW - iw) / 2 + 4 * Math.sin(t * 0.7)), iy = Math.round((CH - ih) * 0.3);
+  const card = at(x0, y0, { width: CW, height: CH, borderRadius: 26, overflow: 'hidden', border: `4px solid ${ring}`, boxShadow: `0 0 ${Math.round(14 + 46 * clamp(mo))}px ${hexA(ring, 0.55 + 0.35 * clamp(mo))}, 0 18px 0 rgba(0,0,0,0.4)`,
+      opacity: clamp(mp * 2), transform: tf(-220 * (1 - mp), 0, lerp(0.75, 1, mp)) },
+    at(ix, iy, {}, img(src, { width: iw, height: ih })),
+    at(0, CH - 120, { width: CW, height: 120, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.75) 100%)' }),
+    at(14, 14, { alignItems: 'center', borderRadius: 10, background: 'rgba(10,14,19,0.72)', padding: '5px 10px' }, h('div', { width: 10, height: 10, borderRadius: 5, background: PIN_RED, marginRight: 8, opacity: 0.55 + 0.45 * Math.abs(Math.sin(t * 3)) }), mono('LIVE', 15, S.white, 4)));
+  /* the level meter rides inside the card's foot, so nothing below it moves */
+  const bars = Array.from({ length: 11 }, (_, i) => { const v = clamp(mo * (0.55 + 0.45 * Math.abs(Math.sin(t * 9 + i * 1.7)))), hh = Math.round(4 + 26 * v);
+    return at(x0 + 24 + i * 18, y0 + CH - 22 - hh, { width: 10, height: hh, borderRadius: 5, background: i % 3 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.5 + 0.5 * v) }); });
+  return [card, ...bars]; }
 function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.poses[R.m.key], out = [], a = R.t, segs = R.segs, kids = [];
   const seg = [...segs].reverse().find(s => t >= s.t - 0.05) || null, k = seg ? seg.k : 'pre', saw = kk => segs.some(s => s.k === kk && t >= s.t - 0.05);
   const pw = R.pw, tm = R.tm, n = P.reads.length;
@@ -182,9 +209,11 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const mo = AS.mouth(t), blink = ((t + R.i * 1.3) % 3.6) < 0.12 ? 1 : 0, mi = Math.round(clamp(mo) * (MOUTHS - 1)) + blink * MOUTHS, bob = 4 * mo + 3 * Math.sin(t * 2.1);
   const mp = E.back(prog(t, a + 0.35, 0.6)), mx = 14, my = 606;
   out.push(at(0, my - 70, { width: W, height: 240, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.88) 30%, rgba(10,14,19,0.95) 100%)' }));
-  out.push(at(mx, my - 92 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
-  out.push(at(330, my - 22, { opacity: clamp(mp * 2), alignItems: 'center' }, h('div', { width: 12, height: 12, borderRadius: 6, background: S.green, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`${Mz.plate(R.m)}  ·  ON THE CALL`, 17, S.gold, 4)));
-  if (seg) out.push(caption(t, seg, 330, my + 14, W - 330 - 48));
+  if (R.m.photo) out.push(...hostCam(t, R, pose[0], mo, mp, my));
+  else out.push(at(mx, my - 92 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
+  out.push(at(R.m.photo ? 292 : 330, my - 22, { opacity: clamp(mp * 2), alignItems: 'center' }, h('div', { width: 12, height: 12, borderRadius: 6, background: R.m.photo ? PIN_RED : S.green, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`${R.m.photo ? up(R.m.name) : Mz.plate(R.m)}  ·  ON THE CALL`, 17, S.gold, 4)));
+  const cx = R.m.photo ? 292 : 330;
+  if (seg) out.push(caption(t, seg, cx, my + 14, W - cx - 48));
   
   /* the four W's and the story under them */
   const y0 = 812, tw = (W - 128 - 16) / 2;
@@ -258,8 +287,9 @@ if (!isMainThread && workerData && workerData.tdReads) { (async () => { const { 
 /* the voice track: each sentence placed at its start on one timeline (24 kHz mono) */
 export async function voiceTrack(spec, dir, env = process.env) { if (!ttsOk(env)) { log('no voice model on the worker, captions only'); return null; }
   const reads = (spec.reads || []).slice(0, MAX_READS), jobs = [];
-  reads.forEach((r, i) => { const pw = pickWords(r), t = pw.side === 'a' ? r.away : r.home, m = Mz.mascotOf(r.sp, t.ab, t.city);
-    script(r, i, reads.length).forEach((s, j) => jobs.push({ text: s.say, voice: m.voice, speed: +(env.READS_SPEED || 1.1), out: path.join(dir, `v${i}_${j}.wav`) })); });
+  reads.forEach((r, i) => { const m = castOf(r, env);
+    const sp = +(env.READS_SPEED || 1.0);
+    script(r, i, reads.length).forEach((s, j) => jobs.push({ parts: s.parts.map(p => ({ ...p, speed: +((p.speed || 1) * sp).toFixed(3) })), voice: m.voice, out: path.join(dir, `v${i}_${j}.wav`) })); });
   const got = speak(jobs, dir, env); if (!got || got.some(g => !g)) return null; const lens = got.map(g => g.secs);
   const P = plan(spec, lens), sr = got[0].sr || 24000, all = new Float32Array(Math.ceil((P.total + 0.5) * sr)); let q = 0;
   for (const R of P.reads) for (const s of R.segs) { const { x } = readWav(jobs[q++].out), o = Math.round(s.t * sr); for (let i = 0; i < x.length && o + i < all.length; i++) all[o + i] += x[i] * 0.95; }
@@ -290,7 +320,8 @@ export async function render(spec, opt = {}) { const env = opt.env || process.en
     const a = ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', out], f = []; let k = 1, vi = -1, mi = -1, si = -1;
     if (voice) { a.push('-i', voice.file); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
     const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = P.total.toFixed(3);
-    if (vi >= 0) f.push(`[${vi}:a]${st},volume=1.6,asplit=2[v1][v2]`);
+    /* a broadcast voice: low rumble off, presence up, evened out, a touch of room */
+    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3,asplit=2[v1][v2]`);
     if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(P.total - 2).toFixed(2)}:d=2[m0]`,
       vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
     f.push(`[${si}:a]${st},volume=-4dB[s]`);
