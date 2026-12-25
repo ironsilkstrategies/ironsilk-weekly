@@ -9,11 +9,11 @@
      · WHY: the machine's why bullets for the pick, the projected final first, cleaned for a voice and cut to a phone's width
    readOf(leg, ctx) → the read readcast.mjs takes, or null when the game can't be found. */
 
-const SPX = { nba: ['basketball', 'nba'], ncaab: ['basketball', 'mens-college-basketball'], nfl: ['football', 'nfl'], ncaaf: ['football', 'college-football'], nhl: ['hockey', 'nhl'], mlb: ['baseball', 'mlb'] };
+export const SPX = { nba: ['basketball', 'nba'], ncaab: ['basketball', 'mens-college-basketball'], nfl: ['football', 'nfl'], ncaaf: ['football', 'college-football'], nhl: ['hockey', 'nhl'], mlb: ['baseball', 'mlb'] };
 const LEAGUE_INJ = new Set(['nba', 'nfl', 'nhl']);
 const log = (...a) => console.log('[reads]', ...a);
 const ymd = iso => { const t = Date.parse(iso || ''); return isFinite(t) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)).replace(/-/g, '') : null; };
-const J = async (F, url) => { try { const r = await F(url, { headers: { 'User-Agent': 'thedesk-reads' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+export const J = async (F, url) => { try { const r = await F(url, { headers: { 'User-Agent': 'thedesk-reads' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
 
 /* ESPN's event for "A@H" on the leg's day (and the day either side, for late tips) */
 export async function eventOf(leg, F = fetch) { const S = SPX[leg.sp]; if (!S) return null; const [ga, gh] = String(leg.game || '').toUpperCase().split('@'); if (!ga || !gh) return null;
@@ -22,14 +22,19 @@ export async function eventOf(leg, F = fetch) { const S = SPX[leg.sp]; if (!S) r
     for (const e of (j && j.events) || []) { const c = (e.competitions || [])[0] || {}, cs = c.competitors || [], A = cs.find(x => x.homeAway === 'away'), H = cs.find(x => x.homeAway === 'home');
       const ab = x => String(x && x.team && x.team.abbreviation || '').toUpperCase(); if (ab(A) === ga && ab(H) === gh) return { e, c, A, H }; } }
   return null; }
-const teamOf = (x, ab) => ({ ab, id: x.team.id, name: x.team.name || x.team.shortDisplayName || ab, short: x.team.location || x.team.shortDisplayName || ab, city: x.team.location || '', color: x.team.color ? '#' + x.team.color : '', alt: x.team.alternateColor ? '#' + x.team.alternateColor : '', logo: x.team.logo || ((x.team.logos || [])[0] || {}).href || '' });
+export const teamOf = (x, ab) => ({ ab, id: x.team.id, name: x.team.name || x.team.shortDisplayName || ab, short: x.team.location || x.team.shortDisplayName || ab, city: x.team.location || '', color: x.team.color ? '#' + x.team.color : '', alt: x.team.alternateColor ? '#' + x.team.alternateColor : '', logo: x.team.logo || ((x.team.logos || [])[0] || {}).href || '' });
 
 /* who's out on each side: [{n, pos, st}], the worst first */
 const RANK = s => /out|injured reserve|^ir\b|suspend/i.test(s) ? 0 : /doubt/i.test(s) ? 1 : /question|game-time/i.test(s) ? 2 : /day-to-day/i.test(s) ? 3 : 9;
 const stOf = s => /injured reserve|^ir\b/i.test(s) ? 'IR' : /out/i.test(s) ? 'Out' : /doubt/i.test(s) ? 'Doubtful' : /question/i.test(s) ? 'Questionable' : /day-to-day/i.test(s) ? 'Day-to-day' : s;
+/* Dec 25 · the report's own note outranks its status word: ESPN had Draymond Green "Out" over a note saying he was probable, and a
+   read must never call a man out who's playing. The note's first sentence decides when it speaks about this game. */
+export function statusOf(x) { const st = String(x.status || (x.type && x.type.description) || ''), c = String(x.shortComment || '').split(/(?<=\.)\s/)[0];
+  if (/\b(ruled out|won't play|will not play|will miss|out indefinitely|season-ending|out for)\b/i.test(c)) return /injured reserve/i.test(st) ? st : 'Out';
+  if (/\b(is|as|remains|considered) (listed as )?probable\b|\b(will play|is available|cleared to play|good to go|is active)\b/i.test(c)) return 'Probable'; if (/\bdoubtful\b/i.test(c)) return 'Doubtful'; if (/\bquestionable\b|game-time decision/i.test(c)) return 'Questionable'; return st; }
 const LEAGUE = {};
 export async function outOf(leg, ev, F = fetch, opt = {}) { const S = SPX[leg.sp], out = { a: [], h: [] }; if (!S || !ev) return out;
-  const pull = (list, side) => { for (const x of list || []) { const n = (x.athlete && (x.athlete.displayName || x.athlete.fullName)) || '', st = String(x.status || (x.type && x.type.description) || '');
+  const pull = (list, side) => { for (const x of list || []) { const n = (x.athlete && (x.athlete.displayName || x.athlete.fullName)) || '', st = statusOf(x);
       if (!n || RANK(st) > (opt.maxRank ?? 2)) continue; out[side].push({ n, pos: (x.athlete.position && x.athlete.position.abbreviation) || '', st: stOf(st), r: RANK(st) }); } };
   if (LEAGUE_INJ.has(leg.sp)) { const j = LEAGUE[leg.sp] || (LEAGUE[leg.sp] = await J(F, `https://site.api.espn.com/apis/site/v2/sports/${S[0]}/${S[1]}/injuries`));
     for (const t of (j && j.injuries) || []) { const id = String(t.id || (t.team && t.team.id) || ''), nm = String(t.displayName || '');
@@ -38,7 +43,7 @@ export async function outOf(leg, ev, F = fetch, opt = {}) { const S = SPX[leg.sp
     for (const t of (j && j.injuries) || []) { const id = String(t.team && t.team.id || ''); if (id === String(ev.A.team.id)) pull(t.injuries, 'a'); if (id === String(ev.H.team.id)) pull(t.injuries, 'h'); } }
   /* the box score's fresh absences (who played real minutes lately) go first: those are the ones that move a game */
   const pb = opt.pb, fresh = new Set([...((pb && pb.a && pb.a.f) || []), ...((pb && pb.h && pb.h.f) || [])].map(r => String(r[0]).toLowerCase()));
-  for (const s of ['a', 'h']) out[s].sort((x, y) => (fresh.has(y.n.toLowerCase()) - fresh.has(x.n.toLowerCase())) || (x.r - y.r)), out[s] = out[s].slice(0, 4).map(({ r, ...x }) => x);
+  for (const s of ['a', 'h']) out[s].sort((x, y) => (fresh.has(y.n.toLowerCase()) - fresh.has(x.n.toLowerCase())) || (x.r - y.r)), out[s] = out[s].slice(0, opt.keep || 4).map(({ r, ...x }) => x);
   return out; }
 
 /* a why line made sayable: no markup, no emoji, no arrows, decimals rounded where a voice would round them */
