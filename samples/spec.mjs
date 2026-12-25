@@ -1,0 +1,16 @@
+export const SPEC = { kicker: 'Best 3 · Christmas', day: 'FRI DEC 25', reads: [
+ { sp: 'nba', game: 'OKC@MIN', away: { ab: 'OKC', name: 'Thunder', short: 'OKC', city: 'Oklahoma City' }, home: { ab: 'MIN', name: 'Timberwolves', short: 'Minnesota', city: 'Minneapolis' },
+   pick: 'Under 225.5', price: -110, p: 0.58, kind: 'Best 3', n: 1, start: '2026-12-26T01:00Z', venue: 'Target Center', city: 'Minneapolis', chars: ['The Architect', 'The Sim'],
+   out: { a: [{ n: 'Jalen Williams', pos: 'G', st: 'Out' }, { n: 'Chet Holmgren', pos: 'C', st: 'Out' }, { n: 'Alex Caruso', pos: 'G', st: 'Out' }], h: [{ n: 'Anthony Edwards', pos: 'G', st: 'Out' }, { n: 'Terrence Shannon Jr.', pos: 'G', st: 'Out' }] },
+   how: 'Both teams lose their top scorers to the bench, and the Sim takes points off both offenses for it',
+   why: ['The Sim\'s final is Wolves 110, Thunder 106, nine points under the line', 'Both teams have gone under in seven of their last ten'] },
+ { sp: 'nba', game: 'DEN@GS', away: { ab: 'DEN', name: 'Nuggets', short: 'Denver', city: 'Denver' }, home: { ab: 'GS', name: 'Warriors', short: 'Golden State', city: 'San Francisco' },
+   pick: 'DEN -2.5', price: -112, p: 0.61, kind: 'Best 3', n: 2, start: '2026-12-26T03:30Z', venue: 'Chase Center', city: 'San Francisco', chars: ['The Sniper'],
+   out: { a: [{ n: 'Trevon Brazile', pos: 'F', st: 'Out' }], h: [{ n: 'Jimmy Butler III', pos: 'F', st: 'Out' }, { n: 'Kristaps Porzingis', pos: 'C', st: 'Out' }, { n: "De'Anthony Melton", pos: 'G', st: 'Out' }, { n: 'Moses Moody', pos: 'G', st: 'Out' }] },
+   how: 'Four Warriors sit, Butler and Porzingis among them, and the Sim takes points off Golden State\'s offense',
+   why: ['Denver wins this game by six in the Sim', 'The Nuggets are 8 and 2 against the spread on the road this month'] },
+ { sp: 'nfl', game: 'GB@CHI', away: { ab: 'GB', name: 'Packers', short: 'Green Bay', city: 'Green Bay' }, home: { ab: 'CHI', name: 'Bears', short: 'Chicago', city: 'Chicago' },
+   pick: 'CHI -3.5', price: -105, p: 0.57, kind: 'Best 3', n: 3, start: '2026-12-25T18:00Z', venue: 'Soldier Field', city: 'Chicago', chars: ['The Grinder', 'The Banker'],
+   out: { a: [{ n: 'Brandon Cisse', pos: 'CB', st: 'Doubtful' }, { n: 'Josh Jacobs', pos: 'RB', st: 'Questionable' }], h: [{ n: 'Kyler Gordon', pos: 'CB', st: 'Doubtful' }, { n: 'Zavier Scott', pos: 'RB', st: 'IR' }] },
+   how: 'If Josh Jacobs sits, Green Bay loses its lead back, and the Sim moves a field goal toward Chicago',
+   why: ['Chicago wins by six in the Sim at home', 'The Packers have lost three straight on the road'] } ] };
