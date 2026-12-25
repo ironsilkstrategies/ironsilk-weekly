@@ -106,7 +106,8 @@ function floor(d) {
   out.push(`<path d="${ln}" class="a3-ln"/>`);
   if (FL) out.push(`<path d="${C.line(C.arc(47, 25, 5.8, 0, 360, 40), true)}" fill="${FL.center}"${FL.ring ? ` stroke="${FL.ring}" stroke-width=".9"` : ''}/>`);
   if (FL && FL.gold) out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="none" stroke="${FL.gold}" stroke-width="1.4"/><path d="${C.quad(0, 19, 25 - kw / 2, 25 + kw / 2)}${C.quad(75, 94, 25 - kw / 2, 25 + kw / 2)}" fill="none" stroke="${FL.gold}" stroke-width="1.6"/>`);
-  if (d.h.logo) out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="${d.h.color}" opacity=".55"/><image href="${d.h.logo}" x="-5.2" y="-5.2" width="10.4" height="10.4" transform="${C.flat(47, 25, [1, 0], [0, 1])}"/>`);
+  /* the feed's logos are drawn for a light page, so they sit on a light disc ringed in the team's color: a red logo never vanishes on a red floor */
+  if (d.h.logo) out.push(`<path d="${C.line(C.arc(47, 25, 5.9, 0, 360, 48), true)}" fill="#F4F1EA" stroke="${(FL && (FL.ring || FL.gold)) || d.h.color}" stroke-width="1"/><image href="${d.h.logo}" x="-4.9" y="-4.9" width="9.8" height="9.8" transform="${C.flat(47, 25, [1, 0], [0, 1])}"/>`);
   else if (FL) out.push(`<text class="a3-endt" font-size="${r1(Math.min(2.6, 10.8 / (FL.words[1].length * 0.66)))}" style="letter-spacing:.04em;fill:${FL.cink || FL.ink || '#fff'}" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">${esc(FL.words[1])}</text>`);
   else out.push(`<text class="a3-logo" font-size="2.6" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
   out.push(`<path d="${C.quad(-7.5, 101.5, -4.6, 54.6)}" fill="url(#a3lit)" pointer-events="none"/>`);
