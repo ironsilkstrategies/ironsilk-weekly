@@ -171,7 +171,7 @@ try {
       /\.pc-main \.pc-three \.t3\{color:#5b5446/.test(CSS) && /\.tape \.note,\.tape \.recwhy\{color:var\(--ink-2\)/.test(CSS) && /\.plan \.pl-lg \.btn\.paper\{color:var\(--foil-hi\)/.test(CSS) && /\.paper \.btn\.line\{color:var\(--ink\)/.test(CSS) && /\.crown\.womb \.paper \.rcr \.wst\{color:#7a5600/.test(CSS));
     T('app.js stays under its 460,000-byte budget', Buffer.byteLength(APP) < 460000, Buffer.byteLength(APP));
     T('versions: app v147, css v91, card v9, shell v150', /app\.js\?v=147/.test(IDX) && /app\.css\?v=91/.test(IDX) && /'thedesk-shell-v150'/.test(SW) && /'app\.css\?v=91', 'app\.js\?v=147'/.test(SW) && /'card\.js\?v=9'/.test(SW) && /from '\.\/card\.js\?v=9'/.test(APP) && /card\.js\?v=9/.test(rd('desk/kit.js')));
-    T('machine 3.5.112 / build 20261224m', /PAGE_BUILD='20261224m',DESK_VER='3\.5\.112'/.test(rd('shared.js')));
+    T('machine 3.5.112 or later', /DESK_VER='3\.5\.(11[2-9]|1[2-9]\d)'/.test(rd('shared.js')));
   }
 } catch (e) { fail++; console.log('FAIL threw: ' + (e && e.stack || e)); }
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

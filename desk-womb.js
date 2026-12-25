@@ -85,7 +85,8 @@
 const WOMB_KEY='d4.womb',WOMB_PREVIEW=14,WOMB_SLOTS=3,WOMB_EMB=3,WOMB_MAX_EMB=5,WOMB_MIN_N=100,WOMB_MIN_DAYS=10,WOMB_BAR=2.0,WOMB_LUCK=0.25,
   WOMB_K=12,WOMB_CAL=40,WOMB_RESPECT_N=15,WOMB_REST=14,WOMB_MAX_DAYS=28,
   WOMB_NURSERY=6,ROOKIE_DAYS=21,ROOKIE_N=150,ROOKIE_BAR=1.0,ROOKIE_MAX=42,
-  FAM_H=7,FAM_MIN=6,FAM_Z=1.5,FAM_ZADM=2.0,FAM_LESSON=7;
+  FAM_H=7,FAM_MIN=6,FAM_Z=1.5,FAM_ZADM=2.0,FAM_LESSON=7,
+  WB_HEIR_SLOT=1;   /* v3.5.113 · womb slots kept for a pair with a born character in it (Dec 25, Chris: "Board and fourth slot"; 0 leaves the three shared slots alone) */
 const FAM_ZR={Rebel:1.5,Prodigal:2.0,Prodigy:2.0};   /* how sure it must be before it fades a parent (a Steady heir never does) */
 const EVO_DAYS=21,EVO_N=300,EVO_BAR=3.0,LEGACY_MAX=5,LEG_STEP=0.025,LEG_Z=1,LEG_K=40,WB_DESK_MAX=12,
   LEG_BASE_FROM='2026-11-23',   /* Nov 22, Chris: "Whatever you feel is right" — from Nov 23 every character plays to the first standard */
@@ -194,9 +195,10 @@ function wbChem(a,b,asOf,IX,dA,dB){let ag=0,agw=0,sp=0,spa=0;
   const base=((dA.n?dA.w/dA.n:0.5)+(dB.n?dB.w/dB.n:0.5))/2;const agr=(agw+20*base)/(ag+20);const lift=agr-base;
   const sr=sp?(spa+10*0.5)/(sp+10):0.5;const split=Math.abs(sr-0.5);
   return{ag,agw,sp,spa,base,agr,lift,split,right:sr>=0.5?a:b};}
-/* §12 · who may court: every character that votes, and every graduate (an heir's read is its own once it has graduated) */
-const wbEligible=()=>{const out=CHAR_ORDER.filter(v=>CHARS[v]&&!META_VOICES.has(v));
-  try{(wombAll().kids||[]).forEach(K=>{if(K&&K.st==='grad'&&CHARS[K.key]&&!out.includes(K.key))out.push(K.key);});}catch(e){}return out;};
+/* §12 · who may court: every character that votes, and every graduate (an heir's read is its own once it has graduated).
+   v3.5.113 · `all`: the board's list, every born character on it, the rookies too (shown, never paired until they graduate) */
+const wbEligible=all=>{const out=CHAR_ORDER.filter(v=>CHARS[v]&&!META_VOICES.has(v));
+  try{(wombAll().kids||[]).forEach(K=>{if(K&&(K.st==='grad'||(all&&K.st==='rookie'))&&CHARS[K.key]&&!out.includes(K.key))out.push(K.key);});}catch(e){}return out;};
 /* a character's blood: itself and every ancestor (a founder has only itself); two characters who share any of it never pair */
 function wbBlood(v,W,depth){W=W||wombAll();depth=depth||0;const S=new Set([v]);if(depth>8)return S;const K=(W.kids||[]).find(k=>k&&k.key===v);
   if(K){wbBlood(K.a,W,depth+1).forEach(x=>S.add(x));wbBlood(K.b,W,depth+1).forEach(x=>S.add(x));}return S;}
@@ -209,13 +211,16 @@ const wbWhyNot=d=>{if(!d||!d.n)return'it hadn\'t made a graded call yet';const o
   if(d.dom.length<2)o.push(`${d.dom.length?'one':'no'} proven lane${d.dom.length===1?'':'s'}`);
   if(!d.honest)o.push('no confidence record');else if(Math.abs(d.honest.gap)>0.10)o.push(`its calls said ${Math.round(d.honest.conf*100)}% and hit ${Math.round(d.honest.hit*100)}%`);
   return wbAnd(o);};
-function wbCourt(asOf,IX,busy){IX=IX||wbIndex();busy=busy||new Set();const E=wbEligible();const D={};E.forEach(v=>{D[v]=dnaOf(v,asOf,IX);});let W0=null;try{W0=wombAll();}catch(e){}
-  const P=[];for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j];if(!wbProven(D[a])||!wbProven(D[b]))continue;
+/* `board`: the courtship board's own read. Every born character is on it, matched like anyone; a rookie, or a graduate whose record
+   isn't proven yet, is marked `wait` and can't pair. The womb calls this without it, so who can actually pair is as it was. */
+function wbCourt(asOf,IX,busy,board){IX=IX||wbIndex();busy=busy||new Set();const E=wbEligible(board);const D={};E.forEach(v=>{D[v]=dnaOf(v,asOf,IX);});let W0=null;try{W0=wombAll();}catch(e){}
+  const KS=new Map(board&&W0?wbLiving(W0).map(K=>[K.key,K]):[]),hold=v=>KS.has(v)&&(KS.get(v).st==='rookie'||!wbProven(D[v]));
+  const P=[];for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j];if((!wbProven(D[a])&&!KS.has(a))||(!wbProven(D[b])&&!KS.has(b)))continue;
     if(W0&&wbKin(a,b,W0))continue;   /* never its own blood */
     const keys=new Set([...Object.keys(D[a].lanes),...Object.keys(D[b].lanes)]);let cov=0,sa=0,sb=0;
     keys.forEach(k=>{const va=(D[a].lanes[k]||{}).val||0,vb=(D[b].lanes[k]||{}).val||0;cov+=Math.max(va,vb,0);sa+=Math.max(va,0);sb+=Math.max(vb,0);});
     const gain=cov-Math.max(sa,sb);if(gain<=0)continue;const comp=gain/(Math.max(sa,sb)+5);const ch=wbChem(a,b,asOf,IX,D[a],D[b]);
-    P.push({a,b,gain:+gain.toFixed(2),comp,ch,score:comp+3*ch.lift+ch.split,busy:busy.has(a)||busy.has(b)});}
+    P.push({a,b,gain:+gain.toFixed(2),comp,ch,score:comp+3*ch.lift+ch.split,busy:busy.has(a)||busy.has(b),...(KS.size?{wait:[a,b].filter(hold)}:{})});}
   P.sort((x,y)=>y.score-x.score);return{D,P};}
 
 /* ── §3 · the Goosebumps rule ── */
@@ -674,6 +679,14 @@ let WOMB_MEMO=null;
 /* a pair whose litter ended (every embryo lost) rests two weeks before it can court again */
 const wbPairKey=(a,b)=>[a,b].sort().join('×');
 const wbResting=(W,d)=>new Set(W.litters.filter(L=>L.st==='ended'&&L.ended&&L.ended>dayShift(d,-WOMB_REST)).map(L=>wbPairKey(L.a,L.b)));
+/* every pair that may not court today: the ones resting, and the parents of a rookie (they wait until it graduates or retires) */
+const wbNoCourt=(W,d)=>{const S=wbResting(W,d);(W.kids||[]).forEach(K=>{if(K&&K.st==='rookie')S.add(wbPairKey(K.a,K.b));});return S;};
+/* v3.5.113 · room in the womb for a pair. Three litters at a time for anyone; WB_HEIR_SLOT more is kept for a pair with a born
+   character in it (0: none; the founders' three slots are never touched by it) */
+const wbBorn=(W,v)=>(W.kids||[]).some(K=>K&&K.key===v);
+const wbHeirSlots=()=>typeof window!=='undefined'&&window.__HEIR_SLOT__!=null?+window.__HEIR_SLOT__:WB_HEIR_SLOT;
+function wbSlots(W){const live=W.litters.filter(L=>L.st==='live'),h=live.filter(L=>wbBorn(W,L.a)||wbBorn(W,L.b)).length,hs=wbHeirSlots(),used=live.length-Math.min(h,hs);
+  return{n:live.length,max:WOMB_SLOTS+hs,any:used<WOMB_SLOTS,heir:h<hs,fits:(a,b)=>used<WOMB_SLOTS||(h<hs&&(wbBorn(W,a)||wbBorn(W,b)))};}
 /* §5 · one day in the womb for one litter: every embryo re-reads its games, the due are born (room permitting), the lost make room for
    a sibling. `until`: a day gone by, replayed with only the games played by its end (the backdate below); `back`: the day that replay runs */
 function wbLitterDay(W,L,IX,d,out,until,back){let ch=false;L.embryos.forEach(E=>{if(E.st!=='womb'&&E.st!=='due')return;const r=wbEval(L,E,IX,d,E.n,until);out.emb[E.id]=r;out.n++;
@@ -762,10 +775,11 @@ function wombRun(force){const d=today();
      graded up to tonight and is judged only on games from tomorrow on, so no game it's judged on had a result when it was conceived.
      The first pass fills every open slot; after that, one new litter a day. */
   const live=()=>W.litters.filter(L=>L.st==='live');
-  if(live().length<WOMB_SLOTS&&(!W.lastConceived||W.lastConceived<d)){const first=!W.firstDone;const asOf=dayShift(d,1);
-    const busy=new Set(live().flatMap(L=>[L.a,L.b])),rest=wbResting(W,d);(W.kids||[]).filter(K=>K.st==='rookie').forEach(K=>rest.add(wbPairKey(K.a,K.b)));   /* parents of a rookie don't court */
+  const room=()=>wbSlots(W),R0=room();
+  if((R0.any||R0.heir)&&(!W.lastConceived||W.lastConceived<d)){const first=!W.firstDone;const asOf=dayShift(d,1);
+    const busy=new Set(live().flatMap(L=>[L.a,L.b])),rest=wbNoCourt(W,d);   /* (parents of a rookie don't court) */
     const C=wbCourt(asOf,IX,busy);let made=0;
-    for(const P of C.P){if(live().length>=WOMB_SLOTS||(!first&&made>=1))break;if(busy.has(P.a)||busy.has(P.b)||rest.has(wbPairKey(P.a,P.b)))continue;wbConceive(W,P,asOf,C.D,IX,d);busy.add(P.a);busy.add(P.b);made++;}
+    for(const P of C.P){const S=room();if((!S.any&&!S.heir)||(!first&&made>=1))break;if(!S.fits(P.a,P.b)||busy.has(P.a)||busy.has(P.b)||rest.has(wbPairKey(P.a,P.b)))continue;wbConceive(W,P,asOf,C.D,IX,d);busy.add(P.a);busy.add(P.b);made++;}
     W.firstDone=1;W.lastConceived=d;changed=true;}   /* one courtship pass a day */
   /* 1b · Nov 23: a litter conceived in the last days under the old rule (every sibling the same kind, all still in the womb) gets
      siblings of other kinds, drawn from the same records it was conceived on (nothing new is seen: they're judged from the same day) */
@@ -805,8 +819,8 @@ function wombRun(force){const d=today();
 async function wombRunAsync(force){try{if(typeof deskIdle==='function')await deskIdle(200);}catch(e){}const R=wombRun(force);
   try{if(typeof deskIdle==='function')await deskIdle(200);wbBoard();}catch(e){}return R;}
 /* the courtship board (who'd pair next, today), worked out once per ledger change */
-function wbBoard(){const IX=wbIndex(),W=wombAll(),live=W.litters.filter(L=>L.st==='live'),bz=live.flatMap(L=>[L.a,L.b]);const sig=IX.sig+'|'+bz.join(',');
-  if(!WB_BOARD||WB_BOARD.sig!==sig)WB_BOARD={sig,C:wbCourt(dayShift(today(),1),IX,new Set(bz))};return WB_BOARD.C;}
+function wbBoard(){const IX=wbIndex(),W=wombAll(),live=W.litters.filter(L=>L.st==='live'),bz=live.flatMap(L=>[L.a,L.b]);const sig=IX.sig+'|'+bz.join(',')+'|'+wbLiving(W).map(K=>K.key+K.st).join(',');   /* (a graduation changes who can pair) */
+  if(!WB_BOARD||WB_BOARD.sig!==sig)WB_BOARD={sig,C:wbCourt(dayShift(today(),1),IX,new Set(bz),true)};return WB_BOARD.C;}
 try{if(typeof AP_STEPS!=='undefined'&&!AP_STEPS.some(s=>s[0]==='womb')){const i=AP_STEPS.findIndex(s=>s[0]==='heirs');
   AP_STEPS.splice(i>=0?i+1:AP_STEPS.length,0,['womb','The womb','Courtships re-scored; every embryo re-reads its games in the shadows against both parents.',()=>wombRunAsync().then(R=>R.n)]);}}catch(e){}
 
@@ -842,6 +856,41 @@ const wbCol=v=>(CHARS[v]||{}).color||'#f5c542';
 const wbPct=x=>Math.round(Math.max(0,Math.min(1,x))*100);
 /* v3.5.37 · on a page that opened without your saved history, the womb is paused (wombRun changes nothing there) */
 const wbPausedHtml=()=>WOMB_MEMO&&WOMB_MEMO.paused?`<div class="card" style="border-left:4px solid #f5c542"><div style="font:800 14px system-ui">⏸ The womb is paused on this page</div><div class="muted" style="margin-top:4px">Your saved history didn't load this time, so this page can't see the families or the games they read, and it won't touch them. Nothing is lost. Force-quit TheDesk and reopen it.</div></div>`:'';
+/* v3.5.113 · Dec 25, Chris: "Characters have been born yet they aren't currently listed in courtship … can we enable that". The board
+   showed its top six matches and no more, and a rookie wasn't matched at all: all six were pairs already expecting, so The Grinder
+   (graduated that morning, in ten matches further down) and The Architect (a rookie) were nowhere on it. Now it opens with the pairs
+   free to go, gives every born character its own line (where it stands, its best match, what it waits on), and keeps the whole
+   list a tap away. */
+function wbWaitTxt(K,dna,d){const o=[];if(K.st==='rookie'){const e=dayShift(wbDebut(K),ROOKIE_DAYS-1);o.push(e>d?`graduates (${wbMd(e)} at the earliest)`:'graduates');}
+  const p=[];if(dna.n<150)p.push(`${150-dna.n} more graded calls`);if(dna.dom.length<2)p.push(dna.dom.length?'one more proven lane':'two proven lanes');
+  if(!dna.active)p.push('a call this week');if(!dna.honest||Math.abs(dna.honest.gap)>0.10)p.push('confidence that matches its results');if(p.length)o.push(`has ${wbAnd(p)}`);
+  return wbAnd(o);}
+function wbBoardHtml(W){const d=today(),C=wbBoard(),rest=wbResting(W,d),no=wbNoCourt(W,d),S=wbSlots(W),KS=wbLiving(W),kid=new Map(KS.map(K=>[K.key,K]));
+  C.P.forEach(P=>{const k=wbPairKey(P.a,P.b);P.rest=rest.has(k);P.no=no.has(k);P.free=!P.busy&&!P.no&&!(P.wait||[]).length;});
+  const nm=v=>`<span style="color:${wbCol(v)}">${txtEsc(wbSh(v))}</span>`,ic=v=>kid.has(v)?`<span aria-label="born here">${(kid.get(v).crest||{}).g||'⭐'}</span> `:'';
+  const why=P=>P.busy?'expecting':P.rest?'resting':P.no?'raising a rookie':(P.wait||[]).length?wbAnd(P.wait.map(v=>kid.get(v).st==='rookie'?`${txtEsc(wbSh(v))} is a rookie`:`${txtEsc(wbSh(v))} isn't proven yet`)):'';
+  const row=(P,lead,tail)=>`${lead}${ic(P.a)}${nm(P.a)} × ${ic(P.b)}${nm(P.b)} <span class="mono muted">${wbU(P.gain)} coverage · agree ${Math.round(P.ch.agr*100)}%</span> → <span style="color:#f5c542">a ${txtEsc(wbArch(C.D[P.a],C.D[P.b]).label)}</span>${tail?' · '+tail:''}`;
+  const li=(P,i)=>`<div style="margin-top:8px;font-size:13px${P.free?'':';opacity:.55'}">${row(P,`<b>${i+1}.</b> `,why(P))}</div>`;
+  const h=t=>`<div style="font:800 13px system-ui;margin-top:14px">${t}</div>`,F=C.P.filter(P=>P.free),ln=F.find(P=>S.fits(P.a,P.b)),paired=W.lastConceived===d;
+  /* 1 · the pairs free to go */
+  const slot=ln?(paired?'the first in line pairs tomorrow (one new family a day)':'the first in line pairs the next time the family updates'):`the womb is full (${S.n} of ${S.max}): the first in line pairs when a spot opens, unless a better match comes free`;
+  const free=F.length?h('💘 Free to pair')+`<div class="muted" style="margin-top:2px;font-size:12px">${slot.charAt(0).toUpperCase()+slot.slice(1)}.</div>`
+    +F.slice(0,3).map(P=>`<div style="margin-top:8px;font-size:13px">${row(P,'',P===(ln||F[0])?'<b style="color:#22c55e">first in line</b>':'')}</div>`).join('')
+    :C.P.length?h('💘 Free to pair')+'<div class="muted" style="margin-top:2px;font-size:12px">No pair is free right now: every match has a character that\'s expecting, resting or not ready.</div>':'';
+  /* 2 · every born character: where it stands, its best match, what it waits on */
+  const L0=W.litters.filter(L=>L.st==='live');
+  const born=KS.length?h('🍼 The born characters')+KS.map(K=>{const mine=C.P.filter(P=>P.a===K.key||P.b===K.key),oth=P=>P.a===K.key?P.b:P.a,top=mine[0],fr=mine.find(P=>P.free),L=L0.find(x=>x.a===K.key||x.b===K.key),dn=C.D[K.key],held=K.st==='rookie'||!wbProven(dn);
+      const st=K.st==='rookie'?`🍼 rookie, day ${Math.max(1,Math.round((Date.parse(d)-Date.parse(wbDebut(K)))/864e5)+1)}`:K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 graduated';
+      const m=P=>`${nm(oth(P))} <span class="mono muted">${wbU(P.gain)}</span>`;
+      const tx=L?`Expecting with ${nm(L.a===K.key?L.b:L.a)}.`:!top?'No one off its own family tree covers it better yet.'
+        :held?`Best match: ${m(top)}${top.busy?', expecting now':''}. It can pair once it ${txtEsc(wbWaitTxt(K,dn,d))}.`
+        :fr?`Best match free today: ${m(fr)}${fr===(ln||F[0])?', <b style="color:#22c55e">first in line</b>':''}.${top!==fr?` Best overall: ${m(top)}, ${why(top)}.`:''}`
+        :`Best match: ${m(top)}, ${why(top)}. No match is free today.`;
+      return`<div style="margin-top:8px;font-size:13px;line-height:1.45;border-left:3px solid ${wbCol(K.key)};padding-left:8px"><b style="color:${wbCol(K.key)}">${(K.crest||{}).g||'⭐'} ${txtEsc(K.name)}</b> <span class="muted">· ${st}</span><br>${tx}</div>`;}).join(''):'';
+  /* 3 · the whole list, best first */
+  const list=C.P.length?h('💞 Every match, best first')+C.P.slice(0,6).map(li).join('')+(C.P.length>6?`<details style="margin-top:10px"><summary style="cursor:pointer;font:700 13px system-ui;color:#f5c542;padding:6px 0">See all ${C.P.length} matches</summary>${C.P.slice(6).map((P,i)=>li(P,i+6)).join('')}</details>`:'')
+    :'<div class="muted" style="margin-top:6px">No two characters are proven enough to pair yet.</div>';
+  return`<div class="card" id="wbBoard"><div style="font:800 15px system-ui">💞 The courtship board, today</div><div class="muted" style="margin-top:4px">Who covers whom best right now. A born character courts like anyone once it graduates, never with its own family. A character already expecting waits its turn; a pair that lost every embryo rests ${WOMB_REST} days.</div>${free}${born}${list}</div>`;}
 function wombHtml(){if(!WOMB_MEMO||WOMB_MEMO.d!==today()){wombRunAsync().then(()=>{try{if(GEN_TAB==='womb')genRender();}catch(e){}}).catch(()=>{});return`<div class="card"><div class="muted">🥚 Reading the womb… (a few seconds)</div></div>`;}
   if(WOMB_MEMO.paused)return wbPausedHtml();
   let R=WOMB_MEMO;try{R=wombRun();}catch(e){return`<div class="card"><div class="muted">${txtEsc(e.message)}</div></div>`;}const W=wombAll();
@@ -868,8 +917,7 @@ function wombHtml(){if(!WOMB_MEMO||WOMB_MEMO.d!==today()){wombRunAsync().then(()
       <div class="muted" style="margin-top:4px">Conceived ${txtEsc(L.conceived)} · ${txtEsc(L.arch.why)}</div>
       <div class="mono muted" style="font-size:11px;margin-top:6px">Coverage ${wbU(L.court.gain)} · agree ${L.court.ag}× · split ${L.court.sp}× (${txtEsc(wbSh(L.court.right))} usually right)</div></div>${L.embryos.map(E=>emb(L,E)).join('')}`).join('');
   /* who'd pair next, today (worked out once per ledger change) */
-  let board='';try{const C=wbBoard(),rest=wbResting(W,today());C.P.forEach(P=>{P.rest=rest.has(wbPairKey(P.a,P.b));});board=`<div class="card"><div style="font:800 15px system-ui">💞 The courtship board, today</div><div class="muted" style="margin-top:4px">Who covers whom best right now (a character already expecting waits its turn; a pair that lost every embryo rests ${WOMB_REST} days).</div>
-    ${C.P.slice(0,6).map((P,i)=>`<div style="margin-top:8px;font-size:13px${P.busy||P.rest?';opacity:.55':''}"><b>${i+1}.</b> <span style="color:${wbCol(P.a)}">${txtEsc(wbSh(P.a))}</span> × <span style="color:${wbCol(P.b)}">${txtEsc(wbSh(P.b))}</span> <span class="mono muted">${wbU(P.gain)} coverage · agree ${Math.round(P.ch.agr*100)}%</span> → <span style="color:#f5c542">a ${txtEsc(wbArch(C.D[P.a],C.D[P.b]).label)}</span>${P.busy?' · expecting':P.rest?' · resting':''}</div>`).join('')||'<div class="muted" style="margin-top:6px">No two characters are proven enough to pair yet.</div>'}</div>`;}catch(e){}
+  let board='';try{board=wbBoardHtml(W);}catch(e){}
   const born=W.litters.filter(L=>L.st==='born'&&L.bornAt>=dayShift(today(),-7)).map(L=>{const K=(W.kids||[]).find(k=>k.key===L.kid);return K?`<div class="card" style="border-left:4px solid ${K.color}"><div style="font:800 14px system-ui">👶 ${txtEsc(wbNm(L.a))} × ${txtEsc(wbNm(L.b))}: <span style="color:${K.color}">${txtEsc(K.name)}</span> was born ${txtEsc(wbMd(K.born))}</div><div class="muted" style="margin-top:3px">It lives in the 🍼 Nursery now. ${txtEsc(K.creed)}</div></div>`:'';}).join('');
   return head+born+(lit||`<div class="card"><div class="muted">No one is expecting yet: a pairing needs two proven characters whose traits cover each other.</div></div>`)+board;}
 /* ══ §13 · THE FAMILY AT A GLANCE (Nov 23, Chris: "the bloodline screen is difficult asf to understand… I compared this feature to
