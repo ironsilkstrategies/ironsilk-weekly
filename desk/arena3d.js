@@ -78,24 +78,32 @@ function floor(d) {
   const [l0x, l0y] = C.P(-7.5, 54.6), [r0x, r0y] = C.P(101.5, 54.6);
   out.push(`<path d="M${r1(l0x)} ${r1(l0y)}L${r1(r0x)} ${r1(r0y)}L${r1(r0x - 2)} ${r1(r0y + 8)}L${r1(l0x + 2)} ${r1(l0y + 8)}Z" class="a3-edge"/>`);
   /* each team's color on the apron behind the rim it attacks, its letters lying on it */
-  const endT = (t, u0, u1, left) => { const L = String(t.ab || '').length || 3, fs = Math.min(5.4, 30 / (L * 0.7));
-    return `<path d="${C.quad(u0, u1, -4.6, 54.6)}" fill="${t.color}" class="a3-end"/><text class="a3-endt" font-size="${r1(fs)}" transform="${C.flat((u0 + u1) / 2, 25, left ? [0, -1] : [0, 1], left ? [1, 0] : [-1, 0])}" text-anchor="middle" dy=".36em">${esc(t.ab)}</text>`; };
-  out.push(endT(d.a, -7.5, -0.6, true), endT(d.h, 94.6, 101.5, false));
+  /* Dec 25 (videos): a team may bring its nickname (word), a text color that reads on its color (ink) and its logo (logo, a data URI);
+     without them the apron keeps the letters, as the app has always drawn it */
+  const endT = (t, u0, u1, left) => { const w = t.word || t.ab, L = String(w || '').length || 3, fs = Math.min(t.word ? 3.6 : 5.4, (t.word ? 28 : 30) / (L * 0.8));
+    return `<path d="${C.quad(u0, u1, -4.6, 54.6)}" fill="${t.color}" class="a3-end"/><text class="a3-endt" font-size="${r1(fs)}" transform="${C.flat((u0 + u1) / 2, 25, left ? [0, -1] : [0, 1], left ? [1, 0] : [-1, 0])}" text-anchor="middle" dy=".36em"${t.ink ? ` style="fill:${t.ink}"` : ''}>${esc(w)}</text>`; };
+  const FL = d.floor; /* Dec 25 · a home floor (desk/floors.js): both aprons, both keys and the wood are the home team's */
+  if (FL) out.push(endT({ color: FL.apron, word: FL.words[0], ink: FL.ink }, -7.5, -0.6, true), endT({ color: FL.apron, word: FL.words[1], ink: FL.ink }, 94.6, 101.5, false));
+  else out.push(endT(d.a, -7.5, -0.6, true), endT(d.h, 94.6, 101.5, false));
   /* the scorer's table across the far sideline, the desk's name on its front */
   out.push(`<path d="${C.quad(33, 61, -4.2, -1.4, 2.6)}" class="a3-tbt"/><path d="M${C.pt(33, -1.4, 0)}L${C.pt(61, -1.4, 0)}L${C.pt(61, -1.4, 2.6)}L${C.pt(33, -1.4, 2.6)}Z" class="a3-tbf"/><text class="a3-ad" font-size="1.7" transform="${C.wall(47, -1.4, 0.75)}" text-anchor="middle">THEDESK</text>`);
-  out.push(`<path d="${C.quad(0, 94, 0, 50)}" class="a3-wood"/>`);
-  for (let v = 0; v < 50; v += 2.5) if ((v / 2.5) % 2) out.push(`<path d="${C.quad(0, 94, v, v + 2.5)}" class="a3-plank"/>`);
+  if (FL) out.push(`<linearGradient id="a3floor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${FL.wood[0]}"/><stop offset=".55" stop-color="${FL.wood[1]}"/><stop offset="1" stop-color="${FL.wood[2]}"/></linearGradient><path d="${C.quad(0, 94, 0, 50)}" fill="url(#a3floor)"/>`);
+  else out.push(`<path d="${C.quad(0, 94, 0, 50)}" class="a3-wood"/>`);
+  if (FL && FL.parquet) { for (let u = 0; u < 94; u += 4.7) for (let v = 0; v < 50; v += 5) if (((u / 4.7) + (v / 5)) % 2 < 1) out.push(`<path d="${C.quad(u, Math.min(94, u + 4.7), v, Math.min(50, v + 5))}" class="a3-plank" style="fill:rgba(90,45,12,.16)"/>`); }
+  else if (!(FL && FL.painted)) for (let v = 0; v < 50; v += 2.5) if ((v / 2.5) % 2) out.push(`<path d="${C.quad(0, 94, v, v + 2.5)}" class="a3-plank"/>`);
   /* inside the arcs a shade darker, the keys in the attacking team's color */
   out.push(`<path d="${C.line(three(ncaa, false), true)}" class="a3-in"/><path d="${C.line(three(ncaa, true), true)}" class="a3-in"/>`);
-  out.push(`<path d="${C.quad(0, 19, 25 - kw / 2, 25 + kw / 2)}" fill="${d.a.color}" class="a3-key"/><path d="${C.quad(75, 94, 25 - kw / 2, 25 + kw / 2)}" fill="${d.h.color}" class="a3-key"/>`);
-  out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" class="a3-cc"/>`);
+  out.push(`<path d="${C.quad(0, 19, 25 - kw / 2, 25 + kw / 2)}" fill="${FL ? FL.paint : d.a.color}" class="a3-key"/><path d="${C.quad(75, 94, 25 - kw / 2, 25 + kw / 2)}" fill="${FL ? FL.paint : d.h.color}" class="a3-key"/>`);
+  out.push(FL ? `<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="${FL.center}" opacity=".7"/>` : `<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" class="a3-cc"/>`);
   let ln = `${C.quad(0, 94, 0, 50)}M${C.pt(47, 0)}L${C.pt(47, 50)}${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}${C.line(C.arc(47, 25, 2, 0, 360, 24), true)}`;
   for (const right of [false, true]) { const m = u => (right ? 94 - u : u), ft = m(19);
     ln += C.line(three(ncaa, right)) + C.quad(Math.min(m(0), m(19)), Math.max(m(0), m(19)), 25 - kw / 2, 25 + kw / 2)
       + C.line(C.arc(ft, 25, 6, right ? 90 : -90, right ? 270 : 90, 24)) + C.line(C.arc(m(RIM_L), 25, 4, right ? 90 : -90, right ? 270 : 90, 18));
     for (const f of [7, 8, 11, 14]) { ln += `M${C.pt(m(f), 25 - kw / 2)}L${C.pt(m(f), 25 - kw / 2 - 0.7)}M${C.pt(m(f), 25 + kw / 2)}L${C.pt(m(f), 25 + kw / 2 + 0.7)}`; } }
   out.push(`<path d="${ln}" class="a3-ln"/>`);
-  out.push(`<text class="a3-logo" font-size="2.6" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  if (d.h.logo) out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="${d.h.color}" opacity=".55"/><image href="${d.h.logo}" x="-5.2" y="-5.2" width="10.4" height="10.4" transform="${C.flat(47, 25, [1, 0], [0, 1])}"/>`);
+  else if (FL) out.push(`<text class="a3-endt" font-size="${r1(Math.min(3.2, 13 / (FL.words[1].length * 0.62)))}" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em" style="fill:${FL.ink}">${esc(FL.words[1])}</text>`);
+  else out.push(`<text class="a3-logo" font-size="2.6" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
   out.push(`<path d="${C.quad(-7.5, 101.5, -4.6, 54.6)}" fill="url(#a3lit)" pointer-events="none"/>`);
   return out.join(''); }
 
@@ -186,7 +194,8 @@ function ice(d) {
     dots += `<path d="${C.line(C.arc(u, v, 1, 0, 360, 12), true)}" class="a3-dot"/>`; }
   for (const u of [80, 120]) for (const v of [20.5, 64.5]) dots += `<path d="${C.line(C.arc(u, v, 1, 0, 360, 12), true)}" class="a3-dot"/>`;
   out.push(`<path d="${red}" class="a3-rl"/><path d="${blue}" class="a3-bl"/>${dots}`);
-  out.push(`<text class="a3-logo ice" font-size="6" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  if (d.h.logo) out.push(`<image href="${d.h.logo}" x="-12" y="-12" width="24" height="24" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}"/>`);
+  else out.push(`<text class="a3-logo ice" font-size="6" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
   out.push(`<path d="${C.line(O0, true)}" fill="url(#a3nlit)" pointer-events="none"/>`);
   out.push(`<path d="${C.line(O0, true)}" class="a3-edgeline"/>`);
   return out.join(''); }

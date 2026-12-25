@@ -18,3 +18,6 @@ export function narratorOf(sp, nickname, env = process.env) { const lg = String(
   const t = registry(env).teams.find(x => x.league === lg && x.nickname.toLowerCase() === nk); if (!t || !t.alias) return null;
   const file = path.join(DIR(env), `${t.id}.jpg`); if (!existsSync(file)) return null;
   return { key: t.id, name: t.alias, voice: t.voice || 'am_michael', ring: RING[t.id] || '#F2C94C', franchise: t.franchise, photo: file, mouth: Array.isArray(t.mouth) ? t.mouth : null, pitch: +t.pitch || 0.85 }; }
+/* a club's own colors from the registry (Dec 25): { color, alt } by league and nickname, or null (colleges use the feed's) */
+export function dressOf(sp, nickname, env = process.env) { const lg = String(sp || '').toUpperCase(), nk = String(nickname || '').toLowerCase();
+  const t = registry(env).teams.find(x => x.league === lg && x.nickname.toLowerCase() === nk); return t && Array.isArray(t.colors) ? { color: t.colors[0], alt: t.colors[1], word: t.nickname } : null; }

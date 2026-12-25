@@ -133,9 +133,12 @@ function turf(a, h) {
   const [l0x, l0y] = P(-14, FW + 3.2), [r0x, r0y] = P(114, FW + 3.2);
   out.push(`<path d="M${r1(l0x)} ${r1(l0y)}L${r1(r0x)} ${r1(r0y)}L${r1(r0x - 2)} ${r1(r0y + 9)}L${r1(l0x + 2)} ${r1(l0y + 9)}Z" class="f3-edge"/>`);
   for (let u = 0; u < 100; u += 5) out.push(`<path d="${quad(u, u + 5, 0, FW)}" class="${(u / 5) % 2 ? 'f3-g2' : 'f3-g1'}"/>`);
-  const ez = (u0, t, left) => { const L = ABN(t.ab).length || 3, fs = Math.min(7.2, 40 / (L * 0.66));
+  /* Dec 25 (videos): a team may bring its nickname (word), a text color that reads on its color (ink) and its logo (logo, a data URI),
+     which then flanks the word at both ends of its end zone; without them the end zone keeps the letters, as the app has always drawn it */
+  const ez = (u0, t, left) => { const w = t.word || t.ab, L = String(w || '').length || 3, fs = Math.min(7.2, (t.word ? (t.logo ? 26 : 44) : 40) / (L * 0.7)), A = left ? [0, -1] : [0, 1], B = left ? [1, 0] : [-1, 0];
+    const lg = t.logo ? [6, FW - 6].map(v => `<image href="${t.logo}" x="-3.6" y="-3.6" width="7.2" height="7.2" transform="${flat(u0 + 5, v, A, B)}"/>`).join('') : '';
     return `<path d="${quad(u0, u0 + 10, 0, FW)}" fill="${t.color}" class="f3-ez"/><path d="${quad(u0, u0 + 10, 0, FW)}" class="f3-ezsh"/>`
-      + `<text class="f3-ezt" font-size="${r1(fs)}" transform="${flat(u0 + 5, MID, left ? [0, -1] : [0, 1], left ? [1, 0] : [-1, 0])}" text-anchor="middle" dy=".36em">${esc(t.ab)}</text>`; };
+      + `<text class="f3-ezt" font-size="${r1(fs)}" transform="${flat(u0 + 5, MID, A, B)}" text-anchor="middle" dy=".36em"${t.ink ? ` style="fill:${t.ink}"` : ''}>${esc(w)}</text>${lg}`; };
   out.push(ez(-10, a, true), ez(100, h, false));
   out.push(`<path d="${quad(-10, 110, 0, FW)}" class="f3-bound"/>`);
   let ln = ''; for (let u = 0; u <= 100; u += 5) ln += `M${pt(u, 0)}L${pt(u, FW)}`;
@@ -145,7 +148,8 @@ function turf(a, h) {
   for (let u = 10; u <= 90; u += 10) { const n = u <= 50 ? u : 100 - u, ar = u < 50 ? '◂' : u > 50 ? '▸' : '';
     out.push(`<text class="f3-num" font-size="2.5" transform="${flat(u, FW - 9.6, [1, 0], [0, 1])}" text-anchor="middle">${u < 50 ? `<tspan class="f3-ar">${ar}</tspan>` : ''}${String(n).split('').join(' ')}${u > 50 ? `<tspan class="f3-ar">${ar}</tspan>` : ''}</text>`);
     out.push(`<text class="f3-num far" font-size="2.5" transform="${flat(u, 9.6, [-1, 0], [0, -1])}" text-anchor="middle">${String(n).split('').join(' ')}</text>`); }
-  out.push(`<text class="f3-mid" font-size="3.4" transform="${flat(50, MID, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  if (h.logo) out.push(`<image href="${h.logo}" x="-7" y="-7" width="14" height="14" transform="${flat(50, MID, [1, 0], [0, 1])}"/>`);
+  else out.push(`<text class="f3-mid" font-size="3.4" transform="${flat(50, MID, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
   return out.join('');
 }
 function posts(uLine, far) {
