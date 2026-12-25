@@ -6,8 +6,12 @@
    ESPN's public game summary, every 12 s while the game is on and the screen is up: basketball shots where they were taken (made / missed,
    the latest one flies to the rim), hockey shots and goals on the rink, football drives on the field (each play drawn start to finish,
    the latest one animated, the ball, the line of scrimmage and the line to gain), win probability, and the play-by-play. */
-import { scene, spotOf, readPlay, pickNow } from './field3d.js?v=2';
-import { court as court3, rink as rink3, flow as flow3 } from './arena3d.js?v=1';
+import { scene as scene3, spotOf, readPlay, pickNow } from './field3d.js?v=3';
+import { court as court3x, rink as rink3x, flow as flow3 } from './arena3d.js?v=2';
+import { houseOf, markOnIce } from './house.js?v=1';
+/* v145 · what is drawn lying on a floor, a field or the ice gets no team logo (they stay by the scores, where the app has always had them) */
+const bare = d => ({ ...d, a: { ...d.a, logo: '' }, h: { ...d.h, logo: '' }, tags: true });
+const scene = (d, o) => scene3(bare(d), o), court3 = (d, o) => court3x(bare(d), o), rink3 = (d, o) => { const b = bare(d); return rink3x({ ...b, a: { ...b.a, color: markOnIce(b.a.color) }, h: { ...b.h, color: markOnIce(b.h.color) } }, o); };
 const PATH = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba: 'basketball/nba', ncaab: 'basketball/mens-college-basketball', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
 const BB = { nba: 1, ncaab: 1 }, FB = { nfl: 1, ncaaf: 1 };
 let G = null;
@@ -49,18 +53,20 @@ async function load() {
 }
 
 /* ── the data, every sport into one shape ── */
+const hex6 = c => (/^[0-9a-f]{6}$/i.test(c || '') ? '#' + c : '');
 function teamColor(t, alt) { const c0 = /^[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '888888', a0 = /^[0-9a-f]{6}$/i.test(t.alternateColor || '') ? t.alternateColor : 'ffffff', c = alt ? a0 : c0, a = alt ? c0 : a0;
   const lum = h => { const n = parseInt(h, 16), f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); };
   /* readable on the dark felt: a very dark primary swaps to its alternate (or lightens) */
   return '#' + (lum(c) >= 0.07 ? c : lum(a) >= 0.07 ? a : 'cfd8dc'); }
 function parse(sp, j) {
   const C = ((j.header || {}).competitions || [])[0] || {}, cs = C.competitors || [];
-  const side = h => { const x = cs.find(z => z.homeAway === h) || {}, t = x.team || {}; const lg = t.logo || ((t.logos || [])[0] || {}).href || ''; return { id: String(t.id || ''), ab: t.abbreviation || (h === 'home' ? 'HOME' : 'AWAY'), name: t.shortDisplayName || t.displayName || t.name || t.abbreviation || '', color: teamColor(t), alt: teamColor(t, 1), score: num(x.score) ?? 0, logo: /^https:\/\/[a-z0-9.-]*espncdn\.com\//i.test(lg) ? lg : '' }; };
+  const side = h => { const x = cs.find(z => z.homeAway === h) || {}, t = x.team || {}; const lg = t.logo || ((t.logos || [])[0] || {}).href || ''; return { id: String(t.id || ''), ab: t.abbreviation || (h === 'home' ? 'HOME' : 'AWAY'), name: t.shortDisplayName || t.displayName || t.name || t.abbreviation || '', nick: t.name || t.shortDisplayName || '', city: t.location || '', raw: hex6(t.color), raw2: hex6(t.alternateColor), color: teamColor(t), alt: teamColor(t, 1), score: num(x.score) ?? 0, logo: /^https:\/\/[a-z0-9.-]*espncdn\.com\//i.test(lg) ? lg : '' }; };
   const a = side('away'), h = side('home'), st = (C.status || {}).type || {};
   /* two teams in the same color (Wolves and Thunder, both blue): the home side wears its other color */
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), far = (x, y) => { const [p, q] = [rgb(x), rgb(y)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
   if (far(a.color, h.color) < 90) { if (far(a.color, h.alt) >= 90) h.color = h.alt; else if (far(a.alt, h.color) >= 90) a.color = a.alt; }
   const D = { sp, a, h, state: st.state === 'post' || st.completed ? 'post' : st.state === 'in' ? 'in' : 'pre', detail: st.shortDetail || st.detail || '', start: C.date || '', wp: null, shots: [], feed: [], drives: [], sit: null };
+  Object.assign(D, houseOf(sp, j, a, h));   /* v145 · whose building it is: the home floor (or its NBA Cup floor), end zones, ice */
   const sideOf = id => (String(id) === h.id ? 'h' : String(id) === a.id ? 'a' : '');
   const W = j.winprobability; if (Array.isArray(W) && W.length) { const w = num(W[W.length - 1].homeWinPercentage); if (w != null) D.wp = w; }
   if (D.state === 'post') D.wp = null;   /* a final needs no odds: the score says it */
@@ -265,7 +271,7 @@ function bbScene(d, isNew) {
     : `● made · ✕ missed${pl ? ` · ${esc(pl)} shots and shooting` : ' · every shot of the game'} · tap a shot to watch it again`;
   const chips = arChips(d, S.slice(-6), sh, newest && newest.k);
   const fl = d.flow && d.flow.length > 1 ? flow3(d, { pts: d.flow, len: d.len, breaks: d.breaks, label: 'Game flow · the lead, minute by minute' }) : '';
-  return { stage: `${pickStrip(d)}<div class="gc3-stage">${sc.svg}</div>${sh ? arCap(d, sh, latest) : `<p class="note gc-note">${d.state === 'pre' ? 'The floor comes alive at tip-off: every shot drawn where it was taken and flown to the rim.' : 'No shots yet.'}</p>`}${chips}`,
+  return { stage: `${pickStrip(d)}<div class="gc3-stage">${sc.svg}</div>${venue(d)}${sh ? arCap(d, sh, latest) : `<p class="note gc-note">${d.state === 'pre' ? 'The floor comes alive at tip-off: every shot drawn where it was taken and flown to the rim.' : 'No shots yet.'}</p>`}${chips}`,
     below: `<div class="gc-ctl">${seg('side', [['all', 'Both teams'], ['a', esc(d.a.ab)], ['h', esc(d.h.ab)]], f.side)}${seg('zoom', [['auto', 'Full floor'], ['a', `${esc(d.a.ab)} end`], ['h', `${esc(d.h.ab)} end`]], f.zoom)}${d.shots.length ? seg('per', perOpts(d.sp, pers), f.per) : ''}</div>
     <div class="gc-stats">${st('a')}${st('h')}</div><p class="gc-key">${key}</p>${fl}` };
 }
@@ -281,7 +287,7 @@ function nhScene(d, isNew) {
   const st = k => { const L = d.shots.filter(s => s.s === k && (f.per === 'last' || !f.per || s.per === f.per)); return `<span style="--tc:${d[k].color}"><b>${esc(d[k].ab)}</b> ${L.filter(s => s.kind === 'goal').length} G · ${L.filter(s => s.kind === 'shot' || s.kind === 'goal').length} SOG · ${L.filter(s => s.kind === 'miss').length} missed · ${L.filter(s => s.kind === 'block').length} blocked</span>`; };
   const chips = arChips(d, S.slice(-6), sh, newest && newest.k);
   const fl = d.flow && d.flow.length > 1 ? flow3(d, { pts: d.flow, len: d.len, marks: d.goals, breaks: d.breaks, unit: 'att', label: 'Game flow · who is getting the shots, goals marked' }) : '';
-  return { stage: `${pickStrip(d)}<div class="gc3-stage">${sc.svg}</div>${sh ? arCap(d, sh, latest) : `<p class="note gc-note">${d.state === 'pre' ? 'The rink comes alive at puck drop: every shot drawn where it was taken and sent to the net.' : 'No shots yet.'}</p>`}${chips}`,
+  return { stage: `${pickStrip(d)}<div class="gc3-stage">${sc.svg}</div>${venue(d)}${sh ? arCap(d, sh, latest) : `<p class="note gc-note">${d.state === 'pre' ? 'The rink comes alive at puck drop: every shot drawn where it was taken and sent to the net.' : 'No shots yet.'}</p>`}${chips}`,
     below: `<div class="gc-ctl">${seg('side', [['all', 'Both teams'], ['a', esc(d.a.ab)], ['h', esc(d.h.ab)]], f.side)}${seg('zoom', [['auto', 'Whole rink'], ['a', `${esc(d.a.ab)} zone`], ['h', `${esc(d.h.ab)} zone`]], f.zoom)}${d.shots.length ? seg('per', nhPerOpts(pers), f.per) : ''}</div>
     <div class="gc-stats">${st('a')}${st('h')}</div><p class="gc-key">big ring = goal · ● on goal · ○ missed · ✕ blocked · ${esc(d.a.ab)} shoots ← · → ${esc(d.h.ab)} shoots · tap a shot to watch it again</p>${fl}` };
 }
@@ -310,6 +316,7 @@ function pickStrip(d) {
   const L = (G.ctx.picks ? G.ctx.picks() : []).map(p => ({ ...p, now: pickNow(p.pick, d) })).filter(p => p.now); if (!L.length) return '';
   return `<div class="gc3-picks">${L.slice(0, 6).map(p => `<span class="gc3-pk ${p.now.tone}"><b>${esc(p.pick)}</b>${p.by && p.by.length ? `<small>${esc([].concat(p.by).slice(0, 2).join(', '))}</small>` : ''}<em>${esc(p.now.text)}</em></span>`).join('')}</div>`;
 }
+const venue = d => (d.where ? `<p class="gc3-ven">${esc(d.where)}${d.cup && d.floor ? ' <b>NBA Cup floor</b>' : ''}</p>` : '');
 const drawable = p => p.r && p.r.kind !== 'skip' && p.u0 != null;
 const yd = n => (n > 0 ? `+${n}` : String(n));
 function chipLab(p) { const r = p.r; return r.kind === 'inc' ? 'Inc' : r.kind === 'int' ? 'INT' : r.kind === 'sack' ? `Sack ${p.yds}` : r.kind === 'pen' ? 'Flag' : r.kind === 'punt' ? 'Punt' : r.kind === 'kick' ? 'Kick' : r.kind === 'fg' ? 'FG ✓' : r.kind === 'fgx' ? 'FG ✕' : r.score ? 'TD' : yd(p.yds); }
@@ -347,6 +354,6 @@ function field(d, isNew) {
     const lo = Math.max(0, Math.min(u0, u1)), w = Math.max(1.5, Math.abs(u1 - u0)), good = /touchdown/i.test(x.res), fg = /field goal|^fg$/i.test(x.res) && !/missed|no good|blocked/i.test(x.res), bad = /interception|fumble|downs|safety|blocked|missed/i.test(x.res);
     return `<button type="button" class="gc3-dr${x === dv ? ' on' : ''}" data-gc="drive" data-v="${esc(x.id)}" style="--tc:${T[x.s] ? T[x.s].color : '#999'}"><b>${T[x.s] ? esc(T[x.s].ab) : ''}</b><span class="gc3-bar"><i style="left:${(lo / 100 * 100).toFixed(1)}%;width:${(w).toFixed(1)}%" class="${x.s === 'h' ? 'l' : 'r'}"></i></span><em class="${good ? 'td' : fg ? 'fg' : bad ? 'bad' : ''}">${esc(x === D[D.length - 1] && live ? 'Now' : x.res || '—')}</em></button>`; };
   const chart = `<h2 class="h2 gc-h">Every drive</h2><div class="gc3-chart"><div class="gc3-ends"><span style="--tc:${d.a.color}">${esc(d.a.ab)} end</span><span style="--tc:${d.h.color}">${esc(d.h.ab)} end</span></div>${D.slice().reverse().slice(0, 14).map(bar).join('')}</div>`;
-  return `${pickStrip(d)}<div class="gc3-stage">${svg}</div>${cap}${chips}${dsum}
+  return `${pickStrip(d)}<div class="gc3-stage">${svg}</div>${venue(d)}${cap}${chips}${dsum}
     <p class="gc-key"><i class="gk gk-los"></i>line of scrimmage <i class="gk gk-ltg"></i>line to gain · dashes in the air = a pass or kick · ✕ incomplete · tap a play to watch it again</p>${chart}`;
 }
