@@ -29,7 +29,7 @@ const ctAt = (d, h) => { const p = Date.parse(`${d}T${String(Math.floor(h)).padS
 export function breakdownsDue({ boards, legs, items, d, now, max, sports }) { const best = new Set((legs || []).filter(l => l && l.kind === 'Best 3' && l.game).map(l => `${l.sp}|${String(l.game).toUpperCase()}`));
   const next = Math.min(...(legs || []).filter(l => l && l.kind === 'Best 3' && !l.prop).map(l => l.unlockAt || Date.parse(l.start || '') - 30 * 60e3).filter(t => isFinite(t) && t > now), Infinity); if (next - now < 30 * 60e3) return [];
   /* the plan is drawn from the whole day's games, started or not, so every run draws the same one */
-  const big = Gm.bigGames(boards, { d, now: null, best3: best, max, sports }).filter(g => !g.best3), plan = Gm.spread(big, { d, from: ctAt(d, BREAK.from) });
+  const big = Gm.bigGames(boards, { d, best3: best, max, sports, whole: true }), plan = Gm.spread(big, { d, from: ctAt(d, BREAK.from) });
   const mine = (items || []).filter(x => x.kind === 'game' && x.d === d), had = new Set(mine.map(x => `${x.sp}|${x.game}`)); let last = Math.max(0, ...mine.map(x => x.postAt || 0)); const out = [];
   for (const g of plan) { if (had.has(`${g.sp}|${g.game}`) || (((g.ev.c.status || g.ev.e.status || {}).type || {}).state || 'pre') !== 'pre') continue; const at = Math.max(g.at, now + 6 * 60e3, last ? last + BREAK.gap : 0); if (at > g.t - BREAK.lead) continue; if (at - now > BREAK.ahead) continue; last = at; out.push({ ...g, postAt: at }); }
   return out.slice(0, BREAK.perRun); }

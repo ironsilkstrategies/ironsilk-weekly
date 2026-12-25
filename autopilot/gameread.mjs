@@ -139,11 +139,12 @@ export function gameScript(r, D) { const { ASK, HIT, line, sentence, list, ctTim
 
 /* ── the day's plan: which games, and when each one posts ── */
 /* the big games of day d still ahead, best first. boards: { sp: scoreboard json }, best3: Set of 'sp|A@H' the Best 3 already covers */
-export function bigGames(boards, { d, now, best3 = new Set(), sports = PRO, max = 8, holiday = holidayOf(d), lead = 40 * 60e3 } = {}) { const G = [];
+export function bigGames(boards, { d, now, best3 = new Set(), sports = PRO, max = 8, holiday = holidayOf(d), lead = 40 * 60e3, whole = false } = {}) { const G = [];
   for (const sp of sports) for (const e of ((boards[sp] || {}).events) || []) { const c = (e.competitions || [])[0] || {}, cs = c.competitors || [], A = cs.find(x => x.homeAway === 'away'), H = cs.find(x => x.homeAway === 'home'); if (!A || !H || !A.team || !H.team) continue;
     const t = Date.parse(e.date), st = ((c.status || e.status || {}).type || {}).state; if (!isFinite(t) || ctDay(t) !== d) continue; const game = `${String(A.team.abbreviation).toUpperCase()}@${String(H.team.abbreviation).toUpperCase()}`;
     const b = bigOf(e, sp, { holiday }); if (!b) continue; G.push({ sp, game, start: e.date, t, ev: { e, c, A, H }, ...b, best3: best3.has(`${sp}|${game}`), open: st === 'pre' && (now == null || t - now > lead) }); }
-  G.sort((x, y) => y.score - x.score || x.t - y.t); return G.filter(g => !g.best3 && g.open).slice(0, holiday ? Math.max(max, 12) : max).concat(G.filter(g => g.best3 || !g.open)); }
+  G.sort((x, y) => y.score - x.score || x.t - y.t); const cap = holiday ? Math.max(max, 12) : max; if (whole) return G.filter(g => !g.best3).slice(0, cap);   /* the day's list, the same at 9 AM and 9 PM: a game that has started keeps its seat */
+  return G.filter(g => !g.best3 && g.open).slice(0, cap).concat(G.filter(g => g.best3 || !g.open)); }
 /* uneven post times through the day: each in its own stretch between `from` and its deadline (40 minutes before its start), never two
    within `gap`, and not in game order. The same day and games always give the same times, so every run agrees. */
 export function spread(games, { d, from, gap = 25 * 60e3, lead = 40 * 60e3 } = {}) { const G = games.map(g => ({ ...g, due: g.t - lead })).filter(g => g.due > from).sort((a, b) => a.due - b.due), n = G.length; if (!n) return [];
