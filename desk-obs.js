@@ -251,7 +251,8 @@ async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{si
         /* the same gut calls, read once more with the cap's start date out of reach, then put back (one synchronous slice): held back =
            official without the cap, not official with it */
         if(cap.length&&W){const had=Object.prototype.hasOwnProperty.call(W,'__GUT_FROM__'),prev=W.__GUT_FROM__;
-          try{W.__GUT_FROM__='2099-12-31';cap.forEach(g=>{try{g.u=coachOk(g.x);g.wo=obsDay(g.x.date)>=f62&&!!isOfficial(g.x);}catch(e){g.u=null;g.wo=false;}gut.push(g);});}
+          try{W.__GUT_FROM__='2099-12-31';cap.forEach(g=>{const er=typeof earnOn==='function'&&earnOn(obsDay(g.x.date));   /* (from EARN_FROM: against its gut number with no record behind it) */
+              try{if(er)W.__NO_STANDARD__=true;g.u=coachOk(g.x);g.wo=obsDay(g.x.date)>=f62&&!!isOfficial(g.x);}catch(e){g.u=null;g.wo=false;}finally{if(er)delete W.__NO_STANDARD__;}gut.push(g);});}
           finally{if(had)W.__GUT_FROM__=prev;else{try{delete W.__GUT_FROM__;}catch(e){W.__GUT_FROM__=undefined;}}}}}
       const held=[];gut.forEach(({x,c,u,o,wo})=>{if(wo&&!o)held.push({...obsRow(x,c,'gut'),gut:u,honest:c,bar:obsGutBar({market:x.market==='moneyline'?'ml':x.market,voice:x.voice})});});
       /* the 62 floor governs the bar and the born heirs (wbOffOk reads the same confFloorFor); the other doors have rules of their own */
@@ -437,7 +438,7 @@ function obsBarHtml2(B,D){const d=D.d;const M=B.M;
   if(!M)return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,'measuring…',D.now)}<p class="obWhat">From the Dec 1 card a pick is official when its number is 62% or higher, in every sport and market.</p><div class="obWait"><i></i> Reading every official pick since Dec 1…</div></section>`;
   const mx=Math.max(1,...M.days.map(x=>x.n)),wt=M.wait.reduce((s,x)=>s+x.n,0);
   return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,`${M.off} official picks since ${obsShort(M.from)}`,D.now)}
-  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (after the honest standard, and for gut calls the cap), a born heir's own measured chance. From Dec 12 that number is the market's own no-vig chance for the side (your call, Dec 11), and the card shows it, so what a pick claims is what the price says. This reads whether those picks hit what they claimed, and whether the 62–70 band is paying; the light judges the picks since the switch.</p>
+  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (${typeof earnOn==='function'&&earnOn(d)?'earned by its own record: no cap since '+obsShort(earnFrom()):'after the honest standard, and for gut calls the cap'}), a born heir's own measured chance. From Dec 12 that number is the market's own no-vig chance for the side (your call, Dec 11), and the card shows it, so what a pick claims is what the price says. This reads whether those picks hit what they claimed, and whether the 62–70 band is paying; the light judges the picks since the switch.</p>
   ${M.mktFrom&&M.mktN?`<p class="obNote">Since ${obsShort(M.mktFrom)}, on the market's number: ${M.mkt.w}–${M.mkt.l}${M.mkt.pu?`–${M.mkt.pu}`:''}, ${obsSgn(M.mkt.u)}u, ${obsPct(M.mkt.say)} claimed → ${obsPct(M.mkt.hit)} hit (${M.mktN} pick${M.mktN===1?'':'s'}).</p>`:''}
   <div class="obStats"><div><b>${M.all.w}–${M.all.l}${M.all.pu?`–${M.all.pu}`:''}</b><small>${M.f62n} picks at the 62% floor since ${obsShort(M.from)}</small></div><div><b class="${M.all.u>=0?'up':'dn'}">${obsSgn(M.all.u)}u</b><small>at their prices</small></div><div><b>${obsPct(M.all.say)} → ${obsPct(M.all.hit)}</b><small>claimed → hit</small></div></div>
   <div class="obDays">${M.days.map(x=>`<div title="${obsShort(x.d)}: ${x.n} at the floor (${x.b62} between 62% and 70%) · ${x.w}–${x.l}, ${obsSgn(x.u)}u${x.wait?` · ${x.wait} still waiting on a result`:''}"><span class="t" style="height:${(x.n-x.b62)/mx*100}%"></span><span class="b" style="height:${x.b62/mx*100}%"></span><em>${obsShort(x.d).replace(/^[A-Za-z]+ /,'')}</em><small${x.wait?' class="wt"':''}>${x.n?x.n:''}${x.wait?'*':''}</small></div>`).join('')}</div>
@@ -449,7 +450,7 @@ function obsBarHtml2(B,D){const d=D.d;const M=B.M;
     :M.today.off.length?`<p>${M.today.off.length} official pick${M.today.off.length>1?'s':''} today, none through the 62% floor.</p>`:'<p>No official picks yet today.</p>')}
   ${obsRules('bar','The rule',[`From the Dec 1 card: official at 62% or higher, in every sport and market, with no step-down. Nov 30 and earlier keep the floors they were graded under.`,
     `Under 70% a pick must also be priced ${typeof CONF_PAY_MIN!=='undefined'?CONF_PAY_MIN:-150} or longer and be worth its price.`,
-    `A founder's number is its honest number: its confidence capped at what its record backs and, for gut calls, the gut cap. A born heir's number is its own measured chance (it skips the Coach's scaling), held to the same 62% floor.`,
+    `A founder's number is its honest number: ${typeof earnOn==='function'&&earnOn(d)?'its confidence moved up or down by its own record in that sport, bet, price and with that team':'its confidence capped at what its record backs and, for gut calls, the gut cap'}. A born heir's number is its own measured chance (it skips the Coach's scaling), held to the same 62% floor.`,
     `Some doors have rules of their own and aren't counted in the bar's record: gut calls (75% on a moneyline, 70% on a side or total), the Brain's value rule, the Sim at 80%, the Underdog Spotter's price edge, counter-punches. The table shows every door.`,
     `The light: 🟢 the floor's picks are in profit and hitting within 4 points of what they claim, with the 62–70 band not losing · 🟡 short of that · 🔴 hitting 8+ points under their claim on 40+ graded, or the 62–70 band down 5+ units on 25+ graded · ⚪ under 15 graded.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'bar',d)}</div></section>`;}
@@ -463,7 +464,7 @@ function obsGutHtml(Gt,D){const d=D.d;const M=Gt.M;
   ${M.heldBy.length?`<div class="obH">Held back, by character</div><table class="obT"><tr><th>Character</th><th>Held</th><th>Went</th><th>If played</th></tr>${M.heldBy.map(r=>`<tr><td>${obsEsc(r.name)}</td><td>${r.n}</td><td>${r.w}–${r.l}${r.pu?`–${r.pu}`:''}</td><td class="${r.u<=0?'up':'dn'}">${obsSgn(r.u)}u</td></tr>`).join('')}</table>`:''}
   ${obsToday2(M.today.held.length?`<p>The cap held ${M.today.held.length} gut call${M.today.held.length>1?'s':''} under the bar today:</p><ul class="obPicks">${M.today.held.slice(0,8).map(r=>`<li><b>${obsEsc(r.name)}</b> · ${obsEsc(r.pick||'')} ${obsEsc(obsPrice(r.price))} <span class="dim">gut ${obsPct(r.gut)} → honest ${obsPct(r.honest)}, needs ${obsPct(r.bar)}</span></li>`).join('')}</ul>`:'<p>No gut call hit the cap today.</p>')}
   ${obsRules('gut','The rule',[`The gut callers: ${['Coach','Trends','Pred','Most common','Dog'].map(obsName).join(', ')}. A gut call goes official at 75% on a moneyline (78% for ${obsName('Dog')}) or 70% on a side or a total.`,
-    `From Dec 1 the gut number is held to what that character's record backs, the same honest standard every pick plays to, and never below the call's own read.`,
+    `From Dec 1 the gut number is held to what that character's record backs, the same honest standard every pick plays to, and never below the call's own read.${typeof earnOn==='function'&&earnOn(d)?` From ${obsShort(earnFrom())} nothing is cut: the gut number is moved by the character's own record like every other, so a held-back call is one its record didn't earn.`:''}`,
     `Held back = the gut number cleared the bar, the honest number didn't, and nothing else kept it off (price, timing).`,
     `The light reads the held-back calls: 🟢 they lost money (the cap kept it) · 🟡 about even · 🔴 they'd have won 2+ units · ⚪ under 8 graded.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'gut',d)}</div></section>`;}
@@ -790,6 +791,7 @@ const RUN_LIST=[
   ['Market check','mkcTick',()=>typeof MKC_KEY!=='undefined'?MKC_KEY:'d4.mkc'],
   ['Power tier','ptrTick',()=>typeof PTR_KEY!=='undefined'?PTR_KEY:'d4.ptier'],
   ['History read','hrdTick',()=>typeof HRD_KEY!=='undefined'?HRD_KEY:'d4.hrd'],
+  ['Earned confidence','earnTick',()=>typeof EARN_KEY!=='undefined'?EARN_KEY:'d4.earn'],
   ['Context check','cchTick',()=>typeof CCH_KEY!=='undefined'?CCH_KEY:'d4.ctx'],
   ['Strategy research','stgTick',()=>typeof STG_KEY!=='undefined'?STG_KEY:'d4.clvb'],
   ['Checkpoints','gtTick',()=>typeof GT_KEY!=='undefined'?GT_KEY:'d4.gate'],
