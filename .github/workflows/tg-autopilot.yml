@@ -98,6 +98,7 @@ jobs:
           VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}         # the same switches as the daily video: pin a track, "random", or "off" for no music
           VIDEO_SFX: ${{ vars.VIDEO_SFX }}             # "off" drops the machine sounds
           BIG_GAMES: ${{ vars.BIG_GAMES || 'on' }}    # Dec 25 · posts the big-game breakdowns through the day: 'on', or nothing
+          EARLY_READS: ${{ vars.EARLY_READS }}           # Dec 25 · Best 3 videos (and their picks) go out through the day; "off" puts them back at 30 minutes before the game
           CLOCK: ${{ vars.CLOCK }}                     # Dec 25 · the robots start each other on time (autopilot/clock.mjs) — "off" leaves it to GitHub's schedule
           READS: ${{ vars.READS }}                     # Dec 24 · the narrated Best 3 reads at each unlock, with Facebook and Instagram Stories (reads-video.yml makes them) — "off" stops them
       # Dec 25 · a run that hangs or breaks used to end the chain until GitHub's schedule woke it (4 hours on Christmas). Now the next run starts anyway.

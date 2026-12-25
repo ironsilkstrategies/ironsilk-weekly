@@ -81,7 +81,7 @@ export function hookOf(card) {
 const subOf = card => { const g = graded(card);
   if (card.sub) return txt(card.sub);
   if (card.big && card.big.value) return `${txt(card.big.value)} ${txt(card.big.label || '')}`.trim();
-  return g.length ? 'Every pick graded at the final. Every result posted.' : 'Free picks unlock 30 minutes before each game.'; };
+  return g.length ? 'Every pick graded at the final. Every result posted.' : 'Free picks unlock at least 30 minutes before each game.'; };
 /* the proof tiles: three numbers that are already on the card, and the SRO's status rows */
 export function proofOf(card) { const g = graded(card), rows = card.rows || [], tiles = [];
   if (g.length) { const t = tally(g); tiles.push({ v: rec(t), l: g.length === rows.length ? 'on the card' : 'graded so far' });
@@ -228,15 +228,15 @@ function phone(src, w, rot) { const hh = Math.round(w * 1992 / 1170), r = Math.r
 function partClose(t, P) { const a = P.at.close, out = [], [s1, s2] = P.shots, pA = E.expo(prog(t, a + 0.15, 0.8)), pB = E.expo(prog(t, a + 0.35, 0.8)), drift = 10 * Math.sin((t - a) * 0.9);
   out.push(at(596, 240 + drift, { opacity: clamp(pA * 2), transform: tf(420 * (1 - pA), 0) }, phone(A.shots[s1], 300, -8)));
   out.push(at(762, 452 - drift, { opacity: clamp(pB * 2), transform: tf(460 * (1 - pB), 0) }, phone(A.shots[s2], 300, 7)));
-  out.push(at(64, 196, rise(t, a + 0.1, { dy: -16 }), mono('THE WHOLE CARD · EVERY NIGHT', 24, S.gold, 6)));
-  out.push(...stack(['WATCH IT.', 'TAIL IT.', 'BACK IT.'], t, a + 0.8, 0.3, 58, 270, 540, { max: 118 }).kids);
+  out.push(at(64, 196, rise(t, a + 0.1, { dy: -16 }), mono(P.ask ? P.ask.kicker : 'THE WHOLE CARD · EVERY NIGHT', 24, S.gold, 6)));
+  out.push(...stack(P.ask ? P.ask.hook : ['WATCH IT.', 'TAIL IT.', 'BACK IT.'], t, a + 0.8, 0.3, 58, 270, 540, { max: 118 }).kids);
   const py = 690, pp = E.back(prog(t, a + 1.9, 0.45)), glint = prog(t, a + 2.4, 0.9);
   if (t >= a + 1.9) out.push(at(64, py, { opacity: clamp(prog(t, a + 1.9, 0.2)), transform: tf(0, 0, lerp(0.6, 1, pp)), transformOrigin: '0% 50%' },
     h('div', { position: 'relative', overflow: 'hidden', borderRadius: 999, background: K.FOIL_X, padding: '24px 44px', alignItems: 'center' },
       h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 40, color: T.ink, letterSpacing: -0.5 }, K.APP_HOST),
       glint > 0 && glint < 1 ? at(Math.round(-160 + 760 * glint), -20, { width: 44, height: 140, background: 'rgba(255,255,255,0.32)', transform: 'rotate(18deg)' }) : null)));
-  out.push(at(64, py + 132, { width: 520, ...rise(t, a + 2.3, { dy: 18 }) }, h('div', { fontFamily: SANS, fontSize: 32, lineHeight: 1.35, color: S.soft }, 'Free picks with an account. Every result posted, win or lose.')));
-  out.push(at(64, 1080, { width: W - 128, justifyContent: 'center', ...rise(t, a + 2.8, { dy: 14 }) }, mono('NO PROMISES. NO POLITICS. JUST PRESSURE.', 25, S.gold, 5)));
+  out.push(at(64, py + 132, { width: 520, ...rise(t, a + 2.3, { dy: 18 }) }, h('div', { fontFamily: SANS, fontSize: 32, lineHeight: 1.35, color: S.soft }, P.ask ? P.ask.sub : 'Free picks with an account. Every result posted, win or lose.')));
+  if (!P.ask) out.push(at(64, 1080, { width: W - 128, justifyContent: 'center', ...rise(t, a + 2.8, { dy: 14 }) }, mono('NO PROMISES. NO POLITICS. JUST PRESSURE.', 25, S.gold, 5)));
   return out; }
 
 /* ── the Story's own bands (tall only): above the scene a live strip, below it a moving ticker and the address. Facebook's

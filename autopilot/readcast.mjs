@@ -33,6 +33,7 @@ import * as Nr from './narrators.mjs';
 import * as Mo from './mouth.mjs';
 import * as Fl from '../desk/floors.js';
 import { gameScript } from './gameread.mjs';
+import { FOLLOW } from './lead.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const { W, H, FPS, S } = Bc, { h, img, at, hexA, L: T } = K, { E, prog, rise, slam, mono, tf, clamp, lerp, cut, fitW, up } = Bc;
@@ -49,9 +50,9 @@ export const spokenPrice = p => { const n = +p; if (!isFinite(n) || !n) return '
 export const shownPrice = p => { const n = +p; if (!isFinite(n) || !n) return ''; return n < 0 ? `−${Math.abs(n)}` : `+${n}`; };
 const teamOf = (r, ab) => (r.away && r.away.ab === ab) ? r.away : (r.home && r.home.ab === ab) ? r.home : null;
 /* "Under 225.5" → the under 225 and a half; "MIN -5.5" → the Timberwolves minus 5 and a half; "ORST ML" → Oregon State to win */
-export function pickWords(r) { const p = String(r.pick || '').trim(); let m; if (r.mode === 'game') return { say: '', show: '', side: null };   /* Dec 25 · a breakdown has no pick; the home side's narrator reads it */
+export function pickWords(r) { const p = String(r.pick || '').trim(); let m; if (!p) return { say: '', show: '', side: null };   /* a game the desk passes on: the home side's narrator reads it */
   if ((m = p.match(/^(over|under)\s+(\d+(?:\.\d+)?)/i))) return { say: `the ${m[1].toLowerCase()}, ${half(m[2])}`, show: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}`, side: null, total: true };
-  if ((m = p.match(/^([A-Z0-9&.]{2,6})\s+ML\b/i))) { const t = teamOf(r, m[1].toUpperCase()); return { say: `${t ? t.name : m[1]} to win it outright`, show: `${m[1].toUpperCase()} to win`, side: t === r.home ? 'h' : 'a' }; }
+  if ((m = p.match(/^([A-Z0-9&.]{2,6})\s+ML\b/i))) { const t = teamOf(r, m[1].toUpperCase()); return { say: `${t ? t.name : m[1]} to win${r.mode === 'game' ? '' : ' it outright'}`, show: `${m[1].toUpperCase()} to win`, side: t === r.home ? 'h' : 'a' }; }
   if ((m = p.match(/^([A-Z0-9&.]{2,6})\s+([+-]\d+(?:\.\d+)?)/i))) { const t = teamOf(r, m[1].toUpperCase()); return { say: `${t ? t.name : m[1]}, ${spokenLine(m[2])}`, show: `${m[1].toUpperCase()} ${m[2].replace('-', '−')}`, side: t === r.home ? 'h' : 'a' }; }
   return { say: p, show: p, side: null }; }
 const ctTime = iso => { const t = Date.parse(iso || ''); if (!isFinite(t)) return null; const f = o => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', ...o }).format(new Date(t));
@@ -72,7 +73,7 @@ const capFirst = x => String(x).replace(/^\s*([a-z])/, (m, c) => c.toUpperCase()
 const pickQ = (k, i) => Q[k][i % Q[k].length];
 const ASK = { speed: 1.0, lift: 4.5, gap: 0.5 }, ANS = { speed: 1.06, gap: 0.2 }, HIT = { speed: 1.04, gap: 0.26 };
 const line = (k, parts, extra = {}) => ({ k, ...extra, parts: parts.filter(p => p && p.text), say: parts.filter(p => p && p.text).map(p => p.text).join(' ') });
-export function script(r, i, n) { if (r.mode === 'game') return gameScript(r, { ASK, ANS, HIT, line, sentence, list, ctTime });
+export function script(r, i, n) { if (r.mode === 'game') return gameScript(r, { ASK, ANS, HIT, line, sentence, list, ctTime, pickWords, spokenPrice });
   const pw = pickWords(r), tm = ctTime(r.start), out = [], outs = [...(r.out?.a || []).map(x => ({ ...x, s: 'a' })), ...(r.out?.h || []).map(x => ({ ...x, s: 'h' }))];
   out.push(line('open', [{ ...HIT, text: `${r.away.name} at ${r.home.name}!` }, { ...ANS, text: sentence(`${r.venue ? `${r.venue}, ` : ''}${tm ? `${tm.hm} Central` : 'tonight'}`) }]));
   const who = (r.chars || []).slice(0, 2), pr = spokenPrice(r.price), pct = r.p ? Math.round(r.p * 100) : null, cq = pickQ('call', i);
@@ -85,7 +86,9 @@ export function script(r, i, n) { if (r.mode === 'game') return gameScript(r, { 
   else out.push(line('out', [{ ...ASK, text: pickQ('none', i) }, { ...HIT, text: 'Nope. Both sides at full strength.' }]));
   if (r.how) out.push(line('how', [{ ...ASK, text: pickQ('how', i) }, { ...ANS, text: sentence(r.how) }]));
   /* the first reason is read aloud; both are on screen */
-  if ((r.why || []).length) out.push(line('why', [{ ...ASK, text: pickQ('why', i) }, { ...ANS, text: sentence(r.why[0]) }, { ...HIT, text: i === n - 1 ? 'That\'s the read!' : 'Next one!' }], { j: 0 }));
+  if ((r.why || []).length) out.push(line('why', [{ ...ASK, text: pickQ('why', i) }, { ...ANS, text: sentence(r.why[0]) }, i === n - 1 ? null : { ...HIT, text: 'Next one!' }], { j: 0 }));
+  /* Dec 25 (Chris: "We just want to let them know to follow our socials and subscribe to the app"): every video ends on that */
+  if (i === n - 1) out.push(line('follow', [{ ...HIT, text: FOLLOW.say[0] }, { ...ANS, text: FOLLOW.say[1] }]));
   return out; }
 
 /* ── the voice: one Kokoro run for the whole video ── */
@@ -109,11 +112,13 @@ export function plan(spec, lens) { const reads = (spec.reads || []).slice(0, MAX
   let t = PACE.call, q = 0;
   reads.forEach((r, i) => { const segs = script(r, i, reads.length).map(s => { const secs = lens ? (lens[q++] || 0) : 0;
       const est = Math.max(1.2, s.say.split(/\s+/).length / (PACE.wpm / 60)); return { ...s, secs: secs || est }; });
-    const st = t; let c = st + PACE.lead; segs.forEach(s => { s.t = c; s.hold = Math.max(PACE.minSeg, s.secs + PACE.gap); c += s.hold; });
+    const st = t; let c = st + PACE.lead; segs.filter(s => s.k !== 'follow').forEach(s => { s.t = c; s.hold = Math.max(PACE.minSeg, s.secs + PACE.gap); c += s.hold; });
     t = c + PACE.tail; R.push({ r, i, t: st, end: t, segs, pw: pickWords(r), tm: ctTime(r.start), m: castOf(r) }); });
-  const total = +(t + PACE.close).toFixed(2);
+  /* the ask is said over the close, by the last narrator */
+  const ask = R.length ? R[R.length - 1].segs.find(s => s.k === 'follow') : null; if (ask) { ask.t = t + 0.45; ask.hold = ask.secs + 0.9; }
+  const total = +(t + Math.max(PACE.close, ask ? ask.secs + 1.3 : 0)).toFixed(2);
   return { reads: R, at: { ...at0, close: t }, total, hook: spec.hook || ['TONIGHT\'S', `BEST ${reads.length}.`, 'THE READS.'],
-    sub: spec.sub || 'Who, what, when, where and why, for every pick.', rows: [], more: 0, shots: ['cotd', 'backing'], kicker: spec.kicker || 'The reads' }; }
+    sub: spec.sub || 'Who, what, when, where and why, for every pick.', rows: [], more: 0, shots: ['cotd', 'backing'], ask: ask ? { hook: FOLLOW.hook, kicker: 'EVERY GAME  ·  EVERY DAY', sub: FOLLOW.where } : null, kicker: spec.kicker || 'The reads' }; }
 export function cuesOf(P) { const out = [{ t: 0, kind: 'boot', d: 0.6 }, { t: 0.05, kind: 'type', d: 0.5 }];
   P.hook.forEach((_, i) => out.push({ t: Math.max(0.02, -0.22 + i * 0.4 + 0.1), kind: 'stamp', d: 0.3, small: i < P.hook.length - 1, p: 0.3 + i * 0.2 }));
   for (const R of P.reads) { out.push({ t: R.t - 0.2, kind: 'sweep', d: 0.5 }, { t: R.t + 0.3, kind: 'servo', d: 0.45, p: 0.4 });
@@ -202,25 +207,24 @@ function gameStage(t, r, segs, sp, pj, sy) { const kids = [], at0 = k => (segs.f
     kids.push(at(Math.round(Math.max(20, Math.min(W - w - 20, x - w / 2))), Math.round(y - 92 + 5 * Math.sin(t * 1.8 + i * 2)), { width: w, height: 128, borderRadius: 24, background: 'rgba(10,14,19,0.86)', border: `3px solid ${S.gold}`, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: clamp(p * 2) * fade('out'), transform: tf(0, 40 * (1 - E.back(p)), lerp(0.6, 1, E.back(p))), boxShadow: '0 14px 0 rgba(0,0,0,0.35)' },
       mono(up(T.name), 19, S.gold, 4), h('div', { marginTop: 4, fontFamily: DISP, fontWeight: 900, fontSize: 60, lineHeight: 1, letterSpacing: -1, color: S.white }, rec))); });
   /* the two stars, gold pins, while it says where the game swings */
-  if (on('swing', 'num')) ['a', 'h'].forEach((sd, i) => { const st = r.stars && r.stars[sd]; if (!st) return; const [u, v] = sp[sd][2], [x, y] = pj(u, v, 0); kids.push(pinAt(x, y, lastName(st.n), st.lab, '#A97A1F', prog(t, at0('swing') + 0.6 + i * 0.5, 0.45), t)); });
-  /* the number, over the floor in gold */
-  const ls = lineShow(r.line); if (ls && on('num')) { const p = prog(t, at0('num'), 0.5), bw = Math.max(320, ls.length * 26 + 70); kids.push(at(Math.round((W - bw) / 2), sy - 6 + Math.round(5 * Math.sin(t * 1.7)), { width: bw, height: 72, borderRadius: 36, background: K.FOIL_X, alignItems: 'center', justifyContent: 'center', border: `3px solid ${S.bg}`, opacity: clamp(p * 2), transform: tf(0, -30 * (1 - E.back(p)), lerp(0.5, 1, E.back(p))), boxShadow: '0 14px 0 rgba(0,0,0,0.35)' },
-    h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 38, color: T.ink, letterSpacing: -0.5 }, ls))); }
+  if (on('why')) ['a', 'h'].forEach((sd, i) => { const st = r.stars && r.stars[sd]; if (!st) return; const [u, v] = sp[sd][sd === 'a' ? 2 : 0], [x, y] = pj(u, v, 0); kids.push(pinAt(x, y, lastName(st.n), st.lab, '#A97A1F', prog(t, at0('why') + 0.6 + i * 0.5, 0.45), t)); });
   return kids; }
 function gamePanel(t, r, segs, k, saw, y0, py, tw) { const out = [], s0 = kk => segs.find(s => s.k === kk).t, big = (x, y, w, txt, fs, col, st) => at(x, y, { width: w, ...st }, h('div', { fontFamily: SANS, fontWeight: 600, fontSize: fs, lineHeight: 1.24, color: col }, txt));
-  if (saw('open')) { const o = s0('open'), ls = lineShow(r.line); out.push(tile(64, y0 + 72, tw, 62, 'WATCH ON', (r.tv || []).join(' · ') || 'CHECK LISTINGS', prog(t, o + 0.8, 0.45), false), tile(64 + tw + 16, y0 + 72, tw, 62, 'THE LINE', ls || 'NOT POSTED YET', prog(t, o + 1.1, 0.45), k === 'num')); }
+  if (saw('open') && !saw('what')) { const o = s0('open'), ls = lineShow(r.line); out.push(tile(64, y0 + 72, tw, 62, 'WATCH ON', (r.tv || []).join(' · ') || 'CHECK LISTINGS', prog(t, o + 0.8, 0.45), false), tile(64 + tw + 16, y0 + 72, tw, 62, 'THE LINE', ls || 'NOT POSTED YET', prog(t, o + 1.1, 0.45), false)); }
   if (k === 'tape') { const a = s0('tape'); out.push(at(64, py, rise(t, a, { dy: 12 }), mono('HOW THEY WALK IN', 18, S.green, 5)));
     [[r.away, 'road', 'ROAD'], [r.home, 'home', 'HOME']].forEach(([T, wk, wl], j) => { const f = T.f || {}, u = r.sp === 'nhl' ? 1 : 0, bits = [f.streak ? (/^[WL]\d/.test(f.streak) ? `${f.streak[0] === 'W' ? 'WON' : 'LOST'} ${f.streak.slice(1)}` : f.streak) : null, f.l10 ? `${f.l10} LAST 10` : null, f[wk] ? `${f[wk]} ${wl}` : null, f.pf != null ? `${f.pf.toFixed(u)} SCORED` : null, f.pa != null ? `${f.pa.toFixed(u)} ALLOWED` : null].filter(Boolean);
       out.push(at(64, py + 32 + j * 56, { width: W - 128, height: 48, borderRadius: 14, background: S.tile, border: `2px solid ${S.line}`, alignItems: 'center', padding: '0 18px', ...rise(t, a + 0.2 + j * 0.35, { dx: -40, dy: 0 }) },
         h('div', { width: 92, fontFamily: DISP, fontWeight: 900, fontSize: 28, color: S.gold }, T.ab), h('div', { flex: 1, fontFamily: MONO, fontWeight: 600, fontSize: bits.join(' · ').length > 58 ? 17 : 20, letterSpacing: 0.4, color: S.white, whiteSpace: 'nowrap' }, bits.join(' · ')))); }); }
-  if (k === 'swing') { const a = s0('swing'), st = r.stars || {}, L = [...(r.swing || []).map(s => s.show), st.a && st.h ? `${up(lastName(st.a.n))} ${st.a.lab}  ·  ${up(lastName(st.h.n))} ${st.h.lab}` : null].filter(Boolean); out.push(at(64, py, rise(t, a, { dy: 12 }), mono('WHERE IT SWINGS', 18, S.green, 5)));
-    L.slice(0, 2).forEach((w, j) => out.push(at(64, py + 32 + j * 56, { width: W - 128, height: 48, borderRadius: 14, background: S.tile, border: `2px solid ${S.line}`, alignItems: 'center', padding: '0 18px', ...rise(t, a + 0.3 + j * 0.9, { dx: -40, dy: 0 }) }, h('div', { width: 14, height: 14, borderRadius: 7, background: S.green, marginRight: 16 }), h('div', { fontFamily: SANS, fontWeight: 600, fontSize: fitW(w, W - 210, 27, 18, 0.6), color: S.white, whiteSpace: 'nowrap' }, w)))); }
-  if (k === 'desk') { const a = s0('desk'); out.push(at(64, py, rise(t, a, { dy: 12 }), mono('WHO KNOWS THESE TEAMS', 18, S.gold, 5)));
-    r.desk.slice(0, 2).forEach((d, j) => { const T = d.sd === 'a' ? r.away : r.home; out.push(at(64, py + 32 + j * 56, { width: W - 128, height: 48, borderRadius: 14, background: S.tile, border: `2px solid ${S.line}`, alignItems: 'center', justifyContent: 'space-between', padding: '0 18px', ...rise(t, a + 0.3 + j * 0.9, { dx: -40, dy: 0 }) },
-      h('div', { alignItems: 'center' }, h('div', { width: 16, height: 16, borderRadius: 8, background: d.color, marginRight: 14 }), h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 27, color: S.white }, d.who)),
-      h('div', { alignItems: 'center' }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 30, color: S.gold, marginRight: 14 }, `${d.w}-${d.l}`), mono(`ON ${up(T.name)} GAMES`, 17, S.soft, 2)))); }); }
-  if (k === 'num') { const a = s0('num'), p = prog(t, a + 0.3, 0.45); out.push(at(64, py + 14, { width: W - 128, height: 118, borderRadius: 24, background: 'rgba(242,201,76,0.12)', border: `2px solid ${S.gold2}`, alignItems: 'center', padding: '0 34px', opacity: clamp(p * 2), transform: tf(0, 24 * (1 - E.expo(p))) },
-      K.padlock(44, S.gold), h('div', { marginLeft: 30, flexDirection: 'column' }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 36, color: S.white, letterSpacing: -0.5 }, r.sealed ? 'OUR CALLS ARE SEALED' : 'THAT\'S THE BREAKDOWN'), h('div', { marginTop: 6, fontFamily: SANS, fontWeight: 600, fontSize: 25, color: S.gold }, r.sealed ? `They open at ${ctTime(new Date(r.opens).toISOString()).hm} Central · ${K.APP_HOST}` : K.APP_HOST)))); }
+  const row = (j, t0, kids) => at(64, py + 32 + j * 56, { width: W - 128, height: 48, borderRadius: 14, background: S.tile, border: `2px solid ${S.line}`, alignItems: 'center', justifyContent: 'space-between', padding: '0 18px', ...rise(t, t0, { dx: -40, dy: 0 }) }, ...kids);
+  /* the read: official or a lean, and whose book stands behind it */
+  if (k === 'what') { const a = s0('what'), L = r.lead, P2 = L ? [[L.who, L.color, r.rec], L.also ? [L.also.who, L.also.color, r.rec2] : null].filter(x => x && x[0] && x[2]) : [];
+    out.push(at(64, py, rise(t, a, { dy: 12 }), mono(!L ? 'THE DESK PASSES' : L.best ? 'BEST 3 PICK' : L.off ? 'OFFICIAL PICK' : 'A LEAN, NOT AN OFFICIAL PICK', 18, L && L.off ? S.green : S.gold, 5)));
+    P2.forEach(([who, col, rec], j) => { const on = up(rec.on); out.push(row(j, a + 0.5 + j * 0.9, [h('div', { alignItems: 'center' }, h('div', { width: 16, height: 16, borderRadius: 8, background: col, marginRight: 14 }), h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 26, color: S.white, whiteSpace: 'nowrap' }, who)),
+      h('div', { alignItems: 'center' }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 30, color: S.gold, marginRight: 14 }, rec.show), h('div', { fontFamily: MONO, fontWeight: 600, fontSize: fitW(on, 470, 18, 12, 0.72), letterSpacing: 1, color: S.soft, whiteSpace: 'nowrap' }, on))])); });
+    if (!P2.length) out.push(row(0, a + 0.5, [h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 25, color: S.white }, L ? 'Nobody here has a winning record on it.' : 'Nobody here with a winning record likes a side.')])); }
+  if (k === 'why') { const a = s0('why'), Z = r.lead ? [...(r.whys || []).slice(0, r.trim >= 3 ? 1 : 2).map(w => w.show), r.score ? `${up(r.lead.who)}'S FINAL  ·  ${r.score.show}` : null].filter(Boolean) : (r.swing || []).map(w => w.show);
+    out.push(at(64, py, rise(t, a, { dy: 12 }), mono('WHY', 18, S.green, 5))); const sm = Z.length > 2, hh = sm ? 36 : 48, st = sm ? 41 : 56;
+    Z.slice(0, 3).forEach((w, j) => out.push(at(64, py + 28 + j * st, { width: W - 128, height: hh, borderRadius: 12, background: S.tile, border: `2px solid ${S.line}`, alignItems: 'center', padding: '0 18px', ...rise(t, a + 0.3 + j * 0.9, { dx: -40, dy: 0 }) }, h('div', { width: 12, height: 12, borderRadius: 6, background: S.green, marginRight: 16 }), h('div', { fontFamily: SANS, fontWeight: 600, fontSize: fitW(w, W - 210, sm ? 23 : 27, 16, 0.6), color: S.white, whiteSpace: 'nowrap' }, w)))); }
   return out; }
 
 /* ── one read's frame ── */
@@ -258,7 +262,7 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const seg = [...segs].reverse().find(s => t >= s.t - 0.05) || null, k = seg ? seg.k : 'pre', saw = kk => segs.some(s => s.k === kk && t >= s.t - 0.05);
   const pw = R.pw, tm = R.tm, n = P.reads.length, G = r.mode === 'game';
   /* the heading */
-  out.push(at(64, 162, rise(t, a + 0.05, { dy: -16 }), mono(G ? ['THE BREAKDOWN', r.holiday ? up(r.holiday) : null, LEAGUE_LAB[r.sp] || up(r.sp)].filter(Boolean).join('  ·  ') : `READ ${R.i + 1} OF ${n}  ·  ${up(r.kind || 'Best 3')}  ·  ${up(r.sp)}`, 24, S.gold, 6)));
+  out.push(at(64, 162, rise(t, a + 0.05, { dy: -16 }), mono(G ? ['THE LEAD READ', r.holiday ? up(r.holiday) : null, LEAGUE_LAB[r.sp] || up(r.sp)].filter(Boolean).join('  ·  ') : `READ ${R.i + 1} OF ${n}  ·  ${up(r.kind || 'Best 3')}  ·  ${up(r.sp)}`, 24, S.gold, 6)));
   const mt = `${up(r.away.name)} AT ${up(r.home.name)}`;
   out.push(at(64, 198, { width: W - 128, ...rise(t, a + 0.12, { dy: 22 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(mt, W - 128, 66, 34, 0.72), lineHeight: 1, letterSpacing: -1.5, color: S.white, whiteSpace: 'nowrap' }, mt)));
   /* the stage, pushing in */
@@ -270,12 +274,14 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const pj = (u, v, z) => { const [x, y] = st.proj(u, v, z); return [ox + x * zoom, oy + y * zoom]; };
   /* the pick's side glows, its words float over it in gold */
   const sp = st.spots, side = pw.side, mid = side === 'a' ? [sp.len * 0.18, sp.mid[1]] : side === 'h' ? [sp.len * 0.82, sp.mid[1]] : sp.mid;
-  if (saw('what')) { const s0 = segs.find(s => s.k === 'what').t, p = prog(t, s0, 0.5), [gx, gy] = pj(mid[0], mid[1], 0), lab = `${pw.show}${r.price ? '  ' + shownPrice(r.price) : ''}`, bw = Math.max(300, lab.length * 28 + 70);
+  if (saw('what') && pw.show) { const s0 = segs.find(s => s.k === 'what').t, p = prog(t, s0, 0.5), [gx, gy] = pj(mid[0], mid[1], 0), lab = `${pw.show}${r.price ? '  ' + shownPrice(r.price) : ''}`, bw = Math.max(300, lab.length * 28 + 70);
+    /* a breakdown's plates and pins need the same air: the pick steps aside for them and comes back for the why */
+    const clr = G ? (x => { const f = kk => segs.find(z => z.k === kk), o = f('tape') || f('out'), w = f('why'); return o ? Math.max(1 - prog(t, o.t, 0.25), w ? prog(t, w.t, 0.4) : 0) : 1; })() : 1;
     kids.push(at(Math.round(gx - 230), Math.round(gy - 70), { width: 460, height: 150, borderRadius: 75, background: 'radial-gradient(ellipse, rgba(242,201,76,0.6) 0%, rgba(242,201,76,0) 70%)', opacity: clamp(p) * (0.65 + 0.35 * Math.sin(t * 3)) }));
-    kids.push(at(Math.round((W - bw) / 2), sy - 6 + Math.round(5 * Math.sin(t * 1.7)), { width: bw, height: 72, borderRadius: 36, background: K.FOIL_X, alignItems: 'center', justifyContent: 'center', border: `3px solid ${S.bg}`, opacity: clamp(p * 2), transform: tf(0, -30 * (1 - E.back(p)), lerp(0.5, 1, E.back(p))), boxShadow: '0 14px 0 rgba(0,0,0,0.35)' },
+    kids.push(at(Math.round((W - bw) / 2), sy - 6 + Math.round(5 * Math.sin(t * 1.7)), { width: bw, height: 72, borderRadius: 36, background: K.FOIL_X, alignItems: 'center', justifyContent: 'center', border: `3px solid ${S.bg}`, opacity: clamp(p * 2) * clr, transform: tf(0, -30 * (1 - E.back(p)), lerp(0.5, 1, E.back(p))), boxShadow: '0 14px 0 rgba(0,0,0,0.35)' },
       h('div', { fontFamily: DISP, fontWeight: 900, fontSize: 38, color: T.ink, letterSpacing: -0.5 }, lab))); }
   /* who's out: red pins on their team's end */
-  if (saw('out') && !(G && saw('swing') && t > segs.find(s => s.k === 'swing').t + 0.2)) { const s0 = segs.find(s => s.k === 'out').t; ['a', 'h'].forEach(sd => { (r.out?.[sd] || []).slice(0, 2).forEach((x, j) => { const [u, v] = sp[sd][j], [px, py] = pj(u, v, 0);
+  if (saw('out') && !(G && saw('why') && t > segs.find(s => s.k === 'why').t + 0.2)) { const s0 = segs.find(s => s.k === 'out').t; ['a', 'h'].forEach(sd => { (r.out?.[sd] || []).slice(0, 2).forEach((x, j) => { const [u, v] = sp[sd][j], [px, py] = pj(u, v, 0);
       kids.push(pinAt(px, py, lastName(x.n), `${up(x.st || 'OUT')}${x.pos ? ' · ' + x.pos : ''}`, PIN_RED, prog(t, s0 + 0.25 + j * 0.22 + (sd === 'h' ? 0.5 : 0), 0.45), t)); }); }); }
   if (G) kids.push(...gameStage(t, r, segs, sp, pj, sy));
   out.push(...kids);
@@ -286,7 +292,7 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   if (R.m.photo) out.push(...hostCam(t, R, pose, mo, mp, my));
   else out.push(at(mx, my - 40 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
   /* Dec 25 (Chris: "we don't need captions"): no words under the narrator; its name on the call and its voice as a live waveform */
-  const cx = R.m.photo ? 252 : 300, ring = R.m.ring || S.gold, nm = R.m.photo ? up(R.m.name) : Mz.plate(R.m), team = pw.side === 'h' || G ? r.home.name : pw.side === 'a' ? r.away.name : '';
+  const cx = R.m.photo ? 252 : 300, ring = R.m.ring || S.gold, nm = R.m.photo ? up(R.m.name) : Mz.plate(R.m), team = pw.side === 'a' ? r.away.name : pw.side === 'h' || G ? r.home.name : '';
   out.push(at(cx, my + 10, { opacity: clamp(mp * 2), alignItems: 'center', ...rise(t, a + 0.45, { dx: 30, dy: 0 }) }, h('div', { width: 12, height: 12, borderRadius: 6, background: PIN_RED, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`ON THE CALL${team ? '  ·  ' + up(team) : ''}`, 17, S.gold, 4)));
   out.push(at(cx, my + 38, { width: W - cx - 48, ...rise(t, a + 0.5, { dx: 40, dy: 0 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(nm, W - cx - 48, 78, 40, 0.7), lineHeight: 1, letterSpacing: -1, color: S.white, whiteSpace: 'nowrap' }, nm)));
   const NB = 30, bw = Math.floor((W - cx - 48) / NB);
@@ -297,7 +303,7 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const y0 = 884, tw = (W - 128 - 16) / 2;
   const when = tm ? tm.show : 'TBA', where = [r.venue, r.city].filter(Boolean).join(' · ') || 'TBA';
   if (saw('open')) { const s0 = segs.find(s => s.k === 'open').t; out.push(tile(64, y0, tw, 62, 'WHEN', when, prog(t, s0 + 0.2, 0.45), k === 'open'), tile(64 + tw + 16, y0, tw, 62, 'WHERE', where, prog(t, s0 + 0.5, 0.45), k === 'open')); }
-  if (saw('what')) { const s0 = segs.find(s => s.k === 'what').t, who = (r.chars || []).slice(0, 2).join(' + ') + ((r.chars || []).length > 2 ? ` +${r.chars.length - 2}` : '');
+  if (saw('what') && pw.show) { const s0 = segs.find(s => s.k === 'what').t, who = (r.chars || []).slice(0, 2).join(' + ') + ((r.chars || []).length > 2 ? ` +${r.chars.length - 2}` : '');
     out.push(tile(64, y0 + 72, tw, 62, 'WHAT', `${pw.show}${r.price ? ' · ' + shownPrice(r.price) : ''}${r.p ? ' · ' + Math.round(r.p * 100) + '%' : ''}`, prog(t, s0 + 0.2, 0.45), k === 'what'),
       tile(64 + tw + 16, y0 + 72, tw, 62, 'WHO CALLED IT', who || 'THE DESK', prog(t, s0 + 0.5, 0.45), k === 'what')); }
   const py = y0 + 148;
@@ -324,13 +330,18 @@ function rail(t, P) { const parts = [['The call', 0], ...P.reads.map(R => [R.r.m
       h('div', { marginTop: 12, fontFamily: DISP, fontWeight: 900, fontSize: 30, color: on ? S.green : done ? S.gold : S.dim }, String(i + 1).padStart(2, '0')),
       h('div', { marginTop: 2, fontFamily: SANS, fontSize: 22, color: on ? S.white : S.mute }, l)); })); }
 
+/* the close: the broadcast's own, with the ask on it and the mascot still on camera, saying it */
+function closeFrame(t, P, AS) { const out = Bc.partClose(t, P), R = P.reads[P.reads.length - 1]; if (!P.ask || !R || !R.m.photo) return out; const pose = AS.poses[R.m.key], a = P.at.close, mo = AS.mouth(t), mp = E.back(prog(t, a + 0.1, 0.5)), my = 900, tm = R.pw.side === 'a' ? R.r.away : R.r.home;
+  out.push(...hostCam(t, { t: a, end: P.total, m: R.m }, pose, mo, mp, my), at(252, my + 62, { opacity: clamp(mp * 2), ...rise(t, a + 0.3, { dx: 30, dy: 0 }) }, mono(up(tm.name), 20, S.gold, 5)),
+    at(252, my + 96, { width: 520, ...rise(t, a + 0.35, { dx: 30, dy: 0 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(up(R.m.name), 520, 64, 34, 0.7), lineHeight: 1, letterSpacing: -1, color: S.white, whiteSpace: 'nowrap' }, up(R.m.name)))); return out; }
+
 /* ── one frame of the whole video ── */
 export function frameAt(t, P, AS, shape = 'tall') { const xf = PACE.xf, kids = [], A = AS.bc;
   const part = (s, e, fn) => { if (t < s - 0.01 || t > e + xf) return; const o = t > e ? 1 - prog(t, e, xf) : 1;
     kids.push(at(0, 0, { width: W, height: H, opacity: o, transform: `translate(0px, ${(-24 * prog(t, e, xf)).toFixed(1)}px)` }, ...fn())); };
   part(0, (P.reads[0] ? P.reads[0].t : P.at.close) - xf, () => Bc.partCall(t, P, { kicker: P.kicker }));
   for (const R of P.reads) part(R.t, R.end - xf, () => readFrame(t, P, R, AS));
-  part(P.at.close, P.total + 1, () => Bc.partClose(t, P));
+  part(P.at.close, P.total + 1, () => closeFrame(t, P, AS));
   kids.push(...Bc.header(t, P.day || ''), at(0, 0, { width: Math.round(W * clamp(t / P.total)), height: 7, background: `linear-gradient(90deg, ${S.gold2}, ${S.gold})` }), rail(t, P), Bc.legal());
   if (AS.sample) kids.push(at(W - 64 - 300, 166, { width: 300, justifyContent: 'flex-end' }, mono('SAMPLE · NOT A PICK', 18, S.red, 4)));
   const hits = P.hook.map((_, i) => -0.22 + i * 0.4), fl = Math.max(0, ...hits.map(s => t >= s && t < s + 0.14 ? 0.16 * (1 - (t - s) / 0.14) : 0));
