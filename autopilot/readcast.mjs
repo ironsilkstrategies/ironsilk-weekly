@@ -208,18 +208,18 @@ function caption(t, s, x, y, w) { const words = s.say.split(/\s+/), p = clamp((t
     color: i < cur ? S.white : i === cur ? S.gold : 'rgba(244,246,248,0.42)' }, wd))); }
 /* the lifelike narrator on a live host camera: a slow push-in, a lean into the mic on every word (the voice's own loudness), its
    ring lit with the team's color while it talks, a level meter under it */
-const CW = 236, CH = 295;
-function hostCam(t, R, pose, mo, mp, my) { const src = pose[0], mp_ = pose.mouth, mi = mp_ ? Math.min(mp_.length - 1, Math.round(clamp(mo) * (mp_.length - 1))) : 0, pt = mp_ && mp_[mi]; const a = R.t, ring = R.m.ring || S.gold, z = lerp(1.04, 1.12, E.inOut(prog(t, a, R.end - a))) + 0.018 * clamp(mo), x0 = 28, y0 = my - 92;
+const CW = 192, CH = 240; /* Dec 25: under the floor, not over its left baseline */
+function hostCam(t, R, pose, mo, mp, my) { const src = pose[0], mp_ = pose.mouth, mi = mp_ ? Math.min(mp_.length - 1, Math.round(clamp(mo) * (mp_.length - 1))) : 0, pt = mp_ && mp_[mi]; const a = R.t, ring = R.m.ring || S.gold, z = lerp(1.04, 1.12, E.inOut(prog(t, a, R.end - a))) + 0.018 * clamp(mo), x0 = 36, y0 = my;
   const iw = Math.round(CW * z), ih = Math.round(CH * z), ix = Math.round((CW - iw) / 2 + 4 * Math.sin(t * 0.7)), iy = Math.round((CH - ih) * 0.3);
   const card = at(x0, y0, { width: CW, height: CH, borderRadius: 26, overflow: 'hidden', border: `4px solid ${ring}`, boxShadow: `0 0 ${Math.round(14 + 46 * clamp(mo))}px ${hexA(ring, 0.55 + 0.35 * clamp(mo))}, 0 18px 0 rgba(0,0,0,0.4)`,
       opacity: clamp(mp * 2), transform: tf(-220 * (1 - mp), 0, lerp(0.75, 1, mp)) },
     at(ix, iy, {}, img(src, { width: iw, height: ih })),
     pt ? at(Math.round(ix + pt.x * iw / Mo.SCALE_W), Math.round(iy + pt.y * iw / Mo.SCALE_W), {}, img(pt.src, { width: Math.round(pt.w * iw / Mo.SCALE_W), height: Math.round(pt.h * iw / Mo.SCALE_W) })) : null,
-    at(0, CH - 120, { width: CW, height: 120, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.75) 100%)' }),
+    at(0, CH - 96, { width: CW, height: 96, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.75) 100%)' }),
     at(14, 14, { alignItems: 'center', borderRadius: 10, background: 'rgba(10,14,19,0.72)', padding: '5px 10px' }, h('div', { width: 10, height: 10, borderRadius: 5, background: PIN_RED, marginRight: 8, opacity: 0.55 + 0.45 * Math.abs(Math.sin(t * 3)) }), mono('LIVE', 15, S.white, 4)));
   /* the level meter rides inside the card's foot, so nothing below it moves */
   const bars = Array.from({ length: 11 }, (_, i) => { const v = clamp(mo * (0.55 + 0.45 * Math.abs(Math.sin(t * 9 + i * 1.7)))), hh = Math.round(4 + 26 * v);
-    return at(x0 + 24 + i * 18, y0 + CH - 22 - hh, { width: 10, height: hh, borderRadius: 5, background: i % 3 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.5 + 0.5 * v) }); });
+    return at(x0 + 18 + i * 15, y0 + CH - 18 - hh, { width: 9, height: hh, borderRadius: 5, background: i % 3 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.5 + 0.5 * v) }); });
   return [card, ...bars]; }
 function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.poses[R.m.key], out = [], a = R.t, segs = R.segs, kids = [];
   const seg = [...segs].reverse().find(s => t >= s.t - 0.05) || null, k = seg ? seg.k : 'pre', saw = kk => segs.some(s => s.k === kk && t >= s.t - 0.05);
@@ -229,8 +229,10 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const mt = `${up(r.away.name)} AT ${up(r.home.name)}`;
   out.push(at(64, 198, { width: W - 128, ...rise(t, a + 0.12, { dy: 22 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(mt, W - 128, 66, 34, 0.72), lineHeight: 1, letterSpacing: -1.5, color: S.white, whiteSpace: 'nowrap' }, mt)));
   /* the stage, pushing in */
-  const pin = E.expo(prog(t, a + 0.15, 0.9)), zoom = lerp(1.0, 1.075, E.inOut(prog(t, a, R.end - a))), sy = 292, drift = 10 * Math.sin((t - a) * 0.5);
-  const ox = (W - st.w * zoom) / 2 + drift, oy = sy + (st.h - st.h * zoom) * 0.35;
+  /* Dec 25: the stage's empty sky (its top 20%) sits behind the heading and the whole floor, near sideline included, stands above the
+     narrator, so neither baseline name is covered */
+  const pin = E.expo(prog(t, a + 0.15, 0.9)), K0 = 0.88, zoom = K0 * lerp(1.0, 1.075, E.inOut(prog(t, a, R.end - a))), sy = 292, drift = 8 * Math.sin((t - a) * 0.5), sky = st.h * 0.2;
+  const ox = (W - st.w * zoom) / 2 + drift, oy = sy - sky * zoom - (zoom - K0) * (st.h - sky) * 0.35;
   kids.push(at(Math.round(ox), Math.round(oy + 60 * (1 - pin)), { opacity: clamp(pin * 1.6) }, img(st.src, { width: Math.round(st.w * zoom), height: Math.round(st.h * zoom) })));
   const pj = (u, v, z) => { const [x, y] = st.proj(u, v, z); return [ox + x * zoom, oy + y * zoom]; };
   /* the pick's side glows, its words float over it in gold */
@@ -245,43 +247,43 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   out.push(...kids);
   /* the narrator and its caption */
   const mo = AS.mouth(t), blink = ((t + R.i * 1.3) % 3.6) < 0.12 ? 1 : 0, mi = Math.round(clamp(mo) * (MOUTHS - 1)) + blink * MOUTHS, bob = 4 * mo + 3 * Math.sin(t * 2.1);
-  const mp = E.back(prog(t, a + 0.35, 0.6)), mx = 14, my = 606;
-  out.push(at(0, my - 70, { width: W, height: 240, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.88) 30%, rgba(10,14,19,0.95) 100%)' }));
+  const mp = E.back(prog(t, a + 0.35, 0.6)), mx = 14, my = 630;
+  out.push(at(0, my - 12, { width: W, height: 262, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.82) 14%, rgba(10,14,19,0.9) 100%)' }));
   if (R.m.photo) out.push(...hostCam(t, R, pose, mo, mp, my));
-  else out.push(at(mx, my - 92 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
+  else out.push(at(mx, my - 40 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
   /* Dec 25 (Chris: "we don't need captions"): no words under the narrator; its name on the call and its voice as a live waveform */
-  const cx = R.m.photo ? 292 : 330, ring = R.m.ring || S.gold, nm = R.m.photo ? up(R.m.name) : Mz.plate(R.m), team = pw.side === 'h' ? r.home.name : pw.side === 'a' ? r.away.name : '';
-  out.push(at(cx, my - 30, { opacity: clamp(mp * 2), alignItems: 'center', ...rise(t, a + 0.45, { dx: 30, dy: 0 }) }, h('div', { width: 12, height: 12, borderRadius: 6, background: PIN_RED, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`ON THE CALL${team ? '  ·  ' + up(team) : ''}`, 17, S.gold, 4)));
-  out.push(at(cx, my - 2, { width: W - cx - 48, ...rise(t, a + 0.5, { dx: 40, dy: 0 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(nm, W - cx - 48, 84, 40, 0.7), lineHeight: 1, letterSpacing: -1, color: S.white, whiteSpace: 'nowrap' }, nm)));
+  const cx = R.m.photo ? 252 : 300, ring = R.m.ring || S.gold, nm = R.m.photo ? up(R.m.name) : Mz.plate(R.m), team = pw.side === 'h' ? r.home.name : pw.side === 'a' ? r.away.name : '';
+  out.push(at(cx, my + 10, { opacity: clamp(mp * 2), alignItems: 'center', ...rise(t, a + 0.45, { dx: 30, dy: 0 }) }, h('div', { width: 12, height: 12, borderRadius: 6, background: PIN_RED, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`ON THE CALL${team ? '  ·  ' + up(team) : ''}`, 17, S.gold, 4)));
+  out.push(at(cx, my + 38, { width: W - cx - 48, ...rise(t, a + 0.5, { dx: 40, dy: 0 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(nm, W - cx - 48, 78, 40, 0.7), lineHeight: 1, letterSpacing: -1, color: S.white, whiteSpace: 'nowrap' }, nm)));
   const NB = 30, bw = Math.floor((W - cx - 48) / NB);
-  for (let i = 0; i < NB; i++) { const c = Math.abs(i - (NB - 1) / 2) / ((NB - 1) / 2), v = clamp(mo * (1 - 0.55 * c) * (0.55 + 0.45 * Math.abs(Math.sin(t * 11 + i * 0.9)))), hh = Math.round(6 + 70 * v);
-    out.push(at(cx + i * bw, my + 128 - hh / 2, { width: bw - 6, height: hh, borderRadius: 4, background: i % 4 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.35 + 0.65 * v) })); }
+  for (let i = 0; i < NB; i++) { const c = Math.abs(i - (NB - 1) / 2) / ((NB - 1) / 2), v = clamp(mo * (1 - 0.55 * c) * (0.55 + 0.45 * Math.abs(Math.sin(t * 11 + i * 0.9)))), hh = Math.round(6 + 54 * v);
+    out.push(at(cx + i * bw, my + 182 - hh / 2, { width: bw - 6, height: hh, borderRadius: 4, background: i % 4 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.35 + 0.65 * v) })); }
   
   /* the four W's and the story under them */
-  const y0 = 812, tw = (W - 128 - 16) / 2;
+  const y0 = 884, tw = (W - 128 - 16) / 2;
   const when = tm ? tm.show : 'TBA', where = [r.venue, r.city].filter(Boolean).join(' · ') || 'TBA';
-  if (saw('open')) { const s0 = segs.find(s => s.k === 'open').t; out.push(tile(64, y0, tw, 70, 'WHEN', when, prog(t, s0 + 0.2, 0.45), k === 'open'), tile(64 + tw + 16, y0, tw, 70, 'WHERE', where, prog(t, s0 + 0.5, 0.45), k === 'open')); }
+  if (saw('open')) { const s0 = segs.find(s => s.k === 'open').t; out.push(tile(64, y0, tw, 62, 'WHEN', when, prog(t, s0 + 0.2, 0.45), k === 'open'), tile(64 + tw + 16, y0, tw, 62, 'WHERE', where, prog(t, s0 + 0.5, 0.45), k === 'open')); }
   if (saw('what')) { const s0 = segs.find(s => s.k === 'what').t, who = (r.chars || []).slice(0, 2).join(' + ') + ((r.chars || []).length > 2 ? ` +${r.chars.length - 2}` : '');
-    out.push(tile(64, y0 + 84, tw, 70, 'WHAT', `${pw.show}${r.price ? ' · ' + shownPrice(r.price) : ''}${r.p ? ' · ' + Math.round(r.p * 100) + '%' : ''}`, prog(t, s0 + 0.2, 0.45), k === 'what'),
-      tile(64 + tw + 16, y0 + 84, tw, 70, 'WHO CALLED IT', who || 'THE DESK', prog(t, s0 + 0.5, 0.45), k === 'what')); }
-  const py = y0 + 170;
+    out.push(tile(64, y0 + 72, tw, 62, 'WHAT', `${pw.show}${r.price ? ' · ' + shownPrice(r.price) : ''}${r.p ? ' · ' + Math.round(r.p * 100) + '%' : ''}`, prog(t, s0 + 0.2, 0.45), k === 'what'),
+      tile(64 + tw + 16, y0 + 72, tw, 62, 'WHO CALLED IT', who || 'THE DESK', prog(t, s0 + 0.5, 0.45), k === 'what')); }
+  const py = y0 + 148;
   if (k === 'out' || k === 'how') { const s0 = segs.find(s => s.k === 'out').t, rows = [...(r.out?.a || []).slice(0, 2).map(x => [r.away.ab, x]), ...(r.out?.h || []).slice(0, 2).map(x => [r.home.ab, x])];
     out.push(at(64, py, rise(t, s0, { dy: 12 }), mono('WHO\'S OUT', 18, PIN_RED, 5)));
     rows.forEach(([ab, x], j) => out.push(at(64 + (j % 2) * (tw + 16), py + 28 + Math.floor(j / 2) * 36, { width: tw, ...rise(t, s0 + 0.15 + j * 0.12, { dx: -30, dy: 0 }) },
       h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 25, color: S.white }, `${ab}  ${cut(x.n, 20)}`), h('div', { marginLeft: 10, fontFamily: MONO, fontSize: 18, color: PIN_RED, letterSpacing: 2, marginTop: 6 }, up(x.st || 'OUT')))));
     if (!rows.length) out.push(at(64, py + 32, {}, h('div', { fontFamily: SANS, fontSize: 26, color: S.soft }, 'Nobody who matters is on the report.')));
-    if (k === 'how' && r.how) { const s1 = segs.find(s => s.k === 'how').t; out.push(at(64, py + 102, { width: W - 128, ...rise(t, s1, { dy: 14 }) },
-      h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 24, lineHeight: 1.3, color: S.gold }, `HOW IT MOVES IT  ·  ${cut(r.how, 110)}`))); } }
+    if (k === 'how' && r.how) { const s1 = segs.find(s => s.k === 'how').t; out.push(at(64, py + 96, { width: W - 128, ...rise(t, s1, { dy: 14 }) },
+      h('div', { fontFamily: SANS, fontWeight: 600, fontSize: 22, lineHeight: 1.28, color: S.gold }, `HOW IT MOVES IT  ·  ${cut(r.how, 110)}`))); } }
   if (k === 'why') { const ws = segs.filter(s => s.k === 'why'); out.push(at(64, py, rise(t, ws[0].t, { dy: 12 }), mono('WHY', 18, S.green, 5)));
-    (r.why || []).slice(0, 2).forEach((w, j) => { out.push(at(64, py + 28 + j * 66, { width: W - 128, alignItems: 'flex-start', ...rise(t, ws[0].t + j * 1.2, { dx: -40, dy: 0 }) },
+    (r.why || []).slice(0, 2).forEach((w, j) => { out.push(at(64, py + 28 + j * 60, { width: W - 128, alignItems: 'flex-start', ...rise(t, ws[0].t + j * 1.2, { dx: -40, dy: 0 }) },
       h('div', { width: 14, height: 14, borderRadius: 7, background: S.green, marginTop: 10, marginRight: 16 }),
-      h('div', { width: W - 128 - 30, fontFamily: SANS, fontSize: 25, lineHeight: 1.3, color: S.soft }, cut(w, 120)))); }); }
+      h('div', { width: W - 128 - 30, fontFamily: SANS, fontSize: 23, lineHeight: 1.26, color: S.soft }, cut(w, 120)))); }); }
   return out; }
 
 /* the rail: the call, each read, the desk */
 function rail(t, P) { const parts = [['The call', 0], ...P.reads.map(R => [`Read ${R.i + 1}`, R.t]), ['The desk', P.at.close]], ends = [...parts.slice(1).map(p => p[1]), P.total];
   const cur = parts.filter(p => t >= p[1]).length - 1, cw = Math.floor((W - 128 - (parts.length - 1) * 18) / parts.length);
-  return at(64, 1176, { width: W - 128, justifyContent: 'space-between' }, ...parts.map(([l, s], i) => { const on = i === cur, done = i < cur, fill = on ? prog(t, s, ends[i] - s) : done ? 1 : 0;
+  return at(64, 1192, { width: W - 128, justifyContent: 'space-between' }, ...parts.map(([l, s], i) => { const on = i === cur, done = i < cur, fill = on ? prog(t, s, ends[i] - s) : done ? 1 : 0;
     return h('div', { width: cw, flexDirection: 'column' },
       h('div', { width: cw, height: 4, background: S.line2, position: 'relative' }, at(0, 0, { width: Math.round(cw * fill), height: 4, background: on ? S.green : S.gold2 })),
       h('div', { marginTop: 12, fontFamily: DISP, fontWeight: 900, fontSize: 30, color: on ? S.green : done ? S.gold : S.dim }, String(i + 1).padStart(2, '0')),
