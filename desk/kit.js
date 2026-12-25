@@ -60,6 +60,8 @@ export function isSealed(x, F, now) {
   const graded = x.hit === true || x.hit === false || !!x.push; if (graded) return false;
   if (F && F.beta === true) return false;   /* the open beta: the public page shows every pick to everyone */
   const s = Date.parse(x.start || ''), win = (Number.isFinite(+(F && F.unlockMin)) ? +F.unlockMin : 30) * 60e3;
+  /* Dec 25 · a Best 3 pick can open earlier, the moment its video posts: the page then says when (unlockAt) and shows it */
+  const u = typeof x.unlockAt === 'number' ? x.unlockAt : Date.parse(x.unlockAt || ''); if (Number.isFinite(u) && Number.isFinite(s) && u < s - win && now >= u) return false;
   return !Number.isFinite(s) || now < s - win;
 }
 function label(x) {
@@ -104,7 +106,7 @@ export function dayOf(F, now) {
 /* the words on top of each picture: headline (three stacked lines), kicker, and the rail under it */
 export function headline(D) {
   if (D.state === 'sealed') return { lines: [D.last ? 'THE CARD' : 'TODAY’S CARD', 'IS SEALED.', D.firstOpen ? `OPENS ${D.firstOpen.opensTxt.replace(/\s/g, ' ')}.` : 'OPENS SOON.'],
-    kicker: `${D.last ? D.wd.toUpperCase() + '’S' : 'TODAY’S'} BEST ${D.picks.length} · FREE ${D.unlockMin} MIN BEFORE EACH GAME`, tone: [C.ink, C.gold, C.green] };
+    kicker: `${D.last ? D.wd.toUpperCase() + '’S' : 'TODAY’S'} BEST ${D.picks.length} · FREE ${D.unlockMin}+ MIN BEFORE EACH GAME`, tone: [C.ink, C.gold, C.green] };
   if (D.state === 'graded') { const t = D.tally, up = t.u >= 0;
     return { lines: [D.wd.toUpperCase(), `WENT ${t.w}–${t.l}${t.p ? '–' + t.p : ''}.`, `${signed(t.u)} UNITS.`], kicker: `THE RECEIPTS · ${D.dateTxt}`, tone: [C.ink, C.gold, up ? C.green : C.loss] }; }
   const n = D.picks.filter(p => !p.sealed && !p.res).length;
@@ -117,7 +119,7 @@ export function captions(D, url) {
   const mk = r => (r === 'W' ? '✅' : r === 'L' ? '❌' : r === 'P' ? '➖' : '▫️');
   const line = p => p.sealed ? `🔒 ${p.lg} · sealed${p.opensTxt ? ', opens ' + p.opensTxt + ' CT' : ''}`
     : `${mk(p.res)} ${p.label}${p.oddsTxt ? ' (' + p.oddsTxt + ')' : ''}${p.game ? ' · ' + p.game : ''}${!p.res && p.timeTxt ? ', ' + p.timeTxt + ' CT' : ''}${p.res === 'W' ? ' · ' + signed(p.units) + 'u' : ''}`;
-  const top = D.state === 'sealed' ? `🎴 ${D.last ? 'The' : 'Today’s'} Best ${D.picks.length} is posted. Each pick opens ${D.unlockMin} minutes before its game, free on TheDesk.`
+  const top = D.state === 'sealed' ? `🎴 ${D.last ? 'The' : 'Today’s'} Best ${D.picks.length} is posted. Each pick opens at least ${D.unlockMin} minutes before its game, free on TheDesk.`
     : D.state === 'graded' ? `🧾 ${D.wd}’s card went ${D.tally.w}–${D.tally.l}${D.tally.p ? '–' + D.tally.p : ''}, ${signed(D.tally.u)} units. Every pick was posted before the games and graded at the final.`
       : `🎴 Today’s Best ${D.picks.length}. Watch it, tail it, back it.`;
   const rec = D.record ? `📊 On the record: ${D.record.w}–${D.record.l}${D.record.pu ? '–' + D.record.pu : ''}` : '';

@@ -54,7 +54,7 @@ export function free3Dm(F, now = Date.now()) { const d = ctDay(now), T = F && F.
   if (!T || T.d !== d) return `🎯 THE FREE 3 · ${dayLabel(d)}\n\nToday's Free 3 isn't out yet. It drops once the card locks, before the first game, and the app has it the minute it does.\n\n${TAIL}\n\n${AUTO}`;
   const picks = (T.picks || []).slice(0, 3);
   if (!picks.length) return `🎯 THE FREE 3 · ${dayLabel(d)}\n\nNo free picks today. Nothing cleared the bar, and we don't force plays.\n\n${TAIL}\n\n${AUTO}`;
-  const rows = picks.map((x, i) => { if (x.hidden) return `${i + 1}) 🔒 Free pick: unlocks ${ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3))}, 30 minutes before its game`;
+  const rows = picks.map((x, i) => { if (x.hidden) return `${i + 1}) 🔒 Free pick: unlocks by ${ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3))}, at least 30 minutes before its game`;
     const [a, h] = String(x.game || '').split('@'); const res = x.hit === true ? ' ✅' : x.hit === false && !x.push ? ' ❌' : x.push ? ' ➖' : ''; const why = reasonOf(x);
     return `${i + 1}) ${String(x.pick || '').toUpperCase().replace(/(^|\s)-(?=\d)/g, '$1−')}${x.price != null ? ` (${sgn(x.price)})` : ''}${res}\n${a} @ ${h} · ${ctTime(x.start)}${why ? `\n${why}` : ''}`; });
   const n = picks.length; const out = [`🎯 THE FREE 3 · ${dayLabel(d)}`, '', rows.join('\n\n')];

@@ -10,12 +10,12 @@
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <meta name="theme-color" content="#07090d">
 <meta property="og:title" content="TheDesk — Today's Best">
-<meta property="og:description" content="Picks · Analysis · Edge. Locked every morning, opened 30 minutes before each game, graded at the final.">
+<meta property="og:description" content="Picks · Analysis · Edge. Locked every morning, opened at least 30 minutes before each game, graded at the final.">
 <meta property="og:image" content="https://ironsilkweekly.com/brand/thedesk-logo.png">
 <meta property="og:url" content="https://ironsilkweekly.com/picks.html">
 <meta name="twitter:card" content="summary">
 <title>TheDesk — Today's Best</title>
-<meta name="description" content="Locked every morning. Opened 30 minutes before each game. Graded at the final, every result public.">
+<meta name="description" content="Locked every morning. Opened at least 30 minutes before each game. Graded at the final, every result public.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +94,7 @@ a{color:inherit}
 </head><body><div class="wrap">
   <div class="top"><img class="logo" src="brand/badge-320.png" alt="TheDesk"><div><div class="brand">THE<span>DESK</span></div>
   <div class="tag" id="tag">Picks · Analysis · Edge</div></div></div>
-  <div class="promise"><span>🔒 locked every morning</span><span>🔓 opens 30 min before each game</span><span>✅ graded at the final</span></div>
+  <div class="promise"><span>🔒 locked every morning</span><span>🔓 opens 30+ min before each game</span><span>✅ graded at the final</span></div>
   <div class="soc" id="soc"></div>
   <div class="hero"><div class="k">The Best 3 · track record</div><div class="record" id="rec"></div><div class="sub2" id="rec2"></div></div>
   <div id="updBox"></div>
@@ -130,7 +130,7 @@ function renderSocial(){const S={...SOCIAL,...((FEED&&FEED.social)||{})};const o
   $('soc').innerHTML=out.join('');$('soc').style.display=out.length?'flex':'none';}
 renderSocial();
 /* the countdown on a locked play: it opens 30 minutes before its game */
-function countdown(x){const u=x.unlockAt||(isFinite(Date.parse(x.start||''))?Date.parse(x.start)-(((FEED&&FEED.unlockMin)||30)*60e3):null);if(!u)return'opens 30 minutes before the game';
+function countdown(x){const u=x.unlockAt||(isFinite(Date.parse(x.start||''))?Date.parse(x.start)-(((FEED&&FEED.unlockMin)||30)*60e3):null);if(!u)return'opens at least 30 minutes before the game';
   const ms=u-Date.now();if(ms<=0)return'opening now — refresh in a minute';const h=Math.floor(ms/36e5),m=Math.ceil((ms%36e5)/6e4);return`opens in ${h?h+'h ':''}${m}m · ${tm(new Date(u).toISOString())}`;}
 async function load(){
   /* the card can live in this site's own copy or the public site repo (while the domain moves) — read both, show the newest */
@@ -226,7 +226,7 @@ async function liveTick(){const T=FEED&&FEED.today;if(!T)return;const all=[...(T
   all.forEach(x=>{const k=x.sp+'|'+x.game;if(LIVE[k])return;const[a,h]=String(x.game).split('@');const alt=x.sp+'|'+ab(x.sp,a)+'@'+ab(x.sp,h);if(LIVE[alt])LIVE[k]=LIVE[alt];});
   render();}
 function tickCountdowns(){document.querySelectorAll('[data-cd]').forEach(el=>{el.textContent=countdown({unlockAt:+el.getAttribute('data-u')||null,start:el.getAttribute('data-s')});});}
-function share(){if(!FEED||!FEED.today)return;const t=FEED.today.picks.map((x,i)=>x.hidden?`${i+1}. 🔒 locked — opens 30 min before the game`:`${i+1}. ${x.pick} ${sgn(x.price)}`).join('\n');
+function share(){if(!FEED||!FEED.today)return;const t=FEED.today.picks.map((x,i)=>x.hidden?`${i+1}. 🔒 locked — opens 30+ min before the game`:`${i+1}. ${x.pick} ${sgn(x.price)}`).join('\n');
   const txt=`TheDesk — ${day(FEED.today.d)}\n${t}\n${location.href}`;if(navigator.share)navigator.share({title:'TheDesk',text:txt,url:location.href}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(txt);alert('Copied to clipboard');}}
 load();setInterval(load,120000);setInterval(liveTick,60000);setInterval(tickCountdowns,30000);
 </script>
