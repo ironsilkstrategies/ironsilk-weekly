@@ -36,6 +36,6 @@ T('TheDesk Power Rankings ride along: every ranked pro team by name, college top
 T('public data only: no pick words anywhere on the sheet',!/best 3|our pick|vip|lock of|banker|parlay|unit/i.test(J));
 T('small enough for a phone (under 40 KB here)',J.length<40000,J.length);
 const b=fs.readFileSync('/home/claude/work/feeds/build.mjs','utf8'),w=fs.readFileSync('/home/claude/work/.github/workflows/feeds.yml','utf8');
-T('the feeds robot builds it each run from the feeds it just made, and a failure never stops the other feeds',/async function buildSlate\(diag\)/.test(b)&&/try\{await buildSlate\(diag\);\}catch\(e\)\{diag\.slate=\{fail:/.test(b)&&/slate\.json/.test(b));
+T('the feeds robot builds it each run from the feeds it just made, and a failure never stops the other feeds',/async function buildSlate\(diag,games\)/.test(b)&&/try\{await buildSlate\(diag,games\);\}catch\(e\)\{diag\.slate=\{fail:/.test(b)&&/slate\.json/.test(b));
 T('the workflow checks out the worker\'s megaphone beside the feeds code',/sparse-checkout: \|\n\s+feeds\n\s+autopilot/.test(w)&&/autopilot\/megaphone\.mjs/.test(w));
 console.log(pass+' pass / '+fail+' fail');

@@ -4,6 +4,7 @@
    Incremental: a final already stored is never fetched again; 21 days kept.
    usage: node feeds/build.mjs <outDir>          (FEEDS_FIXTURES=<file.json> replays saved responses, for tests) */
 import fs from 'node:fs';import path from 'node:path';
+import{keepStarted}from'./onnow.mjs';   /* Dec 25 · a started game stays on the sheet until it's final */
 import{finalsOf}from'./finals.mjs';   /* Dec 25 · finals.json: finished games for the public app's Finals */
 const OUT=process.argv[2]||'out';fs.mkdirSync(OUT,{recursive:true});
 const SPORTS={nfl:['football','nfl',''],ncaaf:['football','college-football','&groups=80&limit=300'],nba:['basketball','nba',''],ncaab:['basketball','mens-college-basketball','&groups=50&limit=300'],nhl:['hockey','nhl',''],mlb:['baseball','mlb','']};
@@ -692,11 +693,12 @@ async function buildHalves(diag){const now=+process.env.FEEDS_NOW||Date.now();co
         out.g[sp+'|'+f.g.a.ab+'@'+f.g.h.ab]={d:f.g.d,st:f.g.st,...h,src:'an'};n++;}}
     D.sp[sp]=n;}
   fs.writeFileSync(path.join(OUT,'halves.json'),JSON.stringify(out));D.n=Object.keys(out.g).length;D.err=D.err.slice(0,8);diag.halves=D;return out;}
-async function buildSlate(diag){const now=+process.env.FEEDS_NOW||Date.now();const oracle=read('oracle.json'),season=read('season.json'),coach=read('coach.json');
+async function buildSlate(diag,games){const now=+process.env.FEEDS_NOW||Date.now();const oracle=read('oracle.json'),season=read('season.json'),coach=read('coach.json');
   if(!oracle||!oracle.g){diag.slate={skip:'no oracle feed'};return;}
   const Mega=await import(new URL('../autopilot/megaphone.mjs',import.meta.url).href);
   const S=Mega.slateOf({oracle,season:season||{g:{}},coach:coach||{g:{}}},now,2);
-  fs.writeFileSync(path.join(OUT,'slate.json'),JSON.stringify(S));diag.slate={games:S.days.reduce((a,d)=>a+d.games.length,0),days:S.days.map(d=>d.d)};}
+  const kept=keepStarted(S,read('slate.json'),games,now);
+  fs.writeFileSync(path.join(OUT,'slate.json'),JSON.stringify(S));diag.slate={games:S.days.reduce((a,d)=>a+d.games.length,0),days:S.days.map(d=>d.d),kept};}
 async function main(){const now=+process.env.FEEDS_NOW||Date.now();const prev=read('closes.json');const games=(prev&&prev.v===1&&prev.games)||{};const log={ts:new Date(now).toISOString(),added:0,errors:[],calls:0};
   const cut=new Date(now-KEEP_DAYS*864e5).toISOString();Object.keys(games).forEach(k=>{if(String(games[k].st||'')<cut)delete games[k];});
   const todo=[];
@@ -715,7 +717,7 @@ async function main(){const now=+process.env.FEEDS_NOW||Date.now();const prev=re
   if(!FIX||process.env.FEEDS_COACH){try{await buildCoach(diag);}catch(e){diag.coach={fail:String(e.message||e).slice(0,120)};}}
   if(!FIX||process.env.FEEDS_ORACLE){try{await buildOracle(diag,games);}catch(e){diag.oracle={fail:String(e.message||e).slice(0,120)};}}
   if(!FIX||process.env.FEEDS_COMPS){try{await buildComps(diag);}catch(e){diag.comps={fail:String(e.message||e).slice(0,120)};}}
-  if(!FIX||process.env.FEEDS_SLATE){try{await buildSlate(diag);}catch(e){diag.slate={fail:String(e.message||e).slice(0,120)};}}
+  if(!FIX||process.env.FEEDS_SLATE){try{await buildSlate(diag,games);}catch(e){diag.slate={fail:String(e.message||e).slice(0,120)};}}
   if(!FIX||process.env.FEEDS_HALVES){try{await buildHalves(diag);}catch(e){diag.halves={fail:String(e.message||e).slice(0,120)};}}
   log.verify=diag;
   log.calls=calls;const n=Object.keys(games).length;

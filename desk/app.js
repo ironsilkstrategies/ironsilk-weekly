@@ -9,6 +9,7 @@ import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { pbxSection } from './pbox.js?v=2';
 import { gl } from './gl.js?v=1';
 import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=4';
+import { onSheet, slateScores } from './late.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -271,10 +272,7 @@ async function liveTick() {
   if (S.tab === 'today' || S.tab === 'longshots' || S.tab === 'props' || S.tab === 'slate' || S.tab === 'cast') whenFree(render);
 }
 async function slateLive() {
-  const SL = S.slate, D = SL && SL.days[S.slateDay]; if (!D || D.d !== deskDay()) return;
-  const now = Date.now(), sps = [...new Set(D.games.filter(g => g.t <= now + 5 * 60e3).map(g => g.sp))]; if (!sps.length) return;
-  await scores(sps, D.d.replace(/-/g, ''));
-  if (S.tab === 'slate') whenFree(render);
+  if (S.slate && await slateScores(S.slate, S.slateDay, deskDay(), overOf, scores) && S.tab === 'slate') whenFree(render);
 }
 /* the page grades a finished game itself, so a result never waits on the next publish */
 /* once this phone has graded a pick, it stays graded (the feed's own grade always wins). Without this, a grade made from a live
@@ -864,7 +862,8 @@ const boardOf = () => { const B = S.feed && S.feed.board && Array.isArray(S.feed
 const castOf = v => { const B = boardOf(), c = (B && B.cast && B.cast[v]) || {}; return { name: c.name || v, color: okColor(c.color) }; };
 const bKey = (sp, a, h) => `${sp}|${ab(sp, a)}|${ab(sp, h)}`;
 function boardIndex() { const B = boardOf(), M = new Map(); if (B) for (const b of B.games) { const [a, h] = String(b.game).split('@'); M.set(bKey(b.sp, a, h) + '|' + b.day, b); } return M; }
-function overOf(sp, game, t, st) { const L = liveOf({ sp, game }); if (L && L.state) return L.state === 'post'; if (st === 'post') return true; return fin(t) && Date.now() - t > (RUNS[sp] || 3) * 36e5; }
+/* v151 · by its own start, so last night's late game never lends its score to tonight's rematch */
+function overOf(sp, game, t, st) { const L = liveOf({ sp, game, start: new Date(t || NaN) }); if (L && L.state) return L.state === 'post'; if (st === 'post') return true; return fin(t) && Date.now() - t > (RUNS[sp] || 3) * 36e5; }
 function btOk(bt, p) { if (bt === 'all' || !BTS.some(([k]) => k === bt)) return true; return p.m === bt; }
 function pickOk(p, F, heavy) { if (!btOk(F.bt, p, heavy)) return false; if (F.tier === 'all') return true; if (F.tier === 'play') return !!p.off; if (F.tier === 'top') return !!p.unan || p.tier === 'supreme' || p.tier === 'strong'; if (F.tier === 'unan') return !!p.unan; return p.tier === F.tier; }
 /* v53 · Nov 21 (HISTORY.md): the desk's Forecast on game picks (board.fc) */
@@ -1103,8 +1102,9 @@ function lnText(L, g) { if (!L) return ''; let s = '';
   return s + (L.tot != null ? `<small>O/U ${L.tot}</small>` : ''); }
 /* v65 · the sport under the clock (HISTORY.md) */
 const SP_TAG = { nfl: '🏈 NFL', ncaaf: '🏈 CFB', nba: '🏀 NBA', ncaab: '🏀 CBB', nhl: '🏒 NHL', mlb: '⚾ MLB' };
+const liveG = g => liveOf({ sp: g.sp, game: `${g.a.ab}@${g.h.ab}`, start: new Date(g.t || NaN) });
 function gameHtml(g, i) {
-  const L = liveOf({ sp: g.sp, game: `${g.a.ab}@${g.h.ab}` }), open = S.openGame === g.k, on = openPickOn(g), b = g.b, F = S.bf, heavy = (boardOf() || {}).heavy || -500;
+  const L = liveG(g), open = S.openGame === g.k, on = openPickOn(g), b = g.b, F = S.bf, heavy = (boardOf() || {}).heavy || -500;
   const spt = S.slTime && SP_TAG[g.sp] ? `<span class="g-sp" title="${esc(LEAGUE[g.sp] || '')}">${SP_TAG[g.sp]}</span>` : '';
   const t = L && L.state === 'in' ? `<div class="g-t live">Live<br>${esc(L.detail || '')}${spt}</div>` : L && L.state === 'post' ? `<div class="g-t">Final${spt}</div>` : `<div class="g-t">${esc(clock(g.t)).replace(' ', '<br>')}${spt}</div>`;
   const side = (x, sc) => `<div class="tm"><span class="rk">${x.rk ? x.rk : ''}</span><span class="nm">${esc(x.nick || x.ab)}</span><span class="rc">${x.w + x.l ? `${x.w}-${x.l}` : ''}</span>${sc != null ? `<span class="sc">${sc}</span>` : ''}</div>`;
@@ -1144,38 +1144,38 @@ function viewSlate() {
   if (!SL) { el.innerHTML = `<h1 class="title">The sheet</h1>${rvSw()}${S.slateErr ? '<div class="paper blank"><b>The sheet isn’t in yet</b><p>Lines and rankings refresh every hour. Check back in a bit.</p></div>' : '<div class="shimmer"></div>'}${footHtml()}`; return; }
   const today = deskDay(), days = SL.days.filter(d => d.d >= today); const list = days.length ? days : SL.days;
   if (S.slateDay >= list.length) S.slateDay = 0;
-  const D = list[S.slateDay], label = d => (d === today ? 'Today' : d === deskDay(Date.now() + 864e5) ? 'Tomorrow' : shortDay(d));
-  const sps = ORDER.filter(sp => D.games.some(g => g.sp === sp)); if (S.slateSp !== 'all' && !sps.includes(S.slateSp)) S.slateSp = 'all';
+  const D = list[S.slateDay], DG = onSheet(SL, D, today, overOf), label = d => (d === today ? 'Today' : d === deskDay(Date.now() + 864e5) ? 'Tomorrow' : shortDay(d));
+  const sps = ORDER.filter(sp => DG.some(g => g.sp === sp)); if (S.slateSp !== 'all' && !sps.includes(S.slateSp)) S.slateSp = 'all';
   /* the board rides on top of the sheet: each game gets the desk's picks and calls, and board games the sheet skipped join it */
   /* v52 · a LITE sheet entry (a college game past the 14 worth a look) isn't listed on its own: it hands its real line to the board's row
      for that game, so its spread and total play in D$ even when the moneyline is off the board */
-  const B = boardOf(), BF = S.bf, heavy = (B && B.heavy) || -500; let all = D.games.filter(g => !g.lite).map(g => ({ ...g }));
-  const LITE = new Map(D.games.filter(g => g.lite).map(g => [bKey(g.sp, g.a.ab, g.h.ab) + '|' + D.d, g]));
+  const B = boardOf(), BF = S.bf, heavy = (B && B.heavy) || -500; let all = DG.filter(g => !g.lite).map(g => ({ ...g }));
+  const dOf = g => '|' + (g.d || D.d), LITE = new Map(DG.filter(g => g.lite).map(g => [bKey(g.sp, g.a.ab, g.h.ab) + dOf(g), g]));
   if (B) {
     const M = boardIndex(), used = new Set();
     /* (v61 · a board game filed the other way round from the slate's — ESPN re-filed a neutral-site game — is still that game) */
-    for (const g of all) { const k = bKey(g.sp, g.a.ab, g.h.ab) + '|' + D.d, kr = bKey(g.sp, g.h.ab, g.a.ab) + '|' + D.d, kk = M.has(k) ? k : !used.has(kr) && M.has(kr) && !all.some(o => o !== g && bKey(o.sp, o.a.ab, o.h.ab) + '|' + D.d === kr) ? kr : null;
+    for (const g of all) { const k = bKey(g.sp, g.a.ab, g.h.ab) + dOf(g), kr = bKey(g.sp, g.h.ab, g.a.ab) + dOf(g), kk = M.has(k) ? k : !used.has(kr) && M.has(kr) && !all.some(o => o !== g && bKey(o.sp, o.a.ab, o.h.ab) + dOf(o) === kr) ? kr : null;
       if (kk) { g.b = M.get(kk); used.add(kk); } }
-    for (const [k, b] of M) { if (used.has(k) || b.day !== D.d) continue; const L = LITE.get(k); if (L) { all.push({ ...L, a: { ...L.a, nick: L.a.nick || teamName(b.sp, L.a.ab) }, h: { ...L.h, nick: L.h.nick || teamName(b.sp, L.h.ab) }, b }); continue; }
+    for (const [k, b] of M) { const L = LITE.get(k); if (used.has(k) || (b.day !== D.d && !L)) continue; if (L) { all.push({ ...L, a: { ...L.a, nick: L.a.nick || teamName(b.sp, L.a.ab) }, h: { ...L.h, nick: L.h.nick || teamName(b.sp, L.h.ab) }, b }); continue; }
       const [a, h] = String(b.game).split('@'), tm = x => ({ ab: x, nick: teamName(b.sp, x), w: 0, l: 0 });
       all.push({ sp: b.sp, k: 'b|' + k, t: ms(b.start), a: tm(a), h: tm(h), b }); }
     for (const sp of ORDER) if (!sps.includes(sp) && all.some(g => g.sp === sp)) sps.push(sp);
     sps.sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
   }
-  for (const g of all) g.over = overOf(g.sp, `${g.a.ab}@${g.h.ab}`, g.t, g.b && g.b.st);
+  for (const g of all) g.over = overOf(g.sp, `${g.a.ab}@${g.h.ab}`, g.t, g.fin ? 'post' : g.b && g.b.st);
   const bOn = !!(B && all.some(g => g.b));
   const inSp = all.filter(g => S.slateSp === 'all' || g.sp === S.slateSp);
   if (bOn) bfFix(B, inSp, BF);
   S.cfCut = bOn && BF.cf === TOP_CF ? cfCutOf(inSp.filter(g => okWin(g, BF.win)), BF) : null;
   const cm = bOn && callsMode(BF);
-  const okG = g => { if (!okWin(g, BF.win)) return false; if (!bOn) return true;
+  const okG = g => { if (!okWin(g, bOn ? BF.win : 'up')) return false; if (!bOn) return true;
     if (cm) return callsOf(g.b, BF).length > 0;
     if (BF.tier !== 'all' || BF.bt !== 'all' || BF.fc !== 'all') return !!(g.b && g.b.picks.some(p => pickOkB(g.b, p, BF, heavy)));
     return true; };
   const games = inSp.filter(okG).sort((x, y) => x.t - y.t || ORDER.indexOf(x.sp) - ORDER.indexOf(y.sp));
   const slotHead = gs => { const P = cm ? [] : gs.flatMap(g => g.b ? g.b.picks.filter(p => pickOkB(g.b, p, BF, heavy)) : []), n = t => P.filter(p => p.tier === t).length, u = P.filter(p => p.unan).length;
     const nc = cm ? gs.reduce((s, g) => s + callsOf(g.b, BF).length, 0) : 0, crowns = cm ? gs.reduce((s, g) => s + callsOf(g.b, BF).filter(({ c }) => c.r && c.r.say === 'top').length, 0) : 0;
-    const st = gs.every(g => g.over) ? ' · final' : gs.some(g => { const L = liveOf({ sp: g.sp, game: `${g.a.ab}@${g.h.ab}` }); return L && L.state === 'in'; }) ? ' · live' : '';
+    const st = gs.every(g => g.over) ? ' · final' : gs.some(g => { const L = liveG(g); return L && L.state === 'in'; }) ? ' · live' : '';
     return `<div class="lg slot"><span>🕒 ${esc(clock(gs[0].t))}${st}</span><small>${gs.length} game${gs.length === 1 ? '' : 's'} · ${[...new Set(gs.map(g => LEAGUE[g.sp]))].join(' · ')}${u ? ` · <b class="c-unan">★ ${u} unanimous</b>` : ''}${n('supreme') ? ` · <b class="c-supreme">${n('supreme')} supreme</b>` : ''}${n('strong') ? ` · <b class="c-strong">${n('strong')} strong</b>` : ''}${nc ? ` · <b>${nc} call${nc === 1 ? '' : 's'}</b>` : ''}${crowns && BF.say !== 'top' ? ` · <b class="c-say">👑 ${crowns}</b>` : ''}</small></div>`; };
   let body;
   if (bOn && BF.view === 'time') { const T = new Map(); for (const g of games) { const k = fin(g.t) ? g.t : 0; if (!T.has(k)) T.set(k, []); T.get(k).push(g); }
@@ -1185,7 +1185,7 @@ function viewSlate() {
   if (!body && inSp.length + bOn) { const nx = list[S.slateDay + 1], nxN = nx ? nx.games.filter(g => !g.lite).length : 0;
     const nxBtn = nxN ? `<button type="button" class="btn line" data-act="slateday" data-i="${S.slateDay + 1}">${esc(label(nx.d))}’s sheet · ${nxN} game${nxN === 1 ? '' : 's'}</button>` : '';
     body = !inSp.length ? `<div class="blank"><b>No games on this sheet</b>${nxBtn ? `<div class="row">${nxBtn}</div>` : ''}</div>`
-      : BF.win === 'up' && !bfPills(BF).length ? `<div class="blank"><b>${label(D.d) === 'Today' ? 'Every game today has started' : 'Every game on this sheet has started'}</b><p>Their picks stay on each game and grade as the finals come in.</p><div class="row"><button type="button" class="btn foil" data-act="slmode" data-v="fin">🏁 See the finals</button><button type="button" class="btn line" data-act="bf" data-k="win" data-v="all">See every game</button>${nxBtn}</div></div>`
+      : !bOn || BF.win === 'up' && !bfPills(BF).length ? `<div class="blank"><b>${label(D.d) === 'Today' ? 'Every game today is over' : 'Every game on this sheet is over'}</b>${bOn ? '<p>Their picks stay on each game and grade as the finals come in.</p>' : ''}<div class="row"><button type="button" class="btn foil" data-act="slmode" data-v="fin">🏁 See the finals</button>${bOn ? '<button type="button" class="btn line" data-act="bf" data-k="win" data-v="all">See every game</button>' : ''}${nxBtn}</div></div>`
       : `<div class="blank"><b>No games match these filters</b><p><button type="button" class="btn line" data-act="bfreset">Show everything</button></p></div>`; }
   const stale = Date.now() - SL.ts > 6 * 36e5;
   /* rankings */
