@@ -142,7 +142,7 @@ const SPOTS = { court: { a: [[16, 13], [27, 33], [12, 40], [34, 20]], h: [[78, 3
    end zones teams use with their team logos and text logos… same for all sports applicable"): each side's floor, end zone or apron in
    its club's own colors (registry, else the feed's), its nickname written there in the color that reads on it. Team logos (the
    feed's own, the ones the app shows by the scores) go in the end zones and at center court, center ice or midfield only with
-   READS_LOGOS=on, a switch kept off until the IronSilk legal team and Harvey clear logos in promo videos. */
+   READS_LOGOS, on by default in the reads workflow since Dec 25 (cleared); READS_LOGOS=off turns logos off. */
 const lum = hex => { const n = parseInt(String(hex).replace('#', '').padEnd(6, '0').slice(0, 6), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 export const inkOn = (bg, alt) => alt && contrast(bg, alt) >= 2.2 ? alt : contrast(bg, '#FFFFFF') >= contrast(bg, '#101820') ? '#FFFFFF' : '#101820';
@@ -396,7 +396,7 @@ export async function render(spec, opt = {}) { const env = opt.env || process.en
     if (voice) { a.push('-i', voice.file); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
     const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = P.total.toFixed(3);
     /* a broadcast voice: low rumble off, presence up, evened out, a touch of room */
-    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3,asplit=2[v1][v2]`);
+    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3${mi >= 0 ? ',asplit=2[v1][v2]' : '[v1]'}`); /* no music → no second copy of the voice (an unused split fails the mix) */
     if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(P.total - 2).toFixed(2)}:d=2[m0]`,
       vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
     f.push(`[${si}:a]${st},volume=-4dB[s]`);
