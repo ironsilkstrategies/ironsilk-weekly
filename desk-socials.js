@@ -12,7 +12,7 @@
      · THE FILE: the picked video starts coming down when the screen opens, so a tap hands the finished file straight to the phone's
        share sheet. Two things kept that from working on an iPhone: a share asked for after a long download is refused (the tap has
        expired), and TikTok leaves the sheet when words travel with the video. So the video goes alone and the caption is copied.
-     · A SEALED PICK: a Best 3 read made before its unlock says when it opens, is never the one picked for you, and asks for a second tap.
+     · A SEALED PICK: a video made before its pick opens (the shelf's `opens`, or 30 minutes before a Best 3 game) says when it opens, is never the one picked for you, and asks for a second tap.
    The videos and the status come from the clip shelf (the repo's `clips` branch, served by raw.githubusercontent.com, open to anyone:
    everything there is already public; autopilot/clips.mjs says what each entry holds). Sends are remembered in d4.socsent. No pick changes. */
 const SOC_VER='3.5.118',SOC_REPO='ironsilkstrategies/ironsilk-weekly',SOC_RAW=`https://raw.githubusercontent.com/${SOC_REPO}/clips/`,SOC_MINE='d4.socsent';
@@ -30,8 +30,9 @@ const SOC_KIND={game:'Breakdown',daily:'Daily video',family:'Family news',post:'
 const socDay=t=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));}catch(e){return'';}};
 function socWhen(ts){try{return new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'});}catch(e){return'';}}
 function socDayLab(d,now){const T=socDay(now);if(d===T)return'Today';if(d===socDay(now-864e5))return'Yesterday';try{return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});}catch(e){return d||'';}}
-/* a Best 3 read before its unlock: when it opens (the shelf's own time, or 30 minutes before the game), else 0 */
-function socSealed(it,now){if(!it||(it.kind&&it.kind!=='best3'))return 0;const st=Date.parse(it.start||''),un=+it.opens||(isFinite(st)?st-30*60e3:0);return un&&now<un?un:0;}
+/* a video whose pick members still have to themselves: when it opens, else 0. The shelf's own time when the entry carries one (a lead read's
+   is the moment the robot posts it); a Best 3 read without one opens 30 minutes before its game. Once the robot has posted it, it's out */
+function socSealed(it,now){if(!it)return 0;if(it.st&&SOC_AUTO.some(([k])=>it.st[k]===true||it.st[k]==='posted'))return 0;let un=+it.opens||0;if(!un&&!it.kind){const st=Date.parse(it.start||'');un=isFinite(st)?st-30*60e3:0;}return un&&now<un?un:0;}
 function socItems(index,status){return((index&&index.items)||[]).filter(x=>x&&x.path&&x.key).map(x=>({...x,st:(status&&status[x.key])||null})).sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||(b.made||0)-(a.made||0));}
 /* ── pure: one video's two lists. mine = {tiktok: when, …, done: when} from this device ── */
 function socSplit(it,mine,now){mine=mine||{};const st=(it&&it.st)||null,left=[],out=[],soon=[];
@@ -40,16 +41,16 @@ function socSplit(it,mine,now){mine=mine||{};const st=(it&&it.st)||null,left=[],
     else if(v===false||v==='skip'){if(!mine.done)left.push({k,n,why:v===false?'The robot\'s post didn\'t take':'The robot skips it here'});}
     else soon.push({k,n});});
   if(mine.more)out.push({k:'more',n:'Another app',by:'you',at:mine.more});return{left,out,soon};}
-/* when the robot will post a video it hasn't yet: a breakdown's own time, a sealed read's unlock, else 0 */
-function socSoonAt(it,now){if(!it||it.st)return 0;const at=it.kind==='game'?+it.postAt||0:socSealed(it,now);return at>now?at:0;}
+/* when the robot will post a video it hasn't yet: its own post time, or a sealed read's unlock, else 0 */
+function socSoonAt(it,now){if(!it||it.st)return 0;const at=+it.postAt||socSealed(it,now);return at>now?at:0;}
 /* today's open videos nobody has sent anywhere by hand: the number on the dock's Share button */
 function socLeft(items,sent,now){const T=socDay(now);return(items||[]).filter(it=>it.d===T&&!socSealed(it,now)&&!Object.keys((sent||{})[it.key]||{}).length).length;}
 /* the one to open on: today's newest open video still to share, else the newest open one, else the first */
 function socFirst(items,sent,now){const open=(items||[]).map((x,i)=>[x,i]).filter(([x])=>!socSealed(x,now)),T=socDay(now);const f=open.find(([x])=>x.d===T&&!Object.keys((sent||{})[x.key]||{}).length)||open[0];return f?f[1]:0;}
-/* the caption for one video. The robot's own when the shelf carries one */
-function socCaption(it,noUrl){it=it||{};const url=noUrl?'':' ironsilkweekly.com/desk',tag=SOC_SPORT[it.sp]?' #'+SOC_SPORT[it.sp]:'';
-  if(it.caption)return noUrl?String(it.caption).replace(/\s*(https?:\/\/)?ironsilkweekly\.com\/\S*/g,''):String(it.caption);
-  if(it.kind==='game')return`${it.pick||it.title}: the breakdown. Who's in, who's out and where it swings, told by ${it.narrator||'the desk'}. Follow us and get the app${noUrl?'.':':'+url} #TheDesk${tag}`;
+/* the caption for one video. The robot's own when the shelf carries one, except where it won't fit: X (short) takes 280 characters */
+function socCaption(it,noUrl,short){it=it||{};const url=noUrl?'':' ironsilkweekly.com/desk',tag=SOC_SPORT[it.sp]?' #'+SOC_SPORT[it.sp]:'';
+  if(it.caption&&!((noUrl||short)&&String(it.caption).length>240))return noUrl?String(it.caption).replace(/[:\s]*(https?:\/\/)?ironsilkweekly\.com\/\S*/g,''):String(it.caption);
+  if(it.kind==='game')return`${it.pick||it.title}: ${String(it.title||'the breakdown').replace(/^The /,'the ')}. Who's in, who's out and where it swings, told by ${it.narrator||'the desk'}. Follow us and get the app${noUrl?'.':':'+url} #TheDesk${tag}`;
   if(it.kind)return`${it.title||'TheDesk'}. Follow us and get the app${noUrl?'.':':'+url} #TheDesk${tag}`;
   return`${it.title||'The read'}: ${it.pick||''}. Who, what, when, where and why, read by ${it.narrator||'the desk'}. Free picks 30 minutes before every game${noUrl?'':': ironsilkweekly.com/desk'} #TheDesk #sportspicks`;}
 /* the free direct link for a row (X's post page, Snapchat's share page), or null */
@@ -130,7 +131,7 @@ function socRender(){const box=document.getElementById('socLayer');if(!box)retur
       const tag=S?`<em>Opens ${socWhen(S)}</em>`:(sent[x.key]||{}).done||me>=n?'<em class="ok">✓ Done</em>':me?`<em class="go">${me} sent by you</em>`:`<em class="go">Ready to share</em>`;
       return`<button type="button" role="listitem" class="scV${x===it?' on':''}" onclick="socPick(${i})" aria-label="${socEsc((x.pick||x.title)+', '+socDayLab(x.d,now))}"${x===it?' aria-current="true"':''}>${f?`<img src="${socEsc(f)}" alt="" loading="lazy">`:''}<i>${socEsc(socDayLab(x.d,now))} · ${socEsc(SOC_SPORT[x.sp]||'TheDesk')}</i><b>${S?'🔒 ':''}${socEsc(x.kind==='game'||!x.kind?String(x.game||x.pick||x.title).replace('@',' at '):x.title)}</b>${tag}</button>`;}).join('')}</div>`:'';
   const S=socSealed(it,now),mine=sent[it.key]||{},P=socSplit(it,mine,now),B=SOC.blob[it.path],pct=SOC.pct[it.path],f=socFace(it),soon=socSoonAt(it,now);
-  const kind=SOC_KIND[it.kind]||(it.n?`Best 3 · pick ${it.n}`:'Best 3 read');
+  const kind=(it.kind==='game'&&it.title?String(it.title).replace(/^The /i,''):SOC_KIND[it.kind])||(it.n?`Best 3 · pick ${it.n}`:'Best 3 read');
   const tiles=P.left.map(r=>{const hot=SOC.arm&&SOC.arm.k===r.k&&SOC.arm.key===it.key;return`<button type="button" class="scTile${hot?' hot':''}" data-send="${r.k}" onclick="socSend('${r.k}')">${socIcon(r.k)}<span style="min-width:0"><span class="scN">${r.n}</span><span class="scD">${hot?(SOC.blob[it.path]||SOC.arm.seal?'Tap again to share':'Getting the video…'):r.why||'Not sent yet'}</span></span></button>`;}).join('')
     +`<button type="button" class="scTile" data-send="any" style="border-color:rgba(255,255,255,.2)" onclick="socSend('any')">${socIcon('more')}<span style="min-width:0"><span class="scN">Any other app</span><span class="scD">Messages, WhatsApp…</span></span></button>`;
   const outs=P.out.sort((a,b)=>(b.at||0)-(a.at||0)).map(r=>`<div class="scRow">${socIcon(r.k)}<span class="scN">${r.n}</span><span class="scChip">✓ ${r.by==='you'?'You':'Robot'}${r.at?', '+socWhen(r.at):''}</span>${r.by==='you'?`<button type="button" class="scB link" onclick="socUnmark('${r.k}')" aria-label="Take back ${r.n}">Undo</button>`:''}</div>`).join('');
@@ -177,7 +178,7 @@ async function socSave(){const it=socCur();if(!it)return;let f=SOC.blob[it.path]
 async function socSend(where){const it=socCur();if(!it)return;const now=Date.now(),row=SOC_TAP.find(r=>r[0]===where),auto=SOC_AUTO.find(r=>r[0]===where),name=row?row[7]:auto?auto[1].split(' ')[0]:'an app',key=where==='any'?'more':where,seal=socSealed(it,now);
   if(seal&&!(SOC.arm&&SOC.arm.key===it.key&&SOC.arm.k===where&&SOC.arm.seal&&now-SOC.arm.at<20e3)){SOC.arm={k:where,key:it.key,at:now,seal:1};SOC.msg=`This pick is members-only until ${socWhen(seal)}. Tap again to share it now.`;socRender();return;}
   let f=SOC.blob[it.path];if(!f){SOC.arm={k:where,key:it.key,at:now,seal:seal?1:0};SOC.msg='Getting the video…';socRender();try{f=await socFile(it);}catch(e){SOC.arm=null;SOC.msg=e.message;socRender();return;}const c=socCur();if(!socOpenNow()||!c||c.path!==it.path)return;}
-  const cap=socCaption(it);
+  const cap=socCaption(it,false,where==='x');
   if(socCanShare(f)){const copied=socClip(cap);let p;try{p=navigator.share({files:[f.file]});}catch(e){p=Promise.reject(e);}
     socSay(`Pick ${name} in the sheet.${copied?' The caption is copied: paste it in.':''} If it isn't there, tap Save Video, then post it from the app.`);
     try{await p;SOC.arm=null;socMark(it.key,key);SOC.msg=`Marked as sent${where==='any'?'':' to '+(row||auto)[1]}.${copied?' The caption is still copied.':''}`;socRender();}

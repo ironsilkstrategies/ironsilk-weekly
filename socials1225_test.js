@@ -20,10 +20,12 @@ T('the videos: newest day first, broken entries dropped',L.map(x=>x.key).join()=
  T('not posted yet: neither left nor out',S.socSplit(L[1],{},NOW).soon.length===5&&S.socSplit(L[1],{},NOW).left.length===4);
  T('a place the robot skips is left for you',S.socSplit({st:{ig:'skip'}},{},NOW).left.some(x=>x.k==='ig'&&/skips/.test(x.why)));}
 T('a Best 3 read is sealed until 30 minutes before its game, a breakdown never',S.socSealed(R,NOW)===Date.parse('2026-12-26T00:45Z')&&!S.socSealed(R,Date.parse('2026-12-26T00:46Z'))&&!S.socSealed(G,NOW)&&S.socSealed({...R,opens:NOW+5},NOW)===NOW+5);
+T('a lead read is sealed until the time the robot posts it, and open the moment it has',S.socSealed({...G,opens:NOW+9e5,postAt:NOW+9e5},NOW)===NOW+9e5&&!S.socSealed({...G,opens:NOW+9e5,st:{fb:true}},NOW)&&!S.socSealed({...R,st:{tg:true,ig:false}},NOW)&&S.socSoonAt({...R,postAt:NOW+5e5},NOW)===NOW+5e5);
 T('the count: today\'s open videos nobody sent by hand',S.socLeft(L,{},NOW)===1&&S.socLeft(L,{g:{x:1}},NOW)===0&&S.socLeft(L,{g:{x:1}},Date.parse('2026-12-26T01:00Z'))===1&&S.socLeft(L,{},NOW+30*36e5)===0);
 T('it opens on the open video still to share, never the sealed one',S.socFirst([L[1],L[0],L[2]],{},NOW)===1&&S.socFirst([L[1]],{},NOW)===0);
 T('a breakdown\'s caption names no pick and points to the socials and the app',/Follow us and get the app: ironsilkweekly\.com\/desk #TheDesk #NBA/.test(S.socCaption(G))&&!/pick/i.test(S.socCaption(G)),S.socCaption(G));
 T('the shelf\'s own caption wins when it carries one',S.socCaption({caption:'Hello ironsilkweekly.com/desk',kind:'daily'})==='Hello ironsilkweekly.com/desk'&&S.socCaption({caption:'Hello ironsilkweekly.com/desk'},true)==='Hello');
+{const C='The lead read. '.repeat(30)+'Follow us: ironsilkweekly.com/desk',x=S.socCaption({...G,title:'The lead read',caption:C},false,true);T('a caption too long for X gives way to a short one there, and only there',x.length<280&&/76ers at Lakers: the lead read\./.test(x)&&S.socCaption({...G,caption:C})===C&&decodeURIComponent(S.socLink('x',{...G,caption:C})).length<420,x);}
 T('old sends are trimmed, newest kept',Object.keys(S.socPrune(Object.fromEntries([...Array(80)].map((_,i)=>['k'+i,{x:i}])))).length===60&&!!S.socPrune(Object.fromEntries([...Array(80)].map((_,i)=>['k'+i,{x:i}]))).k79);
 
 /* ── the screen, on a real page ── */
