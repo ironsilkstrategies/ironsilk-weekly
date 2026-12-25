@@ -157,3 +157,71 @@ The longer history comments moved here word for word so app.js stays under its 4
    whenLabel: with no live score in hand (the scoreboard not loaded yet, or out of reach), a game that kicked off at 6:00 still read
    "Tonight 6:00 PM" at 11. Past its start by 10 minutes it says "Started 6:00 PM". ── */
 ```
+
+## v65 · Every time-sorted row says its sport (Nov 24)
+
+```
+/* v65 · Nov 24, Chris ("Something is off", next to Kent State–Wyoming and EMU–Kennesaw State hoops lines): the 6 PM KENT @ EMU row was
+   tonight's MAC football game, but a row sorted by time never said which sport it was, and both schools also played basketball that
+   night. In the time view every row carries its sport under the clock. */
+```
+
+## v64 · Every colored pick on its row (Nov 23)
+
+```
+/* v64 · Nov 23, Chris: "I also think the pick bars should be visible before a game expands". Every colored pick shows on its game's row
+   (the filters still narrow them); the row used to show only unanimous, supreme and strong until the game was opened. */
+```
+
+## v67 · The box keeps the keyboard (Nov 24)
+
+```
+/* v67 · Nov 24, 7:34 PM, Chris: "Trying to put a price on the box". Every score refresh repainted the whole tab (every 30 s during
+   games, and again as each league's scores landed), the slip's stake box with it: the box being typed in was swapped for a fresh one
+   mid-number, the keyboard dropped and the number went back. A repaint the page makes on its own now waits while a box on the page has
+   the keyboard and runs the moment the box lets go. (Taps and tab changes still repaint at once.) */
+```
+
+## v66 · 🎯 Top 10% (Nov 24)
+
+```
+/* v66 · Nov 24, Chris: "Can we add a filter that's 'confidence' where it shows the highest confidence picks… the top 10%". 🎯 Top 10%:
+   the most confident tenth of the characters' calls on the sheet as it's filtered (day, league, start time, bet type, character, #1s,
+   Forecast), cut at the % the tenth reaches; calls tied at that % come with it. */
+```
+
+## v64 · Ghost runs beside a challenge (Nov 23)
+
+```
+/* ── v64 · Nov 23, 11:26 PM, Chris: "if you can activate the ghost runs where you can run the challenge side by side with the top character
+   in the particular lane the challenge focuses on". 👻 Race a ghost: the character with the most units in the run's lane (its rule and
+   sport) runs the same challenge from the same start on the same route, a ticket a day from its own most confident calls in the lane
+   (the desk publishes those tickets as ghost.json). Side by side on the run card, and a ghost on the road map. ── */
+```
+
+## v62 · The reasoning and the exact score in the pick box (Nov 23)
+
+```
+/* v62 · Nov 23, Chris: "the characters reasoning is quoted inside their pick box along with their predicted final exact score" —
+       its exact final, then its own reasons in its own voice (only the reasons the desk gave it; no reason, no quote).
+       v68 · Nov 24, "a way more vast vocabulary": the game's own numbers ride on the board once a game (fx) and every character can
+       draw on them in its own words, with its own book on these teams in its note. */
+```
+
+## v149 · Finals (Dec 25)
+
+```
+/* ── v149 · Dec 25, 3:45 AM, Chris: "I want to be able to review the days games after they finish… on the public app they just disappear
+   after they are over… find a smart and easy way to make that idea work on the public app". The Slate's filter opens on "Not over yet",
+   so a game left the page the moment it ended, and the sheet dropped a day once it passed. The Slate now has two sides under its title:
+   🕒 Live & next (the sheet as it was; a free account's sheet drops a finished game too, since it has a home now) and 🏁 Finals
+   (review.js, its own file and review.css, loaded on the first tap; #finals and Rooms open it straight). Finals: the last 14 days,
+   opening on today once a game is final and on last night before that. Up top the Best 3, the official picks and (members) every
+   character's calls for the day, then the day in a few lines (best and roughest character, biggest upset, closest score call, closest
+   miss, dogs and overs), then every final by league: the score, what cashed at the closing line, the picks with ✓/✗ and by how much.
+   Open one for the score by period, leaders, who had it and who didn't, the closest final-score calls and the 1st-half calls. Tap a
+   character to see only its day. Each final opens its Gamecast. Scores and closing lines come from finals.json (feeds/finals.mjs, the
+   hourly feeds job). The members' server keeps each day's board for 30 days as the next card lands (/acct/day, card-lib.mjs), read by
+   the same plan rules as the live card. A past day's score only goes in S.liveD under its own date, never S.live, so an old final can't
+   stand in for tonight's game. Tests finals1225app_test.mjs, finals1225_server_test.mjs. ── */
+```
