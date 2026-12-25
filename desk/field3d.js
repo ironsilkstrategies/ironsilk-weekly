@@ -127,6 +127,10 @@ const groundOf = L => L.map((q, i) => `${i ? 'L' : 'M'}${pt(q[0], q[1], 0)}`).jo
 
 /* ── the field ── */
 const pale = h => /^#[0-9a-f]{6}$/i.test(h || '') && [1, 3, 5].reduce((t, i, k) => t + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) > 165;   /* a pin in a pale team color gets dark words */
+/* v146 · a team's logo painted on a surface, w units square at (u, v): a thin white line round it so it reads on any paint (LOGOF), and
+   when the picture doesn't load, the words that were there before (alt) show instead */
+const LOGOF = (id, r) => `<filter id="${id}" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="${r}" result="d"/><feFlood flood-color="#fff" flood-opacity=".94"/><feComposite in2="d" operator="in" result="k"/><feMerge><feMergeNode in="k"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+const decal = (url, w, m, id, alt = '') => `<g class="gc3-lg">${alt ? `<g style="display:none">${alt}</g>` : ''}<image href="${esc(url)}" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" transform="${m}" filter="url(#${id})"${alt ? ' onerror="this.previousSibling.style.display=\'\';this.remove()"' : ' onerror="this.remove()"'}/></g>`;
 const edgeTag = (x, y, t, s, at) => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${at}" class="gc3-tag">${at === 'start' ? `<tspan fill="${t.color}">■ </tspan>` : ''}${esc(s)}${at === 'end' ? `<tspan fill="${t.color}"> ■</tspan>` : ''}</text>`;
 function turf(a, h, d = {}) {
   const out = [];
@@ -140,7 +144,7 @@ function turf(a, h, d = {}) {
   /* Dec 25 (videos): a team may bring its nickname (word), a text color that reads on its color (ink) and its logo (logo, a data URI),
      which then flanks the word at both ends of its end zone; without them the end zone keeps the letters, as the app has always drawn it */
   const ez = (u0, t, left) => { const w = t.word || t.ab, L = String(w || '').length || 3, fs = Math.min(7.2, (t.word ? (t.logo ? 26 : 44) : 40) / (L * 0.7)), A = left ? [0, -1] : [0, 1], B = left ? [1, 0] : [-1, 0];
-    const lg = t.logo ? [6, FW - 6].map(v => `<image href="${t.logo}" x="-3.6" y="-3.6" width="7.2" height="7.2" transform="${flat(u0 + 5, v, A, B)}"/>`).join('') : '';
+    const lg = t.logo ? [6, FW - 6].map(v => decal(t.logo, 7.2, flat(u0 + 5, v, A, B), 'f3lg')).join('') : '';
     return `<path d="${quad(u0, u0 + 10, 0, FW)}" fill="${t.color}" class="f3-ez"/><path d="${quad(u0, u0 + 10, 0, FW)}" class="f3-ezsh"/>`
       + `<text class="f3-ezt" font-size="${r1(fs)}" transform="${flat(u0 + 5, MID, A, B)}" text-anchor="middle" dy=".36em"${t.ink ? ` style="fill:${t.ink}"` : ''}>${esc(w)}</text>${lg}`; };
   const E = d.ends || { a, h }; out.push(ez(-10, E.a, true), ez(100, E.h, false));
@@ -152,8 +156,8 @@ function turf(a, h, d = {}) {
   for (let u = 10; u <= 90; u += 10) { const n = u <= 50 ? u : 100 - u, ar = u < 50 ? '◂' : u > 50 ? '▸' : '';
     out.push(`<text class="f3-num" font-size="2.5" transform="${flat(u, FW - 9.6, [1, 0], [0, 1])}" text-anchor="middle">${u < 50 ? `<tspan class="f3-ar">${ar}</tspan>` : ''}${String(n).split('').join(' ')}${u > 50 ? `<tspan class="f3-ar">${ar}</tspan>` : ''}</text>`);
     out.push(`<text class="f3-num far" font-size="2.5" transform="${flat(u, 9.6, [-1, 0], [0, -1])}" text-anchor="middle">${String(n).split('').join(' ')}</text>`); }
-  if (h.logo) out.push(`<image href="${h.logo}" x="-7" y="-7" width="14" height="14" transform="${flat(50, MID, [1, 0], [0, 1])}"/>`);
-  else out.push(`<text class="f3-mid" font-size="3.4" transform="${flat(50, MID, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  const mw = `<text class="f3-mid" font-size="3.4" transform="${flat(50, MID, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`;
+  out.push(h.logo ? decal(h.logo, 14, flat(50, MID, [1, 0], [0, 1]), 'f3lg', mw) : mw);
   return out.join('');
 }
 function posts(uLine, far) {
@@ -168,7 +172,7 @@ export function scene(d, o = {}) {
   const T = { a: d.a, h: d.h }, out = [];
   out.push(`<svg class="gc-svg f3" viewBox="0 ${VY} ${W} ${H - VY}" role="img" aria-label="${esc(o.label || 'The field')}"><defs><linearGradient id="f3sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.28)"/></linearGradient>`
     + `<radialGradient id="f3lit" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
-    + `<filter id="f3glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>`);
+    + `<filter id="f3glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter>${d.h.logo || (d.ends && (d.ends.a.logo || d.ends.h.logo)) || d.a.logo ? LOGOF('f3lg', .16) : ''}</defs>`);
   out.push(`<rect y="${VY}" width="${W}" height="${H - VY}" fill="url(#f3sky)"/>`);
   out.push(turf(d.a, d.h, d));
   out.push(`<path d="${quad(-14, 114, -3.2, FW + 3.2)}" fill="url(#f3lit)" pointer-events="none"/>`);

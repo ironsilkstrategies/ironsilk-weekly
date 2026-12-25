@@ -45,6 +45,10 @@ const pale = h => /^#[0-9a-f]{6}$/i.test(h || '') && [1, 3, 5].reduce((t, i, k) 
 function pin(C, u, v, name, sub, color, cls, lift = 0) { const [gx, gy] = C.P(u, v), label = sub ? `${name} · ${sub}` : name, w = Math.max(30, label.length * 5.4 + 14), top = Math.max(4, gy - 36 - lift);
   const bx = Math.max(2, Math.min(W - w - 2, gx - w / 2));
   return `<g class="a3-pin ${cls || ''}"><path d="M${r1(gx)} ${r1(gy)}V${r1(top + 13)}" stroke="${color}"/><circle cx="${r1(gx)}" cy="${r1(gy)}" r="1.6" fill="${color}"/><rect x="${r1(bx)}" y="${r1(top)}" width="${r1(w)}" height="13" rx="6.5" fill="${color}"/><text x="${r1(bx + w / 2)}" y="${r1(top + 9.4)}" text-anchor="middle" class="a3-pint${pale(color) ? ' dk' : ''}">${esc(label)}</text></g>`; }
+/* v146 · a team's logo painted on a surface, w units square at (u, v): a thin white line round it so it reads on any paint (LOGOF), and
+   when the picture doesn't load, the words that were there before (alt) show instead */
+const LOGOF = (id, r) => `<filter id="${id}" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="${r}" result="d"/><feFlood flood-color="#fff" flood-opacity=".94"/><feComposite in2="d" operator="in" result="k"/><feMerge><feMergeNode in="k"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+const decal = (url, w, m, id, alt = '') => `<g class="gc3-lg">${alt ? `<g style="display:none">${alt}</g>` : ''}<image href="${esc(url)}" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}" transform="${m}" filter="url(#${id})"${alt ? ' onerror="this.previousSibling.style.display=\'\';this.remove()"' : ' onerror="this.remove()"'}/></g>`;
 /* v145 · on a floor in the home team's paint, the near edge says which way each team shoots */
 const edgeTag = (x, y, t, s, at) => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${at}" class="gc3-tag">${at === 'start' ? `<tspan fill="${t.color}">■ </tspan>` : ''}${esc(s)}${at === 'end' ? `<tspan fill="${t.color}"> ■</tspan>` : ''}</text>`;
 const banner = (o, dur, y = 66) => (o.ban ? `<g class="a3-ban" style="--dur:${dur}s"><rect x="70" y="${y}" width="260" height="25" rx="8" fill="${o.ban.color}"/><text x="200" y="${y + 18}" text-anchor="middle"${pale(o.ban.color) ? ' class="dk"' : ''}>${esc(o.ban.text)}</text></g>` : '');
@@ -109,11 +113,12 @@ function floor(d) {
       + C.line(C.arc(ft, 25, 6, right ? 90 : -90, right ? 270 : 90, 24)) + C.line(C.arc(m(RIM_L), 25, 4, right ? 90 : -90, right ? 270 : 90, 18));
     for (const f of [7, 8, 11, 14]) { ln += `M${C.pt(m(f), 25 - kw / 2)}L${C.pt(m(f), 25 - kw / 2 - 0.7)}M${C.pt(m(f), 25 + kw / 2)}L${C.pt(m(f), 25 + kw / 2 + 0.7)}`; } }
   out.push(`<path d="${ln}" class="a3-ln"/>`);
-  if (FL) out.push(`<path d="${C.line(C.arc(47, 25, 5.8, 0, 360, 40), true)}" fill="${FL.center}"${FL.ring ? ` stroke="${FL.ring}" stroke-width=".9"` : ''}/>`);
+  /* v146 · with the home logo at center court the circle is bare wood, the way the real floors are; a painted Cup floor keeps its own color */
+  if (FL) out.push(`<path d="${C.line(C.arc(47, 25, 5.8, 0, 360, 40), true)}" fill="${d.h.logo && !FL.painted ? FL.wood[1] : FL.center}"${FL.ring ? ` stroke="${FL.ring}" stroke-width=".9"` : ''}/>`);
   if (FL && FL.gold) out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="none" stroke="${FL.gold}" stroke-width="1.4"/><path d="${C.quad(0, 19, 25 - kw / 2, 25 + kw / 2)}${C.quad(75, 94, 25 - kw / 2, 25 + kw / 2)}" fill="none" stroke="${FL.gold}" stroke-width="1.6"/>`);
-  if (d.h.logo) out.push(`<path d="${C.line(C.arc(47, 25, 6, 0, 360, 40), true)}" fill="${d.h.color}" opacity=".55"/><image href="${d.h.logo}" x="-5.2" y="-5.2" width="10.4" height="10.4" transform="${C.flat(47, 25, [1, 0], [0, 1])}"/>`);
-  else if (FL) out.push(`<text class="a3-endt" font-size="${r1(Math.min(2.6, 10.8 / (FL.words[1].length * 0.66)))}" style="letter-spacing:.04em;fill:${FL.cink || FL.ink || '#fff'}" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">${esc(FL.words[1])}</text>`);
-  else out.push(`<text class="a3-logo" font-size="2.6" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  const cw = FL ? `<text class="a3-endt" font-size="${r1(Math.min(2.6, 10.8 / (FL.words[1].length * 0.66)))}" style="letter-spacing:.04em;fill:${FL.cink || FL.ink || '#fff'}" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">${esc(FL.words[1])}</text>`
+    : `<text class="a3-logo" font-size="2.6" transform="${C.flat(47, 25, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`;
+  out.push(d.h.logo ? decal(d.h.logo, FL && !FL.painted ? 14 : 10.4, C.flat(47, 25, [1, 0], [0, 1]), 'a3lg', cw) : cw);
   out.push(`<path d="${C.quad(-7.5, 101.5, -4.6, 54.6)}" fill="url(#a3lit)" pointer-events="none"/>`);
   return out.join(''); }
 
@@ -146,7 +151,7 @@ export function court(d, o = {}) {
     else { const e = L[L.length - 1], [ex, ey] = C.P(e[0], e[1]); after += `<text x="${r1(ex)}" y="${r1(ey - 5)}" text-anchor="middle" class="a3-blk${o.anim ? ' late' : ''}" style="--dur:${dur}s">BLOCKED</text>`; }
   }
   const vb = o.zoom === 'a' ? boxOf(C, [[-7.5, -4.6], [49, -4.6], [-7.5, 54.6], [49, 54.6], [5, 25, 22]]) : o.zoom === 'h' ? boxOf(C, [[45, -4.6], [101.5, -4.6], [45, 54.6], [101.5, 54.6], [89, 25, 22]]) : `0 66 ${W} 170`;
-  out.push(`<svg class="gc-svg a3 a3-court" viewBox="${vb}" role="img" aria-label="${esc(o.label || 'The court')}">${DEFS('a3')}<linearGradient id="a3wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c98f55"/><stop offset=".55" stop-color="#ddaa6d"/><stop offset="1" stop-color="#e9bb80"/></linearGradient></defs>`);
+  out.push(`<svg class="gc-svg a3 a3-court" viewBox="${vb}" role="img" aria-label="${esc(o.label || 'The court')}">${DEFS('a3')}${d.h.logo ? LOGOF('a3lg', .22) : ''}<linearGradient id="a3wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c98f55"/><stop offset=".55" stop-color="#ddaa6d"/><stop offset="1" stop-color="#e9bb80"/></linearGradient></defs>`);
   out.push(floor(d));
   /* the shots on the floor: made a solid disc, missed an X; in Last 4 the older ones fade */
   for (const s of S) { if (!s.s) continue; const [u, v] = bbUV(s), c = T[s.s].color, age = o.ages ? o.ages[s.k] : null, op = age == null ? 1 : (HI ? [1, .88, .74, .6] : [1, .8, .6, .42])[age] ?? (HI ? .6 : .42);
@@ -210,11 +215,12 @@ function ice(d) {
     dots += `<path d="${C.line(C.arc(u, v, 1, 0, 360, 12), true)}" class="a3-dot"/>`; }
   for (const u of [80, 120]) for (const v of [20.5, 64.5]) dots += `<path d="${C.line(C.arc(u, v, 1, 0, 360, 12), true)}" class="a3-dot"/>`;
   out.push(`<path d="${red}" class="a3-rl"/><path d="${blue}" class="a3-bl"/>${dots}`);
-  if (d.h.logo) out.push(`<image href="${d.h.logo}" x="-12" y="-12" width="24" height="24" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}"/>`);
-  else if (IC) { const W2 = IC.lines, fs = Math.min(6.4, ...W2.map(w => 25 / (w.length * 0.62)));
-    out.push(`<path d="${C.line(C.arc(100, 42.5, 14.2, 0, 360, 40), true)}" fill="none" stroke="${IC.color}" stroke-width="1.5" stroke-opacity=".85"/>`
+  let ci = '';
+  if (IC) { const W2 = IC.lines, fs = Math.min(6.4, ...W2.map(w => 25 / (w.length * 0.62)));
+    ci = (`<path d="${C.line(C.arc(100, 42.5, 14.2, 0, 360, 40), true)}" fill="none" stroke="${IC.color}" stroke-width="1.5" stroke-opacity=".85"/>`
       + W2.map((w, i) => `<text class="a3-logo ice" style="fill:${IC.color};letter-spacing:.04em" font-size="${r1(fs)}" transform="${C.flat(100, 42.5 + (i - (W2.length - 1) / 2) * fs * 1.15, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">${esc(w)}</text>`).join('')); }
-  else out.push(`<text class="a3-logo ice" font-size="6" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
+  else ci = `<text class="a3-logo ice" font-size="6" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`;
+  out.push(d.h.logo ? decal(d.h.logo, 24, C.flat(100, 42.5, [1, 0], [0, 1]), 'a3lg', ci) : ci);
   out.push(`<path d="${C.line(O0, true)}" fill="url(#a3nlit)" pointer-events="none"/>`);
   out.push(`<path d="${C.line(O0, true)}" class="a3-edgeline"/>`);
   return out.join(''); }
@@ -254,7 +260,7 @@ export function rink(d, o = {}) {
     else if (pp.end === 'miss') after += `<circle cx="${r1(ex)}" cy="${r1(ey)}" r="2" class="a3-wide${o.anim ? ' late' : ''}" style="--dur:${dur}s"/>`;
   }
   const vb = o.zoom === 'a' ? boxOf(C, [[-8, -6], [104, -6], [-8, 91], [104, 91]]) : o.zoom === 'h' ? boxOf(C, [[96, -6], [208, -6], [96, 91], [208, 91]]) : `0 68 ${W} 160`;
-  out.push(`<svg class="gc-svg a3 a3-rink" viewBox="${vb}" role="img" aria-label="${esc(o.label || 'The rink')}">${DEFS('a3n')}<linearGradient id="a3ice" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#cfdde6"/><stop offset=".5" stop-color="#e9f1f5"/><stop offset="1" stop-color="#f6fafc"/></linearGradient></defs>`);
+  out.push(`<svg class="gc-svg a3 a3-rink" viewBox="${vb}" role="img" aria-label="${esc(o.label || 'The rink')}">${DEFS('a3n')}${d.h.logo ? LOGOF('a3lg', .3) : ''}<linearGradient id="a3ice" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#cfdde6"/><stop offset=".5" stop-color="#e9f1f5"/><stop offset="1" stop-color="#f6fafc"/></linearGradient></defs>`);
   out.push(ice(d));
   for (const s of S) { if (!s.s) continue; const [u, v] = nhUV(s), c = T[s.s].color, age = o.ages ? o.ages[s.k] : null, op = age == null ? 1 : [1, .82, .64, .5, .4][age] ?? .4;
     const oa = age == null ? '' : ` opacity="${op}" data-age="${age}"`;

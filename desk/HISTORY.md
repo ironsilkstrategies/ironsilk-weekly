@@ -136,3 +136,13 @@ The longer history comments moved here word for word so app.js stays under its 4
    white ice, and the team tags on the boards are back to size (the app's .tm was blowing them up). No team logo on any surface (since
    the Dec 24 courts update the feed's logo had been landing at midcourt). Videos unchanged. Test floors1225app_test.mjs. ── */
 ```
+
+## v146 · Team logos on the floors (Dec 25)
+
+```
+/* ── v146 · Dec 24, 10:18 PM, Chris: "I still don't see the logos on the floor". The home team's logo (the feed's own, the one by the
+   scores) is painted at center court, center ice and midfield, and at both ends of both end zones; a bowl gives each school its own end
+   zone, a neutral site has none at the middle. A thin white line round each keeps it readable on any paint; shots draw over it; if a
+   picture doesn't load, the team's name shows there instead. arena3d.js and field3d.js are shared with the pick videos, so with
+   READS_LOGOS on they draw the same way. Test floors1225app_test.mjs. ── */
+```

@@ -6,7 +6,7 @@
    · football: both end zones in the home team's color, its city at one end and its name at the other
    · hockey: center ice and the cap on the boards in the home team's color
    · a neutral site belongs to neither team: the desk's plain court or ice, and each team's own end zone (a bowl paints both)
-   No team logos anywhere on a surface. Pure: no DOM, no network. */
+   The home team's logo at the middle, each end zone's own at both of its ends (v146). Pure: no DOM, no network. */
 import { floorOf } from './floors.js?v=1';
 const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -26,7 +26,7 @@ export function houseOf(sp, j, a, h) {
   const neutral = !!C.neutralSite, cup = sp === 'nba' && /nba cup|in-season tournament/i.test(notes), out = { neutral, cup, where: [V.fullName, neutral ? 'neutral site' : ''].filter(Boolean).join(' · ') };
   const c = h.raw || h.color, c2 = h.raw2, city = up(h.city || h.nick || h.ab), nick = up(h.nick || h.name || h.ab);
   if (sp === 'nba' || sp === 'ncaab') { if (!neutral && h.nick) out.floor = floorOf(h.nick, { color: c, alt: c2, city: h.city || h.nick, cup, ink: inkOn(c, c2) }); }
-  else if (sp === 'nfl' || sp === 'ncaaf') { const own = t => ({ ab: t.ab, color: t.raw || t.color, word: up(t.city || t.nick || t.ab), ink: inkOn(t.raw || t.color, t.raw2) }), e = own(h);
+  else if (sp === 'nfl' || sp === 'ncaaf') { const own = t => ({ ab: t.ab, logo: t.logo || '', color: t.raw || t.color, word: up(t.city || t.nick || t.ab), ink: inkOn(t.raw || t.color, t.raw2) }), e = own(h);
     out.ends = neutral ? { a: own(a), h: e } : { a: { ...e, word: city }, h: { ...e, word: nick } }; }
   else if (sp === 'nhl' && !neutral) out.ice = { color: onIce(c, c2), lines: twoLines(nick) };
   return out;

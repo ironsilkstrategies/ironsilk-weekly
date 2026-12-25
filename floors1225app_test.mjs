@@ -1,6 +1,6 @@
 /* public app v145 · Dec 24, 7:57 PM, Chris: "Like with basketball use the actual court the home team has … and for nba cup games use the
    custom floors they use". The app's gamecast plays each game on the home team's floor (or its Cup floor), with the home team's end zones
-   and ice; no team logo on any surface; every shot readable on a floor of its own color. Plain Node, invented games in ESPN's shapes. */
+   and ice, its logo painted at the middle (v146); every shot readable on a floor of its own color. Plain Node, invented games in ESPN's shapes. */
 import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const W = path.dirname(fileURLToPath(import.meta.url)); let pass = 0, fail = 0;
 const T = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  — ' + String(x ?? '').slice(0, 500))); };
@@ -47,7 +47,15 @@ T('NHL: center ice and the boards\' cap in Red Wings red, the name on two lines'
 T('…a white team\'s shots are not white on white ice', !/fill="#ffffff" class="a3-made/.test(r.svg) && !/a3-trail puck[^>]*stroke="#ffffff"/.test(r.svg));
 T('…a pale home color goes to its darker one on the ice (Predators gold to navy)', H.onIce('#fdba31', '#002d62') === '#002d62');
 T('…the team tags on the boards keep their size (a class of their own, not the app\'s .tm)', /class="a3-ad a3-tm"/.test(r.svg) && !/class="a3-ad tm"/.test(r.svg));
-T('no team logo on a court, a field or the ice', await (async () => { for (const [sp, a, h] of [['nba', 'SAC', 'LAL'], ['nfl', 'HOU', 'PHI'], ['nhl', 'MTL', 'DET']]) { const q = await show(sp, game(a, h, { plays: sp === 'nba' ? hoops(a, h) : [], drives: sp === 'nfl' ? drives : undefined })); if (/<image/.test(q.svg) || !q.svg) return false; } return true; })());
+/* v146 · Dec 24, 10:18 PM, Chris: "I still don't see the logos on the floor" */
+const lo = async (sp, a, h, o = {}) => { const q = await show(sp, game(a, h, { plays: sp === 'nba' ? hoops(a, h) : [], drives: /nfl|ncaaf/.test(sp) ? drives : undefined, ...o })); return [...q.svg.matchAll(/<image href="([^"]+)"[^>]*width="([\d.]+)"/g)].map(m => m[1].match(/(\w+)\.png/)[1] + ':' + m[2]); };
+T('logos: the home team at center court, 14 ft on its home floor, inside the gold ring on its Cup floor', (await lo('nba', 'SAC', 'LAL')).join() === 'LAL:14' && (await lo('nba', 'SAC', 'LAL', { note: 'NBA Cup - Group Play' })).join() === 'LAL:10.4');
+T('…at center ice', (await lo('nhl', 'MTL', 'DET')).join() === 'DET:24');
+T('…at midfield and at both ends of both end zones, all the home team\'s', (await lo('nfl', 'HOU', 'PHI')).join() === 'PHI:7.2,PHI:7.2,PHI:7.2,PHI:7.2,PHI:14', await lo('nfl', 'HOU', 'PHI'));
+T('…a bowl: each school its own end zone, nothing at midfield; a neutral court: none', (await lo('ncaaf', 'SDSU', 'UNLV', { neutral: 1 })).join() === 'SDSU:7.2,SDSU:7.2,UNLV:7.2,UNLV:7.2' && (await lo('nba', 'SAC', 'LAL', { neutral: 1 })).length === 0);
+r = await show('nba', game('SAC', 'LAL', { plays: hoops('SAC', 'LAL') }));
+T('…each has its white line, and if the picture fails the name shows in its place', /filter id="a3lg"/.test(r.svg) && /filter="url\(#a3lg\)" onerror="this\.previousSibling/.test(r.svg) && /<g style="display:none"><text[^>]*>LAKERS</.test(r.svg));
+T('…the shots are drawn over the logo, never under it', r.svg.indexOf('gc3-lg') < r.svg.indexOf('class="a3-made"') && r.svg.indexOf('gc3-lg') > 0);
 T('a pin in a pale color has dark words', /a3-pint dk/.test(A.court({ sp: 'nba', a: { ab: 'A', color: '#ffffff' }, h: { ab: 'H', color: '#552583' } }, { shots: [], show: { s: 'a', x: 25, y: 9, made: true, name: 'X' } }).svg));
 T('the pick videos\' scenes are unchanged: no edge tags or cased marks unless the gamecast asks', !/gc3-tag|a3-cs|a3-ringc/.test(A.court({ sp: 'nba', a: { ab: 'A', color: '#111111' }, h: { ab: 'H', color: '#552583' }, floor: lal }, {}).svg + F3.scene({ sp: 'nfl', a: { ab: 'A', color: '#111111' }, h: { ab: 'H', color: '#552583' } }, {})));
 const sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), g = fs.readFileSync(path.join(W, 'desk/gamecast.js'), 'utf8');

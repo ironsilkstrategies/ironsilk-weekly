@@ -64,6 +64,6 @@ export function gcOthers(g) { const S = A.S, me = rowOf(g), ymd = me && me[1].ym
 function swap(id) { const S = A.S, t = (S.gcTk || []).find(l => l.k.split(':')[1] === String(id)), sp = t ? t.k.split(':')[0] : S.gc.sp; S.gc = { sp, id: String(id) }; history.replaceState(null, '', `#gc=${sp}:${id}`); window.scrollTo(0, 0); viewGc(); }
 export async function viewGc() {
   const S = A.S, el = A.$('#v-gc'), g = S.gc; if (!g) return; const key = g.sp + ':' + g.id; if (ON === key && el.querySelector('.gc-top')) return;
-  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=6'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
+  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=7'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
   if (S.tab !== 'gc' || S.gc !== g) return; ON = key;
   GCM.mount(el, { sp: g.sp, id: g.id, from: NAME[S.gcFrom] || '', back: gcBack, picksHtml: () => gcPicks(g), picks: () => gcPk(g), others: () => gcOthers(g), swap }); }
