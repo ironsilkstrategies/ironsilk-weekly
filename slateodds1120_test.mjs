@@ -31,7 +31,7 @@ T('no line, no listing: a pick or a call without a real price never shows on the
 /* v52 · Nov 21: "took the option to select over and unders and the spread away." A college game past the sheet's 14 now comes on the
    sheet as a LITE entry (teams + its real line); the Slate hands that line (and the sheet's key) to the board's row, so its spread and
    total play in D$ even with the moneyline off the board. A lite entry is never listed on its own. */
-T('lite sheet entries aren\'t listed on their own; they hand their line and key to the board\'s row for the game', /let all = D\.games\.filter\(g => !g\.lite\)/.test(src) && /const L = LITE\.get\(k\); if \(L\) \{ all\.push\(\{ \.\.\.L,/.test(src));
+T('lite sheet entries aren\'t listed on their own; they hand their line and key to the board\'s row for the game', /let all = DG\.filter\(g => !g\.lite\)/.test(src) && /const L = LITE\.get\(k\);[^\n]{0,80}if \(L\) \{ all\.push\(\{ \.\.\.L,/.test(src));
 const { ddPrice } = await import('/home/claude/work/chat/worker.mjs');
 const LG = { k: 'ncaab|DETM@MSU', sp: 'ncaab', t: Date.now() + 864e5, a: { ab: 'DETM' }, h: { ab: 'MSU' }, ln: { fav: 'MSU', line: 41.5, tot: 150.5, mlA: null, mlH: null, spA: -110, spH: -110, ov: -112, un: -108 }, lite: 1 };
 const pa = ddPrice(LG, 'spread', 'away'), ph = ddPrice(LG, 'spread', 'home'), po = ddPrice(LG, 'total', 'over'), pu = ddPrice(LG, 'total', 'under');

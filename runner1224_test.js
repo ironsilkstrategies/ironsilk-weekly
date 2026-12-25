@@ -161,8 +161,8 @@ try {
   /* ── 5 · the public app ── */
   {
     const APP = rd('desk/app.js'), CSS = rd('desk/app.css'), CARD = rd('desk/card.js'), SW = rd('desk/sw.js'), IDX = rd('desk/index.html');
-    T('the empty sheet says why: every game today has started, with every game and tomorrow\'s sheet one tap away',
-      /Every game today has started/.test(APP) && /data-act="bf" data-k="win" data-v="all">See every game</.test(APP) && /’s sheet · \$\{nxN\} game/.test(APP));
+    T('the empty sheet says why: every game today is over, with every game and tomorrow\'s sheet one tap away',
+      /Every game today is over/.test(APP) && /data-act="bf" data-k="win" data-v="all">See every game</.test(APP) && /’s sheet · \$\{nxN\} game/.test(APP));
     T('…a real filter still gets "No games match these filters" and its reset', /No games match these filters<\/b><p><button type="button" class="btn line" data-act="bfreset">Show everything/.test(APP));
     T('a game past its start reads "Started 6:00 PM", not "Tonight 6:00 PM"', /x < now - 10 \* 60e3 \? 'Started ' :/.test(APP));
     T('…and the sealed card\'s line reads it right too', /replace\(\/\^\(Today\|Tonight\|Started\) \/, 'at '\)/.test(CARD));

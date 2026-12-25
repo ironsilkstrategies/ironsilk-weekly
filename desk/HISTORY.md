@@ -236,3 +236,13 @@ The longer history comments moved here word for word so app.js stays under its 4
    that doesn't cover the league, or a visitor: the room says so in plain words. desk/gcgo.js decides, desk/pre3d.js draws the predictions,
    desk-3d.js is the machine's button. Test g3btn1225app_test.js. ── */
 ```
+
+## v151 · A started game stays on the Slate (Dec 25)
+
+```
+/* ── v151 · Dec 25, Chris: "Fix the visitor gap". The hourly sheet listed only games still to come, so a visitor lost each game within the
+   hour of its start (a member's board put it back). feeds/onnow.mjs keeps a started game on its day with its last line, marks it fin:1
+   when its final is in, and carries one still going past midnight Central in `late`. desk/late.js puts last night's game on today's sheet
+   until it ends, for members too. A game's score is looked up by its own start, so a late game never lends its score to tonight's
+   rematch. Then it's in Finals: never in both, never in neither. Test started1225app_test.mjs. ── */
+```
