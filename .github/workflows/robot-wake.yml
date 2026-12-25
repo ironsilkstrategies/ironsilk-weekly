@@ -1,0 +1,34 @@
+name: Robot wake-up
+# Dec 25 · the posting robot rests from 2 to 6 AM Central and used to count on GitHub's schedule to wake it, which on Christmas came seven
+# hours late. Now it leaves this call as it goes to rest: one small job that sleeps until 6:02 AM Central, then starts it. Free (the repo is public).
+# The schedule in tg-autopilot.yml stays as the backup. CLOCK=off (a repo variable) stops the calls. See autopilot/clock.mjs.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to sleep before starting the robot
+        default: '1'
+permissions:
+  actions: write
+concurrency:
+  group: robot-wake
+  cancel-in-progress: false
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    if: ${{ vars.CLOCK != 'off' }}
+    steps:
+      - name: Sleep until morning, then start the posting robot
+        env:
+          MINUTES: ${{ inputs.minutes }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$MINUTES" in ''|*[!0-9]*) MINUTES=1;; esac
+          [ "$MINUTES" -gt 300 ] && MINUTES=300
+          sleep $((MINUTES * 60))
+          for i in 1 2 3 4 5; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/tg-autopilot.yml/dispatches" -f ref=main && { echo "The robot is up."; exit 0; }
+            sleep 30
+          done
+          echo "Couldn't start it; GitHub's schedule is the backup."; exit 1
