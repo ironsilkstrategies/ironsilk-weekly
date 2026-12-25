@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 11   # Dec 25: 8 → 11, so the robot's own step (8) runs out first and the hand-off below still gets to run
     steps:
       - uses: actions/checkout@v5
         with:
@@ -55,6 +55,8 @@ jobs:
           [ -x "$FF" ] || npm install --no-save --no-audit --no-fund --prefix "$D" ffmpeg-static@5.2.0 >/dev/null 2>&1 || true
           if [ -x "$FF" ]; then echo "FFMPEG_PATH=$FF" >> "$GITHUB_ENV"; elif command -v ffmpeg >/dev/null; then echo "ffmpeg from the runner"; else echo "no ffmpeg: photos this run"; fi
       - run: node autopilot/worker.mjs
+        id: robot
+        timeout-minutes: 8
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           AUTOPILOT_KEY: ${{ secrets.AUTOPILOT_KEY }}
@@ -95,4 +97,12 @@ jobs:
           GDRIVE_FOLDER: ${{ vars.GDRIVE_FOLDER }}     # the Drive folder the tracks come from (Chris's Production folder when unset)
           VIDEO_TRACK: ${{ vars.VIDEO_TRACK }}         # the same switches as the daily video: pin a track, "random", or "off" for no music
           VIDEO_SFX: ${{ vars.VIDEO_SFX }}             # "off" drops the machine sounds
+          CLOCK: ${{ vars.CLOCK }}                     # Dec 25 · the robots start each other on time (autopilot/clock.mjs) — "off" leaves it to GitHub's schedule
           READS: ${{ vars.READS }}                     # Dec 24 · the narrated Best 3 reads at each unlock, with Facebook and Instagram Stories (reads-video.yml makes them) — "off" stops them
+      # Dec 25 · a run that hangs or breaks used to end the chain until GitHub's schedule woke it (4 hours on Christmas). Now the next run starts anyway.
+      - name: hand off after a run that broke
+        if: ${{ failure() && steps.robot.outcome == 'failure' && vars.RELAY != 'off' }}
+        run: node autopilot/clock.mjs handoff
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOCK: ${{ vars.CLOCK }}

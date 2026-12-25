@@ -14,6 +14,7 @@ import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widg
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
 import * as Clip from './clip.mjs';   /* Dec 7 · every picture post goes out as a video of that card (clip.mjs); the photo stays as the fallback */
 import * as PV from './proof.mjs';
+import * as Ck from './clock.mjs';   /* Dec 25 · the robots start each other on time */
 import * as Cl from './clips.mjs';   /* Dec 24 · the narrated Best 3 videos (reads-run.mjs makes them, the unlock posts them) */   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
 const env = process.env;
 const REPO = env.GITHUB_REPOSITORY, GH = env.GITHUB_TOKEN, TG = (env.TG_BOT_TOKEN || '').trim(), KEY = (env.AUTOPILOT_KEY || '').trim();
@@ -1071,7 +1072,8 @@ export async function relayNext(state, deps) { if ((env.RELAY || '') === 'off') 
     const c = await F(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/runs?event=workflow_dispatch&created=%3E%3D${since}&per_page=1`, { headers: ghH });
     if (c && c.status === 200 && typeof c.json === 'function') { const j = await c.json(); if (isFinite(+j.total_count)) n = Math.max(n, +j.total_count); } } catch (e) { }
   if (n >= 240) { log('relay cap reached (' + n + ' runs today)'); return false; }   /* v2.82 · lounge hours fit: 16 h ≈ 150 runs, plus late games */
-  const r = await F(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, { method: 'POST', headers: { ...ghH, 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: env.GITHUB_REF_NAME || 'main' }) });
+  /* Dec 25 · a hiccup at GitHub (a 5xx, a dropped line) is tried twice more: one refused start used to end the chain for hours */
+  let r = null; for (let i = 0; i < 3; i++) { try { r = await F(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, { method: 'POST', headers: { ...ghH, 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: env.GITHUB_REF_NAME || 'main' }) }); } catch (e) { r = { status: 0 }; } if (r.status && r.status < 500 && r.status !== 429) break; if (i < 2) await new Promise(z => setTimeout(z, deps ? 1 : 4000)); }
   log('relay → next run', r.status); return r.status === 204; }
 /* the slate day turns over at 5 AM Central — a game ending after midnight still belongs to its day */
 export function chicagoDay(now) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date((now || Date.now()) - 5 * 36e5)); }
@@ -1265,7 +1267,8 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       try { await writeHealth(state); } catch (e) { log('health', e.message || e); }
       total += acted; if (acted) log('pass', pass + 1, '·', acted, 'update(s)');
     } catch (e) { log('pass', pass + 1, 'hiccup:', e.message || e); }
-    if (state && !relayPending(state, Date.now())) { await ackUpdates(state); await flush(); log('ok ·', total, 'update(s) · nothing live, lounge closed — the relay rests'); process.exit(dirty ? 1 : 0); }
+    if (!pass && process.env.GITHUB_ACTIONS === 'true') try { await Ck.tickReads(REPO, GH); } catch (e) { log('video robot', e.message || e); }   /* Dec 25 */
+    if (state && !relayPending(state, Date.now())) { await ackUpdates(state); await flush(); if (process.env.GITHUB_ACTIONS === 'true') try { await Ck.leaveWake(REPO, GH); } catch (e) { log('wake-up call', e.message || e); } log('ok ·', total, 'update(s) · nothing live, lounge closed — the relay rests'); process.exit(dirty ? 1 : 0); }
     if (BUDGET - (Date.now() - t0) < STEP + MARGIN) { if (state) await ackUpdates(state); await flush();
       if (!state) { log('couldn\'t read the card this run — the schedule will try again'); process.exit(1); }
       await relayNext(state); log('ok ·', total, 'update(s) · relay handed off'); process.exit(dirty ? 1 : 0); }
