@@ -13,6 +13,9 @@
      · The dock rides over the Command Deck too, so you can leave the deck for any room in one tap.
      · Other modules can add a room: window.D4_DOCK_ROOMS.push({id,lab,sub,ico,run,group}) before or after load
        (a Sweat Board that defines sweatOpen() shows up on its own).
+     · Dec 25, Chris: "I can't find that menu and I need it readily available all the time". 🎬 SHARE (desk-socials.js: every video, one tap
+       to TikTok, YouTube, X, Snapchat and more) has its own place on the dock, between your four and Rooms. It isn't one of the four, so a
+       dock you already chose keeps all of its rooms, and it can't be taken off. Its number is today's videos you haven't shared yet.
    The pure parts (dockPinsFrom, dockActive, dockMatch) take plain data so Node can test them.
    ═══════════════════════════════════════════════════════════════════════════ */
 const DOCK_PINS_KEY='d4.dockpins';
@@ -44,6 +47,7 @@ const DOCK_ICO={
   sweat:DOCK_SVG('<path d="M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5"/>'),
   recap:DOCK_SVG('<path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5v-17Z"/><path d="m9 11 2.2 2.2L15.5 9"/>'),
   rooms:DOCK_SVG('<rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><circle cx="16.7" cy="16.7" r="3.5"/>'),
+  share:DOCK_SVG('<path d="M12 15.5V3.8M7.8 7.6 12 3.4l4.2 4.2"/><path d="M8 10.5H6.2a1.7 1.7 0 0 0-1.7 1.7v6.6a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-6.6a1.7 1.7 0 0 0-1.7-1.7H16"/>'),
   dot:DOCK_SVG('<circle cx="12" cy="12" r="3.5"/>')
 };
 /* what each header tab is, in a few words (a tab this list doesn't know still shows, with its own name) */
@@ -56,10 +60,10 @@ const DOCK_TAB_META={
 
 /* ── pure: the four pinned rooms. Saved ids that still exist, in order, no repeats, then defaults, then whatever's left. ── */
 function dockPinsFrom(saved,avail,n){n=n||DOCK_N;const ok=new Set(avail||[]);const out=[];
-  const add=id=>{if(out.length<n&&ok.has(id)&&!out.includes(id)&&id!=='rooms')out.push(id);};
+  const add=id=>{if(out.length<n&&ok.has(id)&&!out.includes(id)&&id!=='rooms'&&id!=='share')out.push(id);};
   (Array.isArray(saved)?saved:[]).forEach(add);DOCK_DEFAULT.forEach(add);(avail||[]).forEach(add);return out;}
-/* ── pure: which dock slot lights. s={sheet, deck, deckRoom, tab, pins} ── */
-function dockActive(s){s=s||{};const pins=s.pins||[];if(s.sheet)return'rooms';
+/* ── pure: which dock slot lights. s={sheet, share, deck, deckRoom, tab, pins} ── */
+function dockActive(s){s=s||{};const pins=s.pins||[];if(s.sheet)return'rooms';if(s.share)return'share';
   if(s.sweat)return pins.includes('sweat')?'sweat':'rooms';
   if(s.deck){const r=s.deckRoom==='forge'&&pins.includes('forge')?'forge':'deck';return pins.includes(r)?r:'rooms';}
   if(s.tab&&pins.includes(s.tab))return s.tab;return s.tab?'rooms':null;}
@@ -80,25 +84,28 @@ function dockBtnLab(b){const c=b.cloneNode(true);c.querySelectorAll('.n').forEac
 function dockCount(b){const n=b&&b.querySelector('.n');const t=n?String(n.textContent||'').trim():'';return t&&t!=='0'?t:'';}
 function dockDeckOpen(){return!!document.getElementById('deckLayer');}
 function dockSweatOpen(){return!!document.getElementById('sweatLayer');}
+function dockShareOpen(){return!!document.getElementById('socLayer');}
 
 /* every room on this page: the morning tools, then each header tab, then anything another module added */
 function dockRooms(){const R=[];const has=f=>typeof window[f]==='function';
   if(has('deckOpen'))R.push({id:'deck',lab:'Run',name:'Command Deck',sub:'The morning run, every sport',words:'deck morning command sun',group:'run',run:()=>dockGoDeck()});
+  if(has('socOpen'))R.push({id:'share',lab:'Share',name:'Share the videos',sub:'TikTok, YouTube, X, Snapchat',words:'socials social video videos send post tiktok youtube shorts instagram reels facebook x twitter snapchat platforms',group:'run',fixed:true,
+    count:window.SOC_LEFT>0?String(window.SOC_LEFT):'',run:()=>{dockSheetClose(true);window.socOpen();dockPaint();}});
   if(has('deckOpen')&&has('forgeJump'))R.push({id:'forge',lab:'Forge',name:'Ticket Forge',sub:'Safe, Balanced, Swing tickets',words:'ticket forge build parlay',group:'run',run:()=>dockGoForge()});
   if(has('snapPasteNow')||has('deckPasteShots'))R.push({id:'paste',lab:'Paste',name:'Paste shots',sub:'File the clipboard, any sport',words:'snap intake screenshot clipboard',group:'run',
-    run:()=>{dockSheetClose(true);if(has('snapPasteNow'))return window.snapPasteNow();window.deckOpen();return window.deckPasteShots();}});
+    run:()=>{dockSheetClose(true);dockLeaveShare();if(has('snapPasteNow'))return window.snapPasteNow();window.deckOpen();return window.deckPasteShots();}});
   if(has('refreshEverything'))R.push({id:'refresh',lab:'Refresh',name:'Refresh everything',sub:'Odds, scores, sims for this page',words:'reload update pull',group:'run',
     run:()=>{dockSheetClose(true);dockLeaveDeck();const b=dockTabBtn('games');if(b&&!b.classList.contains('on')&&typeof tab==='function')tab('games',b);window.refreshEverything();}});
   if(has('pullLiveOdds'))R.push({id:'bol',lab:'BetOnline',name:'BetOnline lines',sub:'Your book\'s board, every sport',words:'lines odds book sportsbetting',group:'run',
-    run:()=>{dockSheetClose(true);window.pullLiveOdds();}});
+    run:()=>{dockSheetClose(true);dockLeaveShare();window.pullLiveOdds();}});
   if(has('sweatOpen'))R.push({id:'sweat',lab:'Sweat',name:'Sweat Board',sub:'Every open ticket, live',words:'live sweat hedge',group:'run',
-    run:()=>{dockSheetClose(true);const box=document.getElementById('sweatLayer');if(box){try{box.scrollTo({top:0,behavior:'smooth'});}catch(e){box.scrollTop=0;}}else window.sweatOpen();dockPaint();}});
+    run:()=>{dockSheetClose(true);dockLeaveShare();const box=document.getElementById('sweatLayer');if(box){try{box.scrollTo({top:0,behavior:'smooth'});}catch(e){box.scrollTop=0;}}else window.sweatOpen();dockPaint();}});
   if(has('deckStudio'))R.push({id:'studio',lab:'Studio',name:'Studio',sub:'Reels: prompter + lower third',words:'reel video camera record',group:'run',ext:true,run:()=>{dockSheetClose(true);window.deckStudio();}});
   dockNavBtns().forEach(b=>{const n=dockNavName(b);if(R.some(r=>r.id===n))return;const M=DOCK_TAB_META[n]||{};const lab=M.lab||dockBtnLab(b)||n;
     R.push({id:n,lab,name:lab,sub:M.sub||'',words:dockBtnLab(b),group:'desk',tab:true,count:dockCount(b),run:()=>dockGoTab(n)});});
   (window.D4_DOCK_ROOMS||[]).forEach(x=>{if(!x||!x.id||typeof x.run!=='function'||R.some(r=>r.id===x.id))return;
     R.push({id:String(x.id),lab:String(x.lab||x.id),name:String(x.name||x.lab||x.id),sub:String(x.sub||''),words:String(x.words||''),group:x.group==='desk'?'desk':'run',icoHtml:x.ico,
-      run:()=>{dockSheetClose(true);x.run();}});});
+      run:()=>{dockSheetClose(true);dockLeaveShare();x.run();}});});
   return R;}
 function dockIco(r){if(!r)return DOCK_ICO.dot;if(r.icoHtml&&/^<svg[\s>]/.test(String(r.icoHtml)))return r.icoHtml;return DOCK_ICO[r.id]||DOCK_ICO.dot;}
 function dockPins(R){R=R||dockRooms();const ids=R.map(r=>r.id);
@@ -109,7 +116,8 @@ function dockEditEnd(){if(!DOCK.edit)return;const R=dockRooms();const fill=dockP
 function dockCurTab(){const b=dockNavBtns().find(x=>x.classList.contains('on'));return b?dockNavName(b):'';}
 
 /* ── going places ── */
-function dockLeaveSweat(){if(dockSweatOpen()&&typeof sweatClose==='function')sweatClose();}
+function dockLeaveShare(){if(dockShareOpen()&&typeof socClose==='function')socClose();}
+function dockLeaveSweat(){dockLeaveShare();if(dockSweatOpen()&&typeof sweatClose==='function')sweatClose();}
 function dockLeaveDeck(){dockLeaveSweat();if(dockDeckOpen()&&typeof deckClose==='function')deckClose();}
 function dockGoTab(n){dockSheetClose(true);dockLeaveDeck();const b=dockTabBtn(n);if(!b||typeof tab!=='function')return;
   if(b.classList.contains('on')){try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){window.scrollTo(0,0);}}else{tab(n,b);try{window.scrollTo(0,0);}catch(e){}}
@@ -213,10 +221,10 @@ function dockBuild(){let d=document.getElementById('mDock');if(d)return d;d=docu
   document.body.appendChild(d);d.addEventListener('click',ev=>{const b=ev.target.closest('button[data-room]');if(!b)return;const id=b.getAttribute('data-room');
     if(id==='rooms'){DOCK.sheet?dockSheetClose():dockSheetOpen();return;}const r=dockRooms().find(x=>x.id===id);if(r)r.run();});return d;}
 function dockPaint(){if(!DOCK.on)return;const d=dockBuild();const R=dockRooms();const pins=dockPins(R);const by=Object.fromEntries(R.map(r=>[r.id,r]));
-  const act=dockActive({sheet:DOCK.sheet,sweat:dockSweatOpen(),deck:dockDeckOpen(),deckRoom:DOCK.deckRoom,tab:dockCurTab(),pins});
-  const sig=pins.join(',')+'|'+act+'|'+DOCK.sheet+'|'+pins.map(id=>(by[id]&&by[id].count)||'').join(',')+'|'+dockPending();
+  const act=dockActive({sheet:DOCK.sheet,share:dockShareOpen(),sweat:dockSweatOpen(),deck:dockDeckOpen(),deckRoom:DOCK.deckRoom,tab:dockCurTab(),pins});
+  const sig=pins.join(',')+'|'+act+'|'+DOCK.sheet+'|'+pins.map(id=>(by[id]&&by[id].count)||'').join(',')+'|'+dockPending()+'|'+(by.share?'s'+by.share.count:'');
   if(d.__sig!==sig){d.__sig=sig;
-    d.innerHTML='<span class="md-pill" aria-hidden="true"></span>'+pins.map(id=>{const r=by[id];const cur=act===id;
+    d.innerHTML='<span class="md-pill" aria-hidden="true"></span>'+pins.concat(by.share?['share']:[]).map(id=>{const r=by[id];const cur=act===id;
       const badge=id==='deck'&&dockPending()?'<i class="md-dot" title="Lines waiting to file"></i>':r.count?`<i class="md-n">${dockEsc(r.count)}</i>`:'';
       return`<button type="button" data-room="${dockEsc(id)}"${cur?' aria-current="page"':''} aria-label="${dockEsc(r.name||r.lab)}">${dockIco(r)}<span class="md-l">${dockEsc(r.lab)}</span>${badge}</button>`;}).join('')+
       `<button type="button" class="md-rooms" data-room="rooms" aria-haspopup="dialog" aria-expanded="${DOCK.sheet?'true':'false'}"${act==='rooms'&&!DOCK.sheet?' aria-current="page"':''}>${DOCK_ICO.rooms}<span class="md-l">Rooms</span></button>`;}
@@ -232,12 +240,12 @@ function dockSoon(){if(DOCK.raf)return;DOCK.raf=(typeof requestAnimationFrame===
 /* ── Rooms ── */
 function dockSports(){return[...document.querySelectorAll('[id^="sportBtn-"]')].map(b=>({sp:b.id.replace('sportBtn-',''),lab:(b.textContent||'').trim()}));}
 function dockHereSport(){return String((typeof window!=='undefined'&&(window.__PAGE_SPORT__||window.ACTIVE_SPORT))||'');}
-function dockSheetHtml(){const R=dockRooms();const pins=dockPins(R);const act=dockActive({sweat:dockSweatOpen(),deck:dockDeckOpen(),deckRoom:DOCK.deckRoom,tab:dockCurTab(),pins:R.map(r=>r.id)});
-  const hits=dockMatch(R,DOCK.q);const tile=r=>{const pi=pins.indexOf(r.id);const corner=DOCK.edit?`<i class="md-pin">${pi>=0?pi+1:'＋'}</i>`:r.count?`<i class="md-c">${dockEsc(r.count)}</i>`:r.ext?'<i class="md-ext">↗</i>':'';
-    return`<button type="button" class="md-rm${act===r.id?' here':''}${pi>=0?' pinned':''}" data-go="${dockEsc(r.id)}"><span class="md-ic">${dockIco(r)}</span><span class="md-t"><b>${dockEsc(r.name||r.lab)}</b>${r.sub?`<small>${dockEsc(r.sub)}</small>`:''}</span>${corner}</button>`;};
+function dockSheetHtml(){const R=dockRooms();const pins=dockPins(R);const act=dockActive({share:dockShareOpen(),sweat:dockSweatOpen(),deck:dockDeckOpen(),deckRoom:DOCK.deckRoom,tab:dockCurTab(),pins:R.map(r=>r.id)});
+  const hits=dockMatch(R,DOCK.q);const tile=r=>{const pi=pins.indexOf(r.id);const corner=DOCK.edit?`<i class="md-pin">${r.fixed?'✓':pi>=0?pi+1:'＋'}</i>`:r.count?`<i class="md-c">${dockEsc(r.count)}</i>`:r.ext?'<i class="md-ext">↗</i>':'';
+    return`<button type="button" class="md-rm${act===r.id?' here':''}${pi>=0||(DOCK.edit&&r.fixed)?' pinned':''}" data-go="${dockEsc(r.id)}"><span class="md-ic">${dockIco(r)}</span><span class="md-t"><b>${dockEsc(r.name||r.lab)}</b>${r.sub?`<small>${dockEsc(r.sub)}</small>`:''}</span>${corner}</button>`;};
   const run=hits.filter(r=>r.group==='run'),desk=hits.filter(r=>r.group!=='run');const sports=dockSports(),here=dockHereSport();
   const q=DOCK.q.trim();
-  return`<div class="md-h"><div style="flex:1;min-width:0"><h2 id="mdTitle">${DOCK.edit?'Edit dock':'Rooms'}</h2><small>${DOCK.edit?'Tap a room to put it on or take it off. Four fit; Rooms stays last.':'Every room on the machine, one tap away'}</small></div>
+  return`<div class="md-h"><div style="flex:1;min-width:0"><h2 id="mdTitle">${DOCK.edit?'Edit dock':'Rooms'}</h2><small>${DOCK.edit?'Tap a room to put it on or take it off. Four fit; Share and Rooms always stay.':'Every room on the machine, one tap away'}</small></div>
       <button type="button" class="md-x" data-act="close" aria-label="Close">✕</button></div>
     <label class="md-jump">${DOCK_SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>')}<input id="mdQ" type="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="Jump to a room…" value="${dockEsc(DOCK.q)}" aria-label="Jump to a room"></label>
     ${DOCK.edit?`<p class="md-note">On the dock now: <b>${pins.map(id=>dockEsc((R.find(r=>r.id===id)||{}).lab||id)).join(' · ')}</b></p>`:''}
@@ -250,7 +258,8 @@ function dockSheetRender(){const sh=document.getElementById('mdSheet');if(!sh)re
   sh.classList.toggle('editing',DOCK.edit);sh.innerHTML=dockSheetHtml();
   const spOn=sh.querySelector('.md-sp.on');if(spOn&&spOn.parentNode){const r=spOn.parentNode;r.scrollLeft=Math.max(0,spOn.offsetLeft-r.clientWidth/2+spOn.offsetWidth/2);}
   if(hadQ){const q=document.getElementById('mdQ');if(q){q.focus();try{q.setSelectionRange(pos,pos);}catch(e){}}}}
-function dockTogglePin(id){const R=dockRooms();let p=dockPins(R);if(p.includes(id)){p=p.filter(x=>x!==id);}
+function dockTogglePin(id){const R=dockRooms();let p=dockPins(R);
+  if((R.find(r=>r.id===id)||{}).fixed){try{if(typeof deskToast==='function')deskToast('Share always stays on the dock.',2600);}catch(e){}return;}if(p.includes(id)){p=p.filter(x=>x!==id);}
   else{if(p.length>=DOCK_N){try{if(typeof deskToast==='function')deskToast('The dock holds four. Take one off first.',2600);}catch(e){}return;}p.push(id);}
   /* a dock with fewer than four fills back from the defaults, so save exactly what's chosen plus the fill */
   DOCK.draft=p;dockSet(DOCK_PINS_KEY,p);dockSheetRender();dockPaint();}

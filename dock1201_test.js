@@ -11,6 +11,8 @@ const PINS=['deck','games','forge','tickets'];
   T('pins: nothing saved gives Run, Games, Forge, Tickets',D.dockPinsFrom(null,av).join()==='deck,games,forge,tickets');
   T('pins: saved order kept, unknown and repeated ids dropped, filled back to four from the defaults',D.dockPinsFrom(['money','gone','money','today'],av).join()==='money,today,deck,games');
   T('pins: Rooms can never be pinned (it always sits last)',!D.dockPinsFrom(['rooms','today'],av.concat('rooms')).includes('rooms'));
+  T('pins: Share can never be one of the four (it has its own place)',!D.dockPinsFrom(['share','today'],av.concat('share')).includes('share'));
+  T('active: the open share screen lights Share, whatever is under it',D.dockActive({share:true,deck:true,tab:'games',pins:PINS})==='share');
   T('pins: a page without the deck still gets four',D.dockPinsFrom(null,['games','today','tickets','money','best']).join()==='games,tickets,today,money');
   T('active: the open Rooms sheet lights Rooms',D.dockActive({sheet:true,tab:'games',pins:PINS})==='rooms');
   T('active: the open deck lights Run, or Forge when Forge was tapped',D.dockActive({deck:true,pins:PINS})==='deck'&&D.dockActive({deck:true,deckRoom:'forge',pins:PINS})==='forge');
@@ -35,7 +37,7 @@ const cur=w=>{const b=w.document.querySelector('#mDock button[aria-current="page
 
 (async()=>{try{await sleep(50);
   {const w=page('nba.html',{phone:true});await sleep(2600);w.skinSetup&&w.skinSetup();w.dockApply();await sleep(60);const doc=w.document;
-    T('phone: the dock is on, with Run, Games, Forge, Tickets and Rooms',doc.body.classList.contains('mdock-on')&&dockIds(w).join()==='deck,games,forge,tickets,rooms',dockIds(w).join());
+    T('phone: the dock is on, with Run, Games, Forge, Tickets, Share and Rooms',doc.body.classList.contains('mdock-on')&&dockIds(w).join()==='deck,games,forge,tickets,share,rooms',dockIds(w).join());
     T('phone: the old bottom bar is hidden by the dock\'s rule, but every one of its buttons is still in the page',
       /body\.bnav\.mdock-on nav\{display:none!important\}/.test(doc.getElementById('dockCss').textContent)&&doc.querySelectorAll('nav button').length>=12&&!!doc.querySelector('.deckTabBtn')&&!!doc.querySelector('.snapTabBtn'));
     T('phone: the 📋 Paste shots / ☀ Command Deck row under Refresh everything is still there',!!doc.getElementById('snapQuick'));
@@ -63,10 +65,11 @@ const cur=w=>{const b=w.document.querySelector('#mDock button[aria-current="page
     doc.querySelector('#mdSheet [data-go="forge"]').click();
     T('edit: taking Forge off leaves three, saved',JSON.parse(w.localStorage.getItem('d4.dockpins')).join()==='deck,games,tickets');
     doc.querySelector('#mdSheet [data-go="today"]').click();
-    T('edit: adding Today puts it on the dock',JSON.parse(w.localStorage.getItem('d4.dockpins')).join()==='deck,games,tickets,today'&&dockIds(w).join()==='deck,games,tickets,today,rooms',dockIds(w).join());
+    T('edit: adding Today puts it on the dock',JSON.parse(w.localStorage.getItem('d4.dockpins')).join()==='deck,games,tickets,today'&&dockIds(w).join()==='deck,games,tickets,today,share,rooms',dockIds(w).join());
     doc.querySelector('#mdSheet [data-go="paste"]').click();
     T('edit: a fifth is refused (the dock holds four)',JSON.parse(w.localStorage.getItem('d4.dockpins')).length===4&&!dockIds(w).includes('paste'));
-    doc.querySelector('#mdSheet [data-act="reset"]').click();T('edit: Reset puts back Run, Games, Forge, Tickets',dockIds(w).join()==='deck,games,forge,tickets,rooms');
+    doc.querySelector('#mdSheet [data-act="reset"]').click();T('edit: Reset puts back Run, Games, Forge, Tickets',dockIds(w).join()==='deck,games,forge,tickets,share,rooms');
+    doc.querySelector('#mdSheet [data-go="share"]').click();T('edit: tapping Share leaves it on the dock and the four alone',dockIds(w).join()==='deck,games,forge,tickets,share,rooms'&&JSON.parse(w.localStorage.getItem('d4.dockpins')).join()==='deck,games,forge,tickets');
     doc.querySelector('#mdSheet [data-go="games"]').click();doc.querySelector('#mdSheet [data-act="done"]').click();
     T('edit: Done with only three fills the fourth back from the defaults',JSON.parse(w.localStorage.getItem('d4.dockpins')).join()==='deck,forge,tickets,games');
     w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));doc.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));await sleep(30);
@@ -83,7 +86,7 @@ const cur=w=>{const b=w.document.querySelector('#mDock button[aria-current="page
     T('Rooms: 📋 Paste shots opens the deck and reads the clipboard in the same tap',!!doc.getElementById('deckLayer')&&read===1);
     w.close();}
   {const w=page('nfl.html',{phone:true,setup:w=>w.localStorage.setItem('d4.dockpins',JSON.stringify(['money','best']))});await sleep(2600);w.skinSetup&&w.skinSetup();w.dockApply();await sleep(60);
-    T('a saved dock comes back (Bankroll, Best, then the defaults)',dockIds(w).join()==='money,best,deck,games,rooms',dockIds(w).join());w.close();}
+    T('a saved dock comes back (Bankroll, Best, then the defaults)',dockIds(w).join()==='money,best,deck,games,share,rooms',dockIds(w).join());w.close();}
   {const w=page('nhl.html');await sleep(2600);
     T('wide screen: no dock, the header tabs as they were',!w.document.body.classList.contains('mdock-on')&&!w.document.querySelector('#mDock button'));w.close();}
   {const w=page('nhl.html',{phone:true,search:'?bg=1'});await sleep(2600);

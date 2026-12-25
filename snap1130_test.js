@@ -100,7 +100,7 @@ const nm=(hhmmss,i)=>`20261130-${hhmmss}-${i}.jpg`;
   {const w=page('nba.html');await sleep(2600);const nav=w.document.querySelector('header nav');const b=nav.querySelector('.snapTabBtn');
     /* v3.5.111 · 🎬 Socials sits beside ☀ Deck, so Paste is one further along */
     const pv=b&&b.previousElementSibling,pv2=pv&&pv.previousElementSibling;
-    T('📋 Paste sits in every sport page\'s header, after ☀ Deck and 🎬 Socials',!!pv2&&pv.classList.contains('socTabBtn')&&pv2.classList.contains('deckTabBtn')&&/Paste/.test(b.textContent),[...nav.querySelectorAll('button')].slice(0,4).map(x=>x.textContent).join(' | '));
+    T('📋 Paste sits in every sport page\'s header, after ☀ Deck and 🎬 Share',!!pv2&&pv.classList.contains('socTabBtn')&&pv2.classList.contains('deckTabBtn')&&/Paste/.test(b.textContent),[...nav.querySelectorAll('button')].slice(0,4).map(x=>x.textContent).join(' | '));
     T('nothing on the page was removed (the header tabs and intake box are still there)',nav.querySelectorAll('button').length>=10&&!!w.document.getElementById('intakePaste'));
     let read=0;Object.defineProperty(w.navigator,'clipboard',{value:{read:async()=>{read++;return[{types:['text/plain'],getType:async()=>new w.Blob([NHL+'\n'+NFL],{type:'text/plain'})}];}},configurable:true});
     b.click();T('one tap opens the deck and reads the clipboard in the same tap',!!w.document.getElementById('deckLayer')&&read===1);await sleep(2500);

@@ -65,8 +65,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const P = page('https://ironsilkweekly.com/nba.html', TICKETS); const { w, E, errs } = P; await wait(2500); const e0 = errs.length;
   T('the clock reads Nov 30 (Central)', E('today()') === D0, E('today()'));
   const nav = [...w.document.querySelectorAll('header nav button')].map(b => b.textContent);
-  /* v3.5.111 · 🎬 Socials sits beside ☀ Deck, so the row reads Deck, Socials, Paste, Sweat */
-  T('📡 Sweat sits in every sport page\'s header, right after 📋 Paste (Deck, Socials, Paste, Sweat)', nav.slice(0, 4).join('|') === '☀ Deck|🎬 Socials|📋 Paste|📡 Sweat', JSON.stringify(nav.slice(0, 6)));
+  /* v3.5.118 · 🎬 Share (🎬 Socials until Dec 25) sits beside ☀ Deck, so the row reads Deck, Share, Paste, Sweat */
+  T('📡 Sweat sits in every sport page\'s header, right after 📋 Paste (Deck, Share, Paste, Sweat)', nav.slice(0, 4).join('|') === '☀ Deck|🎬 Share|📋 Paste|📡 Sweat', JSON.stringify(nav.slice(0, 6)));
   const qr = w.document.getElementById('snapQuick'); const qb = [...(qr ? qr.querySelectorAll('button') : [])].map(b => b.textContent.replace(/\s+/g, ' ').trim());
   T('on a phone it also rides in the quick row under Refresh everything: Deck, Sweat, Paste', JSON.stringify(qb) === JSON.stringify(['☀ Command Deck', '📡 Sweat', '📋 Paste shots']), JSON.stringify(qb));
   E('sweatOpen()'); await E('sweatPull()');
