@@ -29,6 +29,7 @@ import * as Bc from './broadcast.mjs';
 import * as K from './look.mjs';
 import * as Mz from './mascots.mjs';
 import * as Nr from './narrators.mjs';
+import * as Mo from './mouth.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const { W, H, FPS, S } = Bc, { h, img, at, hexA, L: T } = K, { E, prog, rise, slam, mono, tf, clamp, lerp, cut, fitW, up } = Bc;
@@ -63,13 +64,13 @@ const sentence = s => { s = clean(s); return s && !/[.!?]$/.test(s) ? s + '.' : 
    the end so it sounds like one (prosody.py), then the answer, said faster and landed flat. The questions turn over from read
    to read so two reads never sound the same. `say` is the caption; `parts` is how it is spoken. */
 const Q = { out: ['Who\'s out?', 'Who\'s sitting this one out?', 'Anybody big missing?'], how: ['So what does that change?', 'What does that do to this game?', 'Why does that matter?'],
-  why: ['Why this side?', 'So why do we like it?', 'What\'s the edge?'], none: ['Anybody big missing?', 'Who\'s out?'], call: ['Here\'s the call.', 'Our pick?', 'The call?'] };
+  why: ['Why this side?', 'So why do we like it?', 'What\'s the edge?'], none: ['Anybody big missing?', 'Who\'s out?'], call: ['Here\'s the call!', 'You want the pick?', 'The call?'] };
 const capFirst = x => String(x).replace(/^\s*([a-z])/, (m, c) => c.toUpperCase()), NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
 const pickQ = (k, i) => Q[k][i % Q[k].length];
-const ASK = { speed: 1.0, lift: 4.5, gap: 0.24 }, ANS = { speed: 1.12, gap: 0.2 }, HIT = { speed: 1.04, gap: 0.26 };
+const ASK = { speed: 1.0, lift: 4.5, gap: 0.5 }, ANS = { speed: 1.06, gap: 0.2 }, HIT = { speed: 1.04, gap: 0.26 };
 const line = (k, parts, extra = {}) => ({ k, ...extra, parts: parts.filter(p => p && p.text), say: parts.filter(p => p && p.text).map(p => p.text).join(' ') });
 export function script(r, i, n) { const pw = pickWords(r), tm = ctTime(r.start), out = [], outs = [...(r.out?.a || []).map(x => ({ ...x, s: 'a' })), ...(r.out?.h || []).map(x => ({ ...x, s: 'h' }))];
-  out.push(line('open', [{ ...HIT, text: sentence(`${r.away.name} at ${r.home.name}`) }, { ...ANS, text: sentence(`${r.venue ? `${r.venue}, ` : ''}${tm ? `${tm.hm} Central` : 'tonight'}`) }]));
+  out.push(line('open', [{ ...HIT, text: `${r.away.name} at ${r.home.name}!` }, { ...ANS, text: sentence(`${r.venue ? `${r.venue}, ` : ''}${tm ? `${tm.hm} Central` : 'tonight'}`) }]));
   const who = (r.chars || []).slice(0, 2), pr = spokenPrice(r.price), pct = r.p ? Math.round(r.p * 100) : null, cq = pickQ('call', i);
   out.push(line('what', [{ ...(cq.endsWith('?') ? ASK : HIT), text: cq }, { ...HIT, speed: 0.98, text: sentence(capFirst(`${pw.say}${pr ? `, ${pr}` : ''}`)) },
     who.length || pct ? { ...ANS, text: sentence(`${who.length ? `${list(who)} on it` : 'The model'}${pct ? `, ${pct} percent` : ''}`) } : null]));
@@ -80,7 +81,7 @@ export function script(r, i, n) { const pw = pickWords(r), tm = ctTime(r.start),
   else out.push(line('out', [{ ...ASK, text: pickQ('none', i) }, { ...HIT, text: 'Nope. Both sides at full strength.' }]));
   if (r.how) out.push(line('how', [{ ...ASK, text: pickQ('how', i) }, { ...ANS, text: sentence(r.how) }]));
   /* the first reason is read aloud; both are on screen */
-  if ((r.why || []).length) out.push(line('why', [{ ...ASK, text: pickQ('why', i) }, { ...ANS, text: sentence(r.why[0]) }, { ...HIT, text: i === n - 1 ? 'That\'s the read.' : 'Next one.' }], { j: 0 }));
+  if ((r.why || []).length) out.push(line('why', [{ ...ASK, text: pickQ('why', i) }, { ...ANS, text: sentence(r.why[0]) }, { ...HIT, text: i === n - 1 ? 'That\'s the read!' : 'Next one!' }], { j: 0 }));
   return out; }
 
 /* ── the voice: one Kokoro run for the whole video ── */
@@ -148,7 +149,9 @@ const fontFiles = () => [['archivo', 'archivo-latin-900-normal.woff']].map(([p, 
 /* ── the narrator: each mascot's poses, drawn once (six mouths × open/shut eyes) ── */
 const MOUTHS = 6;
 function posesOf(m, R) { const out = [];
-  if (m.photo) return [`data:image/jpeg;base64,${readFileSync(m.photo).toString('base64')}`];
+  /* a portrait narrator: the still photo, plus its jaw patches (mouth.mjs) when the registry marks where its mouth is */
+  if (m.photo) { const jp = readFileSync(m.photo), base = [`data:image/jpeg;base64,${jp.toString('base64')}`];
+    try { base.mouth = Mo.mouthPoses(R, jp, m.mouth, MOUTHS); } catch (e) { base.mouth = null; } return base; }
   for (let b = 0; b < 2; b++) for (let k = 0; k < MOUTHS; k++) { const s = Mz.svg(m, { mouth: k / (MOUTHS - 1), blink: b ? 0.92 : 0, bob: 0 });
     out.push('data:image/png;base64,' + Buffer.from(new R.Resvg(s, { fitTo: { mode: 'width', value: 340 }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo' } }).render().asPng()).toString('base64')); }
   return out; }
@@ -172,11 +175,12 @@ function caption(t, s, x, y, w) { const words = s.say.split(/\s+/), p = clamp((t
 /* the lifelike narrator on a live host camera: a slow push-in, a lean into the mic on every word (the voice's own loudness), its
    ring lit with the team's color while it talks, a level meter under it */
 const CW = 236, CH = 295;
-function hostCam(t, R, src, mo, mp, my) { const a = R.t, ring = R.m.ring || S.gold, z = lerp(1.04, 1.12, E.inOut(prog(t, a, R.end - a))) + 0.018 * clamp(mo), x0 = 28, y0 = my - 92;
+function hostCam(t, R, pose, mo, mp, my) { const src = pose[0], mp_ = pose.mouth, mi = mp_ ? Math.min(mp_.length - 1, Math.round(clamp(mo) * (mp_.length - 1))) : 0, pt = mp_ && mp_[mi]; const a = R.t, ring = R.m.ring || S.gold, z = lerp(1.04, 1.12, E.inOut(prog(t, a, R.end - a))) + 0.018 * clamp(mo), x0 = 28, y0 = my - 92;
   const iw = Math.round(CW * z), ih = Math.round(CH * z), ix = Math.round((CW - iw) / 2 + 4 * Math.sin(t * 0.7)), iy = Math.round((CH - ih) * 0.3);
   const card = at(x0, y0, { width: CW, height: CH, borderRadius: 26, overflow: 'hidden', border: `4px solid ${ring}`, boxShadow: `0 0 ${Math.round(14 + 46 * clamp(mo))}px ${hexA(ring, 0.55 + 0.35 * clamp(mo))}, 0 18px 0 rgba(0,0,0,0.4)`,
       opacity: clamp(mp * 2), transform: tf(-220 * (1 - mp), 0, lerp(0.75, 1, mp)) },
     at(ix, iy, {}, img(src, { width: iw, height: ih })),
+    pt ? at(Math.round(ix + pt.x * iw / Mo.SCALE_W), Math.round(iy + pt.y * iw / Mo.SCALE_W), {}, img(pt.src, { width: Math.round(pt.w * iw / Mo.SCALE_W), height: Math.round(pt.h * iw / Mo.SCALE_W) })) : null,
     at(0, CH - 120, { width: CW, height: 120, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.75) 100%)' }),
     at(14, 14, { alignItems: 'center', borderRadius: 10, background: 'rgba(10,14,19,0.72)', padding: '5px 10px' }, h('div', { width: 10, height: 10, borderRadius: 5, background: PIN_RED, marginRight: 8, opacity: 0.55 + 0.45 * Math.abs(Math.sin(t * 3)) }), mono('LIVE', 15, S.white, 4)));
   /* the level meter rides inside the card's foot, so nothing below it moves */
@@ -209,11 +213,15 @@ function readFrame(t, P, R, AS) { const r = R.r, st = AS.stage[R.i], pose = AS.p
   const mo = AS.mouth(t), blink = ((t + R.i * 1.3) % 3.6) < 0.12 ? 1 : 0, mi = Math.round(clamp(mo) * (MOUTHS - 1)) + blink * MOUTHS, bob = 4 * mo + 3 * Math.sin(t * 2.1);
   const mp = E.back(prog(t, a + 0.35, 0.6)), mx = 14, my = 606;
   out.push(at(0, my - 70, { width: W, height: 240, background: 'linear-gradient(180deg, rgba(10,14,19,0) 0%, rgba(10,14,19,0.88) 30%, rgba(10,14,19,0.95) 100%)' }));
-  if (R.m.photo) out.push(...hostCam(t, R, pose[0], mo, mp, my));
+  if (R.m.photo) out.push(...hostCam(t, R, pose, mo, mp, my));
   else out.push(at(mx, my - 92 - bob, { opacity: clamp(mp * 2), transform: tf(-200 * (1 - mp), 0, lerp(0.7, 1, mp)) }, img(pose[mi], { width: 300, height: 300 })));
-  out.push(at(R.m.photo ? 292 : 330, my - 22, { opacity: clamp(mp * 2), alignItems: 'center' }, h('div', { width: 12, height: 12, borderRadius: 6, background: R.m.photo ? PIN_RED : S.green, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`${R.m.photo ? up(R.m.name) : Mz.plate(R.m)}  ·  ON THE CALL`, 17, S.gold, 4)));
-  const cx = R.m.photo ? 292 : 330;
-  if (seg) out.push(caption(t, seg, cx, my + 14, W - cx - 48));
+  /* Dec 25 (Chris: "we don't need captions"): no words under the narrator; its name on the call and its voice as a live waveform */
+  const cx = R.m.photo ? 292 : 330, ring = R.m.ring || S.gold, nm = R.m.photo ? up(R.m.name) : Mz.plate(R.m), team = pw.side === 'h' ? r.home.name : pw.side === 'a' ? r.away.name : '';
+  out.push(at(cx, my - 30, { opacity: clamp(mp * 2), alignItems: 'center', ...rise(t, a + 0.45, { dx: 30, dy: 0 }) }, h('div', { width: 12, height: 12, borderRadius: 6, background: PIN_RED, marginRight: 12, opacity: 0.5 + 0.5 * clamp(mo * 2) }), mono(`ON THE CALL${team ? '  ·  ' + up(team) : ''}`, 17, S.gold, 4)));
+  out.push(at(cx, my - 2, { width: W - cx - 48, ...rise(t, a + 0.5, { dx: 40, dy: 0 }) }, h('div', { fontFamily: DISP, fontWeight: 900, fontSize: fitW(nm, W - cx - 48, 84, 40, 0.7), lineHeight: 1, letterSpacing: -1, color: S.white, whiteSpace: 'nowrap' }, nm)));
+  const NB = 30, bw = Math.floor((W - cx - 48) / NB);
+  for (let i = 0; i < NB; i++) { const c = Math.abs(i - (NB - 1) / 2) / ((NB - 1) / 2), v = clamp(mo * (1 - 0.55 * c) * (0.55 + 0.45 * Math.abs(Math.sin(t * 11 + i * 0.9)))), hh = Math.round(6 + 70 * v);
+    out.push(at(cx + i * bw, my + 128 - hh / 2, { width: bw - 6, height: hh, borderRadius: 4, background: i % 4 === 1 ? ring : S.gold, opacity: clamp(mp * 2) * (0.35 + 0.65 * v) })); }
   
   /* the four W's and the story under them */
   const y0 = 812, tw = (W - 128 - 16) / 2;
@@ -284,13 +292,43 @@ if (!isMainThread && workerData && workerData.tdReads) { (async () => { const { 
   parentPort.on('message', async i => { try { if (gc && ++k % 4 === 0) gc(); const ab = await drawOne(P, AS, i / FPS, shape); parentPort.postMessage({ i, ab }, [ab]); } catch (e) { parentPort.postMessage({ i, err: String(e && e.stack || e) }); } });
   parentPort.postMessage({ ready: true }); })(); }
 
+/* Dec 25 (Chris: "words like jr… you actually have to say junior… make pauses where necessary like when there's a question, or : ,
+   etc… it needs to feel natural"): what the voice reads is the written line made speakable (suffixes, abbreviations, symbols), then
+   cut at every question mark, colon, semicolon, dash and sentence end, each piece said on its own with a real beat after it. Commas
+   stay inside a piece, where the voice already breathes. Decimals (225.5) never split. */
+const SAYS = [[/\bJr\.(?=\s*$)/g, 'junior.'], [/\bJr\b\.?/g, 'junior'], [/\bSr\.(?=\s*$)/g, 'senior.'], [/\bSr\b\.?/g, 'senior'],
+  [/\b(?<=[A-Z][a-z]+\s)III\b/g, 'the third'], [/\b(?<=[A-Z][a-z]+\s)II\b/g, 'the second'], [/\b(?<=[A-Z][a-z]+\s)IV\b/g, 'the fourth'],
+  [/\bSt\.\s+(?=[A-Z])/g, 'Saint '], [/\bFt\.\s+(?=[A-Z])/g, 'Fort '], [/\bMt\.\s+(?=[A-Z])/g, 'Mount '], [/\bvs?\.\s/gi, 'versus '],
+  [/\bD\/ST\b/g, 'defense'], [/\bO\/U\b/g, 'over under'], [/\s&\s/g, ' and '], [/\bNo\.\s*(\d)/g, 'number $1'], [/\s+/g, ' ']];
+export const spoken = text => SAYS.reduce((x, [re, to]) => x.replace(re, to), String(text || '')).trim();
+const BEAT = { '?': 0.5, ':': 0.36, ';': 0.32, '—': 0.3, '–': 0.3, '-': 0.3, '.': 0.3, '!': 0.32 };
+export function paced(parts) { const out = [];
+  parts.forEach(p => { const txt = spoken(p.text), bits = txt.match(/[^.!?:;—–]+(?:[.!?]+(?=\s|$)|[:;](?=\s)|\s[—–-](?=\s)|[—–](?=\s)|$)|\S+/g) || [txt];
+    const pieces = bits.map(b => b.trim()).filter(b => /[a-z0-9]/i.test(b));
+    pieces.forEach((b, j) => { const end = b.slice(-1), last = j === pieces.length - 1, gap = last ? Math.max(p.gap || 0.16, end === '?' ? BEAT['?'] : 0) : (BEAT[end] || 0.22);
+      out.push({ ...p, text: b.replace(/\s[—–-]$/, ','), gap, lift: end === '?' ? (p.lift || 3.5) : 0 }); }); });
+  return out; }
+
+/* Dec 25 (Chris: "make the voice match the mascot… aggressive like a wwf wrestler… not human but superhero/super mascot vibes"):
+   every narrator line goes through the mascot chain: the voice dropped to the character's size (its registry pitch, formants and
+   all, so it sounds like a big creature, not a deep man), a sub-octave layer under it for weight, soft-clipped grit, a doubled
+   chorus so it sounds larger than one throat, then hard compression. Pitch-only, so each line keeps its length and the mouth
+   timing. If this ffmpeg has no rubberband, the same drop is made with a rate change and a tempo fix. */
+const mascotChain = (P, rb) => { const drop = q => rb ? `rubberband=pitch=${q}:pitchq=quality` : `asetrate=${Math.round(48000 * q)},aresample=48000,atempo=${(1 / q).toFixed(4)}`;
+  return `aresample=48000,${drop(P)},asplit=2[d][s];[s]${drop(0.5)},lowpass=f=280,volume=0.3[sub];[d][sub]amix=inputs=2:normalize=0,highpass=f=55,volume=2.0,asoftclip=type=atan,chorus=0.7:0.9:32:0.32:0.28:1.6,acompressor=threshold=-18dB:ratio=4:attack=5:release=90:makeup=3,aresample=24000`; };
+let RB = null;
+function mascotize(file, P, env) { if (!P || P >= 0.995 || env.MASCOT_VOICE === 'off') return; const ff = env.FFMPEG_PATH || 'ffmpeg';
+  if (RB === null) { const f = spawnSync(ff, ['-hide_banner', '-filters'], { encoding: 'utf8' }); RB = /\brubberband\b/.test(String(f.stdout)); }
+  const tmp = file.replace(/\.wav$/, '.m.wav'), r = spawnSync(ff, ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', file, '-filter_complex', mascotChain(P, RB), '-ac', '1', '-c:a', 'pcm_s16le', tmp], { encoding: 'utf8', timeout: 60000 });
+  if (r.status === 0 && existsSync(tmp)) { writeFileSync(file, readFileSync(tmp)); rmSync(tmp, { force: true }); } else log('mascot voice skipped:', String(r.stderr || '').slice(0, 160)); }
+
 /* the voice track: each sentence placed at its start on one timeline (24 kHz mono) */
 export async function voiceTrack(spec, dir, env = process.env) { if (!ttsOk(env)) { log('no voice model on the worker, captions only'); return null; }
   const reads = (spec.reads || []).slice(0, MAX_READS), jobs = [];
   reads.forEach((r, i) => { const m = castOf(r, env);
     const sp = +(env.READS_SPEED || 1.0);
-    script(r, i, reads.length).forEach((s, j) => jobs.push({ parts: s.parts.map(p => ({ ...p, speed: +((p.speed || 1) * sp).toFixed(3) })), voice: m.voice, out: path.join(dir, `v${i}_${j}.wav`) })); });
-  const got = speak(jobs, dir, env); if (!got || got.some(g => !g)) return null; const lens = got.map(g => g.secs);
+    script(r, i, reads.length).forEach((s, j) => jobs.push({ pitch: m.pitch, parts: paced(s.parts).map(p => ({ ...p, speed: +((p.speed || 1) * sp).toFixed(3) })), voice: m.voice, out: path.join(dir, `v${i}_${j}.wav`) })); });
+  const got = speak(jobs, dir, env); if (!got || got.some(g => !g)) return null; jobs.forEach(j => mascotize(j.out, j.pitch, env)); const lens = got.map(g => g.secs);
   const P = plan(spec, lens), sr = got[0].sr || 24000, all = new Float32Array(Math.ceil((P.total + 0.5) * sr)); let q = 0;
   for (const R of P.reads) for (const s of R.segs) { const { x } = readWav(jobs[q++].out), o = Math.round(s.t * sr); for (let i = 0; i < x.length && o + i < all.length; i++) all[o + i] += x[i] * 0.95; }
   const file = path.join(dir, 'voice.wav'); writeWav(file, all, sr); return { file, lens, sr, env: mouthEnv(all, sr, P.total), P }; }

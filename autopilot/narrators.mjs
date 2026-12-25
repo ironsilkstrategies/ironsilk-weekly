@@ -17,4 +17,4 @@ const RING = { 'NFL_GREEN_BAY_PACKERS': '#F2C94C', 'NFL_CHICAGO_BEARS': '#E8772E
 export function narratorOf(sp, nickname, env = process.env) { const lg = String(sp || '').toUpperCase(), nk = String(nickname || '').toLowerCase();
   const t = registry(env).teams.find(x => x.league === lg && x.nickname.toLowerCase() === nk); if (!t || !t.alias) return null;
   const file = path.join(DIR(env), `${t.id}.jpg`); if (!existsSync(file)) return null;
-  return { key: t.id, name: t.alias, voice: t.voice || 'am_michael', ring: RING[t.id] || '#F2C94C', franchise: t.franchise, photo: file }; }
+  return { key: t.id, name: t.alias, voice: t.voice || 'am_michael', ring: RING[t.id] || '#F2C94C', franchise: t.franchise, photo: file, mouth: Array.isArray(t.mouth) ? t.mouth : null, pitch: +t.pitch || 0.85 }; }
