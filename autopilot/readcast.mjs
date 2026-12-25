@@ -442,24 +442,46 @@ export async function render(spec, opt = {}) { const env = opt.env || process.en
     try { while (next < n && !dead) { if (fail) throw new Error(fail); if (got.has(next)) { const ab = got.get(next); got.delete(next); await write(ab); next++; feed(); continue; } await new Promise(r => { wake = r; setTimeout(r, 2000); }); } }
     finally { for (const w of pool) w.terminate(); }
     ff.stdin.end(); const code = await done; if (code !== 0 || dead) { log('ffmpeg failed:', err.slice(0, 200)); return null; }
-    /* the sound: the voice on top, the music under it (it dips while the narrator talks), the machine's hits */
-    const mixed = path.join(dir, 'out.mp4'), Fx = await import('./soundfx.mjs'), sfx = path.join(dir, 'sfx.wav'); writeFileSync(sfx, Fx.render(cuesOf(P), P.total, { seed: 1224, peak: 0.35 }).wav);
-    const a = ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', out], f = []; let k = 1, vi = -1, mi = -1, si = -1;
-    if (voice) { a.push('-i', voice.file); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
-    const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = P.total.toFixed(3);
-    /* a broadcast voice: low rumble off, presence up, evened out, a touch of room */
-    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3${mi >= 0 ? ',asplit=2[v1][v2]' : '[v1]'}`); /* no music → no second copy of the voice (an unused split fails the mix) */
-    if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(P.total - 2).toFixed(2)}:d=2[m0]`,
-      vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
-    f.push(`[${si}:a]${st},volume=-4dB[s]`);
-    const ins = [vi >= 0 ? '[v1]' : '', mi >= 0 ? '[m]' : '', '[s]'].filter(Boolean);
-    f.push(`${ins.join('')}amix=inputs=${ins.length}:duration=longest:normalize=0,alimiter=limit=0.9,apad[a]`);
-    a.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', L, '-movflags', '+faststart', mixed);
-    const r = spawnSync(env.FFMPEG_PATH || 'ffmpeg', a, { encoding: 'utf8', timeout: 300000 }); if (r.status !== 0) { log('mix failed:', String(r.stderr).slice(0, 300)); return null; }
+    const mixed = path.join(dir, 'out.mp4'); if (!await mixDown({ video: out, voice: voice && voice.file, opt, cues: cuesOf(P), total: P.total, to: mixed, dir, env })) return null;
     const mp4 = readFileSync(mixed); log(`${P.reads.length} reads · ${D.w}×${D.h} · ${P.total.toFixed(1)} s · voice ${voice ? 'on' : 'off'} · ${((Date.now() - t0) / 1000).toFixed(0)} s to make · ${(mp4.length / 1e6).toFixed(2)} MB`);
-    return { mp4, P, len: P.total, w: D.w, h: D.h, voice: !!voice, secs: (Date.now() - t0) / 1000 }; }
+    let short = null; if (opt.short) try { short = await shortOf(P, { video: out, voice: voice && voice.file, opt, dir, env }); } catch (e) { log('the short cut:', String(e && e.message || e).slice(0, 160)); }
+    return { mp4, P, len: P.total, w: D.w, h: D.h, voice: !!voice, short, secs: (Date.now() - t0) / 1000 }; }
   catch (e) { log('failed:', String(e && e.stack || e).slice(0, 400)); return null; }
   finally { rmSync(dir, { recursive: true, force: true }); } }
+/* the sound: the voice on top, the music under it (it dips while the narrator talks), the machine's hits. → true when `to` is written */
+async function mixDown({ video, voice, opt, cues, total, to, dir, env, vf }) { const Fx = await import('./soundfx.mjs'), sfx = path.join(dir, `sfx-${path.basename(to)}.wav`); writeFileSync(sfx, Fx.render(cues, total, { seed: 1224, peak: 0.35 }).wav);
+  const a = ['-nostdin', '-y', '-hide_banner', '-loglevel', 'error', '-i', video], f = []; let k = 1, vi = -1, mi = -1, si = -1;
+  if (voice) { a.push('-i', voice); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
+  const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = total.toFixed(3);
+  /* a broadcast voice: low rumble off, presence up, evened out, a touch of room */
+  if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3${mi >= 0 ? ',asplit=2[v1][v2]' : '[v1]'}`); /* no music → no second copy of the voice (an unused split fails the mix) */
+  if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(total - 2).toFixed(2)}:d=2[m0]`,
+    vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
+  f.push(`[${si}:a]${st},volume=-4dB[s]`);
+  const ins = [vi >= 0 ? '[v1]' : '', mi >= 0 ? '[m]' : '', '[s]'].filter(Boolean);
+  f.push(`${ins.join('')}amix=inputs=${ins.length}:duration=longest:normalize=0,alimiter=limit=0.9,apad[a]`); if (vf) f.push(`[0:v]${vf}[pic]`);
+  /* vf: a re-cut picture is encoded again, to Instagram's published spec (closed groups of two seconds, no edit lists, 128 kbps sound) */
+  const enc = vf ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-maxrate', '5M', '-bufsize', '10M', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * 2), '-keyint_min', String(FPS * 2), '-sc_threshold', '0', '-bf', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-use_editlist', '0'] : ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k'];
+  a.push('-filter_complex', f.join(';'), '-map', vf ? '[pic]' : '0:v', '-map', '[a]', ...enc, '-t', L, '-movflags', '+faststart', to);
+  const r = spawnSync(env.FFMPEG_PATH || 'ffmpeg', a, { encoding: 'utf8', timeout: 300000 }); if (r.status !== 0) { log('mix failed:', String(r.stderr).slice(0, 300)); return false; } return true; }
+
+/* ── Dec 25 · THE SHORT CUT, for Instagram. It refused both full videos today (57 seconds) with the two errors other developers get on
+   anything past about 40 seconds (Meta's own forum), so every video also gets a cut under that (39 at most): the game, the read with whose it is
+   and their record, and the follow. The reason goes in when it fits, then the records, then who's out. Whole scenes only, so no
+   sentence is ever cut; the music runs straight through. It costs no second drawing: the same frames, cut and mixed again. ── */
+export const SHORT = 39;
+export function shortPlan(P, cap = SHORT) { if (!P || !P.reads || P.reads.length !== 1 || P.total <= cap) return null; const fr = t => Math.round(t * FPS), seg = P.reads[0].segs.filter(s => s.k !== 'follow'), end = fr(P.at.close - 0.35);
+  const W = seg.map((s, i) => ({ k: s.k, a: i ? fr(s.t - 0.2) : 0, b: i + 1 < seg.length ? fr(seg[i + 1].t - 0.2) : end })), close = { k: 'follow', a: end, b: fr(P.total) }, must = W.filter(w => w.k === 'open' || w.k === 'what'); if (!must.some(w => w.k === 'what')) return null;
+  const len = l => l.reduce((x, w) => x + w.b - w.a, 0) / FPS, on = new Set([...must, close]); if (len([...on]) > cap) return null;
+  /* the why matters more than the title card: when it's a little too long, the cut opens on the game itself */
+  const why = W.find(x => x.k === 'why'), title = fr(P.reads[0].t - 0.2), first = W[0]; if (why && len([...on, why]) > cap && title > 0 && title < first.b && len([...on, why]) - title / FPS <= cap) first.a = title;
+  for (const k of ['why', 'tape', 'out']) { const w = W.find(x => x.k === k); if (w && len([...on, w]) <= cap) on.add(w); }
+  const cuts = [...W, close].filter(w => on.has(w)); return { cuts, len: +len(cuts).toFixed(3), at: t => { let o = 0; for (const w of cuts) { if (t * FPS >= w.a && t * FPS < w.b) return +((o + t * FPS - w.a) / FPS).toFixed(3); o += w.b - w.a; } return null; } }; }
+async function shortOf(P, { video, voice, opt, dir, env }) { const S = shortPlan(P); if (!S) return null; let vf = null;
+  if (voice) { const { sr, x } = readWav(voice), y = new Float32Array(Math.ceil((S.len + 0.5) * sr)); let o = 0; for (const w of S.cuts) { const a = Math.round(w.a / FPS * sr), n = Math.round((w.b - w.a) / FPS * sr); y.set(x.subarray(a, Math.min(a + n, x.length)), o); o += n; } vf = path.join(dir, 'voice-short.wav'); writeWav(vf, y, sr); }
+  const cues = cuesOf(P).map(c => ({ ...c, t: S.at(c.t) })).filter(c => c.t != null), to = path.join(dir, 'short.mp4');
+  if (!await mixDown({ video, voice: vf, opt, cues, total: S.len, to, dir, env, vf: `select='${S.cuts.map(w => `between(n,${w.a},${w.b - 1})`).join('+')}',setpts=N/${FPS}/TB` })) return null;
+  const mp4 = readFileSync(to); log(`the short cut for Instagram: ${S.len.toFixed(1)} s (${S.cuts.map(w => w.k).join(', ')}) · ${(mp4.length / 1e6).toFixed(2)} MB`); return { mp4, len: S.len, keeps: S.cuts.map(w => w.k) }; }
 /* one still, for checking a frame by eye */
 export async function still(spec, t, opt = {}) { const shape = opt.shape || 'tall', P = plan(spec, opt.lens || null); P.day = spec.day || ''; const AS = await prep(P, null); AS.sample = !!opt.sample;
   if (opt.mouth != null) AS.mouth = () => opt.mouth;

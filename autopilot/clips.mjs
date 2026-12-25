@@ -36,15 +36,18 @@ export async function noteStatus(repo, tok, key, rec, F = fetch) { if (!repo || 
 /* a new video onto the shelf: the newest KEEP stay, rebuilt as one commit with no parent, the branch moved to it.
    Dec 25: two robots can add at once (a read and a family video, or a status note). The branch is looked at again right before it's
    moved; if it changed since it was read, the shelf is read again and rebuilt, so neither one's video is lost. */
-export async function addClip(repo, tok, entry, mp4, F = fetch) { let blob = null; for (let i = 0; i < 5; i++) { const r = await addOnce(repo, tok, entry, mp4, F, blob); if (r && r.moved) { blob = r.blob; log('the shelf changed while this was being added; adding it again'); if (F === fetch) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2500)); continue; } return r; } log('the shelf kept changing:', entry.path, 'not added'); return null; }
-async function addOnce(repo, tok, entry, mp4, F, blob) { const ref = await gh(F, tok, 'GET', api(repo, `git/ref/heads/${BRANCH()}`)), had = ref.ok;
+export async function addClip(repo, tok, entry, mp4, F = fetch, short = null) { let blob = null; for (let i = 0; i < 5; i++) { const r = await addOnce(repo, tok, entry, mp4, F, blob, short); if (r && r.moved) { blob = r.blob; log('the shelf changed while this was being added; adding it again'); if (F === fetch) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2500)); continue; } return r; } log('the shelf kept changing:', entry.path, 'not added'); return null; }
+async function addOnce(repo, tok, entry, mp4, F, blob, short) { const ref = await gh(F, tok, 'GET', api(repo, `git/ref/heads/${BRANCH()}`)), had = ref.ok;
   const index = (await readJSON(repo, tok, 'reads/index.json', F)) || { v: 1, items: [] }, status = (await readJSON(repo, tok, 'reads/status.json', F)) || {};
   let tree0 = []; if (had) { const c = await gh(F, tok, 'GET', api(repo, `git/commits/${ref.j.object.sha}`)); const t = c.ok ? await gh(F, tok, 'GET', api(repo, `git/trees/${c.j.tree.sha}?recursive=1`)) : null; tree0 = (t && t.ok && t.j.tree) || []; }
   const blobOf = p => (tree0.find(x => x.path === p && x.type === 'blob') || {}).sha || null;
   const b = blob || await gh(F, tok, 'POST', api(repo, 'git/blobs'), { content: mp4.toString('base64'), encoding: 'base64' }); if (!b.ok) { log('the video blob was refused', b.status); return null; }
+  /* entry.short: the cut Instagram gets when it won't take the full one; without its file the entry goes on the shelf without it */
+  if (entry.short && short && !b.short) { const s = await gh(F, tok, 'POST', api(repo, 'git/blobs'), { content: short.toString('base64'), encoding: 'base64' }); if (s.ok) b.short = s.j.sha; else log('the short cut was refused', s.status); } if (entry.short && !b.short) { delete entry.short; delete entry.shortLen; }
   const items = [entry, ...(index.items || []).filter(x => x.key !== entry.key)].filter(x => x.path === entry.path || blobOf(x.path)).slice(0, KEEP);
   const keep = new Set(items.map(x => x.key)); for (const k of Object.keys(status)) if (!keep.has(k)) delete status[k];
   const tree = [...items.map(x => ({ path: x.path, mode: '100644', type: 'blob', sha: x.path === entry.path ? b.j.sha : blobOf(x.path) })),
+    ...items.filter(x => x.short && (x.path === entry.path ? b.short : blobOf(x.short))).map(x => ({ path: x.short, mode: '100644', type: 'blob', sha: x.path === entry.path ? b.short : blobOf(x.short) })),
     { path: 'reads/index.json', mode: '100644', type: 'blob', content: JSON.stringify({ v: 1, at: Date.now(), items }, null, 1) },
     { path: 'reads/status.json', mode: '100644', type: 'blob', content: JSON.stringify(status, null, 1) },
     { path: 'README.md', mode: '100644', type: 'blob', content: '# TheDesk narrated videos\n\nThe newest narrated pick videos the robot made (autopilot/readcast.mjs). Rebuilt on every new video; nothing here is kept long.\n' }];

@@ -720,7 +720,7 @@ export async function runSpotlights(state, p, today, deps) { const mode = String
 /* the public posts' one way out: Telegram first (picture + words), then the other outlets once Telegram has it */
 let LAST_MIRROR = null;
 async function sendPublic(dests, T, deps, text, card, kind, pic, opt) { const img = pic || await picOf(card, deps); let ok = false; for (const c of dests) ok = (await say(T, c, text, img, deps)) || ok; LAST_MIRROR = null;
-  if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind, ...(opt || {}) }); LAST_MIRROR = { fb: m.fb, ig: m.ig, th: m.th, fbStory: m.fbStory, igStory: m.igStory }; if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); } return ok; }
+  if ((ok || !dests.length) && Soc.anyOn(deps)) { const m = await Soc.mirror(text, img, deps, { kind, ...(opt || {}) }); LAST_MIRROR = { fb: m.fb, ig: m.ig, th: m.th, fbStory: m.fbStory, igStory: m.igStory, ...(m.igVideo === undefined ? {} : { igVideo: m.igVideo }), ...(m.igStoryVideo === undefined ? {} : { igStoryVideo: m.igStoryVideo }) }; if (!dests.length) ok = [m.fb, m.ig, m.th].includes(true); } return ok; }
 /* Dec 24 · the clip shelf (clips.mjs): today's narrated reads, by leg key. A test hands in its own (deps.reads) or none */
 let SHELF = null;
 async function readsShelf(deps) { if (deps) return deps.reads || null; if (/^(off|no|false|0)$/i.test(String(env.READS || '').trim())) return null;
@@ -744,8 +744,9 @@ export async function runBreakdowns(p, today, deps) { if (!bigOn(deps?.big ?? en
 /* the unlock card's picture (Telegram's caption photo and every outlet's fallback) carrying the read as its video */
 async function readsImg(card, it, deps) { if (deps) return deps.readsImg ? deps.readsImg(card, it) : null; let mp4 = null; try { mp4 = await Cl.readBytes(REPO, GH, it.path); } catch (e) { mp4 = null; }
   if (!mp4 || mp4.length < 50e3) { log('reads: the video for', it.game, 'couldn\'t be read'); return null; }
+  let short = null; if (it.short) try { short = await Cl.readBytes(REPO, GH, it.short); } catch (e) { short = null; } if (short && short.length < 50e3) short = null;   /* Dec 25 · Instagram's shorter cut */
   let img = null; try { img = await Soc.renderCard(card); } catch (e) { img = null; } if (!img) return null;
-  return Object.assign(img, { mp4, music: it.credit ? { line: it.credit, label: it.track } : null, w: 1080, h: 1920 }); }
+  return Object.assign(img, { mp4, short, page: short ? Cl.rawUrl(REPO, it.short) : null, music: it.credit ? { line: it.credit, label: it.track } : null, w: 1080, h: 1920 }); }
 /* ── v2.99 · THE MEGAPHONE: one post every 30 minutes in posting hours (megaphone.mjs says what and why) ── */
 const FEEDS_RAW = () => `https://raw.githubusercontent.com/${REPO || 'ironsilkstrategies/ironsilk-weekly'}/feeds/`;
 let FEEDS = null;
