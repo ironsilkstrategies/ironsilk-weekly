@@ -396,7 +396,7 @@ export async function render(spec, opt = {}) { const env = opt.env || process.en
     if (voice) { a.push('-i', voice.file); vi = k++; } if (opt.track) { a.push('-ss', String(opt.trackStart || 0), '-i', opt.track); mi = k++; } a.push('-i', sfx); si = k++;
     const st = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo', L = P.total.toFixed(3);
     /* a broadcast voice: low rumble off, presence up, evened out, a touch of room */
-    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3,asplit=2[v1][v2]`);
+    if (vi >= 0) f.push(`[${vi}:a]${st},highpass=f=85,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.4:g=3.5,acompressor=threshold=0.08:ratio=3.5:attack=6:release=140:makeup=2.2,aecho=0.85:0.5:28:0.12,volume=1.3${mi >= 0 ? ',asplit=2[v1][v2]' : '[v1]'}`); /* no music → no second copy of the voice (an unused split fails the mix) */
     if (mi >= 0) f.push(`[${mi}:a]atrim=0:${L},asetpts=PTS-STARTPTS,loudnorm=I=-20:TP=-2:LRA=11,${st},afade=t=in:st=0:d=0.3,afade=t=out:st=${(P.total - 2).toFixed(2)}:d=2[m0]`,
       vi >= 0 ? '[m0][v2]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400:makeup=1[m]' : '[m0]anull[m]');
     f.push(`[${si}:a]${st},volume=-4dB[s]`);
