@@ -61,7 +61,7 @@ export function todayPost(yp, S, today) { const st = (yp && yp.st) || {}; const 
     all.length > free.length ? `The full members' card: <b>${recOf(all, st)}</b>` : '', '',
     sports.length ? '<b>On the slate</b>' : '', ...sports.map(s => `${SP_EM[s.sp] || ''} ${SP_LAB[s.sp] || s.sp} · ${s.n} game${s.n > 1 ? 's' : ''} · first at ${tCT(s.first)}`),
     hot.length ? '' : null, ...hot.map(g => `👀 ${esc(teamOf(g.a))} @ ${esc(teamOf(g.h))} · ${tCT(g.t)}${lineOf(g) ? ' · ' + esc(lineOf(g)) : ''}`), '',
-    'Free picks unlock 30 minutes before each game. Every result posted, win or lose.'].filter(x => x !== null && x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    'Free picks unlock at least 30 minutes before each game. Every result posted, win or lose.'].filter(x => x !== null && x !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   const rows = [...sports.slice(0, 4).map(s => ({ label: `${SP_LAB[s.sp] || s.sp}`, meta: `${s.n} game${s.n > 1 ? 's' : ''} · first ${tCT(s.first)}` })), ...hot.map(g => ({ label: `${teamOf(g.a)} @ ${teamOf(g.h)}`, meta: [tCT(g.t), lineOf(g)].filter(Boolean).join(' · ') }))].slice(0, 6);
   const card = { kicker: 'Today · ' + dayLab(today), title: 'Today at TheDesk', big: free.length ? { value: recOf(free, st), label: "yesterday's free card" } : all.length ? { value: recOf(all, st), label: "yesterday's members' card" } : null, rows, foot: FOOT };
   return { kind: 'today', key: 'td|' + today, text, card }; }
@@ -71,7 +71,7 @@ export function slatePost(D, sp, word) { const games = (D.games || []).filter(g 
   const top = games.slice(0, 6).sort((a, b) => a.t - b.t); const lab = SP_LAB[sp] || sp.toUpperCase();
   const text = [`📅 <b>${esc(word.toUpperCase())}'S ${esc(lab.toUpperCase())} SLATE — ${esc(dayLab(D.d))}</b>`, `${games.length} games. The ones worth a look:`,
     ...top.map(g => `${SP_EM[sp] || ''} ${esc(teamOf(g.a))} @ ${esc(teamOf(g.h))} · ${tCT(g.t)}${lineOf(g) ? ' · ' + esc(lineOf(g)) : ''}`), '',
-    `<i># = TheDesk Power Rank. Free picks unlock 30 minutes before each game.</i>`].join('\n');
+    `<i># = TheDesk Power Rank. Free picks unlock at least 30 minutes before each game.</i>`].join('\n');
   const card = { kicker: `${lab} · ${word} · ${dayLab(D.d)}`, title: `${word}'s ${lab} slate`, sub: `${games.length} games`, rows: top.map(g => ({ label: `${teamOf(g.a)} @ ${teamOf(g.h)}`, meta: [tCT(g.t), lineOf(g)].filter(Boolean).join(' · ') })), foot: FOOT };
   return { kind: 'slate', key: `sl|${sp}|${D.d}`, text, card }; }
 
@@ -109,7 +109,7 @@ export function mresultPost(p, keys) { const st = (p && p.st) || {}; const legs 
 /* 🔒 members' picks whose games just started: a count and the sports, nothing else */
 export function lockedPost(group, day) { const sps = [...new Set(group.map(x => x.sp))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)); const n = group.length; if (!n) return null;
   const spTxt = sps.map(sp => `${SP_EM[sp] || ''} ${SP_LAB[sp] || sp}`).join(', ');
-  const text = [`🔒 <b>${n} MEMBERS' PICK${n > 1 ? 'S' : ''} JUST LOCKED</b>`, `${spTxt} · games underway`, '', 'Members had them at the lock. They post here the moment they\'re graded, win or lose.', '<i>The free picks still unlock 30 minutes before each game.</i>'].join('\n');
+  const text = [`🔒 <b>${n} MEMBERS' PICK${n > 1 ? 'S' : ''} JUST LOCKED</b>`, `${spTxt} · games underway`, '', 'Members had them at the lock. They post here the moment they\'re graded, win or lose.', '<i>The free picks still unlock at least 30 minutes before each game.</i>'].join('\n');
   const card = { kicker: 'Locked · ' + dayLab(day), title: `${n} pick${n > 1 ? 's' : ''} just locked`, wrap: true, big: { value: String(n), label: 'members\' picks, now underway' }, rows: sps.map(sp => ({ label: SP_LAB[sp] || sp, meta: `${group.filter(x => x.sp === sp).length} locked · posted here once graded`, lock: true })), foot: FOOT };
   return { kind: 'locked', key: 'lk|' + day + '|' + group.map(x => x.k).sort().join(','), text, card, keys: group.map(x => x.k) }; }
 

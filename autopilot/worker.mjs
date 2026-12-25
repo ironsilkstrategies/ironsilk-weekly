@@ -11,6 +11,7 @@ import * as Mega from './megaphone.mjs';
 import * as Reels from './reels.mjs';
 import * as F3 from './free3.mjs';   /* v3.3.2 · the daily Free 3 promo post (free3.mjs) */
 import * as Pu from './pulse.mjs';   /* v88 · the pulse: device alerts and widgets read the public card from the chat worker */
+import { leadIs, gameWords, bookWords, FOLLOW_LINE } from './lead.mjs';
 import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate, Receipts Sunday, recruiting links, game pages */   /* v2.99 · a post every 30 minutes: game questions + polls, streaks, line movers, the reactions goal */   /* v2.98 · the picture cards and the other outlets (Facebook, Instagram, Threads) */
 import * as Clip from './clip.mjs';   /* Dec 7 · every picture post goes out as a video of that card (clip.mjs); the photo stays as the fallback */
 import * as PV from './proof.mjs';
@@ -489,6 +490,7 @@ export async function runOnce(state, today, deps) { const T = deps?.tg || tg; le
     state.posts[d] = p; }
   /* v2.31 · the public side: unlocks 30 min before each game, results, the public recap */
   for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.worker === false || p.feedOnly || quiet(p) || d < shift(today, -2)) continue;   /* v3.5.51 · a card-only day posts nothing here */
+    if (p.pub && d === today && !betaOn(p.feed, now)) try { if (openEarly(p, await readsShelf(deps), now, earlyOn(deps?.early ?? env.EARLY_READS))) log('a Best 3 pick opens early, with its video'); } catch (e) { log('early Best 3', e.message || e); }   /* Dec 25 */
     if (p.pub) try { acted += await runPublic(p, deps); } catch (e) { log('public side', e.message || e); }
     try { acted += await runSpotlights(state, p, today, deps); } catch (e) { log('spotlights', e.message || e); }
     try { acted += await runBreakdowns(p, today, deps); } catch (e) { log('breakdowns', e.message || e); } state.posts[d] = p; }   /* Dec 25 */
@@ -589,6 +591,22 @@ const DAYFMT = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { wee
 const tStr = t => { try { return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) + ' CT'; } catch (e) { return ''; } };
 const EM = { nfl: '🏈', ncaaf: '🏟', nhl: '🏒', mlb: '⚾', nba: '🏀', ncaab: '🏀' };
 const KIND = { 'Best 3': '⭐ Best 3', 'Prop': '🎯 Prop', "Banker's parlay": "🏦 Banker's parlay" };
+/* the words over a Best 3 pick's own video */
+export function bestWords(l, it, day, o = {}) { return [`🔓 <b>UNLOCKED — TheDesk · ${esc(day)}</b>`, `${KIND[l.kind] || l.kind} #${l.n || 1}: <b>${esc(l.label)}</b>${l.game ? ' · ' + (EM[l.sp] || '') + ' ' + esc(l.game) : ''}${l.start ? ' · ' + tStr(l.start) : ''}${o.late ? ' · <i>underway</i>' : ''}`,
+  ...(it.read ? [[bookWords(it.read), esc((it.read.whys || []).join(' '))].filter(Boolean).join('\n')] : []), `🎙 Read by ${esc(it.narrator || 'the desk')}: who, what, when, where, who's out and why.`, '', o.late ? '<i>Locked before the game. This post is late: the game has already started. Graded at the final.</i>' : o.early ? '<i>Locked before the game. Graded at the final, win or lose.</i>' : '<i>Locked before the game, posted 30 minutes before the start. Graded at the final.</i>', FOLLOW_LINE].join('\n'); }
+export const plainWords = html => Soc.plain(html);
+/* ── Dec 25, 3:39 PM · EARLY BEST 3 (Chris: "Post those early too"). When a Best 3 pick's video is on the shelf and its own time has come
+   (reads-run.mjs sets it), the pick opens right then, once, everywhere: the page, the app and its alerts, and the post with the video.
+   So nothing still calls it sealed after the video is out. Members have it first: never within an hour of the card locking. The moment
+   is kept in p.sent, so a card handed over again from the phone stays open. EARLY_READS=off: 30 minutes before the game, as before. ── */
+export const HEAD = 60 * 60e3, earlyOn = v => !/^(off|no|false|0)$/i.test(String(v || '').trim());
+export const headUntil = lock => { const t = typeof lock === 'number' ? lock : Date.parse(lock || ''); return isFinite(t) ? t + HEAD : 0; };
+export function openEarly(p, shelf, now, on = true) { if (!p || !p.pub) return 0; const S = p.sent = p.sent || {}, st = p.st || {}, T = (p.feed || {}).today || {}, legs = p.pub.legs || [], by = (shelf && shelf.by) || {}; let n = 0;
+  if (on && !p.feedOnly) for (const l of legs) { const it = by[l.k], k = 'early|' + l.k; if (l.kind !== 'Best 3' || l.prop || !it || !it.postAt || S[k] || S['unlock|' + l.k] || st[l.k]) continue;
+    if (now < it.postAt || now < headUntil(T.lockedAt) || (l.unlockAt && now >= l.unlockAt) || now >= Date.parse(l.start || '')) continue; S[k] = now; n++; }
+  const key = x => [x.sp, x.game, x.pick].join('|'), ope = new Map(legs.filter(l => S['early|' + l.k]).map(l => [key(l), S['early|' + l.k]])); if (!ope.size) return n;
+  const open = x => { const t = x && !x.hidden && ope.get(key(x)); if (t && !(x.unlockAt && x.unlockAt <= t)) x.unlockAt = t; };
+  legs.forEach(open); (T.picks || []).forEach(open); (((p.feed || {}).parlay || {}).legs || []).forEach(open); (((p.feed || {}).characters) || []).forEach(c => (c.picks || []).forEach(open)); return n; }
 export async function runPublic(p, deps) { const T = deps?.tg || tg; const now = deps?.now || Date.now(); const legs = (p.pub && p.pub.legs) || []; if (!legs.length) return 0;
   /* v3.1.2 · Nov 13: whatever goes to Facebook goes to the free channel and the public lounge too */
   const dests = [p.bc && p.bc.pub, p.bc && p.bc.pubLounge].filter(Boolean); let acted = 0; p.st = p.st || {}; p.sent = p.sent || {};
@@ -605,13 +623,13 @@ export async function runPublic(p, deps) { const T = deps?.tg || tg; const now =
      Facebook and Instagram Stories); everything else unlocks exactly as before */
   if (open.length && !beta) { const shelf = await readsShelf(deps);
     for (const l of open.filter(x => x.kind === 'Best 3' && shelf && shelf.by[x.k])) { const it = shelf.by[l.k], late = isFinite(Date.parse(l.start || '')) && now >= Date.parse(l.start);
-      const txt = [`🔓 <b>UNLOCKED — TheDesk · ${esc(day)}</b>`, `${KIND[l.kind] || l.kind} #${l.n || 1}: <b>${esc(l.label)}</b>${l.game ? ' · ' + (EM[l.sp] || '') + ' ' + esc(l.game) : ''}${l.start ? ' · ' + tStr(l.start) : ''}${late ? ' · <i>underway</i>' : ''}`,
-        `🎙 Read by ${esc(it.narrator || 'the desk')}: who, what, when, where, who's out and why.`, '', late ? '<i>Locked before the game. This post is late: the game has already started. Graded at the final.</i>' : '<i>Locked before the game, posted 30 minutes before the start. Graded at the final.</i>'].join('\n');
+      const early = !!p.sent['early|' + l.k] && now < Date.parse(l.start || '') - 30 * 60e3, txt = bestWords(l, it, day, { early, late });
       const card = { kicker: 'Unlocked · ' + day, title: l.kind, sub: l.game ? l.game + (l.start ? ' · ' + tStr(l.start) : '') : '', rows: [{ label: l.label, meta: `${l.kind} #${l.n || 1}` }] };
       const img = await readsImg(card, it, deps); if (!img) continue;
       const res = await sendPublic(dests, T, deps, txt, card, 'unlock', img, { story: true });
       if (res) { p.sent['unlock|' + l.k] = 1; acted++; try { await (deps?.readsNote || ((k, r) => Cl.noteStatus(REPO, GH, k, r)))(l.k, { tg: dests.length ? true : 'skip', ...(LAST_MIRROR || {}) }); } catch (e) { log('reads: status note', e.message || e); } } }
-    open = open.filter(l => !p.sent['unlock|' + l.k]); }
+    /* one opened early goes out with its video or not at all, until its old opening 30 minutes before the game */
+    open = open.filter(l => !p.sent['unlock|' + l.k] && !(p.sent['early|' + l.k] && now < Date.parse(l.start || '') - 30 * 60e3)); }
   if (open.length) {
     /* v2.35 · an unlock that goes out after its game has started says so — the post never claims a time it missed */
     const late = l => { const t = Date.parse(l.start || ''); return isFinite(t) && now >= t; };
@@ -709,7 +727,7 @@ async function readsShelf(deps) { if (deps) return deps.reads || null; if (/^(of
   if (SHELF && Date.now() - SHELF.at < 4 * 60e3) return SHELF; const ix = await Cl.readJSON(REPO, GH, 'reads/index.json').catch(() => null);
   SHELF = { at: Date.now(), by: Object.fromEntries(((ix && ix.items) || []).filter(x => x && x.key && x.path).map(x => [x.key, x])) }; return SHELF; }
 /* ── Dec 25 · THE BREAKDOWNS: a big game's narrated breakdown, posted at its own time of day (gameread.mjs writes it, reads-run.mjs makes
-   it and sets postAt; there is no pick in it). Same places as a Best 3 read: the free channel and lounge, Facebook, Instagram, Threads
+   it and sets postAt). It leads with the desk's own read on the game, checked against the card once more right before it posts. Same places as a Best 3 read: the free channel and lounge, Facebook, Instagram, Threads
    and the Facebook and Instagram Stories. One a pass, after every unlock, never within ten minutes of an unlock still to come, never once its
    game is 15 minutes off, and never for a game that has since become a Best 3 (its own read covers it). BIG_GAMES=on turns it on. ── */
 export const bigOn = v => /^(on|yes|true|1)$/i.test(String(v || '').trim());
@@ -717,8 +735,9 @@ export async function runBreakdowns(p, today, deps) { if (!bigOn(deps?.big ?? en
   p.sent = p.sent || {}; const shelf = await readsShelf(deps), L = Object.values((shelf && shelf.by) || {}).filter(x => x.kind === 'game' && x.d === today && !p.sent[x.key] && x.postAt && now >= x.postAt).sort((a, b) => a.postAt - b.postAt); if (!L.length) return 0;
   const legs = (p.pub && p.pub.legs) || []; if (legs.some(l => l.unlockAt && l.unlockAt > now && l.unlockAt - now < 10 * 60e3 && !p.sent['unlock|' + l.k])) return 0;
   for (const it of L) { const st = Date.parse(it.start || ''); if (!isFinite(st) || now > st - 15 * 60e3) { p.sent[it.key] = 'late'; continue; } if (legs.some(l => l.kind === 'Best 3' && l.sp === it.sp && l.game === it.game)) { p.sent[it.key] = 'best3'; continue; }
-    const txt = [`🎙 <b>THE BREAKDOWN — ${esc(it.pick)}</b>`, `${EM[it.sp] || ''} ${it.holiday ? esc(it.holiday) + ' · ' : ''}${tStr(it.start)}${(it.tv || []).length ? ' · ' + esc(it.tv.slice(0, 2).join(', ')) : ''}`, `Told by ${esc(it.narrator || 'the desk')}: how they walk in, who's out, and where it swings.`, '', '<i>No pick in this one. The desk\'s calls open 30 minutes before the game.</i>'].join('\n');
-    const card = { kicker: 'The breakdown · ' + ((p.pub && p.pub.day) || DAYFMT(p.d)), title: it.pick, sub: tStr(it.start) + ((it.tv || []).length ? ' · ' + it.tv.slice(0, 2).join(', ') : ''), rows: [{ label: 'Who\'s in, who\'s out', meta: 'and where it swings' }] };
+    /* the read said in the video must still be the desk's: same character, same side, same number */
+    const bg = (((p.feed || {}).board || {}).games || []).find(g => g && g.sp === it.sp && String(g.game).toUpperCase() === String(it.game).toUpperCase()); if (!it.read || !leadIs(bg, it.read)) { p.sent[it.key] = 'changed'; log('breakdown held: the desk no longer has that read on', it.game); continue; }
+    const txt = gameWords(it), R = it.read, card = { kicker: 'The lead read · ' + ((p.pub && p.pub.day) || DAYFMT(p.d)), title: it.pick, sub: tStr(it.start) + ((it.tv || []).length ? ' · ' + it.tv.slice(0, 2).join(', ') : ''), rows: [{ label: R.say, meta: R.off ? 'official pick' : 'a lean' }] };
     const img = await readsImg(card, it, deps); if (!img) continue; const res = await sendPublic(dests, T, deps, txt, card, 'breakdown', img, { story: true }); if (!res) return 0;
     p.sent[it.key] = 1; log('breakdown out ·', it.game); try { await (deps?.readsNote || ((k, r) => Cl.noteStatus(REPO, GH, k, r)))(it.key, { tg: dests.length ? true : 'skip', ...(LAST_MIRROR || {}) }); } catch (e) { log('breakdowns: status note', e.message || e); } return 1; }
   return 0; }
@@ -752,7 +771,7 @@ const lockedFree = (p, now) => ((p && p.pub && p.pub.legs) || []).filter(l => !p
 export function recordPost(state, today) { const p = state.posts && state.posts[shift(today, -1)]; const legs = ((p && p.pub && p.pub.legs) || []).filter(l => (p.st || {})[l.k]); if (legs.length < 2) return null;
   const st = p.st, w = legs.filter(l => st[l.k] === 'W').length, L = legs.filter(l => st[l.k] === 'L').length; const best = legs.filter(l => l.kind === 'Best 3'); const bu = best.reduce((a, l) => a + units(l.price, st[l.k]), 0); const day = (p.pub && p.pub.day) || DAYFMT(p.d);
   const text = [`🧾 <b>RECEIPTS — yesterday's free card went ${w}-${L}</b>`, ...legs.map(l => `${MARK[st[l.k]] || ''}<b>${esc(l.label)}</b> · ${esc(l.kind)}`), best.length ? `\nBest ${best.length}: ${bu >= 0 ? '+' : ''}${bu.toFixed(2)}u` : '', '',
-    `Every pick posted before its game, graded at the final — wins and losses. Today's free picks unlock 30 minutes before each game. 👇 ${loungeUrl()}`].join('\n').replace(/\n{3,}/g, '\n\n');
+    `Every pick posted before its game, graded at the final — wins and losses. Today's free picks unlock at least 30 minutes before each game. 👇 ${loungeUrl()}`].join('\n').replace(/\n{3,}/g, '\n\n');
   const card = { kicker: 'Receipts · ' + day, title: `Yesterday: ${w}-${L}`, big: best.length ? { value: `${bu >= 0 ? '+' : ''}${bu.toFixed(1)}u`, label: `Best ${best.length} on the day` } : null, rows: legs.map(l => ({ label: l.label, meta: l.kind, res: st[l.k] })) };
   return { kind: 'record', key: 'rec|' + p.d, text, card }; }
 /* 🎯 the goal post (Facebook, where the reactions are counted) and the drop when it hits */
@@ -880,6 +899,9 @@ export async function runFamily(state, S, today, deps) { const sw = String(deps?
     if (im) { const BC = deps ? deps.birthClip : Bi.birthClip; let v = null; try { v = BC ? await BC(e, F, deps || { musicSeq: () => musicSeq() }) : null; } catch (x) { log('family video skipped:', String(x && x.message || x).slice(0, 80)); }
       pic = v && v.mp4 ? Object.assign(im, { mp4: v.mp4, music: v.music || null, w: v.w || 1080, h: v.h || 1920 }) : await vidOf(im, post.card, deps); } }
   if (!(await sendPublic(dests, deps?.tg || tg, deps, post.text, post.card, 'family', pic))) return 0;
+  /* Dec 25 · its video waits on the clip shelf too, so the machine's share menu has it. Once the post is out; a miss here changes nothing */
+  if (st && pic && pic.mp4 && (!deps || deps.addClip)) try { const key = `family|${e.id}`, gone = { tg: dests.length ? true : 'skip', ...(LAST_MIRROR || {}) }, entry = { key, kind: 'family', d: today, path: `reads/${Cl.fileKey(today, key)}.mp4`, made: now, opens: now, t: e.t, who: e.who || null, title: post.card.title || 'Family news', caption: plainWords(post.text), size: pic.mp4.length };
+    if (await (deps?.addClip || ((x, v) => Cl.addClip(REPO, GH, x, v)))(entry, pic.mp4)) await (deps?.readsNote || ((k, r) => Cl.noteStatus(REPO, GH, k, r)))(key, gone); } catch (x) { log('family video: the shelf', String(x && x.message || x).slice(0, 80)); }
   done[e.id] = today; S.fam = Object.fromEntries(Object.entries(done).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 80)); log('family news ·', e.t, '·', e.who, pic && pic.mp4 ? '· video' : ''); return 1; }
 /* 🔗 recruiting: members link to the public lounge until it locks, then to the free channel */
 const recruitChat = (state, p) => { const L = state.lounge || {}, lounge = p && p.bc && p.bc.pubLounge; if (lounge && !L.locked) return String(lounge); const ch = p && p.bc && p.bc.pub; return ch ? String(ch) : null; };
@@ -1040,6 +1062,12 @@ async function sitePut(site, text, deps) { const tok = (site && site.tok) || (si
   let sha = null; try { const g = await F(api, { headers: H }); if (g.status === 200) sha = (await g.json()).sha; } catch (e) { }
   const r = await F(api, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Public page — worker update', content: Buffer.from(text, 'utf8').toString('base64'), ...(sha ? { sha } : {}) }) });
   if (site.repo === SITE) siteSeen(r.status); return { ok: r.ok, status: r.status }; }
+/* Dec 25 · the phone publishes the page too, with its own clock, so it can seal a pick again that opened early with its video. Only while
+   there is such a pick, the live page is read and put right */
+async function resealed(p, V, now, deps) { const S = p.sent || {}; if (!((p.pub || {}).legs || []).some(l => S['early|' + l.k] && now < Date.parse(l.start || '') - 30 * 60e3)) return false;
+  const site = p.site || {}, tok = site.tok || (site.repo === SITE ? SITE_TOK : '') || env.SITE_TOKEN; if (!tok || !site.repo) return false;
+  try { const r = await (deps?.fetch || fetch)(`https://api.github.com/repos/${site.repo}/contents/${site.path || 'public/picks.json'}`, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw', 'User-Agent': 'thedesk-autopilot' } }); if (!r.ok) return false;
+    const L = (JSON.parse(await r.text()).today) || {}; return L.d === V.today.d && (L.picks || []).some((x, i) => x && x.hidden && V.today.picks[i] && !V.today.picks[i].hidden); } catch (e) { return false; } }
 export async function publishPublic(state, deps) { const now = deps?.now || Date.now(); const ds = Object.keys(state.posts || {}).sort(); const d = ds.reverse().find(x => state.posts[x] && state.posts[x].feed && state.posts[x].site);
   if (!d) return 0; const p = state.posts[d]; const V = publicView(p.feed, p.st, now); const sig = sigOf(JSON.stringify({ ...V, generated: 0 }));
   if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) { await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
@@ -1050,7 +1078,7 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
   /* v3.5.52 · between midnight and 5 AM the desk's day is still the evening's slate: the members' card follows the desk's day too */
   else if (d === chicagoDay(now)) { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); }
   state.pubSig = state.pubSig || {}; const prev = state.pubSig[d];
-  if (prev === sig || (typeof prev === 'string' && prev.length > 64 && sigOf(prev) === sig)) { state.pubSig[d] = sig; return 0; }
+  if ((prev === sig || (typeof prev === 'string' && prev.length > 64 && sigOf(prev) === sig)) && !(await resealed(p, V, now, deps))) { state.pubSig[d] = sig; return 0; }
   /* v3.5.9 · a day before today this worker holds no fingerprint for: the site may already show a newer page; never put an older one over it */
   if (!prev && d < new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) return 0;
   const r = await sitePut(p.site, JSON.stringify(V), deps);   /* v3.5.35 · compact, like the phone's publish */

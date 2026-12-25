@@ -22,6 +22,9 @@ import { readFileSync } from 'node:fs';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 const env = process.env;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const log = (...a) => console.log('[autopilot]', ...a);
@@ -165,15 +168,40 @@ export const setIgHold = until => { if (IGH.S) IGH.S.igHold = until; else IGH.v 
 export const limitHit = msg => /request limit|rate limit|too many calls|too many requests|limit reached/i.test(String(msg || ''));
 const igHours = deps => { const h = +(deps?.igHoldHours ?? env.IG_HOLD_HOURS); return h > 0 ? h : 3; };
 const igLimited = deps => { if (!limitHit(LASTERR)) return false; const until = (deps?.now || Date.now()) + igHours(deps) * 36e5; setIgHold(until); LASTERR = ''; log(`instagram: Meta's request limit reached — Instagram rests ${igHours(deps)} hours; the other outlets carry on`); return true; };
-export async function igSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(imgUrl || vurl)) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
-  if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram: resting (Meta\'s request limit) — skipped'); return false; }
-  const caption = cut(plain(html) + (opt && opt.bare ? '' : `\n\n📲 The full card, live scores and every result · link in bio · ${appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, '')}`) + (vurl && opt && opt.credit ? `\n\n${opt.credit}` : '') + '\n\n#TheDesk #sportspicks #sportsbetting', 2150);
-  /* Dec 7 · a video goes up as a Reel (shared to the feed too); Reels take longer to process, so it waits longer */
-  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams(vurl ? { media_type: 'REELS', video_url: vurl, share_to_feed: 'true', caption, access_token: c.tok } : { image_url: imgUrl, caption, access_token: c.tok }), [c.tok], vurl ? 'instagram reel' : 'instagram'); if (!m || !m.id) { igLimited(deps); return false; }
-  /* Dec 7 · fewer checks: a Reel gets 12 seconds before the first look, then at most 10 looks 6 seconds apart; a picture 3 seconds, then 4 */
-  const N = vurl ? 10 : 4; await w(vurl ? 12000 : 3000);
-  for (let i = 0; i < N; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (!s && igLimited(deps)) return false; if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log(vurl ? 'instagram: the reel was refused' : 'instagram: the picture was refused'); return false; } if (vurl && i === N - 1) { log('instagram: the reel was still processing'); return false; } await w(vurl ? 6000 : 3000); }
-  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', caption.split('\n')[0].slice(0, 70)); else igLimited(deps); return !!p; }
+/* Dec 25 · INSTAGRAM'S VIDEO. Every Reel the robot sent since at least Dec 20 came back "refused" and a still went up in its place.
+   It was sent as the address of Facebook's own copy; now the file itself goes straight to Instagram (Meta's resumable upload, free,
+   the same token), made to Instagram's published spec first (igReady: no edit lists, 128 kbps sound). Facebook's copy is the second
+   try, the still the last. What Instagram says is logged now, so a refusal has a reason. IG_DIRECT=off goes back to the copy alone. */
+export const igDirect = deps => !/^(off|no|false|0)$/i.test(String(deps?.igDirect ?? env.IG_DIRECT ?? '').trim());
+export function igReady(mp4, deps) { if (deps?.igReady) return deps.igReady(mp4); let d = null; try { d = mkdtempSync(path.join(os.tmpdir(), 'tdi-')); const a = path.join(d, 'a.mp4'), b = path.join(d, 'b.mp4'); writeFileSync(a, mp4);
+    /* the sound waits two frames: with no edit list the picture starts that much later */
+    const r = spawnSync(env.FFMPEG_PATH || 'ffmpeg', ['-y', '-loglevel', 'error', '-i', a, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-af', 'adelay=67:all=1', '-use_editlist', '0', '-movflags', '+faststart', b], { encoding: 'utf8', timeout: 60e3 });
+    const out = r.status === 0 ? readFileSync(b) : null; return out && out.length > 1000 ? out : mp4; } catch (e) { return mp4; } finally { if (d) try { rmSync(d, { recursive: true, force: true }); } catch (e) { } } }
+/* one video container, uploaded (src.mp4) or fetched by Instagram (src.url), checked until it's ready. → { id } ready to publish ·
+   { refused } Instagram said no · { slow } still processing · { stop } Meta's limit */
+async function igBox(type, src, extra, deps, first) { const c = cfg(deps).ig, F = deps?.fetch || fetch, w = deps?.wait || sleep, v = c.v || 'v24.0', G = `https://graph.facebook.com/${v}`, what = type === 'STORIES' ? 'instagram story' : 'instagram reel', said = type === 'STORIES' ? 'the story' : 'the reel';
+  const make = q => call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams({ media_type: type, ...(src.mp4 ? { upload_type: 'resumable' } : { video_url: src.url }), ...q, access_token: c.tok }), [c.tok], what);
+  let m = await make(extra); if ((!m || !m.id) && igLimited(deps)) return { stop: 1 }; if ((!m || !m.id) && src.mp4 && extra.share_to_feed) { const { share_to_feed, ...q } = extra; m = await make(q); if ((!m || !m.id) && igLimited(deps)) return { stop: 1 }; } if (!m || !m.id) return { refused: 1 };
+  if (src.mp4) { const to = /^https:\/\/rupload\.facebook\.com\//.test(String(m.uri || '')) ? m.uri : `https://rupload.facebook.com/ig-api-upload/${v}/${m.id}`; let ok = false;
+    for (let i = 0; i < 2 && !ok; i++) { try { const r = await F(to, { method: 'POST', headers: { Authorization: `OAuth ${c.tok}`, offset: '0', file_size: String(src.mp4.length) }, body: src.mp4 }); let j = {}; try { j = await r.json(); } catch (e) { }
+        ok = !!r.ok && j.success !== false && !j.debug_info; if (!ok) { log(`${what}: upload`, r.status, hide((j.debug_info && (j.debug_info.message || j.debug_info.type)) || (j.error && j.error.message) || '', [c.tok]).slice(0, 140)); if (r.status < 500) break; } } catch (e) { log(`${what}: upload`, hide(e && e.message || e, [c.tok]).slice(0, 60)); } if (!ok && !i) await w(3000); }
+    if (!ok) return { refused: 1 }; }
+  await w(first); for (let i = 0; i < 10; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code,status&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], `${what} status`); if (!s && igLimited(deps)) return { stop: 1 };
+    if (s && s.status_code === 'FINISHED') return { id: m.id }; if (s && (s.status_code === 'ERROR' || s.status_code === 'EXPIRED')) { log(`instagram: ${said} was refused${src.mp4 ? '' : ' (from Facebook\'s copy)'}`, hide(s.status || '', [c.tok]).slice(0, 160)); return { refused: 1 }; } if (i < 9) await w(6000); }
+  log(`instagram: ${said} was still processing`); return { slow: 1 }; }
+/* the file first, Facebook's copy second. The way the last one went through goes first for the next (the Story after its Reel). */
+let IGWAY = null; export const igWay = v => v === undefined ? IGWAY : (IGWAY = v);
+async function igVideo(type, { mp4, vurl }, extra, deps, first) { const ways = [mp4 && igDirect(deps) ? ['file', { mp4 }] : null, vurl ? ['copy', { url: vurl }] : null].filter(Boolean); if (IGWAY) ways.sort((a, b) => (b[0] === IGWAY) - (a[0] === IGWAY));
+  for (const [n, src] of ways) { const r = await igBox(type, src, extra, deps, first); if (r.id) { IGWAY = n; return r.id; } if (!r.refused) return null; } return null; }
+export async function igSend(html, imgUrl, deps, opt, vurl, mp4) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(imgUrl || vurl || mp4)) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+  if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram: resting (Meta\'s request limit) — skipped'); return false; } const vid = !!(vurl || mp4);
+  const caption = cut(plain(html) + (opt && opt.bare ? '' : `\n\n📲 The full card, live scores and every result · link in bio · ${appUrl(deps).replace(/^https?:\/\//, '').replace(/\/$/, '')}`) + (vid && opt && opt.credit ? `\n\n${opt.credit}` : '') + '\n\n#TheDesk #sportspicks #sportsbetting', 2150);
+  /* Dec 7 · a video goes up as a Reel (shared to the feed too); Reels take longer to process, so it gets 12 seconds before the first
+     look, then at most 10 looks 6 seconds apart; a picture 3 seconds, then 4 */
+  let id = null; if (vid) { id = await igVideo('REELS', { mp4, vurl }, { share_to_feed: 'true', caption }, deps, 12000); if (!id) return false; }
+  else { const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams({ image_url: imgUrl, caption, access_token: c.tok }), [c.tok], 'instagram'); if (!m || !m.id) { igLimited(deps); return false; } id = m.id; await w(3000);
+    for (let i = 0; i < 4; i++) { const s = await call(F, `${G}/${id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram status'); if (!s && igLimited(deps)) return false; if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log('instagram: the picture was refused'); return false; } await w(3000); } }
+  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: id, access_token: c.tok }), [c.tok], 'instagram publish'); if (p) log('instagram ✓', vid ? 'video ·' : '', caption.split('\n')[0].slice(0, 70)); else igLimited(deps); return !!p; }
 /* Dec 24 · THE STORIES. Chris: "eventually I want it to share from Facebook to the instagram account so it doesn't cost us money to
    share it there in the stories". Facebook's own share-to-Instagram switch doesn't cover posts a robot makes, so the robot posts
    both Stories itself, free, with the page's own token: the page's Story (Facebook's video stories: start, upload the file, finish)
@@ -185,12 +213,10 @@ export async function fbStory(img, deps) { const c = cfg(deps).fb; if (!c.page |
   catch (e) { log('facebook story: upload', String(e && e.message || e).slice(0, 60)); return false; }
   const fin = await call(F, `${G}/${encodeURIComponent(c.page)}/video_stories`, new URLSearchParams({ upload_phase: 'finish', video_id: st.video_id, access_token: c.tok }), [c.tok], 'facebook story');
   if (fin && (fin.success || fin.post_id)) { log('facebook ✓ story'); return true; } return false; }
-export async function igStory(vurl, deps) { const c = cfg(deps).ig; if (!c.user || !c.tok || !vurl) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+export async function igStory(vurl, deps, mp4) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(vurl || mp4)) return false; const F = deps?.fetch || fetch; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
   if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram story: resting (Meta\'s request limit) — skipped'); return false; }
-  const m = await call(F, `${G}/${encodeURIComponent(c.user)}/media`, new URLSearchParams({ media_type: 'STORIES', video_url: vurl, access_token: c.tok }), [c.tok], 'instagram story'); if (!m || !m.id) { igLimited(deps); return false; }
-  await w(10000); for (let i = 0; i < 10; i++) { const s = await call(F, `${G}/${m.id}?fields=status_code&access_token=${encodeURIComponent(c.tok)}`, null, [c.tok], 'instagram story status');
-    if (s && s.status_code === 'FINISHED') break; if (s && s.status_code === 'ERROR') { log('instagram: the story was refused'); return false; } if (i === 9) { log('instagram: the story was still processing'); return false; } await w(6000); }
-  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: m.id, access_token: c.tok }), [c.tok], 'instagram story publish'); if (p) log('instagram ✓ story'); else igLimited(deps); return !!p; }
+  const id = await igVideo('STORIES', { mp4, vurl }, {}, deps, 10000); if (!id) return false;
+  const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: id, access_token: c.tok }), [c.tok], 'instagram story publish'); if (p) log('instagram ✓ story'); else igLimited(deps); return !!p; }
 /* Threads: the picture and the words (500 characters), or the words alone */
 export async function thSend(html, imgUrl, deps, opt, vurl) { const c = cfg(deps).th; if (!c.tok) return false; const F = deps?.fetch || fetch; const w = deps?.wait || sleep; const B = 'https://graph.threads.net/v1.0';
   const tail = (opt && opt.bare ? '' : `\n\n📲 ${appUrl(deps)}`) + (vurl && opt && opt.credit ? `\n${opt.credit}` : ''); const text = cut(plain(html), 495 - tail.length) + tail;
@@ -234,14 +260,14 @@ export async function mirror(html, img, deps, opt = {}, done = {}) { const out =
   if (on(deps, 'fb') && !done.fb) { const r = await fbSend(html, img, deps, { ...opt, needUrl }); out.fb = !!r; url = (r && r.url) || null; vurl = (r && r.vurl) || null; out.fbId = (r && r.id) || null; if (r && r.video) out.video = true; }
   if (opt.only === 'fb') return out;   /* v2.99 · a Facebook-only post (the reactions goal lives there) */
   let picUrl = url; const pic = async () => picUrl || (picUrl = vid && on(deps, 'fb') ? await fbPicUrl(img, deps) : null);
-  const vo = { ...opt, credit };
+  const vo = { ...opt, credit }; let ready = null; const file = () => vid && igDirect(deps) && (on(deps, 'fb') ? out.video || done.fb : true) ? (ready = ready || igReady(img.mp4, deps)) : null;   /* Dec 25 · the file itself, to Instagram's spec */
   if (on(deps, 'ig') && !done.ig) out.ig = !igWants(opt.kind, deps) ? 'skip'
-    : vurl ? ((await igSend(html, null, deps, vo, vurl)) || ((await pic()) ? await igSend(html, picUrl, deps, opt) : false))
+    : vurl || file() ? ((await igSend(html, null, deps, vo, vurl, file())) || ((await pic()) ? await igSend(html, picUrl, deps, opt) : false))
     : url ? await igSend(html, url, deps, opt)
     : vid && on(deps, 'fb') && img ? ((await pic()) ? await igSend(html, picUrl, deps, opt) : false)
     : (done.fb || !on(deps, 'fb') || (out.fb && !img)) ? 'skip' : false;
   if (on(deps, 'th') && !done.th) out.th = vurl ? ((await thSend(html, null, deps, vo, vurl)) || await thSend(html, await pic(), deps, opt)) : await thSend(html, url || (vid ? await pic() : null), deps, opt);
   if (on(deps, 'x') && !done.x) out.x = xWants(opt.kind, deps) ? await xSend(html, deps, opt) : 'skip';
   /* Dec 24 · the Stories, after the feed posts (opt.story: the narrated reads) */
-  if (opt.story && vid) { if (on(deps, 'fb') && !done.fbStory) out.fbStory = await fbStory(img, deps); if (on(deps, 'ig') && !done.igStory) out.igStory = vurl ? await igStory(vurl, deps) : false; }
+  if (opt.story && vid) { if (on(deps, 'fb') && !done.fbStory) out.fbStory = await fbStory(img, deps); if (on(deps, 'ig') && !done.igStory) out.igStory = vurl || file() ? await igStory(vurl, deps, file()) : false; }
   return out; }
