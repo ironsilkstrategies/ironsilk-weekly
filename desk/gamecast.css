@@ -230,6 +230,18 @@
 @keyframes gc3fade{to{opacity:0}}
 @keyframes gc3ban{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.06)}18%{transform:scale(1)}78%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.gcx .f3-trail.go{animation:none;stroke-dashoffset:0}.gcx .f3-x.late,.gcx .f3-good.late,.gcx .f3-pin.pop{animation:none;opacity:1}.gcx .f3-ban{animation:none;opacity:1}.gcx .f3-ball.drop,.gcx .f3-bshadow.drop{animation:none;opacity:0}.gcx .gc3-pos,.gcx .gc3-pill.rz,.gcx .f3-rz{animation:none}}
+.gcx .gc3-tag{font:800 6.2px var(--text);fill:#f3eedf;letter-spacing:.08em}
+.gcx .gc3-ven{margin:6px 0 0;text-align:center;font-size:12px;color:var(--cream-3)}
+.gcx .gc3-ven b{color:var(--foil);font-weight:800}
+.gcx .a3-trail.cs,.gcx .f3-trail.cs{stroke:#fff;stroke-width:3.4;filter:none;opacity:.8}
+.gcx .f3-trail.faint.cs{stroke-width:2.4;opacity:.4}
+.gcx .a3-cs path{fill:none;stroke-linecap:round}
+.gcx .a3-cs .o{stroke:rgba(0,0,0,.78);stroke-width:2.8}
+.gcx .a3-cs .x{stroke:rgba(0,0,0,.78);stroke-width:4.4}
+.gcx .a3-cs .w{stroke:#fff;stroke-width:3}
+.gcx .a3-cs+.a3-made{stroke-width:1.1;filter:none}
+.gcx .a3-cs+.a3-miss .a3-xo{stroke:none}
+.gcx .a3-ringc{fill:none;stroke:#fff;stroke-width:2.6;opacity:.9}
 .gcx .a3-scene.hard{background:radial-gradient(70% 90% at 0% 0%,color-mix(in srgb,var(--ca) 55%,transparent),transparent 70%),radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ch) 55%,transparent),transparent 70%),radial-gradient(90% 60% at 50% 70%,rgba(255,196,120,.12),transparent 70%),linear-gradient(180deg,#160f08,#070503 78%)}
 .gcx .a3-scene.ice{background:radial-gradient(70% 90% at 0% 0%,color-mix(in srgb,var(--ca) 55%,transparent),transparent 70%),radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ch) 55%,transparent),transparent 70%),radial-gradient(90% 60% at 50% 70%,rgba(170,220,255,.14),transparent 70%),linear-gradient(180deg,#07131f,#02070d 78%)}
 .gcx .gc-svg.a3{border-radius:0;max-height:none;overflow:visible}
@@ -283,6 +295,7 @@
 .gcx .a3-pin path{stroke-width:1;opacity:.85}
 .gcx .a3-pin rect{stroke:rgba(255,255,255,.85);stroke-width:.8}
 .gcx .a3-pint{font:800 7.4px var(--text);fill:#fff;letter-spacing:.04em;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:1.6px}
+.gcx .a3-pint.dk,.gcx .f3-pint.dk,.gcx .a3-ban text.dk,.gcx .f3-ban text.dk{fill:#14110c!important;stroke:none!important}
 .gcx .a3-pin.pop{opacity:0;animation:gc3late .3s calc(var(--dur, 1s) * .5) ease-out forwards}
 .gcx .a3-ban{opacity:0;animation:gc3ban 4.2s calc(var(--dur) - .1s) ease-out forwards;transform-box:fill-box;transform-origin:center}
 .gcx .a3-ban rect{stroke:#fff;stroke-width:1.2}
@@ -293,7 +306,7 @@
 .gcx .a3-rail{fill:none;stroke:#2b3742;stroke-width:1.3;stroke-linejoin:round}
 .gcx .a3-rail.near{stroke:rgba(255,255,255,.75);stroke-width:1.1}
 .gcx .a3-ad{font-family:var(--display);font-weight:900;fill:#c4932a;letter-spacing:.2em}
-.gcx .a3-ad.tm{letter-spacing:.14em}
+.gcx .a3-ad.a3-tm{letter-spacing:.14em}
 .gcx .a3-ice{fill:url(#a3ice)}
 .gcx .a3-zone{opacity:.09}
 .gcx .a3-red{fill:#d0202e}

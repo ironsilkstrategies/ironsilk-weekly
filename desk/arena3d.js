@@ -40,10 +40,14 @@ function boxOf(C, pts, pad = 8) { const xy = pts.map(q => C.P(q[0], q[1], q[2] |
 /* the path of something flying from a to b with a hump of height `lift` (feet) */
 function hop(a, b, n, lift) { const o = []; for (let i = 0; i <= n; i++) { const t = i / n; o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + 4 * lift * t * (1 - t)]); } return o; }
 const lenOf = (C, L) => L.reduce((t, q, i) => (i ? t + Math.hypot(...C.P(q[0], q[1], q[2]).map((x, k) => x - C.P(L[i - 1][0], L[i - 1][1], L[i - 1][2])[k])) : 0), 0);
+/* v145 · a pin in a white, cream or yellow team color gets dark words */
+const pale = h => /^#[0-9a-f]{6}$/i.test(h || '') && [1, 3, 5].reduce((t, i, k) => t + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) > 165;
 function pin(C, u, v, name, sub, color, cls, lift = 0) { const [gx, gy] = C.P(u, v), label = sub ? `${name} · ${sub}` : name, w = Math.max(30, label.length * 5.4 + 14), top = Math.max(4, gy - 36 - lift);
   const bx = Math.max(2, Math.min(W - w - 2, gx - w / 2));
-  return `<g class="a3-pin ${cls || ''}"><path d="M${r1(gx)} ${r1(gy)}V${r1(top + 13)}" stroke="${color}"/><circle cx="${r1(gx)}" cy="${r1(gy)}" r="1.6" fill="${color}"/><rect x="${r1(bx)}" y="${r1(top)}" width="${r1(w)}" height="13" rx="6.5" fill="${color}"/><text x="${r1(bx + w / 2)}" y="${r1(top + 9.4)}" text-anchor="middle" class="a3-pint">${esc(label)}</text></g>`; }
-const banner = (o, dur, y = 66) => (o.ban ? `<g class="a3-ban" style="--dur:${dur}s"><rect x="70" y="${y}" width="260" height="25" rx="8" fill="${o.ban.color}"/><text x="200" y="${y + 18}" text-anchor="middle">${esc(o.ban.text)}</text></g>` : '');
+  return `<g class="a3-pin ${cls || ''}"><path d="M${r1(gx)} ${r1(gy)}V${r1(top + 13)}" stroke="${color}"/><circle cx="${r1(gx)}" cy="${r1(gy)}" r="1.6" fill="${color}"/><rect x="${r1(bx)}" y="${r1(top)}" width="${r1(w)}" height="13" rx="6.5" fill="${color}"/><text x="${r1(bx + w / 2)}" y="${r1(top + 9.4)}" text-anchor="middle" class="a3-pint${pale(color) ? ' dk' : ''}">${esc(label)}</text></g>`; }
+/* v145 · on a floor in the home team's paint, the near edge says which way each team shoots */
+const edgeTag = (x, y, t, s, at) => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${at}" class="gc3-tag">${at === 'start' ? `<tspan fill="${t.color}">■ </tspan>` : ''}${esc(s)}${at === 'end' ? `<tspan fill="${t.color}"> ■</tspan>` : ''}</text>`;
+const banner = (o, dur, y = 66) => (o.ban ? `<g class="a3-ban" style="--dur:${dur}s"><rect x="70" y="${y}" width="260" height="25" rx="8" fill="${o.ban.color}"/><text x="200" y="${y + 18}" text-anchor="middle"${pale(o.ban.color) ? ' class="dk"' : ''}>${esc(o.ban.text)}</text></g>` : '');
 const DEFS = id => `<defs><radialGradient id="${id}lit" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
   + `<filter id="${id}glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 
@@ -77,6 +81,7 @@ function floor(d) {
   out.push(`<path d="${C.quad(-7.5, 101.5, -4.6, 54.6)}" class="a3-apron"/>`);
   const [l0x, l0y] = C.P(-7.5, 54.6), [r0x, r0y] = C.P(101.5, 54.6);
   out.push(`<path d="M${r1(l0x)} ${r1(l0y)}L${r1(r0x)} ${r1(r0y)}L${r1(r0x - 2)} ${r1(r0y + 8)}L${r1(l0x + 2)} ${r1(l0y + 8)}Z" class="a3-edge"/>`);
+  if (d.tags) out.push(edgeTag(l0x + 7, l0y + 6.4, d.a, `◂ ${d.a.ab} SHOOTS`, 'start'), edgeTag(r0x - 7, r0y + 6.4, d.h, `${d.h.ab} SHOOTS ▸`, 'end'));
   /* each team's color on the apron behind the rim it attacks, its letters lying on it */
   /* Dec 25 (videos): a team may bring its nickname (word), a text color that reads on its color (ink) and its logo (logo, a data URI);
      without them the apron keeps the letters, as the app has always drawn it */
@@ -124,13 +129,14 @@ export function shotPath(s) {
 /* d: the game (gamecast.js), o: { shots: the shots to mark (oldest first), show: the shot to fly, anim, ages: { key: 0 newest … },
    ban: { text, color }, zoom: 'auto' | 'a' | 'h', label } */
 export function court(d, o = {}) {
-  const C = BB, T = { a: d.a, h: d.h }, out = [], S = o.shots || [], sh = o.show;
+  /* v145 · HI: on a home or Cup floor a shot can sit on paint of its own color, so every mark gets a dark case and a white line round it */
+  const C = BB, T = { a: d.a, h: d.h }, out = [], S = o.shots || [], sh = o.show, HI = !!d.floor;
   let dur = 0, fly = '', after = '';
   if (sh && sh.s) {
     const sp = shotPath(sh), col = T[sh.s].color, L = sp.pts;
     dur = Math.round(Math.max(1.05, Math.min(1.7, lenOf(C, L) / 110)) * 100) / 100;
     const D = C.line(L), G = L.map((q, i) => `${i ? 'L' : 'M'}${C.pt(q[0], q[1], 0)}`).join('');
-    fly += `<path d="${G}" class="a3-shadow"/><path d="${D}" pathLength="100" class="a3-trail${o.anim ? ' go' : ''}" stroke="${col}" style="--dur:${dur}s"/>`;
+    fly += `<path d="${G}" class="a3-shadow"/>${HI ? `<path d="${D}" pathLength="100" class="a3-trail${o.anim ? ' go' : ''} cs" style="--dur:${dur}s"/>` : ''}<path d="${D}" pathLength="100" class="a3-trail${o.anim ? ' go' : ''}" stroke="${col}" style="--dur:${dur}s"/>`;
     if (o.anim) fly += `<ellipse rx="2.8" ry="1.1" class="a3-bsh" style="--dur:${dur}s"><animateMotion dur="${dur}s" fill="freeze" path="${G}"/></ellipse>`
       + `<g class="a3-ball" style="--dur:${dur}s"><circle r="2.25" class="a3-bb"/><path d="M-2.2 0h4.4M0 -2.2v4.4M-1.6 -1.6a2.6 2.6 0 0 1 0 3.2M1.6 -1.6a2.6 2.6 0 0 0 0 3.2" class="a3-seam"/><animateMotion dur="${dur}s" fill="freeze" path="${D}"/></g>`;
     const [ru, rv] = rimOf(sh), [rx, ry] = C.P(ru, rv, 10);
@@ -143,11 +149,14 @@ export function court(d, o = {}) {
   out.push(`<svg class="gc-svg a3 a3-court" viewBox="${vb}" role="img" aria-label="${esc(o.label || 'The court')}">${DEFS('a3')}<linearGradient id="a3wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c98f55"/><stop offset=".55" stop-color="#ddaa6d"/><stop offset="1" stop-color="#e9bb80"/></linearGradient></defs>`);
   out.push(floor(d));
   /* the shots on the floor: made a solid disc, missed an X; in Last 4 the older ones fade */
-  for (const s of S) { if (!s.s) continue; const [u, v] = bbUV(s), c = T[s.s].color, age = o.ages ? o.ages[s.k] : null, op = age == null ? 1 : [1, .8, .6, .42][age] ?? .42;
+  for (const s of S) { if (!s.s) continue; const [u, v] = bbUV(s), c = T[s.s].color, age = o.ages ? o.ages[s.k] : null, op = age == null ? 1 : (HI ? [1, .88, .74, .6] : [1, .8, .6, .42])[age] ?? (HI ? .6 : .42);
     const ring = C.line(C.arc(u, v, s.three ? 1.35 : 1.1, 0, 360, 18), true);
     const oa = age == null ? '' : ` opacity="${op}" data-age="${age}"`;
+    const xd = `M${C.pt(u - 1, v - 1)}L${C.pt(u + 1, v + 1)}M${C.pt(u - 1, v + 1)}L${C.pt(u + 1, v - 1)}`;
+    if (HI) out.push(`<g class="a3-cs"${age == null ? '' : ` style="opacity:${op}"`}><path d="${s.made ? ring : xd}" class="${s.made ? 'o' : 'x'}"/>${s.made ? '' : `<path d="${xd}" class="w"/>`}</g>`);
     out.push(s.made ? `<path d="${ring}" fill="${c}" class="a3-made"${oa}><title>${esc(s.text)}</title></path>`
       : `<g class="a3-miss" stroke="${c}"${oa}><path d="M${C.pt(u - 1, v - 1)}L${C.pt(u + 1, v + 1)}M${C.pt(u - 1, v + 1)}L${C.pt(u + 1, v - 1)}" class="a3-xo"/><path d="M${C.pt(u - 1, v - 1)}L${C.pt(u + 1, v + 1)}M${C.pt(u - 1, v + 1)}L${C.pt(u + 1, v - 1)}"/><title>${esc(s.text)}</title></g>`); }
+  if (HI && sh && sh.s) { const [u, v] = bbUV(sh); out.push(`<path d="${C.line(C.arc(u, v, 2.4, 0, 360, 24), true)}" class="a3-ringc"/>`); }
   if (sh && sh.s) { const [u, v] = bbUV(sh); out.push(`<path d="${C.line(C.arc(u, v, 2.4, 0, 360, 24), true)}" class="a3-ring${o.anim ? '' : ' still'}" stroke="${T[sh.s].color}"/>`); }
   out.push(hoop(false), hoop(true));
   out.push(fly, after);
@@ -179,13 +188,15 @@ function ice(d) {
   out.push(`<path d="${C.quad(-8, 208, -6, 91)}" class="a3-arena"/>`);
   const [l0x, l0y] = C.P(-8, 91), [r0x, r0y] = C.P(208, 91);
   out.push(`<path d="M${r1(l0x)} ${r1(l0y)}L${r1(r0x)} ${r1(r0y)}L${r1(r0x - 2)} ${r1(r0y + 8)}L${r1(l0x + 2)} ${r1(l0y + 8)}Z" class="a3-edge"/>`);
+  if (d.tags) out.push(edgeTag(l0x + 7, l0y + 6.4, d.a, `◂ ${d.a.ab} SHOOTS`, 'start'), edgeTag(r0x - 7, r0y + 6.4, d.h, `${d.h.ab} SHOOTS ▸`, 'end'));
   const O0 = rinkLine(0, 0), far0 = O0.filter(q => q[1] <= 42.5 + 0.01), farT = far0.map(q => [q[0], q[1], 3.5]);
   /* the far boards: a white wall with a yellow kick plate and the desk's name along it */
   out.push(`<path d="${C.line([...far0, ...farT.slice().reverse()], true)}" class="a3-boards"/>`);
   out.push(`<path d="${C.line([...far0, ...far0.map(q => [q[0], q[1], 0.75]).reverse()], true)}" class="a3-kick"/>`);
-  out.push(`<path d="${C.line(farT)}" class="a3-rail"/>`);
+  const IC = d.ice; /* v145 · the home rink (desk/house.js): the cap on the boards and center ice in the home team's color */
+  out.push(`<path d="${C.line(farT)}" class="a3-rail"${IC ? ` style="stroke:${IC.color}"` : ''}/>`);
   for (const u of [62, 100, 138]) out.push(`<text class="a3-ad" font-size="2.6" transform="${C.wall(u, 0, 1.25)}" text-anchor="middle">THEDESK</text>`);
-  out.push(`<text class="a3-ad tm" font-size="2" transform="${C.wall(31, 0, 1.25)}" text-anchor="middle" fill="${d.a.color}">${esc(d.a.ab)}</text><text class="a3-ad tm" font-size="2" transform="${C.wall(169, 0, 1.25)}" text-anchor="middle" fill="${d.h.color}">${esc(d.h.ab)}</text>`);
+  out.push(`<text class="a3-ad a3-tm" font-size="2" transform="${C.wall(31, 0, 1.25)}" text-anchor="middle" style="fill:${d.a.color}">${esc(d.a.ab)}</text><text class="a3-ad a3-tm" font-size="2" transform="${C.wall(169, 0, 1.25)}" text-anchor="middle" style="fill:${d.h.color}">${esc(d.h.ab)}</text>`);
   out.push(`<path d="${C.line(O0, true)}" class="a3-ice"/>`);
   /* each end of the ice faintly in the color of the team that attacks it */
   const zone = (u0, u1, t) => { const P0 = O0.filter(q => q[0] >= u0 && q[0] <= u1); return `<path d="${C.line([[u0, edgeAt(u0)], ...P0.filter(q => q[1] < 42.5).sort((x, y) => x[0] - y[0]).map(q => [q[0], q[1]]), [u1, edgeAt(u1)], [u1, 85 - edgeAt(u1)], ...P0.filter(q => q[1] >= 42.5).sort((x, y) => y[0] - x[0]).map(q => [q[0], q[1]]), [u0, 85 - edgeAt(u0)]], true)}" fill="${t.color}" class="a3-zone"/>`; };
@@ -200,13 +211,16 @@ function ice(d) {
   for (const u of [80, 120]) for (const v of [20.5, 64.5]) dots += `<path d="${C.line(C.arc(u, v, 1, 0, 360, 12), true)}" class="a3-dot"/>`;
   out.push(`<path d="${red}" class="a3-rl"/><path d="${blue}" class="a3-bl"/>${dots}`);
   if (d.h.logo) out.push(`<image href="${d.h.logo}" x="-12" y="-12" width="24" height="24" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}"/>`);
+  else if (IC) { const W2 = IC.lines, fs = Math.min(6.4, ...W2.map(w => 25 / (w.length * 0.62)));
+    out.push(`<path d="${C.line(C.arc(100, 42.5, 14.2, 0, 360, 40), true)}" fill="none" stroke="${IC.color}" stroke-width="1.5" stroke-opacity=".85"/>`
+      + W2.map((w, i) => `<text class="a3-logo ice" style="fill:${IC.color};letter-spacing:.04em" font-size="${r1(fs)}" transform="${C.flat(100, 42.5 + (i - (W2.length - 1) / 2) * fs * 1.15, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">${esc(w)}</text>`).join('')); }
   else out.push(`<text class="a3-logo ice" font-size="6" transform="${C.flat(100, 42.5, [1, 0], [0, 1])}" text-anchor="middle" dy=".36em">THEDESK</text>`);
   out.push(`<path d="${C.line(O0, true)}" fill="url(#a3nlit)" pointer-events="none"/>`);
   out.push(`<path d="${C.line(O0, true)}" class="a3-edgeline"/>`);
   return out.join(''); }
 /* the near boards: glass you can see through, drawn last so the near ice reads as behind them */
-function nearBoards() { const C = NH, n0 = rinkLine(0, 0).filter(q => q[1] >= 42.5 - 0.01).sort((x, y) => x[0] - y[0]), nT = n0.map(q => [q[0], q[1], 3.5]);
-  return `<path d="${C.line([...n0, ...nT.slice().reverse()], true)}" class="a3-glassb"/><path d="${C.line(nT)}" class="a3-rail near"/>`; }
+function nearBoards(d = {}) { const C = NH, n0 = rinkLine(0, 0).filter(q => q[1] >= 42.5 - 0.01).sort((x, y) => x[0] - y[0]), nT = n0.map(q => [q[0], q[1], 3.5]);
+  return `<path d="${C.line([...n0, ...nT.slice().reverse()], true)}" class="a3-glassb"/><path d="${C.line(nT)}" class="a3-rail near"${d.ice ? ` style="stroke:${d.ice.color};opacity:.8"` : ''}/>`; }
 /* how a shot travels: straight along the ice (a slap shot lifts), then the save, the post, wide, over the bar, blocked, or the back of the net */
 export function puckPath(s) {
   const [u, v] = nhUV(s), right = s.s === 'h', g = right ? GR : GL, dir = right ? 1 : -1, t = String(s.text || '');
@@ -254,7 +268,7 @@ export function rink(d, o = {}) {
   const lit = sh && sh.kind === 'goal' ? (sh.s === 'h' ? 'r' : 'l') : '';
   out.push(net(false).replace('class="a3-netn"', `class="a3-netn${lit === 'l' ? ` lit${o.anim ? ' late' : ''}` : ''}" style="--dur:${dur}s"`), net(true).replace('class="a3-netn"', `class="a3-netn${lit === 'r' ? ` lit${o.anim ? ' late' : ''}` : ''}" style="--dur:${dur}s"`));
   out.push(fly, after);
-  out.push(nearBoards());
+  out.push(nearBoards(d));
   out.push(banner(o, dur, 74));
   if (sh && sh.s && sh.name) { const [u, v] = nhUV(sh); out.push(pin(C, u, v, sh.name, sh.kind === 'goal' ? 'GOAL' : sh.how || '', T[sh.s].color, o.anim ? 'pop' : '')); }
   out.push('</svg>');

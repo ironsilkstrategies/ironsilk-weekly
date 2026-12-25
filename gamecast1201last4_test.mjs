@@ -31,7 +31,7 @@ GAME = { header: header('ncaab', 'in', '10:28 - 2nd'), plays };
 GC.mount(el, { sp: 'ncaab', id: '1', back() {} }); await tick(); await tick();
 T('opens on the last 4 shots, not all 16 (2 made, 2 missed)', made() + miss() === 4 && made() === 2 && miss() === 2, `${made()} made, ${miss()} missed`);
 T('…"Last 4" is the picked view, with All, H1 and H2 beside it (men\'s college: halves, no quarters)', JSON.stringify(per().map(p => p.l)) === '["Last 4","All","H1","H2"]' && per()[0].on, JSON.stringify(per()));
-T('…the newest shot (NCAT\'s 4-footer) is the one at full strength, the 3 before it fade a step each', /data-age="0"><title>NCAT team makes 4-foot shot/.test(court()) && /opacity="0\.8" data-age="1">(?:<path[^>]*\/>)+<title>NCAT misses three/.test(court()) && /opacity="0\.42" data-age="3"><title>NCAT layup/.test(court()), court().slice(0, 400));
+T('…the newest shot (NCAT\'s 4-footer) is the one at full strength, the 3 before it fade a step each', /data-age="0"><title>NCAT team makes 4-foot shot/.test(court()) && /opacity="0\.88" data-age="1">(?:<path[^>]*\/>)+<title>NCAT misses three/.test(court()) && /opacity="0\.6" data-age="3"><title>NCAT layup/.test(court()), court().slice(0, 400));
 T('…the newest is ringed, and since it just came in it flies to the rim', /class="a3-ring"/.test(court()) && /class="a3-trail go"/.test(court()) && /class="a3-ball"/.test(court()));
 T('…the shooting line stays the whole game in Last 4 (NCAT FG 4/9)', /NCAT<\/b> FG 4\/9/.test(el.innerHTML), (el.innerHTML.match(/gc-stats">[\s\S]*?<\/div>/) || [''])[0]);
 T('…the legend says what you\'re seeing', /the last 4 shots, newest ringed, older ones fade and roll off/.test(el.innerHTML));
@@ -42,7 +42,7 @@ T('a new shot comes in: still 4 on the floor, the NCAT layup rolled off, the WAU
 tap('side', 'h');
 T('one team (NCAT): its own last 4', made() + miss() === 4 && !/WAU makes jumper|Jaden French/.test(court()) && /NCAT layup in the paint/.test(court()));
 tap('per', '0');
-T('All: every NCAT shot of the game again (9), no fading', made() + miss() === 9 && !/ opacity="/.test(court()) && /every shot of the game/.test(el.innerHTML));
+T('All: every NCAT shot of the game again (9), no fading', made() + miss() === 9 && !/data-age="/.test(court()) && /every shot of the game/.test(el.innerHTML));
 tap('per', '2'); tap('side', 'all');
 T('H2: only 2nd-half shots (10), shooting for H2', made() + miss() === 10 && /2nd half|H2 shots/.test(el.innerHTML) && per().find(p => p.on).l === 'H2', JSON.stringify(per()));
 T('…outside Last 4 the shot in view keeps a still ring (no pulse) unless it just came in', /a3-ring still/.test(court()));

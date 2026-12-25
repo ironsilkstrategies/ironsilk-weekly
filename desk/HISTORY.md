@@ -124,3 +124,15 @@ The longer history comments moved here word for word so app.js stays under its 4
    Back says where it goes and lands on the same spot. The Gamecast's room (viewGc, gcPk, gcOthers, gcBack) moved out of app.js into
    gcgo.js, which put app.js back under its budget. Test gcgo1224app_test.js. ── */
 ```
+
+## v145 · The gamecast plays in the home team's building (Dec 25)
+
+```
+/* ── v145 · Dec 24, 7:57 PM, Chris: "Like with basketball use the actual court the home team has … and for nba cup games use the custom
+   floors they use". house.js decides whose building a game is in (ESPN's gameNote "NBA Cup - …", neutralSite); floors.js (shared with the
+   pick videos) holds the looks. NBA home floors and Cup floors, college courts in school colors, both football end zones the home team's
+   (a bowl: each its own), the home team at center ice and on the boards. The near edge says which way each team shoots or whose end it
+   is. On these floors every shot is cased in dark and white, so red on red reads. Pale pins get dark words, white teams' shots show on
+   white ice, and the team tags on the boards are back to size (the app's .tm was blowing them up). No team logo on any surface (since
+   the Dec 24 courts update the feed's logo had been landing at midcourt). Videos unchanged. Test floors1225app_test.mjs. ── */
+```

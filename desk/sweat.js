@@ -13,7 +13,7 @@
 
 import { entitled } from './member.js?v=2';
 import { gl } from './gl.js?v=1';
-import { gcSpan } from './gcgo.js?v=1';
+import { gcSpan } from './gcgo.js?v=2';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fin = x => typeof x === 'number' && Number.isFinite(x);

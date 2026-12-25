@@ -126,12 +126,16 @@ const dOf = L => L.map((q, i) => `${i ? 'L' : 'M'}${pt(q[0], q[1], q[2] || 0)}`)
 const groundOf = L => L.map((q, i) => `${i ? 'L' : 'M'}${pt(q[0], q[1], 0)}`).join('');
 
 /* ── the field ── */
-function turf(a, h) {
+const pale = h => /^#[0-9a-f]{6}$/i.test(h || '') && [1, 3, 5].reduce((t, i, k) => t + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) > 165;   /* a pin in a pale team color gets dark words */
+const edgeTag = (x, y, t, s, at) => `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${at}" class="gc3-tag">${at === 'start' ? `<tspan fill="${t.color}">■ </tspan>` : ''}${esc(s)}${at === 'end' ? `<tspan fill="${t.color}"> ■</tspan>` : ''}</text>`;
+function turf(a, h, d = {}) {
   const out = [];
   out.push(`<path d="${quad(-14, 114, -3.2, FW + 3.2)}" class="f3-apron"/>`);
   /* the slab's near face: the field reads as a thing you could pick up */
   const [l0x, l0y] = P(-14, FW + 3.2), [r0x, r0y] = P(114, FW + 3.2);
   out.push(`<path d="M${r1(l0x)} ${r1(l0y)}L${r1(r0x)} ${r1(r0y)}L${r1(r0x - 2)} ${r1(r0y + 9)}L${r1(l0x + 2)} ${r1(l0y + 9)}Z" class="f3-edge"/>`);
+  /* v145 · the gamecast's fields wear the home team's paint at both ends, so each end's near edge says whose goal line it is */
+  if (d.tags) out.push(edgeTag(l0x + 8, l0y + 6.6, a, `${a.ab} END`, 'start'), edgeTag(r0x - 8, r0y + 6.6, h, `${h.ab} END`, 'end'));
   for (let u = 0; u < 100; u += 5) out.push(`<path d="${quad(u, u + 5, 0, FW)}" class="${(u / 5) % 2 ? 'f3-g2' : 'f3-g1'}"/>`);
   /* Dec 25 (videos): a team may bring its nickname (word), a text color that reads on its color (ink) and its logo (logo, a data URI),
      which then flanks the word at both ends of its end zone; without them the end zone keeps the letters, as the app has always drawn it */
@@ -139,7 +143,7 @@ function turf(a, h) {
     const lg = t.logo ? [6, FW - 6].map(v => `<image href="${t.logo}" x="-3.6" y="-3.6" width="7.2" height="7.2" transform="${flat(u0 + 5, v, A, B)}"/>`).join('') : '';
     return `<path d="${quad(u0, u0 + 10, 0, FW)}" fill="${t.color}" class="f3-ez"/><path d="${quad(u0, u0 + 10, 0, FW)}" class="f3-ezsh"/>`
       + `<text class="f3-ezt" font-size="${r1(fs)}" transform="${flat(u0 + 5, MID, A, B)}" text-anchor="middle" dy=".36em"${t.ink ? ` style="fill:${t.ink}"` : ''}>${esc(w)}</text>${lg}`; };
-  out.push(ez(-10, a, true), ez(100, h, false));
+  const E = d.ends || { a, h }; out.push(ez(-10, E.a, true), ez(100, E.h, false));
   out.push(`<path d="${quad(-10, 110, 0, FW)}" class="f3-bound"/>`);
   let ln = ''; for (let u = 0; u <= 100; u += 5) ln += `M${pt(u, 0)}L${pt(u, FW)}`;
   out.push(`<path d="${ln}" class="f3-yl"/><path d="M${pt(0, 0)}L${pt(0, FW)}M${pt(100, 0)}L${pt(100, FW)}" class="f3-gl"/>`);
@@ -166,7 +170,7 @@ export function scene(d, o = {}) {
     + `<radialGradient id="f3lit" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
     + `<filter id="f3glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>`);
   out.push(`<rect y="${VY}" width="${W}" height="${H - VY}" fill="url(#f3sky)"/>`);
-  out.push(turf(d.a, d.h));
+  out.push(turf(d.a, d.h, d));
   out.push(`<path d="${quad(-14, 114, -3.2, FW + 3.2)}" fill="url(#f3lit)" pointer-events="none"/>`);
   const sit = o.sit, dv = o.drive;
   if (sit && sit.rz) { const g0 = sit.s === 'a' ? 80 : 0; out.push(`<path d="${quad(g0, g0 + 20, 0, FW)}" class="f3-rz"/>`); }
@@ -187,6 +191,7 @@ export function scene(d, o = {}) {
       const len = all.reduce((t, q, i) => (i ? t + Math.hypot(...P(q[0], q[1], q[2]).map((x, k) => x - P(all[i - 1][0], all[i - 1][1], all[i - 1][2])[k])) : 0), 0);
       dur = Math.round(Math.max(1.1, Math.min(2.6, len / 150)) * 100) / 100;
       for (const s of pp.seg) out.push(`<path d="${groundOf(s.pts)}" class="f3-shadow${s.kind === 'air' ? ' air' : ''}"/>`);
+      if (d.ends) for (const s of pp.seg) out.push(`<path d="${dOf(s.pts)}" pathLength="100" class="f3-trail ${s.kind}${s.faint ? ' faint' : ''}${o.anim ? ' go' : ''} cs" style="--dur:${dur}s"/>`);
       for (const s of pp.seg) out.push(`<path d="${dOf(s.pts)}" pathLength="100" class="f3-trail ${s.kind}${s.faint ? ' faint' : ''}${o.anim ? ' go' : ''}" stroke="${col(s.who)}" style="--dur:${dur}s"/>`);
       const at = pp.at;
       if (at) { const [mx, my] = P(at[0], at[1], at[2] || 0);
@@ -202,11 +207,11 @@ export function scene(d, o = {}) {
       let lastX = -999, lift = 0;
       for (const pn of pp.pins.slice(0, 2)) { const [gx, gy] = P(pn.u, pn.v), w = Math.max(30, pn.name.length * 5.6 + 12), top = Math.max(10, gy - 34 - (Math.abs(gx - lastX) < w + 6 ? (lift += 16) : (lift = 0)));
         lastX = gx; const bx = Math.max(2, Math.min(W - w - 2, gx - w / 2));
-        out.push(`<g class="f3-pin${o.anim ? ' pop' : ''}" style="--dur:${dur}s"><path d="M${r1(gx)} ${r1(gy)}V${r1(top + 13)}" stroke="${col(pn.who)}"/><circle cx="${r1(gx)}" cy="${r1(gy)}" r="1.6" fill="${col(pn.who)}"/><rect x="${r1(bx)}" y="${r1(top)}" width="${r1(w)}" height="13" rx="6.5" fill="${col(pn.who)}"/><text x="${r1(bx + w / 2)}" y="${r1(top + 9.4)}" text-anchor="middle" class="f3-pint">${esc(pn.name)}</text></g>`); }
+        out.push(`<g class="f3-pin${o.anim ? ' pop' : ''}" style="--dur:${dur}s"><path d="M${r1(gx)} ${r1(gy)}V${r1(top + 13)}" stroke="${col(pn.who)}"/><circle cx="${r1(gx)}" cy="${r1(gy)}" r="1.6" fill="${col(pn.who)}"/><rect x="${r1(bx)}" y="${r1(top)}" width="${r1(w)}" height="13" rx="6.5" fill="${col(pn.who)}"/><text x="${r1(bx + w / 2)}" y="${r1(top + 9.4)}" text-anchor="middle" class="f3-pint${pale(col(pn.who)) ? ' dk' : ''}">${esc(pn.name)}</text></g>`); }
     }
   }
   if (ballAt) { const [bx, by] = P(ballAt[0], ballAt[1]); out.push(`<ellipse cx="${r1(bx)}" cy="${r1(by + 1.2)}" rx="3.8" ry="1.6" class="f3-bshadow"/><g class="f3-ball" transform="translate(${r1(bx)} ${r1(by - 1)})"><ellipse rx="3.3" ry="2" class="f3-pig"/><path d="M-1.5 0h3" class="f3-lace"/></g>`); }
-  if (o.ban) out.push(`<g class="f3-ban" style="--dur:${dur}s"><rect x="40" y="64" width="320" height="34" rx="9" fill="${o.ban.color}"/><text x="200" y="88" text-anchor="middle">${esc(o.ban.text)}</text></g>`);
+  if (o.ban) out.push(`<g class="f3-ban" style="--dur:${dur}s"><rect x="40" y="64" width="320" height="34" rx="9" fill="${o.ban.color}"/><text x="200" y="88" text-anchor="middle"${pale(o.ban.color) ? ' class="dk"' : ''}>${esc(o.ban.text)}</text></g>`);
   out.push('</svg>');
   return out.join('');
 }
