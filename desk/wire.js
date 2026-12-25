@@ -4,7 +4,7 @@
    all over the net…". A score ticker (live first; tap a live game for its Gamecast), a social box on Today, and the Live page: the live box
    scores, then one feed — scoring and finals as they happen on this phone, what the members' chat is saying, and ESPN's reporters' news
    (Schefter, Shams and the beat writers post there first). X/Twitter's feed is paid, so it isn't pulled. */
-import { gcAttr, gcSpan } from './gcgo.js?v=3';
+import { gcAttr, gcSpan, g3Go } from './gcgo.js?v=4';
 const NEWS = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba: 'basketball/nba', ncaab: 'basketball/mens-college-basketball', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
 const TAG = { nfl: '🏈 NFL', ncaaf: '🏟 CFB', nba: '🏀 NBA', ncaab: '🏀 CBB', nhl: '🏒 NHL', mlb: '⚾ MLB' };
 const START = { nfl: 'Kickoff', ncaaf: 'Kickoff', nba: 'Tip-off', ncaab: 'Tip-off', nhl: 'Puck drop', mlb: 'First pitch' };
@@ -81,14 +81,14 @@ async function refresh(force) { await Promise.all([getNews(force), getChat(force
 function onClick(e) { const b = e.target.closest('[data-wf]'); if (!b) return; X.f = b.dataset.wf; paint(); }
 function paint() {
   if (!X.el) return; const G = games(), live = G.filter(g => g.st === 'in'), fin = G.filter(g => g.st === 'post'), next = G.filter(g => g.st === 'pre').slice(0, 8), ROWS = todayRows();
-  const card = g => `<button type="button" class="wl-g ${g.st}" ${g.id && g.st !== 'pre' ? `data-go="gc=${esc(g.sp)}:${esc(g.id)}"` : 'data-go="slate"'}><span class="wl-sp">${esc(TAG[g.sp] || '')}</span><span class="wl-r${g.as > g.hs ? ' w' : ''}">${esc(g.an)}<b>${g.st === 'pre' ? '' : g.as}</b></span><span class="wl-r${g.hs > g.as ? ' w' : ''}">${esc(g.hn)}<b>${g.st === 'pre' ? '' : g.hs}</b></span><small>${g.st === 'in' ? '● ' + esc(g.det) + ' · 📺 Gamecast' : g.st === 'post' ? 'Final · 📺 every play' : esc(clock(g.t))}</small></button>`;
+  const card = g => `<button type="button" class="wl-g ${g.st}" data-go="${g.st === 'pre' ? (g.sp === 'mlb' ? 'slate' : esc(g3Go(g.sp, `${g.a}@${g.h}`, today()))) : g.id ? `gc=${esc(g.sp)}:${esc(g.id)}` : 'slate'}"><span class="wl-sp">${esc(TAG[g.sp] || '')}</span><span class="wl-r${g.as > g.hs ? ' w' : ''}">${esc(g.an)}<b>${g.st === 'pre' ? '' : g.as}</b></span><span class="wl-r${g.hs > g.as ? ' w' : ''}">${esc(g.hn)}<b>${g.st === 'pre' ? '' : g.hs}</b></span><small>${g.st === 'in' ? '● ' + esc(g.det) + ' · 📺 Gamecast' : g.st === 'post' ? 'Final · 📺 every play' : esc(clock(g.t)) + (g.sp === 'mlb' ? '' : ' · <i class="g3b">3D</i> preview')}</small></button>`;
   const N = Object.values(X.news).flat(), items = [
     ...X.ev.map(e => ({ ty: 'score', ts: e.ts, html: `<span class="wf-i">${e.ty === 'final' ? '🏁' : e.ty === 'start' ? '🟢' : e.ty === 'score' ? '⚡' : e.ty === 'lead' ? '🔀' : '⏸'}</span><div><b${(a => (a ? ` class="gcgo"${a}` : ''))(gcAttr(e.sp, ROWS[e.k]))}>${esc(e.tx)}</b><small>${esc([TAG[e.sp], e.det, ago(e.ts)].filter(Boolean).join(' · '))}</small></div>` })),
     ...X.chat.map(m => ({ ty: 'chat', ts: +m.ts || 0, html: `<span class="wf-i">💬</span><div><b>${esc(m.name)}${m.owner ? ' <em>the desk</em>' : ''}</b><p>${esc(m.text)}</p><small>Members’ chat · ${ago(+m.ts || 0)}</small></div>` })),
     ...N.map(n => ({ ty: 'news', ts: n.ts, html: `<span class="wf-i">📰</span><div><b>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.h)}</a>` : esc(n.h)}</b>${n.d ? `<p>${esc(n.d)}</p>` : ''}<small>${esc([TAG[n.sp], n.by ? n.by + ' · ESPN' : 'ESPN', ago(n.ts)].filter(Boolean).join(' · '))}</small></div>` }))]
     .filter(x => X.f === 'all' || x.ty === X.f).sort((a, b) => b.ts - a.ts).slice(0, 80);
   const F = [['all', 'All'], ['score', '⚡ Scores'], ['chat', '💬 Chat'], ['news', '📰 News']];
-  X.el.innerHTML = `<h1 class="title">Live</h1><p class="lede">Every game on now, the scoring as it happens, what the members’ chat is saying and what the reporters are posting. Tap a game for its Gamecast.</p>
+  X.el.innerHTML = `<h1 class="title">Live</h1><p class="lede">Every game on now, the scoring as it happens, what the members’ chat is saying and what the reporters are posting. Tap a game for its 3D Gamecast, or its 3D preview before it starts.</p>
     ${live.length ? `<h2 class="h2">On now <small class="wl-n">${live.length}</small></h2><div class="wl-grid">${live.map(card).join('')}</div>` : '<p class="note">No games on right now.</p>'}
     ${next.length ? `<details class="wl-more"${live.length ? '' : ' open'}><summary>Up next · ${next.length}</summary><div class="wl-grid">${next.map(card).join('')}</div></details>` : ''}
     ${fin.length ? `<details class="wl-more"><summary>Final today · ${fin.length}</summary><div class="wl-grid">${fin.map(card).join('')}</div></details>` : ''}

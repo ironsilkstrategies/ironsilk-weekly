@@ -9,7 +9,7 @@
      · every character's call: a member's board (today's from the card, a past day's from the server, /acct/day), graded here at the final
    A free account sees exactly what the public page already shows once a pick is graded. A past day's scores only ever land in the
    by-day list (S.liveD), never in the shared "latest" one, so an old final can't stand in for tonight's game. */
-import { gcAttr, gcKey } from './gcgo.js?v=3';
+import { gcAttr, gcKey } from './gcgo.js?v=4';
 import { entitled } from './member.js?v=5';
 
 const DAYS = 14, MK = ['ml', 'spread', 'total'], MKN = { ml: 'Moneyline', spread: 'Spread', total: 'Total' };

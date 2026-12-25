@@ -7,7 +7,7 @@ mkdir -p min
 # Dec 25 · five modules ship as they're written: min/ holds an exact copy of the source, not a minified one. Their tests (boxown1224,
 # ctxlive1224, pbox1224, runner1224, shpub1222) run the source file and then check min/ is that same file, byte for byte, so what was
 # tested is what the page loads; a minified copy fails it. A build still refreshes the five every time.
-PLAIN=" desk-ctx.js desk-mkc.js desk-pbox.js desk-ptier.js desk-shpub.js "
+PLAIN=" desk-3d.js desk-ctx.js desk-mkc.js desk-pbox.js desk-ptier.js desk-shpub.js "
 for f in $(grep -ho 'src="min/[a-z0-9-]*\.js' *.html | sed 's#src="min/##' | sort -u); do
   case "$PLAIN" in *" $f "*) cp "$f" "min/$f"; continue;; esac
   $T "$f" -c passes=1 -m --ecma 2020 -o "min/$f"

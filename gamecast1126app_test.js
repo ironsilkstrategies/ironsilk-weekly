@@ -56,7 +56,7 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: {}, days: [{ d: day
   try {
     await p.goto('https://desk.test/desk/#slate', { waitUntil: 'load' }); await p.waitForTimeout(1800);
     const btns = await p.$$eval('#v-slate .g-gc', els => els.map(e => [e.textContent.trim(), e.dataset.go]));
-    T('the Slate: every game that has started carries a Gamecast button (live ones say so); a game not started has none', btns.length === 3 && btns.some(x => /📺 Gamecast · live/.test(x[0]) && x[1] === 'gc=nfl:401873081') && btns.some(x => x[1] === 'gc=nba:401909320' && /every play/.test(x[0])) && btns.some(x => x[1] === 'gc=nhl:401892782'), JSON.stringify(btns));
+    T('the Slate: every game that has started carries a Gamecast button (live ones say so); a game not started opens its 3D preview instead (v150)', btns.length === 4 && btns.filter(x => /3D/.test(x[0]) && /_\d{8}$/.test(x[1])).length === 1 && btns.some(x => /📺 Gamecast · live/.test(x[0]) && x[1] === 'gc=nfl:401873081') && btns.some(x => x[1] === 'gc=nba:401909320' && /every play/.test(x[0])) && btns.some(x => x[1] === 'gc=nhl:401892782'), JSON.stringify(btns));
     /* football */
     await p.click('#v-slate .g-gc.live'); await p.waitForTimeout(1500);
     const fb = () => p.evaluate(() => { const v = document.querySelector('#v-gc'); return { url: location.hash, bug: (v.querySelector('.gc3-bug') || {}).innerText || '', wp: (v.querySelector('.gc-wp') || {}).innerText || '', cap: (v.querySelector('.gc3-cap') || {}).innerText || '', drv: (v.querySelector('.gc3-drv') || {}).innerText || '',

@@ -225,3 +225,14 @@ The longer history comments moved here word for word so app.js stays under its 4
    the same plan rules as the live card. A past day's score only goes in S.liveD under its own date, never S.live, so an old final can't
    stand in for tonight's game. Tests finals1225app_test.mjs, finals1225_server_test.mjs. ── */
 ```
+
+## v150 · The 3D button (Dec 25)
+
+```
+/* ── v150 · Dec 25, Chris: "How do I get to the 3d predicted scores gamecast feature… I can't find it on the machine or the public app",
+   then "Add the 3D button". Every game card in both apps has a 3D button under its teams. Before the start it opens the 3D room on
+   the characters' calls: basketball on their predicted box scores, every sport on Everyone's final (each character standing where it calls
+   the margin, the book's line as a gold wall). Once a game starts it opens the live gamecast, and the button turns red. No calls yet, a pass
+   that doesn't cover the league, or a visitor: the room says so in plain words. desk/gcgo.js decides, desk/pre3d.js draws the predictions,
+   desk-3d.js is the machine's button. Test g3btn1225app_test.js. ── */
+```

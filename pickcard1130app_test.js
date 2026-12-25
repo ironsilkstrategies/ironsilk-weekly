@@ -102,7 +102,7 @@ async function open(b, dev, feed) {
     /* the shell */
     const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('card.js ships in the offline shell under a new version; the app imports it once and stays under its budget',
-      /'card\.js\?v=[2-9]'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 100 && (app.match(/from '\.\/card\.js\?v=\d+'/g) || []).length === 1 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 97 && +((idx.match(/app\.css\?v=(\d+)/) || [])[1]) >= 74 && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+      /'card\.js\?v=\d+'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 100 && (app.match(/from '\.\/card\.js\?v=\d+'/g) || []).length === 1 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 97 && +((idx.match(/app\.css\?v=(\d+)/) || [])[1]) >= 74 && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   } finally { await b.close(); }
   console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

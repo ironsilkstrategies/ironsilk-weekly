@@ -9,6 +9,7 @@
 import { scene as scene3, spotOf, readPlay, pickNow } from './field3d.js?v=4';
 import { court as court3x, rink as rink3x, flow as flow3 } from './arena3d.js?v=3';
 import { houseOf, markOnIce } from './house.js?v=2';
+import { allHtml, boxHtml, sideTabs, nowTxt, dOf, isHoop } from './pre3d.js?v=1';
 /* v146 · Dec 24, 10:18 PM, Chris: "I still don't see the logos on the floor". The home team's logo lies at center court, center ice and
    midfield (each end zone's own sit in d.ends); a neutral site belongs to neither, so nothing at the middle */
 const bare = d => ({ ...d, a: { ...d.a, logo: '' }, h: { ...d.h, logo: d.neutral ? '' : d.h.logo }, tags: true });
@@ -24,16 +25,29 @@ export const spotLab = (u, a, h) => { const n = Math.round(u); return n === 50 ?
 
 export function mount(el, ctx) {
   unmount();
-  G = { el, ctx, sp: ctx.sp, id: String(ctx.id), d: null, err: '', f: { side: 'all', per: BB[ctx.sp] || ctx.sp === 'nhl' ? 'last' : 0, zoom: 'auto', play: '', drive: '', shot: '' }, anim: false, lastKey: '', t: 0, at: 0 };
-  el.addEventListener('click', onClick); document.addEventListener('visibilitychange', onVis);
+  G = { el, ctx, sp: ctx.sp, id: String(ctx.id || ''), d: null, err: '', side: '', who: '', went: '', f: { side: 'all', per: BB[ctx.sp] || ctx.sp === 'nhl' ? 'last' : 0, zoom: 'auto', play: '', drive: '', shot: '' }, anim: false, lastKey: '', t: 0, at: 0 };
+  el.addEventListener('keydown', onKey); el.addEventListener('click', onClick); document.addEventListener('visibilitychange', onVis);
   paint(); load();
 }
-export function unmount() { if (!G) return; clearTimeout(G.t); G.el.removeEventListener('click', onClick); document.removeEventListener('visibilitychange', onVis); G = null; }
+/* v150 · what the characters called on this game (gcgo.js or the machine's desk-3d.js hands it over); null: a room with only the gamecast */
+const pred = () => { try { return G.ctx.pred ? G.ctx.pred() : null; } catch (e) { console.warn('predictions', e); return null; } };
+/* the side the room is on: what was tapped, else Live once a game has started, else the predictions (basketball opens on the box scores).
+   It's settled the first time the game's state is known, so a tip-off never pulls the page out from under someone reading a box. */
+function sideOn(pd) { if (!pd) return 'live'; if (G.side) return G.side; const st = G.d ? G.d.state : pd.state || '', on = st ? st !== 'pre' : pd.t > 0 && pd.t < Date.now() - 6e5, s = on ? 'live' : isHoop(G.sp) ? 'box' : 'all'; if (st) G.side = s; return s; }
+/* new predictions landed (the card just reached the app): draw them if they're what's showing */
+export function refresh() { if (!G) return; const pd = pred(); if (pd && sideOn(pd) !== 'live') paint(true); }
+function onKey(e) { const c = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('g[data-gc]'); if (c && G) { e.preventDefault(); G.who = c.dataset.v !== G.who ? c.dataset.v : ''; paint(false); whoTab(); } }
+/* a chip tapped on the floor: its name slides into view on the strip above */
+function whoTab() { const t = G && G.el.querySelector('.g3-tabs [aria-pressed="true"]'); if (t) { const s = t.parentNode; s.scrollLeft = t.offsetLeft - s.offsetLeft - (s.clientWidth - t.offsetWidth) / 2; } }
+export function unmount() { if (!G) return; clearTimeout(G.t); G.el.removeEventListener('click', onClick); G.el.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); G = null; }
 function onVis() { if (!G) return; clearTimeout(G.t); if (!document.hidden) load(); }
 function onClick(e) {
   const b = e.target.closest('[data-gc]'); if (!b || !G) return; e.preventDefault();
   const a = b.dataset.gc, v = b.dataset.v;
   if (a === 'back') return G.ctx.back();
+  /* v150 · the room's sides (pre3d.js): Box scores, Everyone's final, Live; and whose final is up */
+  if (a === 'g3') { G.side = v; G.sig = ''; paint(false); return; }
+  if (a === 'who') { G.who = v && v !== G.who ? v : ''; paint(false); whoTab(); return; }
   if (a === 'game') { if (v && v !== G.id && G.ctx.swap) G.ctx.swap(v); return; }
   if (a === 'shot') { G.f.shot = v || ''; G.anim = true; } else if (a === 'play') { G.f.play = v || ''; G.anim = true; } else if (a === 'drive') { G.f.drive = v || ''; G.f.play = ''; G.anim = true; } else if (a === 'replay') G.anim = true; else if (a === 'live') { G.f.drive = ''; G.f.play = ''; G.f.shot = ''; G.anim = true; }
   else if (a === 'side') { G.f.side = v; G.f.shot = ''; } else if (a === 'per') { G.f.per = /^\d+$/.test(v || '') ? +v : (v === 'last' || v === 'h1' || v === 'h2' ? v : 0); G.f.shot = ''; } else if (a === 'zoom') G.f.zoom = v; else if (a === 'retry') { G.err = ''; paint(); return load(); }
@@ -41,6 +55,9 @@ function onClick(e) {
 }
 async function load() {
   if (!G) return; const me = G;
+  /* opened off a card before the scoreboard gave its ESPN id: look for it again (soon at first, then every 30 s), the predictions don't need it */
+  if (!me.id) { let id = ''; try { id = me.ctx.idOf ? await me.ctx.idOf() : ''; } catch (e) { } if (G !== me) return;
+    if (id) me.id = String(id); else { me.tries = (me.tries || 0) + 1; paint(true); clearTimeout(me.t); if (!document.hidden) me.t = setTimeout(load, me.tries < 3 ? 5e3 : 30e3); return; } }
   try {
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
     const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${PATH[me.sp]}/summary?event=${encodeURIComponent(me.id)}&_=${Math.floor(Date.now() / 10e3)}`, { cache: 'no-store', signal: ac.signal }).finally(() => clearTimeout(to));
@@ -171,7 +188,10 @@ const perLab = (sp, n) => (n ? (FB[sp] || sp === 'nba' ? (n > 4 ? (n === 5 ? 'OT
 function paint(fresh) {
   if (!G) return; const { el, d, sp } = G;
   const top = `<div class="gc-top">${G.ctx.embed ? '<span></span>' : '<button type="button" class="gc-back" data-gc="back">← Back to ' + esc(G.ctx.from || 'the Slate') + '</button>'}${G.at ? `<span class="gc-upd">${d && d.state === 'in' ? '● Live · ' : ''}updated ${new Date(G.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>` : ''}</div>`;
-  if (!d) { el.innerHTML = top + (G.err ? `<div class="paper blank"><b>${esc(G.err)}</b><p>ESPN didn’t answer. <button type="button" class="link" data-gc="retry">Try again</button></p></div>` : '<div class="gc-load"><div class="shimmer"></div></div>'); return; }
+  const pd = pred(), on = sideOn(pd), sw = pd ? sideTabs(sp, on, d || { state: pd.state }) : '';
+  if (on !== 'live') return paintPred(top, sw, pd, on, fresh); G.went = on;
+  if (!d && pd && !G.id) { el.innerHTML = top + sw + '<div class="paper blank"><b>The scoreboard hasn’t loaded yet</b><p>Looking for this game on ESPN. It opens here as soon as it answers.</p></div>'; return; }
+  if (!d) { el.innerHTML = top + sw + (G.err ? `<div class="paper blank"><b>${esc(G.err)}</b><p>ESPN didn’t answer. <button type="button" class="link" data-gc="retry">Try again</button></p></div>` : '<div class="gc-load"><div class="shimmer"></div></div>'); return; }
   const lead = d.a.score === d.h.score ? '' : d.a.score > d.h.score ? 'a' : 'h';
   const chip = (t, k) => `<div class="gc-tm ${lead === k ? 'lead' : ''}" style="--tc:${t.color}"><b>${esc(t.ab)}</b><span>${esc(t.name)}</span><em>${d.state === 'pre' ? '' : t.score}</em></div>`;
   const status = d.state === 'in' ? `<span class="gc-st live">● ${esc(d.detail)}</span>` : d.state === 'post' ? `<span class="gc-st">${esc(d.detail || 'Final')}</span>` : `<span class="gc-st">${esc(d.start ? new Date(d.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : d.detail)}</span>`;
@@ -179,18 +199,28 @@ function paint(fresh) {
   const fbLast = FB[sp] ? (() => { const L = d.drives.flatMap(x => x.plays).filter(p => p.r && p.r.kind !== 'skip'); return L.length ? L[L.length - 1].k : ''; })() : '';
   const key = FB[sp] ? fbLast : (BB[sp] || sp === 'nhl') ? (d.shots.length ? d.shots[d.shots.length - 1].k : '') : d.feed[0] ? d.feed[0].k : '', isNew = fresh && key && key !== G.lastKey; if (fresh) G.lastKey = key;
   /* nothing new since the last look (the same play, score and clock): only the "updated" time moves, so a replay isn't cut off mid-flight */
-  const sig = JSON.stringify([key, d.a.score, d.h.score, d.detail, d.sit, d.wp]);
+  const sig = JSON.stringify([on, key, d.a.score, d.h.score, d.detail, d.sit, d.wp]);
   if (fresh && !isNew && sig === G.sig && el.querySelector('.gc-stage')) { const u = el.querySelector('.gc-upd'); if (u) u.textContent = (d.state === 'in' ? '● Live · ' : '') + 'updated ' + new Date(G.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }); return; }
   G.sig = sig;
   const picks = G.ctx.picksHtml ? G.ctx.picksHtml() : '';
   const feed = G.ctx.embed ? '' : feedHtml(d, isNew), picksBox = picks ? `<div class="gc-on">${picks}</div>` : '';
-  if (FB[sp]) { el.innerHTML = `${top}${strip(d)}<div class="gc3-scene gc-stage" style="--ca:${d.a.color};--ch:${d.h.color}">${fbBug(d)}${field(d, isNew)}</div>${wp}${picksBox}${feed}`; return; }
+  if (FB[sp]) { put(`${top}${strip(d)}${sw}<div class="gc3-scene gc-stage" style="--ca:${d.a.color};--ch:${d.h.color}">${fbBug(d)}${field(d, isNew)}</div>${wp}${picksBox}${feed}`); return; }
   /* Dec 24 · basketball and hockey in 3D, the same stage as football */
   const A = BB[sp] ? bbScene(d, isNew) : sp === 'nhl' ? nhScene(d, isNew) : null;
-  if (A) { el.innerHTML = `${top}${strip(d)}<div class="gc3-scene gc-stage a3-scene ${sp === 'nhl' ? 'ice' : 'hard'}" style="--ca:${d.a.color};--ch:${d.h.color}">${arBug(d)}${A.stage}</div>${wp}${picksBox}${A.below}${feed}`; return; }
-  el.innerHTML = `${top}<div class="gc-bug">${chip(d.a, 'a')}${status}${chip(d.h, 'h')}</div>${wp}${picksBox}
+  if (A) { put(`${top}${strip(d)}${sw}<div class="gc3-scene gc-stage a3-scene ${sp === 'nhl' ? 'ice' : 'hard'}" style="--ca:${d.a.color};--ch:${d.h.color}">${arBug(d)}${A.stage}</div>${wp}${picksBox}${A.below}${feed}`); return; }
+  el.innerHTML = `${top}${sw}<div class="gc-bug">${chip(d.a, 'a')}${status}${chip(d.h, 'h')}</div>${wp}${picksBox}
     <div class="gc-stage"><div class="paper blank"><b>No live map for this sport</b><p>The play-by-play is below.</p></div></div>
     ${feed}`;
+}
+/* the rows that scroll sideways stay where the finger left them when the screen is drawn again */
+const ROWS = ['.gc3-strip', '.g3-tabs', '.pbx-tabs'];
+function put(h) { const el = G.el, one = q => (el.querySelector ? el.querySelector(q) : null), at = ROWS.map(q => { const x = one(q); return x ? x.scrollLeft : 0; }); el.innerHTML = h; ROWS.forEach((q, i) => { const x = at[i] && one(q); if (x) x.scrollLeft = at[i]; }); }
+/* the predicted sides: drawn again only when something on them moved (a new score, new calls, another character) */
+function paintPred(top, sw, pd, on, fresh) {
+  const d = G.d || dOf(pd), sg = JSON.stringify([on, G.who, d.state, !!d.thin, pd.sig, on === 'all' ? [d.a.score, d.h.score, d.detail] : 0]);
+  if (fresh && sg === G.sig && G.el.querySelector('.g3-now')) { const u = G.el.querySelector('.gc-upd'), n = G.el.querySelector('.g3-now'); if (u && G.at) u.textContent = (d.state === 'in' ? '● Live · ' : '') + 'updated ' + new Date(G.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }); n.innerHTML = nowTxt(d, pd); return; }
+  const anim = G.went !== on; G.sig = sg; G.went = on;
+  put(`${top}${strip(d)}${sw}${on === 'box' ? boxHtml(d, pd) : allHtml(d, pd, { sel: G.who, anim })}`);
 }
 function seg(name, opts, cur) { return `<div class="gc-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-gc="${name}" data-v="${esc(v)}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`; }
 function feedHtml(d, isNew) {
@@ -302,7 +332,7 @@ function strip(d) {
   const L = (G.ctx.others ? G.ctx.others() : []).filter(x => x.id); if (L.length < 2) return '';
   const rank = x => (x.state === 'in' ? 0 : x.state === 'pre' ? 1 : 2);
   return `<div class="gc3-strip" role="list">${L.sort((x, y) => (y.tk || 0) - (x.tk || 0) || rank(x) - rank(y)).slice(0, 16).map(x => { const [aa, hh] = String(x.g || '').split('@'), me = String(x.id) === G.id;
-    return `<button type="button" role="listitem" class="gc3-g${me ? ' on' : ''}${x.state === 'in' ? ' live' : ''}${x.tk ? ' tk' : ''}" data-gc="game" data-v="${esc(x.id)}"${me ? ' aria-current="true"' : ''}><b>${esc(aa)}</b>${x.state === 'pre' ? '' : ` ${x.a ?? ''}`}<span>${esc(x.state === 'in' ? x.detail : x.state === 'post' ? 'Final' : x.detail)}</span>${x.state === 'pre' ? '' : `${x.h ?? ''} `}<b>${esc(hh)}</b></button>`; }).join('')}</div>`;
+    return `<button type="button" role="listitem" class="gc3-g${me ? ' on' : ''}${x.state === 'in' ? ' live' : ''}${x.tk ? ' tk' : ''}" data-gc="game" data-v="${esc(x.id)}"${me ? ' aria-current="true"' : ''}><b>${esc(aa)}</b>${x.state === 'pre' ? '' : ` ${x.a ?? ''}`}<span>${esc(x.state === 'in' ? x.detail : x.state === 'post' ? 'Final' : x.t ? new Date(x.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : x.detail)}</span>${x.state === 'pre' ? '' : `${x.h ?? ''} `}<b>${esc(hh)}</b></button>`; }).join('')}</div>`;
 }
 function fbBug(d) {
   const sit = d.sit, T = { a: d.a, h: d.h }, has = sit && sit.s;
