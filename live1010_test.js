@@ -12,7 +12,8 @@ setTimeout(()=>{try{
       {sport:'nhl',game:'TOR@COL',pick:'TOR ML',price:179,p:0.36,gameDate:'${d}'},{sport:'nhl',game:'TOR@COL',pick:'Over 6.5',price:-122,p:0.52,gameDate:'${d}'},{sport:'nhl',game:'PHI@BOS',pick:'PHI ML',price:115,p:0.46,gameDate:'${d}'}]}]);`);
   const t=w.eval(`JSON.stringify(get(LS.locked,[])[0])`);
   const c1=w.eval(`legLiveCard(get(LS.locked,[])[0],get(LS.locked,[])[0].legs[0],{link:true})`);
-  T('live leg: score, clock, live % to hit and ▲ from pregame',/● LIVE/.test(c1)&&/TOR <b[^>]*>2<\/b> – <b[^>]*>1<\/b> COL/.test(c1)&&/% to hit/.test(c1)&&/▲\d+ from 36%/.test(c1),c1.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,200));
+  /* v3.5.110 · a game line's live chance and its move from pregame sit on the game-line bar ("up 1 · 65% ▲29") */
+  T('live leg: score, clock, the live bar with its chance and ▲ from pregame (36%)',/● LIVE/.test(c1)&&/TOR <b[^>]*>2<\/b> – <b[^>]*>1<\/b> COL/.test(c1)&&/8:12 - 2nd/.test(c1)&&/class="glbar"/.test(c1)&&(m=>!!m&&+m[1]-36===+m[2])(c1.match(/up 1 · (\d+)% ▲(\d+)</)),c1.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,200));
   const c3=w.eval(`legLiveCard(get(LS.locked,[])[0],get(LS.locked,[])[0].legs[2])`);
   T('final leg shows WON with the final score',/✅ WON/.test(c3)&&/FINAL/.test(c3));
   T('the card links to the whole ticket',/openTicketSheet/.test(c1)&&/tap for the whole ticket/.test(c1));
@@ -20,7 +21,8 @@ setTimeout(()=>{try{
   T('tapping opens the whole ticket: every leg, stake and payout',!!sh&&(sh.innerHTML.match(/border-radius:9px;border:1.5px/g)||[]).length===3&&/stake <b>\$5\.00/.test(sh.innerHTML)&&/Saturday 3-leg/.test(sh.innerHTML));
   w.eval('closeTicketSheet()');T('…and closes',!w.document.getElementById('tkSheet'));
   w.eval(`(()=>{const el=document.getElementById('mineBody')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'mineBody'});renderMyGames();})()`);
-  T('My Games draws legs as live cards',/% to hit/.test(w.document.getElementById('mineBody').innerHTML));
+  const mine=w.document.getElementById('mineBody').innerHTML;
+  T('My Games draws legs as live cards, a bar on each live game line',(mine.match(/class="glbar"/g)||[]).length>=2&&/up 1 · \d+% ▲\d+</.test(mine)&&/3\/6\.5 · \d+% ▼\d+</.test(mine),mine.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,300));
   /* character props live */
   w.eval(`set(CPROP_KEY,[{id:'p1',sp:'nhl',voice:'Sim',player:'William Nylander',team:'TOR',k:'s',thr:3,p:0.74,d:'${d}',hit:null},{id:'p2',sp:'nhl',voice:'Trends',player:'Brad Marchand',team:'BOS',k:'g',thr:1,p:0.71,d:'${d}',hit:null},{id:'p3',sp:'nhl',voice:'Judge',player:'Cale Makar',team:'COL',k:'pts',thr:1,p:0.72,d:'${d}',hit:null}]);
     FBP_MEM['77']={ts:Date.now(),box:{state:'in',period:2,hockey:true,teams:{TOR:{skaters:[{name:'William Nylander',G:'1',A:'0',S:'4'}],goalies:[]},COL:{skaters:[{name:'Cale Makar',G:'0',A:'0',S:'2'}],goalies:[]}}}};

@@ -31,7 +31,12 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const path=require('path')
   await w.eval('intakeText('+JSON.stringify(flat)+',null,"auto","")');
   w.eval("renderTickets();");await new Promise(r=>setTimeout(r,200));
   const html2=w.document.getElementById('tickets').innerHTML;
-  T('a REAL priced leg still shows its price-implied %',/6[0-4]%/.test(html2),html2.match(/CAR ML[^—]*<span class="pp">[^<]*<\/span>/)?.[0]);
+  /* v3.5.110 · once the game is live the row draws the game-line bar: where the pick stands, then its live chance and the move from its
+     price (-150 = 60%), only when the leg has a price. Before the game it still reads the price-implied %. */
+  const bar=(html2.match(/tied · (\d+)%(?: ([▲▼])(\d+))?</)||[]);
+  T('a REAL priced leg shows its live chance on the bar, moved from its price-implied 60%',!!bar[1]&&+bar[1]-(bar[2]==='▼'?-1:1)*(+bar[3]||0)===60,html2.match(/tied[^<]*/)?.[0]);
+  T('…an SGP leg with no price gets the bar and no %',/covering by 7\.5</.test(html2)&&/0\/32\.5</.test(html2));
+  T('…and before the game the priced leg reads its price-implied %',/>60%</.test(w.eval("legPctHtml(get(LS.locked,[]).find(t=>t.id==='ext2000000001').legs[0],{hit:null,live:false})")));
 
   T('tickets tab has a live-refresh timer running',w.eval('!!TICKETS_LIVE_TIMER'));
   w.eval("document.getElementById('v-tickets').classList.add('on');");

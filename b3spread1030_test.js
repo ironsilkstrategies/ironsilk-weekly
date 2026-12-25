@@ -33,7 +33,8 @@ setTimeout(()=>{try{
   const txt=w.eval(`subTelegramText({d:'2026-10-30',best:[{sp:'nba',game:'A@B',pick:'B ML',price:-110,p:0.72},{sp:'nhl',game:'BOS@TOR',pick:'TOR ML',price:-120,p:0.62,spread:true}],top10:[],chars:[],props:[],locked:true,record:null}).join('\\n')`);
   T('the VIP post marks it 🌐 and says what that means',/🌐 <b>TOR ML/.test(txt)&&/spread pick: below the official bar/.test(txt),txt.slice(0,300));
   const card=w.eval(`bestPublicCardHtml({top3:[{sp:'nhl',game:'BOS@TOR',pick:'TOR ML',price:-120,p:0.62,ev:4,spread:true}],locked:true},{})`);
-  T('the card shows it as a spread pick',/🌐 spread pick/.test(card));
+  /* v3.5.109 · the row says near-miss, with the market's chance against the bar, instead of "spread pick" */
+  T('the card shows it as a near-miss, with the market and the bar',/🌐 near-miss · market (\d+%|—) vs the \d+% bar/.test(card)&&!/🌐 spread pick/.test(card),(card.match(/🌐[^<]*/)||[''])[0]);
   w.eval('b3SpreadToggle()');T('and off again',w.eval('b3SpreadOn()')===false);
 }catch(e){T('harness',false,e.stack);}
 console.log(out.join('\n'));console.log(`\n${out.filter(x=>x.startsWith('PASS')).length} pass / ${out.filter(x=>x.startsWith('FAIL')).length} fail`);process.exit(0);},2500);

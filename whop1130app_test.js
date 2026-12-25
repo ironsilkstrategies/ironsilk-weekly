@@ -99,7 +99,7 @@ const card = p => p.evaluate(() => { const c = document.querySelector('#v-me .vi
     T('no errors on the page', v.errs.length === 0, v.errs.join(' | ')); await v.ctx.close();
     /* 7 · the pieces ship together */
     const sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
-    T('vip.js is lazy (imported only when needed) and in the offline shell, bank.js v2, under a new shell; app.js under its budget', /import\('\.\/vip\.js\?v=1'\)/.test(app) && !/from '\.\/vip\.js/.test(app) && /'vip\.js\?v=1'/.test(sw) && /'bank\.js\?v=2'/.test(sw) && /import\('\.\/bank\.js\?v=2'\)/.test(app)
+    T('vip.js is lazy (imported only when needed) and in the offline shell, bank.js v2, under a new shell; app.js under its budget', /import\('\.\/vip\.js\?v=\d+'\)/.test(app) && !/from '\.\/vip\.js/.test(app) && sw.includes(`'vip.js?v=${(app.match(/import\('\.\/vip\.js\?v=(\d+)'\)/) || [])[1]}'`) && /'bank\.js\?v=2'/.test(sw) && /import\('\.\/bank\.js\?v=2'\)/.test(app)
       && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 106 && sw.includes(`'app.js?v=${(idx.match(/app\.js\?v=(\d+)/) || [])[1]}'`) && sw.includes(`'app.css?v=${(idx.match(/app\.css\?v=(\d+)/) || [])[1]}'`) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
   } catch (e) { T('ran without crashing', false, e && e.stack || e); }
   await b.close(); console.log(`\n${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);

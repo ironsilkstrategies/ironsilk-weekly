@@ -81,7 +81,8 @@ try{await wait(2600);
   /* the gamecast refresh: no repaint when nothing changed; a finger on the screen holds it */
   GCJ={header:{competitions:[{status:{period:2,displayClock:'10:00',type:{state:'in',shortDetail:'10:00 - 2nd'}},competitors:[{homeAway:'away',team:{id:'21',abbreviation:'TOR'},score:'1'},{homeAway:'home',team:{id:'1',abbreviation:'BOS'},score:'2'}]}]},plays:[{text:'goal',awayScore:1,homeScore:2}]};
   await E("openGamecast('nhl','TOR@BOS','2026-10-10','GC1')");await wait(50);
-  E("document.getElementById('gcIn').firstElementChild.setAttribute('data-mark','1')");await E('gcLoad()');
+  /* v3.5.103 · the sheet's frame (score row, 3D scene) stays up; #gcBody under it is what repaints */
+  E("document.getElementById('gcBody').firstElementChild.setAttribute('data-mark','1')");await E('gcLoad()');
   T('gamecast: an unchanged feed doesn\'t repaint (no flicker)',E("!!document.querySelector('#gcIn [data-mark]')"));
   GCJ.header.competitions[0].competitors[1].score='3';GCJ.plays.push({text:'goal 2',awayScore:1,homeScore:3});E('GC.touchAt=Date.now()');await E('gcLoad()');
   T('gamecast: a change waits while your finger is on the screen',E("!!document.querySelector('#gcIn [data-mark]')&&GC.pend===true"));

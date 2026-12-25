@@ -77,7 +77,8 @@ T('"I’m under 21" keeps the sheet up, says TheDesk isn’t for them yet, and o
 b = boot({ webdriver: true });
 T('automated test browsers skip the sheet (the app harnesses click through the card)', !b.d.querySelector('#ageRoot'));
 
-/* 7 · the build */
-T('app v132 and shell v136; the shell keeps terms.html and door.js v2; app.js under its 460 KB budget',
-  /app\.js\?v=(13[2-9]|1[4-9]\d)/.test(idx) && /app\.css\?v=8[5-9]/.test(idx) && /thedesk-shell-v(13[6-9]|1[4-9]\d)/.test(sw) && /'app\.js\?v=(13[2-9]|1[4-9]\d)'/.test(sw) && /'app\.css\?v=8[5-9]'/.test(sw) && /'terms\.html'/.test(sw) && /'door\.js\?v=2'/.test(sw) && /from '\.\/door\.js\?v=2'/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+/* 7 · the build (versions read as numbers: at least this release, and the shell keeps the ones the page loads) */
+const ver = (s, re) => +((s.match(re) || [])[1] || 0);
+T('app v132+ and shell v136+; the shell keeps terms.html and door.js v2; app.js under its 460 KB budget',
+  ver(idx, /app\.js\?v=(\d+)/) >= 132 && ver(idx, /app\.css\?v=(\d+)/) >= 85 && ver(sw, /thedesk-shell-v(\d+)/) >= 136 && ver(sw, /'app\.js\?v=(\d+)'/) === ver(idx, /app\.js\?v=(\d+)/) && ver(sw, /'app\.css\?v=(\d+)'/) === ver(idx, /app\.css\?v=(\d+)/) && /'terms\.html'/.test(sw) && /'door\.js\?v=2'/.test(sw) && /from '\.\/door\.js\?v=2'/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
