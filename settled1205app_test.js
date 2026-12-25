@@ -10,7 +10,7 @@ const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a +
 const code = [cut('const FST =', 'const nmShort'), cut('function founderLeg(l)', 'function founderSum('), cut('const finTail =', 'function qBit('), 'this.founderLeg = founderLeg;'].join('\n');
 let LIVE = null;
 const ctx = { esc: s => String(s), odds: p => (p > 0 ? '+' + p : '−' + Math.abs(p)), matchup: l => l.game.replace('@', ' at '), whenLabel: () => 'Tonight', legText: l => l.pick,
-  nmShort: () => '', qBit: () => '72% live', gl: () => '', liveOf: () => LIVE, parseProp: () => null, fin: Number.isFinite };
+  nmShort: () => '', qBit: () => '72% live', gl: () => '', liveOf: () => LIVE, parseProp: () => null, fin: Number.isFinite, ab: (sp, x) => x, gcSpan: (sp, lv, cls, html) => `<span class="${cls}">${html}</span>` };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const leg = (st, detail) => ({ sp: 'ncaab', game: 'OMA@LIN', pick: 'Under 149', price: -140, st, detail });
 const txt = h => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();

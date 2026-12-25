@@ -6,6 +6,7 @@
    Every word still goes through the Copy Guard: the read through tidy(), each character's say through say().
    It shows who agrees, never how they got there. The app hands its helpers over once with cardApi(). */
 import { chipSvg } from './insignia.js?v=1';
+import { gcAttr } from './gcgo.js?v=1';
 
 export const BAR = 0.62;   /* the desk's bar for an official pick: 62% on the honest number from the Dec 1 card (Chris, Nov 30: "62") */
 const BARP = Math.round(BAR * 100);
@@ -87,9 +88,10 @@ export function pickCard(x0, i, key, opt = {}) {
   }
   const S = A.S, x = A.liveGrade(x0), L = A.liveOf(x), R = A.readPick(x), graded = x.hit != null || x.push, was = S.seen[key];
   const turn = !S.first && was === 'h' ? ' turn' : '', [ga, gh] = String(x.game || '').split('@'), tn = t => esc(A.teamName(x.sp, t));
+  const ga0 = gcAttr(x.sp, L, x.pick), scP = h => `<p class="score${ga0 ? ' gcgo' : ''}"${ga0}>${h}</p>`;   /* v144 · the score opens its Gamecast */
   let when = `<div class="when">${esc(A.whenLabel(x.start))}</div>`, score = '';
-  if (L && L.state === 'in') { const q = A.qBit(x, true); when = `<div class="when live"><span class="dot"></span>Live${L.detail ? ', ' + esc(L.detail) : ''}</div>`; score = `<p class="score">${tn(ga)} ${L.a}, ${tn(gh)} ${L.h}</p>${q ? `<p class="score-q">${q}</p>` : ''}`; }
-  else if (graded || (L && L.state === 'post')) { when = `<div class="when">Final</div>`; if (L && L.state === 'post') score = `<p class="score">${tn(ga)} ${L.a}, ${tn(gh)} ${L.h}<small class="score-m">${L.a === L.h ? 'Tied' : `${tn(L.a > L.h ? ga : gh)} by ${Math.abs(L.a - L.h)}`} · total ${+L.a + +L.h}</small></p>`; }
+  if (L && L.state === 'in') { const q = A.qBit(x, true); when = `<div class="when live"><span class="dot"></span>Live${L.detail ? ', ' + esc(L.detail) : ''}</div>`; score = `${scP(`${tn(ga)} ${L.a}, ${tn(gh)} ${L.h}`)}${q ? `<p class="score-q">${q}</p>` : ''}`; }
+  else if (graded || (L && L.state === 'post')) { when = `<div class="when">Final</div>`; if (L && L.state === 'post') score = scP(`${tn(ga)} ${L.a}, ${tn(gh)} ${L.h}<small class="score-m">${L.a === L.h ? 'Tied' : `${tn(L.a > L.h ? ga : gh)} by ${Math.abs(L.a - L.h)}`} · total ${+L.a + +L.h}</small>`); }
   const sub = opt.sub || A.matchup(x), plain = opt.plain || R.plain, label = opt.label || R.big;
   const n = Math.max(6, Math.min(16, Array.from(label).length));   /* the pick sizes itself to its length: as big as fits beside the ring */
   /* v82 · "spread" is the desk's every-sport slot, not a point spread. v97 · the history-tuned line only when the pick really is under the bar

@@ -163,7 +163,7 @@ function parse(sp, j) {
 const perLab = (sp, n) => (n ? (FB[sp] || sp === 'nba' ? (n > 4 ? (n === 5 ? 'OT' : `${n - 4}OT`) : `Q${n}`) : sp === 'ncaab' ? (n > 2 ? (n === 3 ? 'OT' : `${n - 2}OT`) : `H${n}`) : sp === 'nhl' ? (n > 3 ? (n === 4 ? 'OT' : 'SO') : `P${n}`) : String(n)) : '');
 function paint(fresh) {
   if (!G) return; const { el, d, sp } = G;
-  const top = `<div class="gc-top">${G.ctx.embed ? '<span></span>' : '<button type="button" class="gc-back" data-gc="back">← Back to the Slate</button>'}${G.at ? `<span class="gc-upd">${d && d.state === 'in' ? '● Live · ' : ''}updated ${new Date(G.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>` : ''}</div>`;
+  const top = `<div class="gc-top">${G.ctx.embed ? '<span></span>' : '<button type="button" class="gc-back" data-gc="back">← Back to ' + esc(G.ctx.from || 'the Slate') + '</button>'}${G.at ? `<span class="gc-upd">${d && d.state === 'in' ? '● Live · ' : ''}updated ${new Date(G.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>` : ''}</div>`;
   if (!d) { el.innerHTML = top + (G.err ? `<div class="paper blank"><b>${esc(G.err)}</b><p>ESPN didn’t answer. <button type="button" class="link" data-gc="retry">Try again</button></p></div>` : '<div class="gc-load"><div class="shimmer"></div></div>'); return; }
   const lead = d.a.score === d.h.score ? '' : d.a.score > d.h.score ? 'a' : 'h';
   const chip = (t, k) => `<div class="gc-tm ${lead === k ? 'lead' : ''}" style="--tc:${t.color}"><b>${esc(t.ab)}</b><span>${esc(t.name)}</span><em>${d.state === 'pre' ? '' : t.score}</em></div>`;
@@ -294,8 +294,8 @@ const dots = (n, c) => (n == null ? '' : `<i class="gc3-to" aria-label="${n} tim
 function strip(d) {
   const L = (G.ctx.others ? G.ctx.others() : []).filter(x => x.id); if (L.length < 2) return '';
   const rank = x => (x.state === 'in' ? 0 : x.state === 'pre' ? 1 : 2);
-  return `<div class="gc3-strip" role="list">${L.sort((x, y) => rank(x) - rank(y)).slice(0, 16).map(x => { const [aa, hh] = String(x.g || '').split('@'), me = String(x.id) === G.id;
-    return `<button type="button" role="listitem" class="gc3-g${me ? ' on' : ''}${x.state === 'in' ? ' live' : ''}" data-gc="game" data-v="${esc(x.id)}"${me ? ' aria-current="true"' : ''}><b>${esc(aa)}</b>${x.state === 'pre' ? '' : ` ${x.a ?? ''}`}<span>${esc(x.state === 'in' ? x.detail : x.state === 'post' ? 'Final' : x.detail)}</span>${x.state === 'pre' ? '' : `${x.h ?? ''} `}<b>${esc(hh)}</b></button>`; }).join('')}</div>`;
+  return `<div class="gc3-strip" role="list">${L.sort((x, y) => (y.tk || 0) - (x.tk || 0) || rank(x) - rank(y)).slice(0, 16).map(x => { const [aa, hh] = String(x.g || '').split('@'), me = String(x.id) === G.id;
+    return `<button type="button" role="listitem" class="gc3-g${me ? ' on' : ''}${x.state === 'in' ? ' live' : ''}${x.tk ? ' tk' : ''}" data-gc="game" data-v="${esc(x.id)}"${me ? ' aria-current="true"' : ''}><b>${esc(aa)}</b>${x.state === 'pre' ? '' : ` ${x.a ?? ''}`}<span>${esc(x.state === 'in' ? x.detail : x.state === 'post' ? 'Final' : x.detail)}</span>${x.state === 'pre' ? '' : `${x.h ?? ''} `}<b>${esc(hh)}</b></button>`; }).join('')}</div>`;
 }
 function fbBug(d) {
   const sit = d.sit, T = { a: d.a, h: d.h }, has = sit && sit.s;

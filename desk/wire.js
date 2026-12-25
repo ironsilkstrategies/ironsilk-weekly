@@ -4,6 +4,7 @@
    all over the net…". A score ticker (live first; tap a live game for its Gamecast), a social box on Today, and the Live page: the live box
    scores, then one feed — scoring and finals as they happen on this phone, what the members' chat is saying, and ESPN's reporters' news
    (Schefter, Shams and the beat writers post there first). X/Twitter's feed is paid, so it isn't pulled. */
+import { gcAttr, gcSpan } from './gcgo.js?v=1';
 const NEWS = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba: 'basketball/nba', ncaab: 'basketball/mens-college-basketball', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
 const TAG = { nfl: '🏈 NFL', ncaaf: '🏟 CFB', nba: '🏀 NBA', ncaab: '🏀 CBB', nhl: '🏒 NHL', mlb: '⚾ MLB' };
 const START = { nfl: 'Kickoff', ncaaf: 'Kickoff', nba: 'Tip-off', ncaab: 'Tip-off', nhl: 'Puck drop', mlb: 'First pitch' };
@@ -68,7 +69,7 @@ async function getChat(force) { if (!force && Date.now() - X.chatAt < 20e3) retu
 export function box() { if (!X.boxing && Date.now() - (X.boxAt || 0) > 20e3 && (Date.now() - X.newsAt > 3 * 60e3 || Date.now() - X.chatAt > 20e3)) { X.boxing = true; X.boxAt = Date.now();
   Promise.all([getNews(), getChat()]).then(() => { X.boxing = false; if (X.ctx.put) X.ctx.put(); else { const n = document.getElementById('wbox'); if (n) n.innerHTML = box(); } }); }
   const G = games(), live = G.filter(g => g.st === 'in'), N = Object.values(X.news).flat().sort((a, b) => b.ts - a.ts), C = X.chat[0];
-  const rows = [live.length ? `<li><span class="wb-i">📺</span><span><b>${live.length} game${live.length === 1 ? '' : 's'} on now</b><small>${live.slice(0, 2).map(g => `${esc(g.a)} ${g.as}–${g.hs} ${esc(g.h)}`).join(' · ')}</small></span></li>` : '',
+  const rows = [live.length ? `<li><span class="wb-i">📺</span><span><b>${live.length} game${live.length === 1 ? '' : 's'} on now</b><small>${live.slice(0, 2).map(g => `${gcSpan(g.sp, { id: g.id }, 'wb-sc', `${esc(g.a)} ${g.as}–${g.hs} ${esc(g.h)}`)}`).join(' · ')}</small></span></li>` : '',
     C ? `<li><span class="wb-i">💬</span><span><b>${esc(C.name)}</b> in the chat<small>“${esc(String(C.text).slice(0, 110))}”</small></span></li>` : '',
     N[0] ? `<li><span class="wb-i">📰</span><span><b>${esc(N[0].h)}</b><small>${esc([N[0].by, ago(N[0].ts)].filter(Boolean).join(' · '))}</small></span></li>` : ''].filter(Boolean);
   return rows.length ? `<button type="button" class="paper wbox" data-go="live"><span class="wb-h">📡 Live now <em>Open the feed →</em></span><ul>${rows.join('')}</ul></button>` : ''; }
@@ -79,10 +80,10 @@ export function unmount() { if (!X.el) return; X.el.removeEventListener('click',
 async function refresh(force) { await Promise.all([getNews(force), getChat(force)]); if (!X.el) return; paint(); clearTimeout(X.t); X.t = setTimeout(() => { if (!document.hidden) refresh(false); else X.t = setTimeout(() => refresh(false), 30e3); }, 20e3); }
 function onClick(e) { const b = e.target.closest('[data-wf]'); if (!b) return; X.f = b.dataset.wf; paint(); }
 function paint() {
-  if (!X.el) return; const G = games(), live = G.filter(g => g.st === 'in'), fin = G.filter(g => g.st === 'post'), next = G.filter(g => g.st === 'pre').slice(0, 8);
+  if (!X.el) return; const G = games(), live = G.filter(g => g.st === 'in'), fin = G.filter(g => g.st === 'post'), next = G.filter(g => g.st === 'pre').slice(0, 8), ROWS = todayRows();
   const card = g => `<button type="button" class="wl-g ${g.st}" ${g.id && g.st !== 'pre' ? `data-go="gc=${esc(g.sp)}:${esc(g.id)}"` : 'data-go="slate"'}><span class="wl-sp">${esc(TAG[g.sp] || '')}</span><span class="wl-r${g.as > g.hs ? ' w' : ''}">${esc(g.an)}<b>${g.st === 'pre' ? '' : g.as}</b></span><span class="wl-r${g.hs > g.as ? ' w' : ''}">${esc(g.hn)}<b>${g.st === 'pre' ? '' : g.hs}</b></span><small>${g.st === 'in' ? '● ' + esc(g.det) + ' · 📺 Gamecast' : g.st === 'post' ? 'Final · 📺 every play' : esc(clock(g.t))}</small></button>`;
   const N = Object.values(X.news).flat(), items = [
-    ...X.ev.map(e => ({ ty: 'score', ts: e.ts, html: `<span class="wf-i">${e.ty === 'final' ? '🏁' : e.ty === 'start' ? '🟢' : e.ty === 'score' ? '⚡' : e.ty === 'lead' ? '🔀' : '⏸'}</span><div><b>${esc(e.tx)}</b><small>${esc([TAG[e.sp], e.det, ago(e.ts)].filter(Boolean).join(' · '))}</small></div>` })),
+    ...X.ev.map(e => ({ ty: 'score', ts: e.ts, html: `<span class="wf-i">${e.ty === 'final' ? '🏁' : e.ty === 'start' ? '🟢' : e.ty === 'score' ? '⚡' : e.ty === 'lead' ? '🔀' : '⏸'}</span><div><b${(a => (a ? ` class="gcgo"${a}` : ''))(gcAttr(e.sp, ROWS[e.k]))}>${esc(e.tx)}</b><small>${esc([TAG[e.sp], e.det, ago(e.ts)].filter(Boolean).join(' · '))}</small></div>` })),
     ...X.chat.map(m => ({ ty: 'chat', ts: +m.ts || 0, html: `<span class="wf-i">💬</span><div><b>${esc(m.name)}${m.owner ? ' <em>the desk</em>' : ''}</b><p>${esc(m.text)}</p><small>Members’ chat · ${ago(+m.ts || 0)}</small></div>` })),
     ...N.map(n => ({ ty: 'news', ts: n.ts, html: `<span class="wf-i">📰</span><div><b>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.h)}</a>` : esc(n.h)}</b>${n.d ? `<p>${esc(n.d)}</p>` : ''}<small>${esc([TAG[n.sp], n.by ? n.by + ' · ESPN' : 'ESPN', ago(n.ts)].filter(Boolean).join(' · '))}</small></div>` }))]
     .filter(x => X.f === 'all' || x.ty === X.f).sort((a, b) => b.ts - a.ts).slice(0, 80);

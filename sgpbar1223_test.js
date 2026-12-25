@@ -62,7 +62,9 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
   let LIVE={};const ctx={esc:s=>String(s),odds:p=>(p>0?'+'+p:'−'+Math.abs(p)),matchup:l=>l.game.replace('@',' at '),whenLabel:()=>'Tonight',legText:l=>l.pick,nmShort:()=>'',qBit:()=>'',
     liveOf:l=>LIVE[l.game]||null,parseProp:()=>null,fin:Number.isFinite,ab:(sp,x)=>String(x||'').toUpperCase()};
   const glsrc=fs.readFileSync(path.join(W,'desk/gl.js'),'utf8').replace(/^export /gm,'');
-  vm.createContext(ctx);vm.runInContext([glsrc,'const glNow=l=>gl(l,liveOf,ab),glBarHtml=glBar;',cut('const FST =','const nmShort'),cut('function founderLeg(l)','function founderSum('),cut('const finTail =','function qBit('),'this.founderLeg=founderLeg;this.glNow=glNow;'].join('\n'),ctx);
+  /* v144 · a score opens its Gamecast (desk/gcgo.js); each module in its own scope, so two files' helpers can share a name */
+  const inScope=(src,names)=>`const {${names}}=(()=>{${src}\nreturn {${names}};})();`,gosrc=inScope(fs.readFileSync(path.join(W,'desk/gcgo.js'),'utf8').replace(/^export /gm,''),'gcSpan');
+  vm.createContext(ctx);vm.runInContext([glsrc,gosrc,'const glNow=l=>gl(l,liveOf,ab),glBarHtml=glBar;',cut('const FST =','const nmShort'),cut('function founderLeg(l)','function founderSum('),cut('const finTail =','function qBit('),'this.founderLeg=founderLeg;this.glNow=glNow;'].join('\n'),ctx);
   LIVE={'CHA@ORL':{a:60,h:55,state:'in',detail:'Halftime'},'CLE@WSH':{a:69,h:61,state:'in',detail:'Halftime'}};
   const fl=(game,pick,st,x)=>ctx.founderLeg({sp:'nba',game,pick,price:null,st:st||'live',...(x||{})});
   let h=fl('CHA@ORL','Over 198.5');T('public LongShot leg: Over 198.5 gets a bar, 115 of 198.5',/fl-bar gl run/.test(h)&&/115 of 198\.5/.test(txt(h)),h);
@@ -76,7 +78,7 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
   h=fl('CLE@WSH','Over 217.5','open');T('public final read before the grade lands: Over 217.5 at 242 green ✓',/fl-bar gl ok/.test(h)&&/✓/.test(h),h);
 
   /* ── the public Sweat Board lanes (desk/sweat.js) ── */
-  let ss=fs.readFileSync(path.join(W,'desk/sweat.js'),'utf8').replace(/^import \{ entitled \}.*$/m,'const entitled=()=>true;').replace(/^import \{ gl \}.*$/m,glsrc).replace(/^export /gm,'');
+  let ss=fs.readFileSync(path.join(W,'desk/sweat.js'),'utf8').replace(/^import \{ entitled \}.*$/m,'const entitled=()=>true;').replace(/^import \{ gl \}.*$/m,()=>inScope(glsrc,'gl')).replace(/^import \{ gcSpan \}.*$/m,()=>gosrc).replace(/^export /gm,'');
   const c2={console,Date,Math,Number,String,JSON,Object,Array,isFinite,parseFloat,setTimeout,clearTimeout,setInterval,clearInterval};vm.createContext(c2);vm.runInContext(ss+'\nthis.legOf=legOf;this.laneHtml=laneHtml;',c2);
   LIVE={'CHA@ORL':{a:60,h:55,state:'in',detail:'Halftime'},'CLE@WSH':{a:69,h:61,state:'in',detail:'Halftime'}};
   const A={liveOf:x=>LIVE[x.game]||null,liveQ:()=>null,propNow:()=>null,whenLabel:()=>'',ab:(sp,x)=>String(x||'').toUpperCase()};
@@ -85,5 +87,5 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
   h=lane(['CLE@WSH','Over 217.5']);T('public Sweat lane: Over 217.5 at 130, 130 of 217.5',/sw-bar/.test(h)&&/130 of 217\.5/.test(txt(h)),h);
 
   const ix=fs.readFileSync(path.join(W,'desk/index.html'),'utf8'),swj=fs.readFileSync(path.join(W,'desk/sw.js'),'utf8'),v=+((ix.match(/app\.js\?v=(\d+)/)||[])[1]);
-  T('phones load it: app.js v143+, app.css and sweat.js bumped, new shell cache',v>=143&&swj.includes(`'app.js?v=${v}'`)&&/app\.css\?v=(8[6-9]|9\d|\d{3})/.test(ix)&&swj.includes("'sweat.js?v=2'")&&swj.includes("'gl.js?v=1'")&&/from '\.\/gl\.js\?v=1'/.test(src)&&src.length<460000&&src.includes("import('./sweat.js?v=2')")&&+((swj.match(/thedesk-shell-v(\d+)/)||[])[1])>=146,v);
+  T('phones load it: app.js v143+, app.css and sweat.js bumped, new shell cache',v>=143&&swj.includes(`'app.js?v=${v}'`)&&/app\.css\?v=(8[6-9]|9\d|\d{3})/.test(ix)&&/'sweat\.js\?v=([2-9]|\d\d)'/.test(swj)&&swj.includes("'gl.js?v=1'")&&/from '\.\/gl\.js\?v=1'/.test(src)&&src.length<460000&&/import\('\.\/sweat\.js\?v=([2-9]|\d\d)'\)/.test(src)&&+((swj.match(/thedesk-shell-v(\d+)/)||[])[1])>=146,v);
   console.log(`${pass} pass / ${fail} fail`);process.exit(fail?1:0);})();

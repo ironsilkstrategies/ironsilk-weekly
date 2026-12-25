@@ -2,12 +2,13 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=5';
-import { pickCard, cardApi } from './card.js?v=5';
+import { pickCard, cardApi } from './card.js?v=6';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { pbxSection } from './pbox.js?v=2';
 import { gl } from './gl.js?v=1';
+import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc } from './gcgo.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -312,7 +313,7 @@ function tally(picks) {
 /* v97 · Pick Card 2.0 lives in card.js (pick first, the 70% ring, the consensus rail, one lead read); it gets the app's helpers here */
 const CARD_API = { S, feed: () => S.feed, LEAGUE, esc, fin, ms, clock, left, whenLabel, liveGrade, liveOf, readPick, stateOf, teamName, matchup, qBit, odds, unitsWon, signed,
   td: (t, x) => tidy(t, x, a => nickOf(x.sp, x.game, a)), big: (sp, g, p) => bigOf(sp, g, p), voice: (c, i, x) => voiceOf(vOfName(c.who), { sp: x.sp, ...c, game: c.game || x.game || '' }, i) };
-cardApi(CARD_API);
+cardApi(CARD_API); gcInit({ S, $, go: (t, p) => go(t, p), boardOf: () => boardOf(), boardPicksHtml: (...a) => boardPicksHtml(...a), get BF0() { return BF0; } });
 /* v107 · the card-first front door (welcome strip, How it works, the install pill) lives in door.js */
 doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () => viewToday() });
 /* v98 · Studio Mode (teleprompter + 9:16 overlay for reels) loads only when it's opened: ?studio=1 or the owner's button on Today */
@@ -404,7 +405,7 @@ function founderLeg(l) {
       const stale = set && /\(live\)|so far/i.test(l.detail);
       const dt = l.detail && !stale && !(on && (!l.prop || l.ph)) && !(l.ph && l.ph.st !== 'live') ? `<small class="fl-d">${esc(l.detail)}</small>` : '';
       const qb = on && (!l.prop || l.ph) ? qBit(l, true) : '', fin = l.ph && l.ph.st !== 'live' ? `<small class="fl-d">${esc(nmShort(l.pick))} ${l.ph.v} · ${(liveOf(l) || {}).state === 'post' ? 'final' : l.ph.st === 'hit' ? 'cleared it' : 'went over'}</small>` : '';
-      return (on ? `<small class="lv">${scoreBit(l, lv)}${qb ? ' · ' + qb : ''}</small>` : '') + (fin || dt); })()}${bar != null ? `<span class="fl-bar"><i style="width:${bar.toFixed(0)}%"></i></span>` : gl(l, liveOf, ab, 1)}</span></li>`;
+      return (on ? `<small class="lv">${scoreBit(l, lv)}${qb ? ' · ' + qb : ''}</small>` : '') + (fin || dt) + (!on && (l.prop || l.ph) && lv && lv.state !== 'pre' && lv.a >= 0 ? `<small class="fl-d">${scoreBit(l, lv)}</small>` : ''); })()}${bar != null ? `<span class="fl-bar"><i style="width:${bar.toFixed(0)}%"></i></span>` : gl(l, liveOf, ab, 1)}</span></li>`;
 }
 function founderSum(t) { const L = t.legs || []; if (L.length < 2) return ''; const lv = l => { const x = l.game ? liveOf(l) : null; return l.st === 'live' || (l.st === 'open' && x && x.state === 'in'); };
   const live = L.filter(lv).length, togo = L.filter(l => l.st === 'open' && !lv(l)).length, lost = t.res === 'lost', started = L.some(l => l.st !== 'open') || live;
@@ -520,11 +521,12 @@ async function tkSave(t, msg) { const P = acctPass(); if (!P) { AC.open = true; 
     if (i >= 0) L[i] = j.ticket; else L.unshift(j.ticket); if (AC.me) AC.me.tickets = L; if (msg) toast(msg); doorTracked(); return true; } catch (e) { toast(e.message); return false; } }
 function slipTicket() { const all = propsAll(); const L = S.slip.map(id => all.find(x => x.id === id)).filter(Boolean); if (!L.length) return null;
   return { id: tid(), ts: Date.now(), title: `${L.length}-leg prop slip`, legs: L.map(x => ({ src: 'prop', ref: x.id, sp: x.sp, game: x.opp ? (x.home ? x.opp + '@' + x.team : x.team + '@' + x.opp) : '', pick: `${x.player} (${x.team}) ${pLine(x)}`, price: null, start: x.start || '' })) }; }
+const tkScore = (l, t) => { const x = l.sp && l.game && { sp: l.sp, game: l.game, pick: String(l.ref || '').startsWith('m:') ? l.ref.slice(2) : l.pick, start: l.start || '', day: tkLegDay(l, t) }, b = x && scoreBit(x, liveOf(x)); return b ? `<small class="lv">${b}</small>` : ''; };
 function myTicketHtml(t, x) { const st = tkState(t), dec = tkDec(t), chip = { cashed: '✓ Cashed', lost: '✗ Lost', push: '↺ Push', live: `● Live · ${st.hit} of ${t.legs.length}`, open: 'Open' }[st.res], ids = (x && x.ids) || [t.id];
   return `<article class="slip mytk nostub ${st.res}"><div class="slip-head"><span>${esc(t.title || `${t.legs.length}-leg ticket`)}</span><span class="fchip ${st.res}">${chip}</span></div><div class="slip-main">
     ${dec ? `<div class="f-odds"><b>${esc(decAm(dec))}</b>${t.stake ? `<span>$${t.stake} to win $${(t.stake * (dec - 1)).toFixed(2)}</span>` : ''}</div>` : ''}
     <ul class="fl-list">${t.legs.map((l, i) => { const r = st.R[i]; return `<li class="fl ${r || 'open'}"><span class="fl-ic">${r === 'hit' ? '✓' : r === 'miss' ? '✗' : r === 'push' ? '↺' : '○'}</span><div class="fl-b"><b>${esc(l.pick)}${l.price != null ? ' ' + esc(odds(l.price)) : ''}</b>
-      <small>${esc([LEAGUE[l.sp], l.game ? l.game.replace('@', ' at ') : '', l.src === 'pick' || /^m:/.test(l.ref) ? 'grades itself' : ''].filter(Boolean).join(' · '))}</small>
+      <small>${esc([LEAGUE[l.sp], l.game ? l.game.replace('@', ' at ') : '', l.src === 'pick' || /^m:/.test(l.ref) ? 'grades itself' : ''].filter(Boolean).join(' · '))}</small>${tkScore(l, t)}
       ${l.src !== 'pick' ? `<span class="mk">${['hit', 'miss', 'push'].map(v => `<button type="button" class="${l.res === v ? 'on' : ''}" data-act="tkmark" data-id="${esc(t.id)}" data-i="${i}" data-v="${v}">${v === 'hit' ? '✓ Hit' : v === 'miss' ? '✗ Miss' : 'Push'}</button>`).join('')}</span>` : ''}</div></li>`; }).join('')}</ul>
     ${tkDelHtml(ids, esc)}</div></article>`; }
 function viewMe() {
@@ -1335,7 +1337,7 @@ function legNow(l0) { const l = l0.game ? liveGrade(l0) : l0, c = stateOf(l), lv
    and what the team totals equaled up to" — every final reads: the score, who won and by how much, and the combined total */
 const finTail = (A, H, a, h) => `${a === h ? 'tied' : `${esc(a > h ? A : H)} by ${Math.abs(a - h)}`} · total ${a + h}`;
 function scoreBit(l, lv) { if (!lv || lv.state === 'pre' || lv.a == null || isNaN(lv.a)) return ''; const [A, H] = String(l.game || '').split('@');
-  return lv.state === 'in' ? `<span class="lv-on">● LIVE ${esc(A)} ${lv.a}–${lv.h} ${esc(H)}${lv.detail ? ' · ' + esc(lv.detail) : ''}</span>` : `<span class="lv-fin">Final ${esc(A)} ${lv.a}–${lv.h} ${esc(H)} · ${finTail(A, H, +lv.a, +lv.h)}</span>`; }
+  return lv.state === 'in' ? gcSpan(l.sp, lv, 'lv-on', `● LIVE ${esc(A)} ${lv.a}–${lv.h} ${esc(H)}${lv.detail ? ' · ' + esc(lv.detail) : ''}`, l.pick) : gcSpan(l.sp, lv, 'lv-fin', `Final ${esc(A)} ${lv.a}–${lv.h} ${esc(H)} · ${finTail(A, H, +lv.a, +lv.h)}`, l.pick); }
 function qBit(l, live) { if (!live) return ''; const P = parseProp(l.pick) ? propNow(l) : null, q = liveQ(l); if (q == null) return '';
   const stat = P ? `<b class="lv-stat">${P.v} ${P.under ? `(under ${P.show})` : `of ${P.plus ? P.show + '+' : P.show}`}</b> · ` : ''; const p = l.p > 0 && l.p < 1 ? l.p : impP(l.price); return `${stat}<span class="lv-q ${p == null || q >= p ? 'up' : 'dn'}">${pct(q)}% live</span>${p != null ? ` <span class="lv-was">(was ${pct(p)}%)</span>` : ''}`; }
 /* ── one live/graded line for anything on the page that has a game (v3.1.2, Chris, Nov 15: "any place a game can be graded
@@ -1346,7 +1348,7 @@ const markOf = st => (st === 'w' ? '✓' : st === 'l' ? '✗' : st === 'p' ? '='
 function liveLine(l0) { const X = legState(l0), l = X.l, lv = X.lv; if (X.st === 'o') return '';
   if (X.st === 'live') return `<small class="lv">${scoreBit(l, lv)}${qBit(l, true) ? ' · ' + qBit(l, true) : ''}</small>`;
   const P = parseProp(l.pick) ? propNow(l) : null;
-  return `<small class="lvg ${X.st}">${X.st === 'w' ? '✓ Hit' : X.st === 'l' ? '✗ Missed' : '↺ Push'}${P ? ` · ${esc((parseProp(l.pick) || {}).name || '')} had ${P.v}` : ''}${lv && lv.state === 'post' ? ' · ' + scoreBit(l, lv) : ''}</small>`; }
+  return `<small class="lvg ${X.st}">${X.st === 'w' ? '✓ Hit' : X.st === 'l' ? '✗ Missed' : '↺ Push'}${P ? ` · ${esc((parseProp(l.pick) || {}).name || '')} had ${P.v}` : ''}${lv && lv.state !== 'pre' ? ' · ' + scoreBit(l, lv) : ''}</small>`; }
 /* a prop off the Props board as a leg: its game from team/opponent, its line in words the box-score reader knows */
 function propLeg(x) { const game = x.opp ? (x.home ? x.opp + '@' + x.team : x.team + '@' + x.opp) : '', ln = x.side === 'under' ? (Number.isInteger(+x.thr) ? +x.thr - 0.5 : +x.thr) : null;
   return { sp: x.sp, game, start: x.start, p: x.p, prop: true, player: x.player, team: x.team, pick: x.side === 'under' ? `${x.player} under ${ln} ${x.lab}` : `${x.player} ${x.thr}+ ${x.lab}` }; }
@@ -2579,23 +2581,11 @@ function pubRecHtml(P) { const M = AC.me || {};
     <label class="chk"><input type="checkbox" data-act="pubtoggle" data-k="pub"${M.pub || M.cap ? ' checked' : ''}${M.cap ? ' disabled' : ''}> Make my record public${M.cap ? ' (✔ verified capper: always public)' : ''}</label>
     <label class="chk"><input type="checkbox" data-act="pubtoggle" data-k="open"${M.pubOpen ? ' checked' : ''}${M.pub || M.cap ? '' : ' disabled'}> Show my open bets too</label>
     ${M.pub || M.cap ? `<div class="row"><button type="button" class="btn sm" data-act="proflink" data-name="${esc(P.name)}">Copy my link</button><button type="button" class="btn ghost sm" data-act="prof" data-name="${esc(P.name)}">See it</button></div>` : ''}</div>`; }
-let GCM = null, GC_ON = '', WIRE = null, WIRE_P = null;
+let WIRE = null, WIRE_P = null;
 /* v78 · the Live feed (its own file, loaded right after the first paint): the score ticker and social box on Today, and the Live page */
 const wirePut = () => { if (S.tab !== 'today' || !WIRE) return; const t = $('#wtick'), b = $('#wbox'); if (t) t.innerHTML = WIRE.ticker(); if (b) b.innerHTML = WIRE.box(); };
-function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=2').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
+function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=3').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
 async function viewLive() { const el = $('#v-live'), W = await wireLoad(); if (S.tab !== 'live') return; if (!W) { el.innerHTML = '<div class="paper blank"><b>The live feed didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="today">go back</button>.</p></div>'; return; } W.mount(el); }
-/* the game's own entry on the Slate: its ESPN id rides on the live scores */
-const gcGame = g => { const k = Object.keys(S.live || {}).find(x => x.startsWith(g.sp + '|') && String((S.live[x] || {}).id) === String(g.id)); return k ? k.slice(g.sp.length + 1) : ''; };
-function gcPicks(g) { const B = boardOf(), gm = gcGame(g), b = B && gm ? (B.games || []).find(x => x.sp === g.sp && x.game === gm) : null; if (!b) return '';
-  const h = boardPicksHtml(b, { ...BF0 }, B.heavy || -500, true); return h ? `<h2 class="h2 gc-h">The desk’s picks on this game</h2>${h}` : ''; }
-function gcBack() { if (S.gcFrom) history.back(); else go('slate', true); }
-async function viewGc() {
-  const el = $('#v-gc'), g = S.gc; if (!g) return; const key = g.sp + ':' + g.id; if (GC_ON === key && el.querySelector('.gc-top')) return;
-  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=4'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
-  if (S.tab !== 'gc' || S.gc !== g) return; GC_ON = key; GCM.mount(el, { sp: g.sp, id: g.id, back: gcBack, picksHtml: () => gcPicks(g), picks: () => gcPk(g), others: () => gcOthers(g), swap: id => { S.gc = { sp: g.sp, id: String(id) }; history.replaceState(null, '', `#gc=${g.sp}:${id}`); viewGc(); } }); }
-/* v115 · the football field view: the desk's picks on the game (graded live on the field), and the league's other games today to hop to */
-const gcPk = g => { const B = boardOf(), gm = gcGame(g), b = B && gm ? (B.games || []).find(x => x.sp === g.sp && x.game === gm) : null; return b ? (b.picks || []).map(p => ({ pick: p.pick, by: (p.by || []).map(n => ((B.cast || {})[n] || {}).name || n) })) : []; };
-const gcOthers = g => { const me = Object.values(S.live).find(r => String(r.id) === String(g.id)); return Object.entries(S.live).filter(([k, r]) => k.startsWith(g.sp + '|') && r.id && (!me || r.ymd === me.ymd)).map(([k, r]) => ({ ...r, id: String(r.id), g: k.slice(g.sp.length + 1) })); };
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
 let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=3').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
@@ -2605,7 +2595,7 @@ const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, 
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile , shop: () => import('./merch.js?v=1').then(m => m.view(CAPI())) };
-let SWM = null; const swLoad = () => import('./sweat.js?v=2').then(m => (SWM = m));
+let SWM = null; const swLoad = () => import('./sweat.js?v=3').then(m => (SWM = m));
 function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in
@@ -2624,16 +2614,16 @@ function goNow(tab, push) {
   /* v78 · #gc=<sport>:<ESPN game id> opens the Gamecast; Back (the button, the phone's back gesture) returns to where it was opened */
   if (typeof tab === 'string' && tab.startsWith('gc=')) { const [sp, id] = tab.slice(3).split(':'); if (sp && /^\d+$/.test(id || '')) S.gc = { sp, id }; tab = 'gc'; }
   if (!TABS.includes(tab) || (tab === 'u' && !S.profile) || (tab === 'gc' && !S.gc)) tab = 'today';
-  if (tab === 'gc' && S.tab !== 'gc') S.gcFrom = push ? S.tab : ''; if (S.tab === 'gc' && tab !== 'gc' && GCM) { GCM.unmount(); GC_ON = ''; } if (S.tab === 'live' && tab !== 'live' && WIRE) WIRE.unmount(); if (S.tab === 'sweat' && tab !== 'sweat' && SWM) SWM.stop();
+  const back = gcMove(tab, push); if (S.tab === 'live' && tab !== 'live' && WIRE) WIRE.unmount(); if (S.tab === 'sweat' && tab !== 'sweat' && SWM) SWM.stop();
   S.tab = tab;
   for (const t of TABS) $('#v-' + t).hidden = t !== tab;
   for (const b of $$('[data-go]')) { if (b.closest('.tabs,.nav-top') || b.id === 'tixBtn') { if (b.dataset.go === tab || (b.dataset.also || '').split(' ').includes(tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } }
   const hash = '#' + (tab === 'u' ? 'u=' + encodeURIComponent(S.profile) : tab === 'gc' ? `gc=${S.gc.sp}:${S.gc.id}` : tab); if (push && location.hash !== hash) history.pushState(null, '', hash);
   /* v91 · a room that's been open before shows at once (its last look), and redraws a frame later: the tap answers in one frame
      instead of after a full redraw (a quarter to half a second on a phone) */
-  const VW = $('#v-' + tab); window.scrollTo(0, 0);
-  if (VW && VW.childElementCount > 1 && typeof requestAnimationFrame === 'function') { cancelAnimationFrame(GO_RAF); GO_RAF = requestAnimationFrame(() => setTimeout(() => { if (S.tab === tab) { render(); window.scrollTo(0, 0); } }, 0)); }
-  else render();
+  const VW = $('#v-' + tab), top = () => (back ? gcPlace() : window.scrollTo(0, 0)); top();
+  if (VW && VW.childElementCount > 1 && typeof requestAnimationFrame === 'function') { cancelAnimationFrame(GO_RAF); GO_RAF = requestAnimationFrame(() => setTimeout(() => { if (S.tab === tab) { render(); top(); } }, 0)); }
+  else { render(); if (back) top(); }
   try { if (TG && TG.BackButton) { if (tab === 'today') TG.BackButton.hide(); else TG.BackButton.show(); } } catch (e) { }
   if (tab === 'slate') { if (!S.slate) loadSlate(); else slateLive(); }
   if (tab === 'props') { if (!S.slate) loadSlate().then(() => { if (S.tab === 'props') whenFree(render); }, () => { }); if (Date.now() - (S.liveAt || 0) > 20e3) liveTick(); }   /* v81 · the cards find their games and follow them */
@@ -2641,7 +2631,7 @@ function goNow(tab, push) {
   document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', sweat: 'Sweat Board — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
 }
 document.addEventListener('click', async e => {
-  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if (g.closest('#howRoot')) howClose(true); go(g.dataset.go, true); return; }
+  const g = e.target.closest('[data-go]') || gcRow(e.target); if (g) { e.preventDefault(); gcMark(g); if (g.closest('#howRoot')) howClose(true); go(g.dataset.go, true); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act; qpAnchor(a);
   if (S.fs && a.closest('.fsheet')) FS_FOCUS = fsKey(a);
