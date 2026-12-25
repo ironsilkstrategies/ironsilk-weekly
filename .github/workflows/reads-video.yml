@@ -78,3 +78,4 @@ jobs:
           READS: ${{ vars.READS }}
           READS_SPEED: ${{ vars.READS_SPEED }}
           READS_PER_RUN: ${{ vars.READS_PER_RUN }}
+          READS_LOGOS: ${{ vars.READS_LOGOS }}   # Dec 25 · team logos on the courts, off until the IronSilk legal team and Harvey clear them
