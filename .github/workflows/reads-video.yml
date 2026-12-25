@@ -47,13 +47,12 @@ jobs:
           D="$HOME/.cache/thedesk-ffmpeg"; FF="$D/node_modules/ffmpeg-static/ffmpeg"
           [ -x "$FF" ] || npm install --no-save --no-audit --no-fund --prefix "$D" ffmpeg-static@5.2.0 >/dev/null 2>&1 || true
           if [ -x "$FF" ]; then echo "FFMPEG_PATH=$FF" >> "$GITHUB_ENV"; fi
+      # Dec 25: no pip cache here; its key file (.github/…) isn't in the sparse checkout, which failed this step
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: .github/workflows/reads-video.yml
       - name: the narrators' voice (Kokoro, open and free)
-        continue-on-error: true   # no voice → the reads still go out, captions only
+        continue-on-error: true   # no voice → no read is made and the unlock posts as before
         run: |
           python -m pip install --quiet kokoro-onnx==0.6.1 soundfile==0.14.0
           echo "PYTHON=$(which python)" >> "$GITHUB_ENV"
