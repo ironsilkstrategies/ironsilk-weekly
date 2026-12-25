@@ -63,7 +63,7 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
     liveOf:l=>LIVE[l.game]||null,parseProp:()=>null,fin:Number.isFinite,ab:(sp,x)=>String(x||'').toUpperCase()};
   const glsrc=fs.readFileSync(path.join(W,'desk/gl.js'),'utf8').replace(/^export /gm,'');
   /* v144 · a score opens its Gamecast (desk/gcgo.js); each module in its own scope, so two files' helpers can share a name */
-  const inScope=(src,names)=>`const {${names}}=(()=>{${src}\nreturn {${names}};})();`,gosrc=inScope(fs.readFileSync(path.join(W,'desk/gcgo.js'),'utf8').replace(/^export /gm,''),'gcSpan');
+  const inScope=(src,names)=>`const {${names}}=(()=>{${src}\nreturn {${names}};})();`,gosrc=inScope(fs.readFileSync(path.join(W,'desk/gcgo.js'),'utf8').replace(/^import [^\n]+\n/gm,'').replace(/^export /gm,''),'gcSpan');
   vm.createContext(ctx);vm.runInContext([glsrc,gosrc,'const glNow=l=>gl(l,liveOf,ab),glBarHtml=glBar;',cut('const FST =','const nmShort'),cut('function founderLeg(l)','function founderSum('),cut('const finTail =','function qBit('),'this.founderLeg=founderLeg;this.glNow=glNow;'].join('\n'),ctx);
   LIVE={'CHA@ORL':{a:60,h:55,state:'in',detail:'Halftime'},'CLE@WSH':{a:69,h:61,state:'in',detail:'Halftime'}};
   const fl=(game,pick,st,x)=>ctx.founderLeg({sp:'nba',game,pick,price:null,st:st||'live',...(x||{})});

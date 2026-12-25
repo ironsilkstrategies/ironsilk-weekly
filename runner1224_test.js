@@ -170,7 +170,8 @@ try {
     T('five contrast fixes: the three numbers, the receipt\'s fine print, the League Pass buttons, a line button on paper, the Womb\'s tag',
       /\.pc-main \.pc-three \.t3\{color:#5b5446/.test(CSS) && /\.tape \.note,\.tape \.recwhy\{color:var\(--ink-2\)/.test(CSS) && /\.plan \.pl-lg \.btn\.paper\{color:var\(--foil-hi\)/.test(CSS) && /\.paper \.btn\.line\{color:var\(--ink\)/.test(CSS) && /\.crown\.womb \.paper \.rcr \.wst\{color:#7a5600/.test(CSS));
     T('app.js stays under its 460,000-byte budget', Buffer.byteLength(APP) < 460000, Buffer.byteLength(APP));
-    T('versions: app v149, css v92, card v9, shell v152 (Dec 25: Finals)', /app\.js\?v=149/.test(IDX) && /app\.css\?v=92/.test(IDX) && /'thedesk-shell-v152'/.test(SW) && /'app\.css\?v=92', 'app\.js\?v=149'/.test(SW) && /'card\.js\?v=9'/.test(SW) && /from '\.\/card\.js\?v=9'/.test(APP) && /card\.js\?v=9/.test(rd('desk/kit.js')));
+    const vn = (t, re) => +((t.match(re) || [])[1] || 0), av = vn(IDX, /app\.js\?v=(\d+)/), cv = vn(IDX, /app\.css\?v=(\d+)/), kv = vn(APP, /from '\.\/card\.js\?v=(\d+)'/);
+    T('versions: the page, the shell and the modules agree (app v149+, css v92+, card v9+, shell v152+)', av >= 149 && cv >= 92 && kv >= 9 && vn(SW, /'thedesk-shell-v(\d+)'/) >= 152 && SW.includes(`'app.css?v=${cv}', 'app.js?v=${av}'`) && SW.includes(`'card.js?v=${kv}'`) && rd('desk/kit.js').includes(`card.js?v=${kv}`), [av, cv, kv].join(' '));
     T('machine 3.5.112 or later', /DESK_VER='3\.5\.(11[2-9]|1[2-9]\d)'/.test(rd('shared.js')));
   }
 } catch (e) { fail++; console.log('FAIL threw: ' + (e && e.stack || e)); }

@@ -33,7 +33,7 @@ export function mount(el, ctx) {
 const pred = () => { try { return G.ctx.pred ? G.ctx.pred() : null; } catch (e) { console.warn('predictions', e); return null; } };
 /* the side the room is on: what was tapped, else Live once a game has started, else the predictions (basketball opens on the box scores).
    It's settled the first time the game's state is known, so a tip-off never pulls the page out from under someone reading a box. */
-function sideOn(pd) { if (!pd) return 'live'; if (G.side) return G.side; const st = G.d ? G.d.state : pd.state || '', s = st && st !== 'pre' ? 'live' : isHoop(G.sp) ? 'box' : 'all'; if (st) G.side = s; return s; }
+function sideOn(pd) { if (!pd) return 'live'; if (G.side) return G.side; const st = G.d ? G.d.state : pd.state || '', on = st ? st !== 'pre' : pd.t > 0 && pd.t < Date.now() - 6e5, s = on ? 'live' : isHoop(G.sp) ? 'box' : 'all'; if (st) G.side = s; return s; }
 /* new predictions landed (the card just reached the app): draw them if they're what's showing */
 export function refresh() { if (!G) return; const pd = pred(); if (pd && sideOn(pd) !== 'live') paint(true); }
 function onKey(e) { const c = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('g[data-gc]'); if (c && G) { e.preventDefault(); G.who = c.dataset.v !== G.who ? c.dataset.v : ''; paint(false); whoTab(); } }

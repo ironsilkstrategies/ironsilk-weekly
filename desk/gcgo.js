@@ -84,15 +84,17 @@ export function gcPk(g) { const [B, b] = onBoard(g), out = b ? (b.picks || []).m
 const kidOf = v => (((A.S.feed && A.S.feed.characters) || []).find(c => c.v === v) || {}).kid;
 const btn = (go, t, ln) => `<button type="button" class="g3-btn${ln ? ' ln' : ''}" data-go="${go}">${t}</button>`;
 /* why there are no calls to show, in plain words */
-function whyNot(g, B, b) { const me = A.me(), F = A.S.feed || {}, sp = g.sp, what = HOOPS[sp] ? 'every character’s predicted final and its 3D box score' : 'every character’s predicted final';
+function whyNot(g, B, b, st) { const me = A.me(), F = A.S.feed || {}, sp = g.sp, what = HOOPS[sp] ? 'every character’s predicted final and its 3D box score' : 'every character’s predicted final';
   if (b && b.sc) return null;
   if (B) { const M = F.member; if (M && !M.all && !(M.sp || []).includes(sp)) return { h: 'Your league pass doesn’t cover this one', p: `Your pass opens its own league. The Monthly and Yearly plans show ${what} in every league.`, b: btn('join', 'See the plans') };
+    if (st && st !== 'pre') return { h: 'No character called a final on this game', p: 'The Live side has the whole game in 3D.' };
     return { h: 'The characters haven’t posted scores for this game yet', p: 'Their finals land here as soon as they call it, usually the morning of the game.' }; }
   if (me && me.owner) return { h: 'Owner view: today’s full card hasn’t reached the app yet', p: `${CARD.why === 'err' ? 'The members’ card server didn’t answer. ' : ''}Open the machine and tap Publish, and the characters’ finals show here. This checks again every minute.` };
   if (me && entitled(me)) return { h: 'Today’s members’ card isn’t in yet', p: 'The characters’ finals show here as soon as the desk posts it.' };
   if (F.beta !== false && !B) return { h: 'The characters haven’t posted scores yet', p: 'Their finals land here once the desk posts the day’s card.' };
   return { h: 'The characters’ calls on this game are for members', p: `Members see ${what} here. The Live side, with the 3D gamecast, is free for everyone.`, b: btn('join', 'See the plans') + (me ? '' : btn('me', 'Sign in', 1)) }; }
 function gcPred(g) { const S = A.S, r = rowOf(g), gm = gcGame(g); if (!gm) return null; const [B, b] = onBoard(g), sp = g.sp, [ga, gh] = gm.split('@'), k = A.bKey(sp, ga, gh), d = g.d || (r && (ymdOf(r[1].t) || r[1].ymd)) || '';
+  if (!(b && b.sc) && d && d < ymdOf(Date.now())) return null;   /* an earlier day's game with no calls on hand: the room is the gamecast alone */
   /* the sheet's own row for it: names, the line, the sheet's projection */
   let sg = null, sf = 0; for (const D of (S.slate && S.slate.days) || []) if (!d || D.d.replace(/-/g, '') === d) for (const x of D.games) { if (x.sp !== sp) continue; if (A.bKey(sp, x.a.ab, x.h.ab) === k) sg = x; else if (A.bKey(sp, x.h.ab, x.a.ab) === k) { sg = x; sf = 1; } }
   const fl = b && !same2(sp, b.game, gm), pair = L => (fl ? [L[1], L[0]] : [L[0], L[1]]), side = (ab, i) => { const x = sg && (sf ? (i ? sg.a : sg.h) : i ? sg.h : sg.a); return { ab, nick: (x && x.nick) || A.teamName(sp, ab) || ab }; };
@@ -102,7 +104,7 @@ function gcPred(g) { const S = A.S, r = rowOf(g), gm = gcGame(g); if (!gm) retur
   const chars = Object.entries((b && b.sc) || {}).filter(([, x]) => Array.isArray(x) && isFinite(+x[0]) && isFinite(+x[1])).map(([v, x]) => { const c = cast(v), k2 = kidOf(v); return { v, name: c.name, color: c.color, chip: ((B.cast || {})[v] || {}).chip, ...(k2 ? { kid: k2 } : {}), sc: pair(x).map(Number), calls: calls[v] || [] }; })
     .sort((x, y) => (y.v === 'Sim') - (x.v === 'Sim') || x.name.localeCompare(y.name));
   let base = b && b.pb; if (base && fl) base = { ...base, a: base.h, h: base.a, ...(base.dog ? { dog: base.dog === 'a' ? 'h' : 'a' } : {}) };
-  const ln = (sg && sg.ln) || A.lnFromBoard(b), read = sg && sg.read && isFinite(+sg.read.a) ? (sf ? { a: sg.read.h, h: sg.read.a } : sg.read) : null, msg = whyNot(g, B, b);
+  const ln = (sg && sg.ln) || A.lnFromBoard(b), read = sg && sg.read && isFinite(+sg.read.a) ? (sf ? { a: sg.read.h, h: sg.read.a } : sg.read) : null, msg = whyNot(g, B, b, r ? r[1].state : '');
   return { sp, key: `${ga}${gh}${d}`, a: side(ga, 0), h: side(gh, 1), t: (sg && sg.t) || (b && Date.parse(b.start)) || (r && r[1].t) || 0, state: r ? r[1].state : '', chars, base: base || null, props, ln, read, msg, cast: v => cast(v).name, sig: [chars.length, base ? 1 : 0, ln ? `${ln.fav}${ln.line}/${ln.tot}` : '', msg ? msg.h : '', S.feed && S.feed.generated].join('|') }; }
 /* ESPN's id for a game opened by its teams and day: its league's scoreboard is pulled when it isn't in yet (a game just after midnight is
    filed under the day before) */

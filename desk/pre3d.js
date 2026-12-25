@@ -142,7 +142,7 @@ export function allHtml(d, pd, o = {}) {
 }
 /* the home team's floor drawn once and stood under every character's box (each box reuses it), the players' pins on top. It carries the
    machine's own class (gcx), because the machine's rules are written under it and a reused drawing can't see what's above it on the page */
-const inner = s => s.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const inner = s => s.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/this\.previousSibling\.style\.display=''/g, "var p=this.previousSibling;if(p&&p.style)p.style.display=''");   /* a reused copy of a logo that won't load has no sibling to show */
 export function boxHtml(d, pd) {
   const home = !d.thin && (d.floor || d.h.logo), fl = home ? `<svg width="0" height="0" class="g3-def" aria-hidden="true" focusable="false"><g id="g3floor" class="gcx">${inner(HOOP.draw({ ...d, tags: false }))}</g></svg>` : '';
   const pins = L => pbxPills([...L].reverse().map(p => { const [x, y] = BB.P(p.u, p.v), sc = .86 + .3 * (p.v / 50); return { x, y1: y, y: y - 23 * sc, sc, fs: 8.8 * sc, c: p.c, t: `${p.t} ${p.n}` }; }), W).reverse()
