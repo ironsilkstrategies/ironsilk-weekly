@@ -1,0 +1,1684 @@
+{
+ "project": "TheDesk Mascot Universe",
+ "season": "2026-27",
+ "source": "Chris's master roster (Dec 24, 2026): TheDesk Mascot Universe Handoff + Masterbook",
+ "rules": [
+  "Original TheDesk characters only: no league or team logos, uniforms, official mascot costumes or protected marks",
+  "Official nickname, official mascot and TheDesk alias stay separate fields; never invent an official mascot name",
+  "Look (Noah): premium streetwear editorial, cinematic 3D character, team-color palette, distinct silhouette, face, outfit, prop and pose",
+  "Trademarked fan items (Cheesehead, 12th Man...) go to the IronSilk legal team and Harvey before use",
+  "Portraits come from Chris's Character Catalog (original species twists, team colors, no logos). Some names repeat across leagues in one city (Boreal: Wolves, Vikings, Wild; Marrow: Bears, Blackhawks); each club keeps its own ID.",
+  "mouth: [cx, cy, w] in the 864x1080 portrait's pixels (middle of the closed mouth line and its width) makes the narrator's jaw move with its voice (autopilot/mouth.mjs); a portrait without it stays still.",
+  "voice: men's Kokoro voices only (Chris, Dec 25: aggressive like a wrestler, superhero / super mascot, not human, no women's voices); pitch is the factor that drops the voice to a mascot-sized 82\u2013104 Hz, run through the mascot chain in readcast.mjs (sub-octave weight, grit, doubling, compression)."
+ ],
+ "teams": [
+  {
+   "id": "NBA_ATLANTA_HAWKS",
+   "league": "NBA",
+   "franchise": "Atlanta Hawks",
+   "nickname": "Hawks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Stryker",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NBA_ATLANTA_HAWKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    785,
+    70
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_BOSTON_CELTICS",
+   "league": "NBA",
+   "franchise": "Boston Celtics",
+   "nickname": "Celtics",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Conall",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NBA_BOSTON_CELTICS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    446,
+    765,
+    110
+   ],
+   "pitch": 0.764
+  },
+  {
+   "id": "NBA_BROOKLYN_NETS",
+   "league": "NBA",
+   "franchise": "Brooklyn Nets",
+   "nickname": "Nets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Crux",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NBA_BROOKLYN_NETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    425,
+    805,
+    90
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_CHARLOTTE_HORNETS",
+   "league": "NBA",
+   "franchise": "Charlotte Hornets",
+   "nickname": "Hornets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Chopper",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NBA_CHARLOTTE_HORNETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "pitch": 0.763
+  },
+  {
+   "id": "NBA_CHICAGO_BULLS",
+   "league": "NBA",
+   "franchise": "Chicago Bulls",
+   "nickname": "Bulls",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Crag",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NBA_CHICAGO_BULLS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    855,
+    120
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_CLEVELAND_CAVALIERS",
+   "league": "NBA",
+   "franchise": "Cleveland Cavaliers",
+   "nickname": "Cavaliers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Valor",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NBA_CLEVELAND_CAVALIERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    705,
+    130
+   ],
+   "pitch": 0.683
+  },
+  {
+   "id": "NBA_DALLAS_MAVERICKS",
+   "league": "NBA",
+   "franchise": "Dallas Mavericks",
+   "nickname": "Mavericks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Renegade",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NBA_DALLAS_MAVERICKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "pitch": 0.81
+  },
+  {
+   "id": "NBA_DENVER_NUGGETS",
+   "league": "NBA",
+   "franchise": "Denver Nuggets",
+   "nickname": "Nuggets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Ridge",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NBA_DENVER_NUGGETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    450,
+    765,
+    90
+   ],
+   "pitch": 0.717
+  },
+  {
+   "id": "NBA_DETROIT_PISTONS",
+   "league": "NBA",
+   "franchise": "Detroit Pistons",
+   "nickname": "Pistons",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Anvil",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NBA_DETROIT_PISTONS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    425,
+    800,
+    120
+   ],
+   "pitch": 0.72
+  },
+  {
+   "id": "NBA_GOLDEN_STATE_WARRIORS",
+   "league": "NBA",
+   "franchise": "Golden State Warriors",
+   "nickname": "Warriors",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Strike",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NBA_GOLDEN_STATE_WARRIORS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    595,
+    70
+   ],
+   "pitch": 0.671
+  },
+  {
+   "id": "NBA_HOUSTON_ROCKETS",
+   "league": "NBA",
+   "franchise": "Houston Rockets",
+   "nickname": "Rockets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Comet",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NBA_HOUSTON_ROCKETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    805,
+    90
+   ],
+   "pitch": 0.6
+  },
+  {
+   "id": "NBA_INDIANA_PACERS",
+   "league": "NBA",
+   "franchise": "Indiana Pacers",
+   "nickname": "Pacers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "RPM",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NBA_INDIANA_PACERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    435,
+    752,
+    90
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_LA_CLIPPERS",
+   "league": "NBA",
+   "franchise": "LA Clippers",
+   "nickname": "Clippers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Squall",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NBA_LA_CLIPPERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    600,
+    110
+   ],
+   "pitch": 0.846
+  },
+  {
+   "id": "NBA_LOS_ANGELES_LAKERS",
+   "league": "NBA",
+   "franchise": "Los Angeles Lakers",
+   "nickname": "Lakers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Majesty",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NBA_LOS_ANGELES_LAKERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    718,
+    100
+   ],
+   "pitch": 0.857
+  },
+  {
+   "id": "NBA_MEMPHIS_GRIZZLIES",
+   "league": "NBA",
+   "franchise": "Memphis Grizzlies",
+   "nickname": "Grizzlies",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Gorge",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NBA_MEMPHIS_GRIZZLIES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    436,
+    608,
+    110
+   ],
+   "pitch": 0.847
+  },
+  {
+   "id": "NBA_MIAMI_HEAT",
+   "league": "NBA",
+   "franchise": "Miami Heat",
+   "nickname": "Heat",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Ember",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NBA_MIAMI_HEAT.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    590,
+    200
+   ],
+   "pitch": 0.84
+  },
+  {
+   "id": "NBA_MILWAUKEE_BUCKS",
+   "league": "NBA",
+   "franchise": "Milwaukee Bucks",
+   "nickname": "Bucks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Velvet",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NBA_MILWAUKEE_BUCKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    872,
+    120
+   ],
+   "pitch": 0.764
+  },
+  {
+   "id": "NBA_MINNESOTA_TIMBERWOLVES",
+   "league": "NBA",
+   "franchise": "Minnesota Timberwolves",
+   "nickname": "Timberwolves",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Boreal",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NBA_MINNESOTA_TIMBERWOLVES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    724,
+    170
+   ],
+   "pitch": 0.857
+  },
+  {
+   "id": "NBA_NEW_ORLEANS_PELICANS",
+   "league": "NBA",
+   "franchise": "New Orleans Pelicans",
+   "nickname": "Pelicans",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Chomp",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NBA_NEW_ORLEANS_PELICANS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    580,
+    260
+   ],
+   "pitch": 0.621
+  },
+  {
+   "id": "NBA_NEW_YORK_KNICKS",
+   "league": "NBA",
+   "franchise": "New York Knicks",
+   "nickname": "Knicks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Gotham",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NBA_NEW_YORK_KNICKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    805,
+    120
+   ],
+   "pitch": 0.8
+  },
+  {
+   "id": "NBA_OKLAHOMA_CITY_THUNDER",
+   "league": "NBA",
+   "franchise": "Oklahoma City Thunder",
+   "nickname": "Thunder",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Rift",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NBA_OKLAHOMA_CITY_THUNDER.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    676,
+    96
+   ],
+   "pitch": 0.847
+  },
+  {
+   "id": "NBA_ORLANDO_MAGIC",
+   "league": "NBA",
+   "franchise": "Orlando Magic",
+   "nickname": "Magic",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Eclipse",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NBA_ORLANDO_MAGIC.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    720,
+    60
+   ],
+   "pitch": 0.606
+  },
+  {
+   "id": "NBA_PHILADELPHIA_76ERS",
+   "league": "NBA",
+   "franchise": "Philadelphia 76ers",
+   "nickname": "76ers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Philly",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NBA_PHILADELPHIA_76ERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    678,
+    150
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_PHOENIX_SUNS",
+   "league": "NBA",
+   "franchise": "Phoenix Suns",
+   "nickname": "Suns",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Scorch",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NBA_PHOENIX_SUNS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    812,
+    70
+   ],
+   "pitch": 0.732
+  },
+  {
+   "id": "NBA_PORTLAND_TRAIL_BLAZERS",
+   "league": "NBA",
+   "franchise": "Portland Trail Blazers",
+   "nickname": "Trail Blazers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Summit",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NBA_PORTLAND_TRAIL_BLAZERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    440,
+    655,
+    60
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NBA_SACRAMENTO_KINGS",
+   "league": "NBA",
+   "franchise": "Sacramento Kings",
+   "nickname": "Kings",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Crown",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NBA_SACRAMENTO_KINGS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    765,
+    100
+   ],
+   "pitch": 0.712
+  },
+  {
+   "id": "NBA_SAN_ANTONIO_SPURS",
+   "league": "NBA",
+   "franchise": "San Antonio Spurs",
+   "nickname": "Spurs",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Chuck",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NBA_SAN_ANTONIO_SPURS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    845,
+    140
+   ],
+   "pitch": 0.94
+  },
+  {
+   "id": "NBA_TORONTO_RAPTORS",
+   "league": "NBA",
+   "franchise": "Toronto Raptors",
+   "nickname": "Raptors",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Savage",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NBA_TORONTO_RAPTORS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    712,
+    160
+   ],
+   "pitch": 0.846
+  },
+  {
+   "id": "NBA_UTAH_JAZZ",
+   "league": "NBA",
+   "franchise": "Utah Jazz",
+   "nickname": "Jazz",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Spire",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NBA_UTAH_JAZZ.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    785,
+    90
+   ],
+   "pitch": 0.776
+  },
+  {
+   "id": "NBA_WASHINGTON_WIZARDS",
+   "league": "NBA",
+   "franchise": "Washington Wizards",
+   "nickname": "Wizards",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Merlin",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NBA_WASHINGTON_WIZARDS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    665,
+    60
+   ],
+   "pitch": 0.69
+  },
+  {
+   "id": "NFL_ARIZONA_CARDINALS",
+   "league": "NFL",
+   "franchise": "Arizona Cardinals",
+   "nickname": "Cardinals",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Talon",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NFL_ARIZONA_CARDINALS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    680,
+    60
+   ],
+   "pitch": 0.672
+  },
+  {
+   "id": "NFL_ATLANTA_FALCONS",
+   "league": "NFL",
+   "franchise": "Atlanta Falcons",
+   "nickname": "Falcons",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Stryker",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NFL_ATLANTA_FALCONS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    440,
+    730,
+    60
+   ],
+   "pitch": 0.631
+  },
+  {
+   "id": "NFL_BALTIMORE_RAVENS",
+   "league": "NFL",
+   "franchise": "Baltimore Ravens",
+   "nickname": "Ravens",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Nightfall",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NFL_BALTIMORE_RAVENS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    745,
+    60
+   ],
+   "pitch": 0.671
+  },
+  {
+   "id": "NFL_BUFFALO_BILLS",
+   "league": "NFL",
+   "franchise": "Buffalo Bills",
+   "nickname": "Bills",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Blizzard",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NFL_BUFFALO_BILLS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    440,
+    858,
+    110
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_CAROLINA_PANTHERS",
+   "league": "NFL",
+   "franchise": "Carolina Panthers",
+   "nickname": "Panthers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Razor",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NFL_CAROLINA_PANTHERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    420,
+    765,
+    90
+   ],
+   "pitch": 0.813
+  },
+  {
+   "id": "NFL_CHICAGO_BEARS",
+   "league": "NFL",
+   "franchise": "Chicago Bears",
+   "nickname": "Bears",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Marrow",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NFL_CHICAGO_BEARS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    390,
+    762,
+    100
+   ],
+   "pitch": 0.748
+  },
+  {
+   "id": "NFL_CINCINNATI_BENGALS",
+   "league": "NFL",
+   "franchise": "Cincinnati Bengals",
+   "nickname": "Bengals",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Stripe",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NFL_CINCINNATI_BENGALS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    400,
+    805,
+    110
+   ],
+   "pitch": 0.797
+  },
+  {
+   "id": "NFL_CLEVELAND_BROWNS",
+   "league": "NFL",
+   "franchise": "Cleveland Browns",
+   "nickname": "Browns",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Bristle",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NFL_CLEVELAND_BROWNS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    380,
+    855,
+    130
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_DALLAS_COWBOYS",
+   "league": "NFL",
+   "franchise": "Dallas Cowboys",
+   "nickname": "Cowboys",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Outlaw",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NFL_DALLAS_COWBOYS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    455,
+    815,
+    90
+   ],
+   "pitch": 0.732
+  },
+  {
+   "id": "NFL_DENVER_BRONCOS",
+   "league": "NFL",
+   "franchise": "Denver Broncos",
+   "nickname": "Broncos",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Apex",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NFL_DENVER_BRONCOS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    765,
+    90
+   ],
+   "pitch": 0.862
+  },
+  {
+   "id": "NFL_DETROIT_LIONS",
+   "league": "NFL",
+   "franchise": "Detroit Lions",
+   "nickname": "Lions",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Grit",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NFL_DETROIT_LIONS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    740,
+    110
+   ],
+   "pitch": 0.6
+  },
+  {
+   "id": "NFL_GREEN_BAY_PACKERS",
+   "league": "NFL",
+   "franchise": "Green Bay Packers",
+   "nickname": "Packers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Kettle",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NFL_GREEN_BAY_PACKERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    402,
+    774,
+    110
+   ],
+   "pitch": 0.932
+  },
+  {
+   "id": "NFL_HOUSTON_TEXANS",
+   "league": "NFL",
+   "franchise": "Houston Texans",
+   "nickname": "Texans",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Tex",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NFL_HOUSTON_TEXANS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    880,
+    140
+   ],
+   "pitch": 0.698
+  },
+  {
+   "id": "NFL_INDIANAPOLIS_COLTS",
+   "league": "NFL",
+   "franchise": "Indianapolis Colts",
+   "nickname": "Colts",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Barstow",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NFL_INDIANAPOLIS_COLTS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    400,
+    808,
+    90
+   ],
+   "pitch": 0.6
+  },
+  {
+   "id": "NFL_JACKSONVILLE_JAGUARS",
+   "league": "NFL",
+   "franchise": "Jacksonville Jaguars",
+   "nickname": "Jaguars",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Bayou",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NFL_JACKSONVILLE_JAGUARS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    660,
+    300
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_KANSAS_CITY_CHIEFS",
+   "league": "NFL",
+   "franchise": "Kansas City Chiefs",
+   "nickname": "Chiefs",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Arrow",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NFL_KANSAS_CITY_CHIEFS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    385,
+    808,
+    90
+   ],
+   "pitch": 0.683
+  },
+  {
+   "id": "NFL_LAS_VEGAS_RAIDERS",
+   "league": "NFL",
+   "franchise": "Las Vegas Raiders",
+   "nickname": "Raiders",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Viper",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NFL_LAS_VEGAS_RAIDERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    440,
+    815,
+    80
+   ],
+   "pitch": 0.895
+  },
+  {
+   "id": "NFL_LOS_ANGELES_CHARGERS",
+   "league": "NFL",
+   "franchise": "Los Angeles Chargers",
+   "nickname": "Chargers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Volt",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NFL_LOS_ANGELES_CHARGERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    440,
+    717,
+    90
+   ],
+   "pitch": 0.881
+  },
+  {
+   "id": "NFL_LOS_ANGELES_RAMS",
+   "league": "NFL",
+   "franchise": "Los Angeles Rams",
+   "nickname": "Rams",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Cliff",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NFL_LOS_ANGELES_RAMS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    695,
+    60
+   ],
+   "pitch": 0.9
+  },
+  {
+   "id": "NFL_MIAMI_DOLPHINS",
+   "league": "NFL",
+   "franchise": "Miami Dolphins",
+   "nickname": "Dolphins",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Surge",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NFL_MIAMI_DOLPHINS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    645,
+    280
+   ],
+   "pitch": 0.813
+  },
+  {
+   "id": "NFL_MINNESOTA_VIKINGS",
+   "league": "NFL",
+   "franchise": "Minnesota Vikings",
+   "nickname": "Vikings",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Boreal",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NFL_MINNESOTA_VIKINGS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    410,
+    748,
+    110
+   ],
+   "pitch": 0.724
+  },
+  {
+   "id": "NFL_NEW_ENGLAND_PATRIOTS",
+   "league": "NFL",
+   "franchise": "New England Patriots",
+   "nickname": "Patriots",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Beacon",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NFL_NEW_ENGLAND_PATRIOTS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    395,
+    765,
+    130
+   ],
+   "pitch": 0.648
+  },
+  {
+   "id": "NFL_NEW_ORLEANS_SAINTS",
+   "league": "NFL",
+   "franchise": "New Orleans Saints",
+   "nickname": "Saints",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Creole",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NFL_NEW_ORLEANS_SAINTS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    378,
+    748,
+    110
+   ],
+   "pitch": 0.832
+  },
+  {
+   "id": "NFL_NEW_YORK_GIANTS",
+   "league": "NFL",
+   "franchise": "New York Giants",
+   "nickname": "Giants",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Titan",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NFL_NEW_YORK_GIANTS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    772,
+    130
+   ],
+   "pitch": 0.604
+  },
+  {
+   "id": "NFL_NEW_YORK_JETS",
+   "league": "NFL",
+   "franchise": "New York Jets",
+   "nickname": "Jets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Radar",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NFL_NEW_YORK_JETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    450,
+    672,
+    60
+   ],
+   "pitch": 0.645
+  },
+  {
+   "id": "NFL_PHILADELPHIA_EAGLES",
+   "league": "NFL",
+   "franchise": "Philadelphia Eagles",
+   "nickname": "Eagles",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Flight",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NFL_PHILADELPHIA_EAGLES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    448,
+    648,
+    60
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_PITTSBURGH_STEELERS",
+   "league": "NFL",
+   "franchise": "Pittsburgh Steelers",
+   "nickname": "Steelers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Forge",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NFL_PITTSBURGH_STEELERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    722,
+    140
+   ],
+   "pitch": 0.764
+  },
+  {
+   "id": "NFL_SAN_FRANCISCO_49ERS",
+   "league": "NFL",
+   "franchise": "San Francisco 49ers",
+   "nickname": "49ers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Rush",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NFL_SAN_FRANCISCO_49ERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    750,
+    100
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_SEATTLE_SEAHAWKS",
+   "league": "NFL",
+   "franchise": "Seattle Seahawks",
+   "nickname": "Seahawks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Sounder",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NFL_SEATTLE_SEAHAWKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "pitch": 0.763
+  },
+  {
+   "id": "NFL_TAMPA_BAY_BUCCANEERS",
+   "league": "NFL",
+   "franchise": "Tampa Bay Buccaneers",
+   "nickname": "Buccaneers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Cannon",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NFL_TAMPA_BAY_BUCCANEERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "pitch": 0.95
+  },
+  {
+   "id": "NFL_TENNESSEE_TITANS",
+   "league": "NFL",
+   "franchise": "Tennessee Titans",
+   "nickname": "Titans",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Striker",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NFL_TENNESSEE_TITANS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    385,
+    830,
+    130
+   ],
+   "pitch": 0.683
+  },
+  {
+   "id": "NFL_WASHINGTON_COMMANDERS",
+   "league": "NFL",
+   "franchise": "Washington Commanders",
+   "nickname": "Commanders",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Tactic",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NFL_WASHINGTON_COMMANDERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    385,
+    783,
+    80
+   ],
+   "pitch": 0.81
+  },
+  {
+   "id": "NHL_ANAHEIM_DUCKS",
+   "league": "NHL",
+   "franchise": "Anaheim Ducks",
+   "nickname": "Ducks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Tundra",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NHL_ANAHEIM_DUCKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    448,
+    680,
+    50
+   ],
+   "pitch": 0.717
+  },
+  {
+   "id": "NHL_BOSTON_BRUINS",
+   "league": "NHL",
+   "franchise": "Boston Bruins",
+   "nickname": "Bruins",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Kodiak",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NHL_BOSTON_BRUINS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    800,
+    140
+   ],
+   "pitch": 0.72
+  },
+  {
+   "id": "NHL_BUFFALO_SABRES",
+   "league": "NHL",
+   "franchise": "Buffalo Sabres",
+   "nickname": "Sabres",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Breaker",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NHL_BUFFALO_SABRES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    718,
+    120
+   ],
+   "pitch": 0.671
+  },
+  {
+   "id": "NHL_CALGARY_FLAMES",
+   "league": "NHL",
+   "franchise": "Calgary Flames",
+   "nickname": "Flames",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Stoke",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NHL_CALGARY_FLAMES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    410,
+    760,
+    110
+   ],
+   "pitch": 0.6
+  },
+  {
+   "id": "NHL_CAROLINA_HURRICANES",
+   "league": "NHL",
+   "franchise": "Carolina Hurricanes",
+   "nickname": "Hurricanes",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Taiga",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NHL_CAROLINA_HURRICANES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    395,
+    765,
+    90
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NHL_CHICAGO_BLACKHAWKS",
+   "league": "NHL",
+   "franchise": "Chicago Blackhawks",
+   "nickname": "Blackhawks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Marrow",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NHL_CHICAGO_BLACKHAWKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    385,
+    735,
+    100
+   ],
+   "pitch": 0.846
+  },
+  {
+   "id": "NHL_COLORADO_AVALANCHE",
+   "league": "NHL",
+   "franchise": "Colorado Avalanche",
+   "nickname": "Avalanche",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Ridge",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NHL_COLORADO_AVALANCHE.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    378,
+    773,
+    100
+   ],
+   "pitch": 0.857
+  },
+  {
+   "id": "NHL_COLUMBUS_BLUE_JACKETS",
+   "league": "NHL",
+   "franchise": "Columbus Blue Jackets",
+   "nickname": "Blue Jackets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Crest",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NHL_COLUMBUS_BLUE_JACKETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    452,
+    672,
+    60
+   ],
+   "pitch": 0.847
+  },
+  {
+   "id": "NHL_DALLAS_STARS",
+   "league": "NHL",
+   "franchise": "Dallas Stars",
+   "nickname": "Stars",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Steer",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NHL_DALLAS_STARS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    425,
+    830,
+    130
+   ],
+   "pitch": 0.84
+  },
+  {
+   "id": "NHL_DETROIT_RED_WINGS",
+   "league": "NHL",
+   "franchise": "Detroit Red Wings",
+   "nickname": "Red Wings",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Grind",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NHL_DETROIT_RED_WINGS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    698,
+    150
+   ],
+   "pitch": 0.764
+  },
+  {
+   "id": "NHL_EDMONTON_OILERS",
+   "league": "NHL",
+   "franchise": "Edmonton Oilers",
+   "nickname": "Oilers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Pack",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NHL_EDMONTON_OILERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    425,
+    752,
+    120
+   ],
+   "pitch": 0.897
+  },
+  {
+   "id": "NHL_FLORIDA_PANTHERS",
+   "league": "NHL",
+   "franchise": "Florida Panthers",
+   "nickname": "Panthers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Surge",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NHL_FLORIDA_PANTHERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "pitch": 0.621
+  },
+  {
+   "id": "NHL_LOS_ANGELES_KINGS",
+   "league": "NHL",
+   "franchise": "Los Angeles Kings",
+   "nickname": "Kings",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Shadow",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NHL_LOS_ANGELES_KINGS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    395,
+    732,
+    90
+   ],
+   "pitch": 0.8
+  },
+  {
+   "id": "NHL_MINNESOTA_WILD",
+   "league": "NHL",
+   "franchise": "Minnesota Wild",
+   "nickname": "Wild",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Boreal",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NHL_MINNESOTA_WILD.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    370,
+    722,
+    100
+   ],
+   "pitch": 0.6
+  },
+  {
+   "id": "NHL_MONTREAL_CANADIENS",
+   "league": "NHL",
+   "franchise": "Montreal Canadiens",
+   "nickname": "Canadiens",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Rover",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NHL_MONTREAL_CANADIENS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    365,
+    625,
+    110
+   ],
+   "pitch": 0.606
+  },
+  {
+   "id": "NHL_NASHVILLE_PREDATORS",
+   "league": "NHL",
+   "franchise": "Nashville Predators",
+   "nickname": "Predators",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Fang",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NHL_NASHVILLE_PREDATORS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    745,
+    120
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NHL_NEW_JERSEY_DEVILS",
+   "league": "NHL",
+   "franchise": "New Jersey Devils",
+   "nickname": "Devils",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Brine",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NHL_NEW_JERSEY_DEVILS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    815,
+    200
+   ],
+   "pitch": 0.732
+  },
+  {
+   "id": "NHL_NEW_YORK_ISLANDERS",
+   "league": "NHL",
+   "franchise": "New York Islanders",
+   "nickname": "Islanders",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Swell",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NHL_NEW_YORK_ISLANDERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    697,
+    60
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NHL_NEW_YORK_RANGERS",
+   "league": "NHL",
+   "franchise": "New York Rangers",
+   "nickname": "Rangers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Gale",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NHL_NEW_YORK_RANGERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    720,
+    70
+   ],
+   "pitch": 0.712
+  },
+  {
+   "id": "NHL_OTTAWA_SENATORS",
+   "league": "NHL",
+   "franchise": "Ottawa Senators",
+   "nickname": "Senators",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Cliff",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NHL_OTTAWA_SENATORS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    418,
+    800,
+    100
+   ],
+   "pitch": 0.94
+  },
+  {
+   "id": "NHL_PHILADELPHIA_FLYERS",
+   "league": "NHL",
+   "franchise": "Philadelphia Flyers",
+   "nickname": "Flyers",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Reach",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NHL_PHILADELPHIA_FLYERS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    395,
+    702,
+    140
+   ],
+   "pitch": 0.846
+  },
+  {
+   "id": "NHL_PITTSBURGH_PENGUINS",
+   "league": "NHL",
+   "franchise": "Pittsburgh Penguins",
+   "nickname": "Penguins",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Crag",
+   "voice": "am_puck",
+   "portrait": "brand/narrators/NHL_PITTSBURGH_PENGUINS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    385,
+    767,
+    90
+   ],
+   "pitch": 0.776
+  },
+  {
+   "id": "NHL_SAN_JOSE_SHARKS",
+   "league": "NHL",
+   "franchise": "San Jose Sharks",
+   "nickname": "Sharks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Ripper",
+   "voice": "am_fenrir",
+   "portrait": "brand/narrators/NHL_SAN_JOSE_SHARKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    380,
+    605,
+    220
+   ],
+   "pitch": 0.69
+  },
+  {
+   "id": "NHL_SEATTLE_KRAKEN",
+   "league": "NHL",
+   "franchise": "Seattle Kraken",
+   "nickname": "Kraken",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Icebreaker",
+   "voice": "bm_daniel",
+   "portrait": "brand/narrators/NHL_SEATTLE_KRAKEN.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    460,
+    605,
+    130
+   ],
+   "pitch": 0.672
+  },
+  {
+   "id": "NHL_ST_LOUIS_BLUES",
+   "league": "NHL",
+   "franchise": "St. Louis Blues",
+   "nickname": "Blues",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Coal",
+   "voice": "bm_george",
+   "portrait": "brand/narrators/NHL_ST_LOUIS_BLUES.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    740,
+    130
+   ],
+   "pitch": 0.631
+  },
+  {
+   "id": "NHL_TAMPA_BAY_LIGHTNING",
+   "league": "NHL",
+   "franchise": "Tampa Bay Lightning",
+   "nickname": "Lightning",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Reef",
+   "voice": "am_eric",
+   "portrait": "brand/narrators/NHL_TAMPA_BAY_LIGHTNING.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    625,
+    200
+   ],
+   "pitch": 0.671
+  },
+  {
+   "id": "NHL_TORONTO_MAPLE_LEAFS",
+   "league": "NHL",
+   "franchise": "Toronto Maple Leafs",
+   "nickname": "Maple Leafs",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Thaw",
+   "voice": "am_onyx",
+   "portrait": "brand/narrators/NHL_TORONTO_MAPLE_LEAFS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    806,
+    120
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NHL_UTAH_MAMMOTH",
+   "league": "NHL",
+   "franchise": "Utah Mammoth",
+   "nickname": "Mammoth",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Grizz",
+   "voice": "am_michael",
+   "portrait": "brand/narrators/NHL_UTAH_MAMMOTH.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    445,
+    770,
+    120
+   ],
+   "pitch": 0.813
+  },
+  {
+   "id": "NHL_VANCOUVER_CANUCKS",
+   "league": "NHL",
+   "franchise": "Vancouver Canucks",
+   "nickname": "Canucks",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Creek",
+   "voice": "am_echo",
+   "portrait": "brand/narrators/NHL_VANCOUVER_CANUCKS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    410,
+    690,
+    120
+   ],
+   "pitch": 0.8
+  },
+  {
+   "id": "NHL_VEGAS_GOLDEN_KNIGHTS",
+   "league": "NHL",
+   "franchise": "Vegas Golden Knights",
+   "nickname": "Golden Knights",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Glare",
+   "voice": "am_liam",
+   "portrait": "brand/narrators/NHL_VEGAS_GOLDEN_KNIGHTS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    425,
+    697,
+    60
+   ],
+   "pitch": 0.797
+  },
+  {
+   "id": "NHL_WASHINGTON_CAPITALS",
+   "league": "NHL",
+   "franchise": "Washington Capitals",
+   "nickname": "Capitals",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Prowler",
+   "voice": "bm_lewis",
+   "portrait": "brand/narrators/NHL_WASHINGTON_CAPITALS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    432,
+    733,
+    100
+   ],
+   "pitch": 0.95
+  },
+  {
+   "id": "NHL_WINNIPEG_JETS",
+   "league": "NHL",
+   "franchise": "Winnipeg Jets",
+   "nickname": "Jets",
+   "official_mascot": "Not consistently applicable / verify with team",
+   "rule": "Create original TheDesk interpretation; do not copy official logo or exact costume",
+   "alias": "Gust",
+   "voice": "am_adam",
+   "portrait": "brand/narrators/NHL_WINNIPEG_JETS.jpg",
+   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "mouth": [
+    370,
+    648,
+    60
+   ],
+   "pitch": 0.732
+  }
+ ],
+ "made_with": "autopilot/narr3d.py: Blender (bpy) renders of original designer-toy streetwear characters, team colors only, no logos"
+}
