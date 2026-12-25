@@ -467,16 +467,16 @@ async function mixDown({ video, voice, opt, cues, total, to, dir, env, vf }) { c
 
 /* ── Dec 25 · THE SHORT CUT, for Instagram. It refused both full videos today (57 seconds) with the two errors other developers get on
    anything past about 40 seconds (Meta's own forum), so every video also gets a cut under that (39 at most): the game, the read with whose it is
-   and their record, and the follow. The reason goes in when it fits, then the records, then who's out. Whole scenes only, so no
+   and their record, the why, and the follow. The teams' records and who's out go in only when there's room. Whole scenes only, so no
    sentence is ever cut; the music runs straight through. It costs no second drawing: the same frames, cut and mixed again. ── */
 export const SHORT = 39;
-export function shortPlan(P, cap = SHORT) { if (!P || !P.reads || P.reads.length !== 1 || P.total <= cap) return null; const fr = t => Math.round(t * FPS), seg = P.reads[0].segs.filter(s => s.k !== 'follow'), end = fr(P.at.close - 0.35);
-  const W = seg.map((s, i) => ({ k: s.k, a: i ? fr(s.t - 0.2) : 0, b: i + 1 < seg.length ? fr(seg[i + 1].t - 0.2) : end })), close = { k: 'follow', a: end, b: fr(P.total) }, must = W.filter(w => w.k === 'open' || w.k === 'what'); if (!must.some(w => w.k === 'what')) return null;
-  const len = l => l.reduce((x, w) => x + w.b - w.a, 0) / FPS, on = new Set([...must, close]); if (len([...on]) > cap) return null;
-  /* the why matters more than the title card: when it's a little too long, the cut opens on the game itself */
-  const why = W.find(x => x.k === 'why'), title = fr(P.reads[0].t - 0.2), first = W[0]; if (why && len([...on, why]) > cap && title > 0 && title < first.b && len([...on, why]) - title / FPS <= cap) first.a = title;
-  for (const k of ['why', 'tape', 'out']) { const w = W.find(x => x.k === k); if (w && len([...on, w]) <= cap) on.add(w); }
-  const cuts = [...W, close].filter(w => on.has(w)); return { cuts, len: +len(cuts).toFixed(3), at: t => { let o = 0; for (const w of cuts) { if (t * FPS >= w.a && t * FPS < w.b) return +((o + t * FPS - w.a) / FPS).toFixed(3); o += w.b - w.a; } return null; } }; }
+export function shortPlan(P, cap = SHORT) { if (!P || !P.reads || P.reads.length !== 1 || P.total <= cap) return null; const fr = t => Math.round(t * FPS), seg = P.reads[0].segs.filter(s => s.k !== 'follow'), end = fr(P.at.close - 0.35), title = fr(P.reads[0].t - 0.2);
+  const W = seg.map((s, i) => ({ k: s.k, a: i ? fr(s.t - 0.2) : 0, b: i + 1 < seg.length ? fr(seg[i + 1].t - 0.2) : end })), [open, what, why] = ['open', 'what', 'why'].map(k => W.find(w => w.k === k)), close = { k: 'follow', a: end, b: fr(P.total) }; if (!open || !what || W[0] !== open) return null;
+  const len = l => l.reduce((x, w) => x + w.b - w.a, 0) / FPS, card = title > 0 && title < open.b;
+  /* the why comes before the talk of where and when: the title card names the game, and the time and channel stay on screen all through */
+  const on = [[open, what, why], card && [{ ...open, a: title }, what, why], card && [{ ...open, k: 'title', b: title }, what, why], [open, what]].filter(l => l && l.every(Boolean)).map(l => [...l, close]).find(l => len(l) <= cap); if (!on) return null;
+  for (const k of ['tape', 'out']) { const w = W.find(x => x.k === k); if (w && len([...on, w]) <= cap) on.push(w); }
+  const cuts = on.sort((x, y) => x.a - y.a); return { cuts, len: +len(cuts).toFixed(3), at: t => { let o = 0; for (const w of cuts) { if (t * FPS >= w.a && t * FPS < w.b) return +((o + t * FPS - w.a) / FPS).toFixed(3); o += w.b - w.a; } return null; } }; }
 async function shortOf(P, { video, voice, opt, dir, env }) { const S = shortPlan(P); if (!S) return null; let vf = null;
   if (voice) { const { sr, x } = readWav(voice), y = new Float32Array(Math.ceil((S.len + 0.5) * sr)); let o = 0; for (const w of S.cuts) { const a = Math.round(w.a / FPS * sr), n = Math.round((w.b - w.a) / FPS * sr); y.set(x.subarray(a, Math.min(a + n, x.length)), o); o += n; } vf = path.join(dir, 'voice-short.wav'); writeWav(vf, y, sr); }
   const cues = cuesOf(P).map(c => ({ ...c, t: S.at(c.t) })).filter(c => c.t != null), to = path.join(dir, 'short.mp4');
