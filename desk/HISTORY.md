@@ -112,3 +112,15 @@ The longer history comments moved here word for word so app.js stays under its 4
    board; a League Pass sees its own leagues). A prop the Context check tagged shows the tag on Today's Best 3 props and on the prop
    board, sealed with the prop. Machine side: desk-shpub.js. Test shpub1222_test.mjs. ── */
 ```
+
+## v144 · Every score opens its Gamecast (Dec 24)
+
+```
+/* ── v144 · Dec 24, 7:54 PM, Chris: "make it where we can access the gamecast anywhere we can see a score on the public app….
+   (Basketball)". gcgo.js decides it once: scoreBit (LongShot legs, VIP lists, props, Cast picks, D$ tickets, runs), the Best 3 card's
+   score, the Sweat Board's lanes and hedge check, the Live box and the Live feed's scoring lines all open the game's Gamecast. The whole
+   leg takes the tap; a button, link or fold on the row keeps its own. No ESPN id: plain text. Tracked tickets now show each leg's score,
+   and a settled prop leg shows its game's score. Off a ticket, the ticket's other games lead the strip and its picks ride on the field.
+   Back says where it goes and lands on the same spot. The Gamecast's room (viewGc, gcPk, gcOthers, gcBack) moved out of app.js into
+   gcgo.js, which put app.js back under its budget. Test gcgo1224app_test.js. ── */
+```

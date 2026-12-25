@@ -13,6 +13,7 @@
 
 import { entitled } from './member.js?v=2';
 import { gl } from './gl.js?v=1';
+import { gcSpan } from './gcgo.js?v=1';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -118,7 +119,7 @@ function dialHtml(v, big) { const t = tone(v.chance), p = v.chance == null ? 0 :
     <circle cx="54" cy="54" r="${R}" class="swd-tr"/><circle cx="54" cy="54" r="${R}" class="swd-arc" stroke-dasharray="${C.toFixed(1)}" style="stroke-dashoffset:${from}" data-to="${to}" data-id="${esc(v.id)}"/></svg>
     <div class="swd-v"><b>${pctTxt(v.chance)}<i>%</i></b><small>CASH CHANCE</small>${mv ? `<em class="${mv > 0 ? 'up' : 'dn'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)} from ${Math.round(v.pre * 100)}</em>` : ''}</div></div>`; }
 function laneHtml(l) { const badge = { won: ['WON', 'won'], lost: ['LOST', 'lost'], push: ['PUSH', 'push'], live: ['LIVE', 'live'], pre: [l.when || 'PREGAME', 'pre'], own: ['YOU MARK IT', 'own'] }[l.st] || ['', 'pre'];
-  const gm = l.aw && l.hm ? (l.a != null && l.st !== 'pre' && l.st !== 'own' ? `<span class="sw-sc">${esc(l.aw)} <b>${l.a}</b> – <b>${l.h}</b> ${esc(l.hm)}</span>${l.st === 'live' && l.clock ? ` <span class="sw-clk">${esc(l.clock)}</span>` : l.final ? ' <span class="sw-fin">FINAL</span>' : ''}`
+  const gm = l.aw && l.hm ? (l.a != null && l.st !== 'pre' && l.st !== 'own' ? `${gcSpan(l.sp, { id: l.gid }, 'sw-sc', `${esc(l.aw)} <b>${l.a}</b> – <b>${l.h}</b> ${esc(l.hm)}`, l.pk)}${l.st === 'live' && l.clock ? ` <span class="sw-clk">${esc(l.clock)}</span>` : l.final ? ' <span class="sw-fin">FINAL</span>' : ''}`
     : `<span class="sw-sc">${esc(l.aw)} @ ${esc(l.hm)}</span>${l.late ? ' <span class="sw-late">should be under way, waiting on the score</span>' : ''}`) : l.st === 'own' ? '<span class="sw-sc">No game matched. Mark it on My tickets as it settles.</span>' : '';
   let bar = '';
   if (l.prog && fin(+l.prog.v) && fin(+l.prog.t) && +l.prog.t > 0) { const P = l.prog, under = P.d === 'under', fill = Math.max(0, Math.min(100, P.v / P.t * 100)), ok = under ? P.v <= P.t : P.v >= P.t;
@@ -144,7 +145,7 @@ function cardHtml(v, settled) { const rec = v.lost ? 'bust' : v.legs.length && v
 function hedgeHtml(v) { const H = v.hedge, I = H.info, l = H.leg, id = esc(v.id);
   const head = `<div class="sw-hwt"><span class="sw-tag">${H.live ? '<i></i>HEDGE CHECK · LAST LEG LIVE' : 'HEDGE CHECK · ONE LEG LEFT'}</span><span class="sw-hwn">${esc(v.name)}</span></div>
     <div class="sw-hwl"><span class="sw-sp sp-${esc(l.sp || 'x')}">${LAB[l.sp] || '·'}</span><b>${esc(l.pick)}${l.price != null ? ' ' + sgn(l.price) : ''}</b>
-      <span class="sw-now">${l.st === 'live' && l.a != null ? `${esc(l.aw)} ${l.a}–${l.h} ${esc(l.hm)}${l.clock ? ' · ' + esc(l.clock) : ''}` : l.when ? 'Starts ' + esc(l.when) : l.st === 'own' ? 'Not matched to a game' : 'Not started'}${H.q != null ? ` · <b>${pctTxt(H.q)}%</b> to hit` : ''}</span></div>`;
+      <span class="sw-now">${l.st === 'live' && l.a != null ? gcSpan(l.sp, { id: l.gid }, 'sw-ls', `${esc(l.aw)} ${l.a}–${l.h} ${esc(l.hm)}${l.clock ? ' · ' + esc(l.clock) : ''}`, l.pk) : l.when ? 'Starts ' + esc(l.when) : l.st === 'own' ? 'Not matched to a game' : 'Not started'}${H.q != null ? ` · <b>${pctTxt(H.q)}%</b> to hit` : ''}</span></div>`;
   if (!I) return `<section class="sw-hw${H.live ? ' hot' : ''}">${head}<div class="sw-hwno">Add the stake and odds when you track a ticket and the hedge math shows here.</div><div class="sw-hwf">TheDesk shows the math only. It places nothing.</div></section>`;
   const ev = rideEV(H.q, I.P, I.S), op = `${esc(H.oppLabel)} at ${sgn(I.opp)}`, u = v.unit;
   const opts = [I.lock > 0 ? `<div class="sw-opt lock"><small>LOCK PROFIT</small><b>+${money(I.lock, u)}</b><span>either way</span><em>Bet ${money(I.Heq, u)} on ${op}</em></div>` : '',
@@ -300,7 +301,7 @@ function decOfT(t) { if (t.odds && Math.abs(t.odds) >= 100) return { d: decOf(t.
 /* v135 · a game line's own live bar (gl.js): a total against its line, a spread or moneyline either side of the cover point */
 function legOf(A, x, res, show) { const o = legOf0(A, x, res, show); if (o.prog || !x.sp || !x.game || typeof A.liveOf !== 'function') return o;
   let G = null; try { G = gl({ ...x, st: res || (o.st === 'won' ? 'hit' : o.st === 'lost' ? 'miss' : o.st === 'push' ? 'push' : null) }, A.liveOf, A.ab); } catch (e) { } return G ? { ...o, gl: G } : o; }
-function legOf0(A, x, res, show) { const [aw, hm] = String(x.game || '').split('@'), p0 = impP(x.price), o = { sp: x.sp, aw: aw || '', hm: hm || '', pick: show || x.pick, price: x.price != null ? +x.price : null, p0 };
+function legOf0(A, x, res, show) { const [aw, hm] = String(x.game || '').split('@'), p0 = impP(x.price), o = { sp: x.sp, pk: x.pick, aw: aw || '', hm: hm || '', pick: show || x.pick, price: x.price != null ? +x.price : null, p0 };
   if (res) return { ...o, st: res === 'hit' ? 'won' : res === 'miss' ? 'lost' : 'push', ...scoreOf(A, x) };
   if (!x.sp || !x.game) return { ...o, st: 'own', aw: '', hm: '' };
   const lv = A.liveOf(x), prop = PSTAT.test(String(x.pick)) && /[A-Za-z]{2,}\s+[A-Za-z]/.test(String(x.pick)) && !/^(over|under)\s/i.test(String(x.pick).trim()), P = prop ? A.propNow(x) : null;
@@ -310,7 +311,7 @@ function legOf0(A, x, res, show) { const [aw, hm] = String(x.game || '').split('
   if (lv && lv.state === 'post') return { ...o, st: 'own', ...scoreOf(A, x), final: true };
   const s = Date.parse(x.start || ''); return { ...o, st: 'pre', start: x.start || '', when: fin(s) ? A.whenLabel(s) : '', late: fin(s) && s < Date.now() - 15 * 60e3 }; }
 function scoreOf(A, x) { const lv = x.sp && x.game ? A.liveOf(x) : null; if (!lv || !fin(+lv.a) || !fin(+lv.h) || lv.state === 'pre') return {};
-  return { a: +lv.a, h: +lv.h, clock: lv.state === 'in' ? lv.detail || '' : '', final: lv.state === 'post' }; }
+  return { gid: lv.id, a: +lv.a, h: +lv.h, clock: lv.state === 'in' ? lv.detail || '' : '', final: lv.state === 'post' }; }
 /* the other side of a one-leg-left hedge, priced from today's Slate when the line there is the one on the ticket */
 function oppOf(A, l, x) { const S = A.S, g = S.slate && (S.slate.days || []).flatMap(d => d.games || []).find(z => z.sp === x.sp && `${A.ab(z.sp, z.a.ab)}@${A.ab(z.sp, z.h.ab)}` === `${A.ab(x.sp, l.aw)}@${A.ab(x.sp, l.hm)}`);
   const n = g && g.ln, pk = String(x.pick || '').trim(); let m; if (!n) return {};

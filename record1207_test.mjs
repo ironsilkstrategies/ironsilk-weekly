@@ -82,7 +82,7 @@ for (const f of ['myTicketHtml', 'viewTix', 'tixListHtml', 'tixCard', 'tixItems'
 /* and a tracked ticket really draws: myTicketHtml run with its own helpers from app.js */
 { const lines = ['const esc =', 'const odds =', 'const LEAGUE =', 'const decAm ='].map(k => app.split('\n').find(l => l.startsWith(k)));
   let html = '', err = '';
-  try { const run = new Function('RC', 'legAuto', `const { tkDelHtml, tkDec } = RC;\n${lines.join('\n')}\n${bodyOf('tkState')}\n${bodyOf('myTicketHtml')}\nreturn t => myTicketHtml(t, { ids: [t.id, t.id + '2'] });`)(R, () => null);
+  try { const run = new Function('RC', 'legAuto', `const { tkDelHtml, tkDec } = RC; const tkScore = () => '';   /* v144 · the live score line has its own test (gcgo1224app) */\n${lines.join('\n')}\n${bodyOf('tkState')}\n${bodyOf('myTicketHtml')}\nreturn t => myTicketHtml(t, { ids: [t.id, t.id + '2'] });`)(R, () => null);
     html = run({ id: 'a', legs: [{ src: 'pick', sp: 'nba', game: 'GS@LAL', pick: 'GS ML', price: -185, res: 'push' }, { src: 'own', pick: 'Over 221.5', price: -110, res: 'push' }] }); } catch (e) { err = e.message; }
   T('a tracked ticket draws: all legs pushed reads ↺ Push, its odds show, and its copies delete together', /↺ Push/.test(html) && /\+\d/.test(html) && /Delete all 2/.test(html), err || html.slice(0, 300)); }
 T('app.js stays under its size budget', Buffer.byteLength(app) < 460000, Buffer.byteLength(app));

@@ -1952,7 +1952,7 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
    stadium light in both teams' colors, the scoreboard over a field seen from the stands (field3d.js), the live games across the top */
 .gc3-strip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.gc3-strip::-webkit-scrollbar{display:none}
 .gc3-g{flex:0 0 auto;appearance:none;border:1px solid rgba(243,238,223,.16);background:rgba(0,0,0,.32);color:var(--cream-2);font:700 13px/1 var(--text);padding:9px 12px;border-radius:999px;display:flex;align-items:center;gap:6px;cursor:pointer;font-variant-numeric:tabular-nums}
-.gc3-g b{color:var(--cream);font-weight:800}.gc3-g span{font-size:11.5px;color:var(--cream-3);padding:0 4px}.gc3-g.live span{color:#ff8f80}.gc3-g.on{background:rgba(242,208,103,.16);border-color:var(--foil);color:var(--cream)}
+.gc3-g.tk::before{content:"🎟";font-size:12px}.gc3-g b{color:var(--cream);font-weight:800}.gc3-g span{font-size:11.5px;color:var(--cream-3);padding:0 4px}.gc3-g.live span{color:#ff8f80}.gc3-g.on{background:rgba(242,208,103,.16);border-color:var(--foil);color:var(--cream)}
 .gc3-scene{position:relative;margin:0 -16px;padding:14px 12px 12px;border-radius:0;overflow:hidden;isolation:isolate;
   background:radial-gradient(70% 90% at 0% 0%,color-mix(in srgb,var(--ca) 55%,transparent),transparent 70%),radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ch) 55%,transparent),transparent 70%),linear-gradient(180deg,#0b1f15,#04120b 75%)}
 .gc3-scene::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px);pointer-events:none}
@@ -2079,3 +2079,12 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
 .pc-three .t3.hi{border-color:rgba(255,215,94,.55);background:linear-gradient(90deg,rgba(255,215,94,.14),rgba(255,215,94,.02))}.pc-three .t3.hi b{color:#ffe08a}
 .pc-three .t3.hi.up{border-color:rgba(52,211,153,.65);box-shadow:0 0 12px rgba(52,211,153,.35)}.pc-three .t3.hi.up b{color:#6ee7b7}
 .pc-three .t3.hi.dn b{color:#fca5a5}
+/* v144 · every score opens its Gamecast (gcgo.js): the score wears the 📺, the whole leg takes the tap. cursor:pointer isn't only looks:
+   an iPhone sends no tap to a plain row without it. */
+.gcgo{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
+.gcgo::after{content:" 📺";font-size:.92em;white-space:nowrap}
+.gcgo:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
+.gcgo:active{opacity:.6}
+.fl:has(.gcgo),.leg:has(.gcgo),.sw-lane:has(.gcgo),.sw-hwl:has(.gcgo),.wf-score:has(.gcgo){cursor:pointer;-webkit-tap-highlight-color:rgba(242,208,103,.22)}
+.fl:has(.gcgo):active,.leg:has(.gcgo):active{background:rgba(196,147,42,.12)}
+.leg:has(.sg-gc) .gcgo::after{content:none}
