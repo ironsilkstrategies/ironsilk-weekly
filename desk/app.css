@@ -1529,6 +1529,10 @@ html.calm .hello,html.calm .hello::after,html.calm .ipill,html.calm .intro.howsh
    ran it past the card's edge, in pale pink on pink; it's a plain full-width button now, dark on the cream card, red while live */
 .game>.g-gc{display:flex;grid-template-columns:none;width:calc(100% - 24px);margin:2px 12px 12px;padding:10px 12px;text-align:center;border:0;background:#1b2a21;color:var(--foil)}
 .game>.g-gc.live{background:#B3261E;color:#fff}
+/* v93 · the 3D button on every game card (gcgo.js g3Btn): the gold tile says 3D; before the start it opens the predictions, then the gamecast */
+.g3b{flex:none;font:900 12px/1 var(--display);font-style:normal;letter-spacing:.02em;padding:4px 6px 3px;border-radius:5px;color:#1a1405;background:linear-gradient(160deg,#fbe9a6,#d9a937 60%,#b9862a);box-shadow:1.5px 1.5px 0 #6d4d12;transform:skewY(-3deg)}
+.game>.g-gc.g3p{background:linear-gradient(180deg,#14402a,#0d2a1c)}
+.wl-g .g3b{font-size:9.5px;padding:3px 4px 2px;border-radius:4px;display:inline-block;margin:0 4px 0 1px}
 /* a prop card is cream: its stamps in ink that reads on it (pale green / peach before) */
 .pcard .pstamp.w{color:#16734A}.pcard .pstamp.l{color:#B3261E}.pcard .pstamp.p{color:#5b6a60}.pcard .pstamp.live{color:#B3261E;background:#fff4f2}
 /* "Best value" was cream on gold (the plan's own span rule won) */

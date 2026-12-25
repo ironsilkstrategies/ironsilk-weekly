@@ -169,6 +169,18 @@ function spots(rows) { const top = rows.slice().sort((a, b) => b.min - a.min).sl
   const take = k => free[k] && free[k].length ? free[k].shift() : null, rest = [];
   top.forEach(r => { const k = /C/.test(r.pos) ? 'C' : /F/.test(r.pos) ? 'F' : /G/.test(r.pos) ? 'G' : ''; const s = k && take(k); if (s) out.push([r, s]); else rest.push(r); });
   rest.forEach(r => { const s = take('G') || take('F') || take('C') || take('F') || take('G'); if (s) out.push([r, s]); }); return out; }
+/* the five most-used players on each team, on its own half, with the points this character gives them: feet along the floor (u) and from
+   the far sideline (v), so any drawing of the court can stand them (the 3D room puts them on the home team's own floor, pre3d.js) */
+export const pbxPins = (box, ta, th) => [['a', false, ta], ['h', true, th]].flatMap(([k, home, t]) => spots(box[k].rows).map(([r, [u, v]]) => ({ u: home ? 94 - u : u, v, t: last(r.n).toUpperCase(), n: r.pts, c: t.color }))).sort((p, q) => p.v - q.v);
+/* how wide a label in capitals draws, in ems (Libre Franklin 800): WEMBANYAMA is far wider than VASSELL, so a count of letters let long
+   names run out of their pill */
+const EM = { A: .72, B: .69, C: .7, D: .73, E: .62, F: .59, G: .75, H: .76, I: .34, J: .58, K: .73, L: .57, M: .89, N: .76, O: .78, P: .67, Q: .78, R: .7, S: .66, T: .64, U: .73, V: .7, W: 1.03, X: .71, Y: .69, Z: .64, ' ': .26, "'": .26, '’': .26, '-': .36, '.': .28 };
+export const pbxW = t => [...String(t)].reduce((n, c) => n + (EM[c] || .63), 0);
+/* the pins' pills, laid out so none covers another: q = [{ t, x, y (its middle), sc, fs }], far ones first; each comes back with its left
+   edge, width and height, moved up over any pill it would touch */
+export function pbxPills(q, W) { const put = []; return q.map(p => { const w = pbxW(p.t) * p.fs + 9 * p.sc, h = 12.6 * p.sc, x0 = Math.max(2, Math.min(W - w - 2, p.x - w / 2)); let y0 = p.y - h / 2;
+  for (let i = 0; i < 6; i++) { const o = put.find(r => x0 < r.x0 + r.w + 1 && r.x0 < x0 + w + 1 && y0 < r.y0 + r.h + .6 && r.y0 < y0 + h + .6); if (!o) break; y0 = o.y0 - h - 1; }
+  const r = { ...p, x0, y0, w, h }; put.push(r); return r; }); }
 export function pbxCourt(box, ta, th, uid) {
   const A = esc(ta.ab), H = esc(th.ab), ca = ta.color, ch = th.color, id = 'pc' + uid;
   const floor = path([pj(0, 0), pj(94, 0), pj(94, 50), pj(0, 50)], true), apron = path([pj(-5, -4), pj(99, -4), pj(99, 55), pj(-5, 55)], true);
@@ -190,11 +202,11 @@ export function pbxCourt(box, ta, th, uid) {
   const pins = []; [['a', false], ['h', true]].forEach(([k, home]) => spots(box[k].rows).forEach(([r, [u, v]]) => { const uu = home ? 94 - u : u;
     const [x, y] = pj(uu, v), [, yt] = pj(uu, v, 7.5), sc = 0.78 + 0.32 * (v / 50); pins.push({ v, x, y, yt, sc, r, c: home ? ch : ca }); }));
   pins.sort((p, q) => p.v - q.v);
-  const pinSvg = pins.map(p => { const lab = `${last(p.r.n).toUpperCase()} ${p.r.pts}`, w = (lab.length * 5.1 + 10) * p.sc, h = 12 * p.sc;
-    return `<g class="pc-pin"><ellipse cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${(5 * p.sc).toFixed(1)}" ry="${(1.8 * p.sc).toFixed(1)}" fill="${p.c}" opacity=".9"/>
-      <path class="pc-stem" d="M${p.x.toFixed(1)},${p.y.toFixed(1)}L${p.x.toFixed(1)},${(p.yt + h / 2).toFixed(1)}"/>
-      <rect x="${(p.x - w / 2).toFixed(1)}" y="${(p.yt - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" fill="${p.c}"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.yt + 3 * p.sc).toFixed(1)}" style="font-size:${(8.4 * p.sc).toFixed(1)}px">${esc(lab)}</text></g>`; }).join('');
+  const pinSvg = pbxPills([...pins].reverse().map(p => ({ ...p, y1: p.y, t: `${last(p.r.n).toUpperCase()} ${p.r.pts}`, y: p.yt, fs: 8.4 * p.sc })), CW).reverse().map(p => {
+    return `<g class="pc-pin"><ellipse cx="${p.x.toFixed(1)}" cy="${p.y1.toFixed(1)}" rx="${(5 * p.sc).toFixed(1)}" ry="${(1.8 * p.sc).toFixed(1)}" fill="${p.c}" opacity=".9"/>
+      <path class="pc-stem" d="M${p.x.toFixed(1)},${p.y1.toFixed(1)}L${p.x.toFixed(1)},${(p.y0 + p.h).toFixed(1)}"/>
+      <rect x="${p.x0.toFixed(1)}" y="${p.y0.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h / 2).toFixed(1)}" fill="${p.c}"/>
+      <text x="${(p.x0 + p.w / 2).toFixed(1)}" y="${(p.y0 + p.h / 2 + 3 * p.sc).toFixed(1)}" style="font-size:${p.fs.toFixed(1)}px">${esc(p.t)}</text></g>`; }).join('');
   return `<svg class="pc-svg" viewBox="0 0 ${CW} ${CH}" role="img" aria-label="Court view: each team's five most-used players with the points this character gives them">
     <defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9793f"/><stop offset="1" stop-color="#e0a565"/></linearGradient>
     <radialGradient id="${id}g" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
@@ -203,7 +215,8 @@ export function pbxCourt(box, ta, th, uid) {
     <text class="pc-mid" x="${cl[0].toFixed(1)}" y="${(cl[1] + 3).toFixed(1)}">THEDESK</text>${pinSvg}</svg>`;
 }
 
-/* ── the whole thing: o = {sp, id, a:{ab, nick}, h:{ab, nick}, base, chars:[{v, name, color, sc:[a, h]}], props:{voice: [prop…]}} ── */
+/* ── the whole thing: o = {sp, id, a:{ab, nick}, h:{ab, nick}, base, chars:[{v, name, color, sc:[a, h]}], props:{voice: [prop…]}, court} ──
+   court(pins): another drawing of the floor in place of this file's own (the 3D room's home floor) */
 export function pbxHtml(o) {
   if (!o || !o.base || !(o.chars || []).length) return '';
   const sp = o.sp || o.base.sp, uid = String(o.id || 'x').replace(/\W/g, '').slice(0, 24) || 'x';
@@ -213,7 +226,7 @@ export function pbxHtml(o) {
   const inputs = chars.map((c, i) => `<input type="radio" class="pbx-i pbx-i${i}" name="pbx-${uid}" id="pbx-${uid}-${i}" data-v="${esc(c.v)}"${i === on ? ' checked' : ''}>`).join('');
   const tabs = chars.map((c, i) => `<label for="pbx-${uid}-${i}" class="pbx-l pbx-l${i}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${esc(String(c.name || c.v).replace(/^The /, ''))} <b>${+c.sc[0]}–${+c.sc[1]}</b></label>`).join('');
   const sim = chars.find(c => c.v === 'Sim'), base = o.base.dog || !sim || +sim.sc[0] === +sim.sc[1] ? o.base : { ...o.base, dog: +sim.sc[0] < +sim.sc[1] ? 'a' : 'h' };
-  const panels = chars.map((c, i) => { const box = pbxBuild(base, c.sc, c.v, o.cast); const backs = pbxBacks(box, (o.props || {})[c.v]); return `<div class="pbx-p pbx-p${i}">${panel(sp, box, c, ta, th, backs, uid + i)}</div>`; }).join('');
+  const panels = chars.map((c, i) => { const box = pbxBuild(base, c.sc, c.v, o.cast); const backs = pbxBacks(box, (o.props || {})[c.v]); return `<div class="pbx-p pbx-p${i}">${panel(sp, box, c, ta, th, backs, uid + i, o.court)}</div>`; }).join('');
   return `<div class="pbx" style="--ca:${ta.color};--ch:${th.color}">${inputs}<div class="pbx-tabs" role="tablist" aria-label="Whose box score">${tabs}</div><div class="pbx-ps">${panels}</div></div>`;
 }
 /* the public app's section in an open game: every character with a final score on it, the ones with props on this game first.
@@ -228,7 +241,7 @@ export function pbxSection(g, b, cast, propsAll) {
     return h ? `<div class="g-sec"><h4>Every character’s box score</h4><p class="g-note">Tap a character to see the box its final score makes: each player’s minutes and stat line, who’s out, and its props on those players, ✓ when its own box clears the line.</p>${h}</div>` : '';
   } catch (e) { return ''; }
 }
-function panel(sp, box, c, ta, th, backs, uid) {
+function panel(sp, box, c, ta, th, backs, uid, court) {
   const [a, h] = box.sc, win = a === h ? '' : a > h ? ta.ab : th.ab, by = Math.abs(a - h);
   const bug = `<div class="pbx-bug"><div class="pbx-sd"><span class="pbx-mk" style="--tc:${ta.color}">${esc(ta.ab)}</span><em>${a}</em></div>
     <div class="pbx-mid"><small>${esc(c.name || c.v)} calls it</small><b>${win ? `${esc(win)} by ${by}` : 'Dead even'}</b><span>Total ${a + h}</span></div>
@@ -244,7 +257,7 @@ function panel(sp, box, c, ta, th, backs, uid) {
   const nb = [...backs.values()].reduce((a, L) => a + L.length, 0), ok = [...backs.values()].reduce((a, L) => a + L.filter(x => x.ok).length, 0);
   const who = nmC;
   const sum = nb ? `<div class="pbx-sum${ok === nb ? ' all' : ''}">${ok === nb ? `<b>All ${nb}</b> of ${who}'s props on this game clear` : `<b>${ok} of ${nb}</b> of ${who}'s props on this game clear`} in its own box.</div>` : '';
-  return `${bug}${how}<div class="pbx-court">${pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
+  return `${bug}${how}<div class="pbx-court">${court ? court(pbxPins(box, ta, th)) : pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
     <p class="pbx-ft">Each line is the player's numbers a minute, as this character reads them, times the minutes this score gives him, and the points add up to ${a}–${h}. A box score changes no pick.</p>`;
 }
 function team(S, t, backs) {
@@ -306,4 +319,4 @@ ${Array.from({ length: 24 }, (_, i) => `.pbx-i${i}:checked~.pbx-ps .pbx-p${i}{di
 const PICK = new Map(), PICKV = new Map();
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', e => { const t = e.target; if (t && t.classList && t.classList.contains('pbx-i')) { const m = String(t.className).match(/pbx-i(\d+)/); if (m) { PICK.set(t.name, +m[1]); PICKV.set(t.name, t.dataset.v); } } }, true);
 /* the page gets the styles once */
-if (typeof document !== 'undefined' && !document.getElementById('pbx-css')) { const st = document.createElement('style'); st.id = 'pbx-css'; st.textContent = PBX_CSS; (document.head || document.documentElement).appendChild(st); }
+if (typeof document !== 'undefined' && document.getElementById && !document.getElementById('pbx-css')) { const st = document.createElement('style'); st.id = 'pbx-css'; st.textContent = PBX_CSS; (document.head || document.documentElement).appendChild(st); }

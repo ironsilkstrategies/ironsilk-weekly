@@ -3663,7 +3663,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261225b',DESK_VER='3.5.114';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261225c',DESK_VER='3.5.115';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -22503,19 +22503,19 @@ function cpropFavTag(c){if(!CPF_C||Date.now()-CPF_C.ts>60e3){const R={};(get(CPR
    game summary feed, refreshed every 15 seconds while it's open. */
 let GC={sp:null,id:null,game:null,d:null,j:null,ts:0,T:null,tab:'plays'};
 function gcEventId(sp,game,d){let e=null;try{e=mgEventFor(sp,game,d,true)||mgEventFor(sp,String(game).split('@').reverse().join('@'),d,true);}catch(err){}if(e&&e.espnId)return e.espnId;
-  try{const g=(sportGames(sp)||[]).find(z=>(z.away.abbr+'@'+z.home.abbr)===game);if(g)return g.espnId||g.id;}catch(err){}
+  try{const g=(sportGames(sp)||[]).find(z=>(z.away.abbr+'@'+z.home.abbr)===game);if(g&&(g.espnId||(sp!=='nhl'&&sp!=='mlb')))return g.espnId||g.id;}catch(err){}   /* v3.5.115 · hockey's and baseball's own ids aren't ESPN's */
   try{const r=fbpEventId({sport:sp,game,gameDate:d},d);if(r&&r.id)return r.id;}catch(err){}return null;}
 async function openGamecast(sp,game,d,id){d=d||today();id=id||gcEventId(sp,game,d);
   GC={...GC,sp,game,d,id,j:null,tab:GC.tab||'plays'};
   let ov=document.getElementById('gcSheet');if(!ov){ov=document.createElement('div');ov.id='gcSheet';ov.style.cssText='position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
     ov.onclick=ev=>{if(ev.target===ov)closeGamecast();};document.body.appendChild(ov);}
-  const x3=!!(id&&GC3_SP[sp]);GC.x3=false;try{if(GC3M)GC3M.unmount();}catch(e){}
-  ov.innerHTML=`<div id="gcIn" style="background:var(--panel,#12151c);width:min(100vw,640px);height:94vh;height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:12px 12px calc(26px + env(safe-area-inset-bottom));border:1px solid var(--rule);box-sizing:border-box">${x3?'<div id="gcTop"></div><div id="gc3Host" class="gcx"></div><div id="gcBody">':''}<div class="empty">${id?'Loading the gamecast…':'No ESPN game found for '+txtEsc(game)+' on '+txtEsc(d)+' yet.'}</div>${x3?'</div>':''}</div>`;
-  document.body.style.overflow='hidden';clearInterval(GC.T);GC.sig=null;GC.touchAt=0;if(!id)return;if(x3)gc3Mount();
+  const x3=!!((id||typeof g3mPred==='function')&&(GC3_SP[sp]||(typeof g3mOn==='function'&&g3mOn(sp,game,d))));GC.x3=false;try{if(GC3M)GC3M.unmount();}catch(e){}
+  ov.innerHTML=`<div id="gcIn" style="background:var(--panel,#12151c);width:min(100vw,640px);height:94vh;height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:12px 12px calc(26px + env(safe-area-inset-bottom));border:1px solid var(--rule);box-sizing:border-box">${x3?'<div id="gcTop"></div><div id="gc3Host" class="gcx"></div><div id="gcBody">':''}<div class="empty">${id||x3?'Loading the gamecast…':'No ESPN game found for '+txtEsc(game)+' on '+txtEsc(d)+' yet.'}</div>${x3?'</div>':''}</div>`;
+  document.body.style.overflow='hidden';clearInterval(GC.T);GC.sig=null;GC.touchAt=0;if(!id&&!x3)return;if(x3)gc3Mount();
   /* v2.33 · on a phone the 15-second refresh never fights your finger: it waits while you're touching or scrolling */
   const inn=document.getElementById('gcIn');if(inn){['touchstart','touchmove','scroll','wheel'].forEach(ev=>inn.addEventListener(ev,()=>{GC.touchAt=Date.now();},{passive:true}));
     inn.addEventListener('touchend',()=>{GC.touchAt=Date.now();if(GC.pend){setTimeout(()=>{if(Date.now()-GC.touchAt>=650&&GC.pend)gcPaint();},700);}},{passive:true});}
-  await gcLoad();GC.T=setInterval(()=>{if(!document.hidden)gcLoad();},15000);}
+  if(id)await gc3Run();}
 function closeGamecast(){clearInterval(GC.T);GC.T=null;try{if(GC3M)GC3M.unmount();}catch(e){}GC.x3=false;const ov=document.getElementById('gcSheet');if(ov)ov.remove();if(!document.getElementById('tkSheet'))document.body.style.overflow='';}
 async function gcLoad(){if(!GC.id||!FBP_ESPN[GC.sp])return;const want=GC.id;try{const r=await fetch(FBP_ESPN[GC.sp]+'/summary?event='+GC.id);const j=await r.json();if(GC.id!==want)return;GC.j=j;GC.ts=Date.now();
     try{const box=GC.sp==='nhl'?fbpParseHockey(j):GC.sp==='mlb'?fbpParseBaseball(j):(GC.sp==='nba'||GC.sp==='ncaab')?fbpParseBasketball(j):fbpParseBox(j);FBP_MEM[GC.id]={ts:Date.now(),box};}catch(e){}}catch(e){}
@@ -22539,14 +22539,16 @@ function gc3Picks(sp,game,d){const out=[],seen={};const k=x=>{try{return mgKey(s
   try{(get(LS.locked,[])||[]).forEach(t=>(t.legs||[]).forEach(l=>{if((l.sport||'mlb')!==sp)return;const g2=k(l.game);if((g2!==want&&g2!==rev)||legDay(l,t.date)!==d)return;const p=String(l.pick||'').trim();if(!p||seen[p])return;seen[p]=1;out.push({pick:p,by:[]});}));}catch(e){}
   return out;}
 /* the league's other games today, to hop between from the strip over the scene */
-function gc3Others(sp,d){const out=[];try{Object.entries(MG_LIVE[sp]||{}).forEach(([g,evs])=>(evs||[]).forEach(e=>{if(e&&e.date===d&&e.espnId)out.push({id:String(e.espnId),g,state:e.state,detail:e.detail||'',a:e.a,h:e.h});}));}catch(e){}return out;}
-async function gc3Mount(){const host=document.getElementById('gc3Host');if(!host||!GC.id||!GC3_SP[GC.sp])return;const me=GC.id;gc3Css();
+function gc3Others(sp,d){const out=[];try{Object.entries(MG_LIVE[sp]||{}).forEach(([g,evs])=>(evs||[]).forEach(e=>{if(e&&e.date===d&&e.espnId)out.push({id:String(e.espnId),g,state:e.state,detail:e.detail||'',a:e.a,h:e.h,t:Date.parse(e.start||'')||0});}));}catch(e){}return out;}
+async function gc3Mount(){const pr=typeof g3mPred==='function',host=document.getElementById('gc3Host');if(!host||!(GC.id||pr)||!(GC3_SP[GC.sp]||pr))return;const me=GC.id,sp=GC.sp,game=GC.game,d=GC.d,here=()=>GC.sp===sp&&GC.game===game&&GC.d===d&&document.getElementById('gc3Host');gc3Css();
   /* a page script's import() is read from the script's own folder (min/), so the address is the page's */
-  try{GC3M=GC3M||await import(new URL('desk/gamecast.js?v=4',location.href).href);}catch(e){GC3M=null;return;}
-  const h2=document.getElementById('gc3Host');if(!h2||GC.id!==me)return;
-  try{GC3M.mount(h2,{sp:GC.sp,id:GC.id,embed:true,back:closeGamecast,picks:()=>gc3Picks(GC.sp,GC.game,GC.d),others:()=>gc3Others(GC.sp,GC.d),
+  try{GC3M=GC3M||await import(new URL('desk/gamecast.js?v=8',location.href).href);}catch(e){GC3M=null;const b=document.getElementById('gcBody');if(!me&&b&&here())b.innerHTML=`<div class="empty">No ESPN game found for ${txtEsc(game)} on ${txtEsc(d)} yet.</div>`;return;}
+  const h2=here();if(!h2||GC.id!==me)return;
+  /* v3.5.115 · Dec 25, Chris: "Add the 3D button": the same sheet opens before a game starts, on the characters' predictions (desk-3d.js), and finds ESPN's id itself */
+  try{GC3M.mount(h2,{sp,id:me||'',embed:true,back:closeGamecast,pred:pr?()=>g3mPred(sp,game,d):null,idOf:async()=>{if(!pr)return'';const id=GC.id||await g3mId(sp,game,d);if(id&&!GC.id&&here()){GC.id=id;gc3Run();}return id;},picks:()=>gc3Picks(GC.sp,GC.game,GC.d),others:()=>gc3Others(GC.sp,GC.d),
     swap:id=>{const o=gc3Others(GC.sp,GC.d).find(x=>x.id===String(id));openGamecast(GC.sp,o?o.g:GC.game,GC.d,String(id));}});}catch(e){return;}
   GC.x3=true;gcPaintNow();}
+async function gc3Run(){clearInterval(GC.T);await gcLoad();clearInterval(GC.T);if(document.getElementById('gcSheet'))GC.T=setInterval(()=>{if(!document.hidden)gcLoad();},15000);}
 /* ── pieces ── */
 function gcTeams(j){const c=(((j||{}).header||{}).competitions||[])[0]||{};const cs=c.competitors||[];const T={};
   cs.forEach(x=>{const t=x.team||{};T[x.homeAway]={id:String(t.id||''),abbr:t.abbreviation||'',name:t.displayName||t.name||'',color:t.color?('#'+String(t.color).replace('#','')):null,logo:t.logo||((t.logos||[])[0]||{}).href||'',score:x.score!=null?x.score:'',record:((x.record||[])[0]||{}).summary||'',poss:!!x.possession};});

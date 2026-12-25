@@ -70,7 +70,9 @@ function pbxBoardAdd(B){try{if(!B||!Array.isArray(B.games))return B;const memo={
   catch(e){console.warn('box base',e);}return B;}
 /* ---------- the machine's Proj. Box: every character's own box, drawn by desk/pbox.js ---------- */
 let PBX_MOD=null;
-async function pbxMod(){if(!PBX_MOD)PBX_MOD=import('./desk/pbox.js?v=2').catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
+/* v3.5.115 · Dec 25: a page script's import() is read from the script's own folder, so './desk/…' asked for min/desk/pbox.js, which isn't
+   there: the characters' boxes never drew here and the tab fell back to the old one box. The address is the page's now. */
+async function pbxMod(){if(!PBX_MOD)PBX_MOD=import(new URL('desk/pbox.js?v=2',location.href).href).catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
 /* each character's final score on this game today (d4.scorecalls), the Sim's projection first */
 function pbxCalls(sp,g,s){const key=g.away.abbr+'@'+g.home.abbr,d=g.__date||(typeof today==='function'?today():'');const out=[];
   try{Object.values(roGet(SCORECALL_KEY,{},30e3)||{}).forEach(x=>{if(!x||x.sp!==sp||x.game!==key||String(x.date).slice(0,10)!==d)return;if(typeof shownV==='function'&&!shownV(x.voice))return;

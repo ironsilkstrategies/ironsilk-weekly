@@ -54,5 +54,5 @@ T('a character with no read says so in its box', /Lab doesn’t read players yet
    phone throws away, so they drew at full size and ran together. */
 T('no font shorthand with inherit (the jammed headers)', !/font:[^;}]*inherit/.test(M.PBX_CSS || fs.readFileSync('desk/pbox.js', 'utf8')));
 T('the headers are small, tight and can\'t spill', /\.pbx-hd i\{[^}]*font-size:9\.5px[^}]*letter-spacing:\.02em[^}]*white-space:nowrap[^}]*overflow:hidden/.test(fs.readFileSync('desk/pbox.js', 'utf8')));
-T('the machine loads pbox v2', /import\('\.\/desk\/pbox\.js\?v=2'\)/.test(fs.readFileSync('desk-pbox.js', 'utf8')) && fs.readFileSync('min/desk-pbox.js', 'utf8') === fs.readFileSync('desk-pbox.js', 'utf8'));
+T('the machine loads pbox v2', /import\(new URL\('desk\/pbox\.js\?v=2',location\.href\)\.href\)/.test(fs.readFileSync('desk-pbox.js', 'utf8')) && fs.readFileSync('min/desk-pbox.js', 'utf8') === fs.readFileSync('desk-pbox.js', 'utf8'));
 console.log(`\n${pass}/${pass + fail} pass`); if (fail) process.exit(1);
