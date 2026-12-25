@@ -490,7 +490,8 @@ export async function runOnce(state, today, deps) { const T = deps?.tg || tg; le
   /* v2.31 · the public side: unlocks 30 min before each game, results, the public recap */
   for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.worker === false || p.feedOnly || quiet(p) || d < shift(today, -2)) continue;   /* v3.5.51 · a card-only day posts nothing here */
     if (p.pub) try { acted += await runPublic(p, deps); } catch (e) { log('public side', e.message || e); }
-    try { acted += await runSpotlights(state, p, today, deps); } catch (e) { log('spotlights', e.message || e); } state.posts[d] = p; }
+    try { acted += await runSpotlights(state, p, today, deps); } catch (e) { log('spotlights', e.message || e); }
+    try { acted += await runBreakdowns(p, today, deps); } catch (e) { log('breakdowns', e.message || e); } state.posts[d] = p; }   /* Dec 25 */
   /* cashed tickets — also for days already recapped (the last 4), each announced once */
   for (const d of Object.keys(state.posts || {}).sort()) { const p = state.posts[d]; if (!p || p.worker === false || !p.chat || quiet(p) || d < shift(today, -4)) continue; p.sent = p.sent || {};
     for (const g of cashedParlays(p)) { const key = 'cash|' + g.sig; if (p.sent[key]) continue;
@@ -707,6 +708,20 @@ let SHELF = null;
 async function readsShelf(deps) { if (deps) return deps.reads || null; if (/^(off|no|false|0)$/i.test(String(env.READS || '').trim())) return null;
   if (SHELF && Date.now() - SHELF.at < 4 * 60e3) return SHELF; const ix = await Cl.readJSON(REPO, GH, 'reads/index.json').catch(() => null);
   SHELF = { at: Date.now(), by: Object.fromEntries(((ix && ix.items) || []).filter(x => x && x.key && x.path).map(x => [x.key, x])) }; return SHELF; }
+/* ── Dec 25 · THE BREAKDOWNS: a big game's narrated breakdown, posted at its own time of day (gameread.mjs writes it, reads-run.mjs makes
+   it and sets postAt; there is no pick in it). Same places as a Best 3 read: the free channel and lounge, Facebook, Instagram, Threads
+   and the Facebook and Instagram Stories. One a pass, after every unlock, never within ten minutes of an unlock still to come, never once its
+   game is 15 minutes off, and never for a game that has since become a Best 3 (its own read covers it). BIG_GAMES=on turns it on. ── */
+export const bigOn = v => /^(on|yes|true|1)$/i.test(String(v || '').trim());
+export async function runBreakdowns(p, today, deps) { if (!bigOn(deps?.big ?? env.BIG_GAMES) || !p || p.d !== today) return 0; const T = deps?.tg || tg, now = deps?.now || Date.now(), dests = [p.bc && p.bc.pub, p.bc && p.bc.pubLounge].filter(Boolean); if (!dests.length && !Soc.anyOn(deps)) return 0;
+  p.sent = p.sent || {}; const shelf = await readsShelf(deps), L = Object.values((shelf && shelf.by) || {}).filter(x => x.kind === 'game' && x.d === today && !p.sent[x.key] && x.postAt && now >= x.postAt).sort((a, b) => a.postAt - b.postAt); if (!L.length) return 0;
+  const legs = (p.pub && p.pub.legs) || []; if (legs.some(l => l.unlockAt && l.unlockAt > now && l.unlockAt - now < 10 * 60e3 && !p.sent['unlock|' + l.k])) return 0;
+  for (const it of L) { const st = Date.parse(it.start || ''); if (!isFinite(st) || now > st - 15 * 60e3) { p.sent[it.key] = 'late'; continue; } if (legs.some(l => l.kind === 'Best 3' && l.sp === it.sp && l.game === it.game)) { p.sent[it.key] = 'best3'; continue; }
+    const txt = [`🎙 <b>THE BREAKDOWN — ${esc(it.pick)}</b>`, `${EM[it.sp] || ''} ${it.holiday ? esc(it.holiday) + ' · ' : ''}${tStr(it.start)}${(it.tv || []).length ? ' · ' + esc(it.tv.slice(0, 2).join(', ')) : ''}`, `Told by ${esc(it.narrator || 'the desk')}: how they walk in, who's out, and where it swings.`, '', '<i>No pick in this one. The desk\'s calls open 30 minutes before the game.</i>'].join('\n');
+    const card = { kicker: 'The breakdown · ' + ((p.pub && p.pub.day) || DAYFMT(p.d)), title: it.pick, sub: tStr(it.start) + ((it.tv || []).length ? ' · ' + it.tv.slice(0, 2).join(', ') : ''), rows: [{ label: 'Who\'s in, who\'s out', meta: 'and where it swings' }] };
+    const img = await readsImg(card, it, deps); if (!img) continue; const res = await sendPublic(dests, T, deps, txt, card, 'breakdown', img, { story: true }); if (!res) return 0;
+    p.sent[it.key] = 1; log('breakdown out ·', it.game); try { await (deps?.readsNote || ((k, r) => Cl.noteStatus(REPO, GH, k, r)))(it.key, { tg: dests.length ? true : 'skip', ...(LAST_MIRROR || {}) }); } catch (e) { log('breakdowns: status note', e.message || e); } return 1; }
+  return 0; }
 /* the unlock card's picture (Telegram's caption photo and every outlet's fallback) carrying the read as its video */
 async function readsImg(card, it, deps) { if (deps) return deps.readsImg ? deps.readsImg(card, it) : null; let mp4 = null; try { mp4 = await Cl.readBytes(REPO, GH, it.path); } catch (e) { mp4 = null; }
   if (!mp4 || mp4.length < 50e3) { log('reads: the video for', it.game, 'couldn\'t be read'); return null; }

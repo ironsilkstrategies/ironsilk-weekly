@@ -78,4 +78,7 @@ jobs:
           READS: ${{ vars.READS }}
           READS_SPEED: ${{ vars.READS_SPEED }}
           READS_PER_RUN: ${{ vars.READS_PER_RUN }}
+          BIG_GAMES: ${{ vars.BIG_GAMES || 'off' }}      # Dec 25 · the big-game breakdowns (gameread.mjs): 'on' makes them, anything else doesn't
+          BIG_MAX: ${{ vars.BIG_MAX }}                   # how many a day (8 when unset; a holiday goes to 12)
+          BIG_COLLEGE: ${{ vars.BIG_COLLEGE }}           # 'on' adds college games
           READS_LOGOS: ${{ vars.READS_LOGOS || 'on' }}   # Dec 25 · team logos on the courts: on (cleared, Chris's "Put logos live" 10:46 PM CT); set the repo variable READS_LOGOS=off to stop

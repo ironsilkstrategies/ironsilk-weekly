@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 const env = process.env;
 export const BRANCH = () => env.CLIPS_BRANCH || 'clips';
-export const KEEP = 16;
+export const KEEP = 24;   /* Dec 25: 16 → 24, the big-game breakdowns wait here too */
 const log = (...a) => console.log('[clips]', ...a);
 export const fileKey = (d, k) => `${d}-${createHash('sha1').update(String(k)).digest('hex').slice(0, 12)}`;
 const api = (repo, p) => `https://api.github.com/repos/${repo}/${p}`;
