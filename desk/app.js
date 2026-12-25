@@ -178,7 +178,7 @@ async function scores(sps, ymd) {
         { const lk = `${sp}|${ab(sp, A.team && A.team.abbreviation)}@${ab(sp, H.team && H.team.abbreviation)}`, prev = S.live[lk];
         /* v45 · several days load at once (an old LongShot's legs): each day keeps its own copy, and the shared key only ever moves FORWARD in time —
            a finished game from an earlier day must never stand in for tonight's (POR@MIN graded at 0-2 in the 1st, Nov 17) */
-        const row = { a: num(A), h: num(H), state: st.state === 'post' || st.completed ? 'post' : st.state === 'in' ? 'in' : 'pre', detail: st.shortDetail || st.detail || '', ymd, id: ev.id || c.id || null, period: +((c.status || ev.status || {}).period) || 0, clock: (c.status || ev.status || {}).clock != null ? +((c.status || ev.status || {}).clock) : null };
+        const row = { a: num(A), h: num(H), state: st.state === 'post' || st.completed ? 'post' : st.state === 'in' ? 'in' : 'pre', detail: st.shortDetail || st.detail || '', ymd, id: ev.id || c.id || null, period: +((c.status || ev.status || {}).period) || 0, clock: (c.status || ev.status || {}).clock != null ? +((c.status || ev.status || {}).clock) : null, t: Date.parse(ev.date) || 0, n: [A, H].map(z => (z.team || {}).shortDisplayName || '') };
         S.liveD[lk + '#' + ymd] = row; if (!prev || !prev.ymd || prev.ymd <= ymd) S.live[lk] = row; }
       }
       S.liveAt = Date.now(); liveRepaint(); /* each league paints as soon as it lands */
@@ -207,10 +207,7 @@ function withGame(p) { if (!p || p.game || !p.team || !p.sp) return p; const t =
   const k = K.find(k => S.live[k].ymd === td) || K.find(k => S.live[k].state !== 'post');
   return k ? { ...p, game: k.slice(p.sp.length + 1) } : p; }
 const castPicks = () => ((S.feed && S.feed.characters) || []).flatMap(c => (c.picks || []).filter(p => p && p.sp && !p.hidden && p.hit == null && !p.push));
-/* v67 · Nov 24, 7:34 PM, Chris: "Trying to put a price on the box". Every score refresh repainted the whole tab (every 30 s during
-   games, and again as each league's scores landed), the slip's stake box with it: the box being typed in was swapped for a fresh one
-   mid-number, the keyboard dropped and the number went back. A repaint the page makes on its own now waits while a box on the page has
-   the keyboard and runs the moment the box lets go. (Taps and tab changes still repaint at once.) */
+/* v67 · a repaint waits while a box has the keyboard (HISTORY.md) */
 const typing = () => { const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return false; const t = a.tagName;
   return t === 'TEXTAREA' || t === 'SELECT' || !!a.isContentEditable || (t === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|file|color|image)$/i.test(a.type || '')); };
 /* v109–v120 · Dec 5–6, Chris (iPhone): the Today reads jumped. A redraw of its own (scores, feed, live box) waits out a finger, keeps
@@ -895,9 +892,7 @@ const pickOkB = (b, p, F, heavy) => pickOk(p, F, heavy) && fcPass(pickFc(b, p), 
    their picks inside that scope." The characters' own calls, filtered by how sure each one is (the % it shows), by who is ranked
    #1 in that kind of bet (👑, it has the say), and down to one #1's category; any of these turns the rows to the characters' calls. */
 const CONF = [[0, 'Any confidence'], [55, '55%+'], [60, '60%+'], [65, '65%+'], [70, '70%+'], [80, '80%+']];
-/* v66 · Nov 24, Chris: "Can we add a filter that's 'confidence' where it shows the highest confidence picks… the top 10%". 🎯 Top 10%:
-   the most confident tenth of the characters' calls on the sheet as it's filtered (day, league, start time, bet type, character, #1s,
-   Forecast), cut at the % the tenth reaches; calls tied at that % come with it. */
+/* v66 · 🎯 Top 10% (HISTORY.md) */
 const TOP_CF = 'top10';
 /* v70 · Nov 25, Chris: "a filter for only characters with winning + units on a bet". 💰 Winning & up: a winning record AND up units
    in that kind of bet (its badge's record, 12+ graded); a half call by its own half record */
@@ -969,10 +964,7 @@ function whoOnHtml(b) {
     const sides = Object.keys(by).sort((x, y) => by[y].length - by[x].length), tot = C.length;
     const top = C.find(c => c.r && c.r.say === 'top'), low = C.find(c => c.r && c.r.say === 'worst');
     const say = [top ? `👑 <b>${esc(castOf(top.v).name)}</b> has the say, on ${esc(bigOf(b.sp, b.game, top.pick))}${top.r.lab ? ` <button type="button" class="scope" data-act="bfscope" data-lab="${esc(top.r.lab)}">All its ${esc(top.r.lab)} picks →</button>` : ''}` : '', low ? `🧊 <b>${esc(castOf(low.v).name)}</b> shouldn’t, on ${esc(bigOf(b.sp, b.game, low.pick))}` : ''].filter(Boolean).join(' · ');
-    /* v62 · Nov 23, Chris: "the characters reasoning is quoted inside their pick box along with their predicted final exact score" —
-       its exact final, then its own reasons in its own voice (only the reasons the desk gave it; no reason, no quote).
-       v68 · Nov 24, "a way more vast vocabulary": the game's own numbers ride on the board once a game (fx) and every character can
-       draw on them in its own words, with its own book on these teams in its note. */
+    /* v62 · the read and exact score in the pick box (HISTORY.md) */
     let qi = 0;
     const row = c => { const k = castOf(c.v), mk = c.hit === true ? '<b class="hitw">✓</b> ' : c.hit === false ? '<b class="hitl">✗</b> ' : '';
       const q = c.q || b.fx ? voiceOf(c.v, { sp: b.sp, game: b.game, pick: c.pick, price: c.price, note: c.q || '', gf: b.fx || '' }, qi++) : '';
@@ -1109,9 +1101,7 @@ function lnText(L, g) { if (!L) return ''; let s = '';
   else if (fin(L.mlH) && fin(L.mlA)) s = `${esc(L.mlH < L.mlA ? g.h.ab : g.a.ab)} ${esc(odds(Math.min(L.mlH, L.mlA)))}`;
   else if (fin(L.mlH) || fin(L.mlA)) { const home = fin(L.mlH), p = home ? L.mlH : L.mlA; s = `${esc(home ? g.h.ab : g.a.ab)} ${esc(odds(p))}`; }
   return s + (L.tot != null ? `<small>O/U ${L.tot}</small>` : ''); }
-/* v65 · Nov 24, Chris ("Something is off", next to Kent State–Wyoming and EMU–Kennesaw State hoops lines): the 6 PM KENT @ EMU row was
-   tonight's MAC football game, but a row sorted by time never said which sport it was, and both schools also played basketball that
-   night. In the time view every row carries its sport under the clock. */
+/* v65 · the sport under the clock (HISTORY.md) */
 const SP_TAG = { nfl: '🏈 NFL', ncaaf: '🏈 CFB', nba: '🏀 NBA', ncaab: '🏀 CBB', nhl: '🏒 NHL', mlb: '⚾ MLB' };
 function gameHtml(g, i) {
   const L = liveOf({ sp: g.sp, game: `${g.a.ab}@${g.h.ab}` }), open = S.openGame === g.k, on = openPickOn(g), b = g.b, F = S.bf, heavy = (boardOf() || {}).heavy || -500;
@@ -1140,12 +1130,18 @@ function gameHtml(g, i) {
     <div class="g-teams">${side(g.a, live ? L.a : null)}${side(g.h, live ? L.h : null)}${on ? `<span><span class="star">On today’s card: ${esc(readPick(on).big)} ${esc(odds(on.price))}</span></span>` : ''}</div>${ln}</button>${b && !open ? `<div class="g-bp" data-act="game" data-k="${esc(g.k)}">${callsMode(F) ? callRowsHtml(b, F) : boardPicksHtml(b, rowF(F), heavy, false)}${halfRowHtml(b, F)}</div>` : ''}${L && L.id && L.state !== 'pre' ? `<button type="button" class="g-gc${L.state === 'in' ? ' live' : ''}" data-go="gc=${esc(g.sp)}:${esc(L.id)}">📺 Gamecast${L.state === 'in' ? ' · live' : ' · every play'}</button>` : ''}${open ? '' : ddRow(g)}${more}</div>`;
 }
 /* the rows with no filter on show the strongest colored picks (unanimous, supreme, strong); any strength, bet type or Forecast filter shows what passes it */
-/* v64 · Nov 23, Chris: "I also think the pick bars should be visible before a game expands". Every colored pick shows on its game's row
-   (the filters still narrow them); the row used to show only unanimous, supreme and strong until the game was opened. */
+/* v64 · every colored pick on its row (HISTORY.md) */
 const rowF = F => F;
+/* v149 · Dec 25, Chris: finished games "just disappear after they are over". The Slate's two sides: Live & next (the sheet) and Finals
+   (review.js, loaded on its first tap; HISTORY.md) */
+let RVM = null; const rvOn = () => S.tab === 'slate' && S.slMode === 'fin';
+const rvSw = () => { const t = '#' + deskDay().replace(/-/g, ''), n = Object.keys(S.liveD).filter(k => k.endsWith(t) && S.liveD[k].state === 'post').length, b = (m, l) => `<button type="button" data-act="slmode" data-v="${m}" aria-pressed="${(S.slMode || '') === m}">${l}</button>`;
+  return `<div class="rv-sw" role="group" aria-label="The Slate">${b('', '🕒 Live &amp; next')}${b('fin', '🏁 Finals' + (n ? ` <b>${n}</b>` : ''))}</div>`; };
+function viewFinals(el) { if (RVM) return RVM.view(el, { ...CAPI(), S, CFG, ab, teamName, ORDER, ESPN, TIER, unitsWon, deskDay, weekday, boardOf, lnFromBoard, scores, getJSON, whenFree, foot: footHtml, me: () => AC.me, on: rvOn }, rvSw());
+  el.innerHTML = `<h1 class="title">Finals</h1>${rvSw()}<div class="shimmer"></div>`; import('./review.js?v=1').then(m => { RVM = m; if (rvOn()) render(); }, () => { S.slMode = ''; render(); toast('The finals need a connection: try again in a moment'); }); }
 function viewSlate() {
-  const el = $('#v-slate'), SL = S.slate;
-  if (!SL) { el.innerHTML = `<h1 class="title">The sheet</h1>${S.slateErr ? '<div class="paper blank"><b>The sheet isn’t in yet</b><p>Lines and rankings refresh every hour. Check back in a bit.</p></div>' : '<div class="shimmer"></div>'}${footHtml()}`; return; }
+  const el = $('#v-slate'), SL = S.slate; if (S.slMode === 'fin') return viewFinals(el);
+  if (!SL) { el.innerHTML = `<h1 class="title">The sheet</h1>${rvSw()}${S.slateErr ? '<div class="paper blank"><b>The sheet isn’t in yet</b><p>Lines and rankings refresh every hour. Check back in a bit.</p></div>' : '<div class="shimmer"></div>'}${footHtml()}`; return; }
   const today = deskDay(), days = SL.days.filter(d => d.d >= today); const list = days.length ? days : SL.days;
   if (S.slateDay >= list.length) S.slateDay = 0;
   const D = list[S.slateDay], label = d => (d === today ? 'Today' : d === deskDay(Date.now() + 864e5) ? 'Tomorrow' : shortDay(d));
@@ -1163,17 +1159,16 @@ function viewSlate() {
     for (const [k, b] of M) { if (used.has(k) || b.day !== D.d) continue; const L = LITE.get(k); if (L) { all.push({ ...L, a: { ...L.a, nick: L.a.nick || teamName(b.sp, L.a.ab) }, h: { ...L.h, nick: L.h.nick || teamName(b.sp, L.h.ab) }, b }); continue; }
       const [a, h] = String(b.game).split('@'), tm = x => ({ ab: x, nick: teamName(b.sp, x), w: 0, l: 0 });
       all.push({ sp: b.sp, k: 'b|' + k, t: ms(b.start), a: tm(a), h: tm(h), b }); }
-    for (const g of all) g.over = overOf(g.sp, `${g.a.ab}@${g.h.ab}`, g.t, g.b && g.b.st);
     for (const sp of ORDER) if (!sps.includes(sp) && all.some(g => g.sp === sp)) sps.push(sp);
     sps.sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
   }
+  for (const g of all) g.over = overOf(g.sp, `${g.a.ab}@${g.h.ab}`, g.t, g.b && g.b.st);
   const bOn = !!(B && all.some(g => g.b));
   const inSp = all.filter(g => S.slateSp === 'all' || g.sp === S.slateSp);
   if (bOn) bfFix(B, inSp, BF);
   S.cfCut = bOn && BF.cf === TOP_CF ? cfCutOf(inSp.filter(g => okWin(g, BF.win)), BF) : null;
   const cm = bOn && callsMode(BF);
-  const okG = g => { if (!bOn) return true;
-    if (!okWin(g, BF.win)) return false;
+  const okG = g => { if (!okWin(g, BF.win)) return false; if (!bOn) return true;
     if (cm) return callsOf(g.b, BF).length > 0;
     if (BF.tier !== 'all' || BF.bt !== 'all' || BF.fc !== 'all') return !!(g.b && g.b.picks.some(p => pickOkB(g.b, p, BF, heavy)));
     return true; };
@@ -1187,10 +1182,10 @@ function viewSlate() {
     S.slTime = true; body = [...T.values()].map(gs => slotHead(gs) + gs.map(gameHtml).join('')).join(''); S.slTime = false; }
   else body = sps.filter(sp => S.slateSp === 'all' || sp === S.slateSp).map(sp => { const gs = games.filter(g => g.sp === sp); return gs.length ? `<div class="lg">${esc(LEAGUE[sp])}, ${gs.length} game${gs.length === 1 ? '' : 's'}</div>${gs.map(gameHtml).join('')}` : ''; }).join('');
   /* v147 · an empty sheet says why (HISTORY.md) */
-  if (bOn && !body) { const nx = list[S.slateDay + 1], nxN = nx ? nx.games.filter(g => !g.lite).length : 0;
+  if (!body && inSp.length + bOn) { const nx = list[S.slateDay + 1], nxN = nx ? nx.games.filter(g => !g.lite).length : 0;
     const nxBtn = nxN ? `<button type="button" class="btn line" data-act="slateday" data-i="${S.slateDay + 1}">${esc(label(nx.d))}’s sheet · ${nxN} game${nxN === 1 ? '' : 's'}</button>` : '';
     body = !inSp.length ? `<div class="blank"><b>No games on this sheet</b>${nxBtn ? `<div class="row">${nxBtn}</div>` : ''}</div>`
-      : BF.win === 'up' && !bfPills(BF).length ? `<div class="blank"><b>${label(D.d) === 'Today' ? 'Every game today has started' : 'Every game on this sheet has started'}</b><p>Their picks stay on each game and grade as the finals come in.</p><div class="row"><button type="button" class="btn line" data-act="bf" data-k="win" data-v="all">See every game</button>${nxBtn}</div></div>`
+      : BF.win === 'up' && !bfPills(BF).length ? `<div class="blank"><b>${label(D.d) === 'Today' ? 'Every game today has started' : 'Every game on this sheet has started'}</b><p>Their picks stay on each game and grade as the finals come in.</p><div class="row"><button type="button" class="btn foil" data-act="slmode" data-v="fin">🏁 See the finals</button><button type="button" class="btn line" data-act="bf" data-k="win" data-v="all">See every game</button>${nxBtn}</div></div>`
       : `<div class="blank"><b>No games match these filters</b><p><button type="button" class="btn line" data-act="bfreset">Show everything</button></p></div>`; }
   const stale = Date.now() - SL.ts > 6 * 36e5;
   /* rankings */
@@ -1201,7 +1196,7 @@ function viewSlate() {
     <div class="paper">${shown.map(x => `<div class="rank"><span class="n">${x.rk}</span><span class="t">${esc(x.name || x.ab)}<small>${x.w}-${x.l}${x.st ? `, ${x.st[0] === 'W' ? 'won' : 'lost'} ${esc(x.st.slice(1))} straight` : ''}</small></span><span>${pips(x.l5)}</span><span class="r">${x.rt > 0 ? '+' : x.rt < 0 ? '−' : ''}${Math.abs(x.rt).toFixed(1)}</span></div>`).join('')}
       ${RK.length > 10 ? `<button type="button" class="more-btn" data-act="rankall">${S.rankAll ? 'Show the top 10' : `Show all ${RK.length}`}</button>` : ''}</div>` : '';
   const FBH = bOn ? filterBarHtml(B, inSp, BF) : '', BFP = bOn ? bfPills(BF) : [];
-  el.innerHTML = `<h1 class="title">${esc(label(D.d) === 'Today' ? weekday(D.d) + '’s sheet' : label(D.d) === 'Tomorrow' ? 'Tomorrow’s sheet' : shortDay(D.d))}</h1>
+  el.innerHTML = `<h1 class="title">${esc(label(D.d) === 'Today' ? weekday(D.d) + '’s sheet' : label(D.d) === 'Tomorrow' ? 'Tomorrow’s sheet' : shortDay(D.d))}</h1>${rvSw()}
     <p class="lede">${bOn ? 'Every game by start time, with the desk’s colored picks. Tap a game to see which characters are with it, which are against it, and who has earned a say.' : 'Every game on the board with its line, the market’s odds and where each team sits in TheDesk Power Rankings. Tap a game for the details.'}</p>
     ${bOn && games.some(g => g.t > Date.now() + 5 * 60e3 && g.ln) ? qpDoor('Not sure what to play? The desk builds a D$ ticket from tonight’s games in one tap.') : ''}
     <div class="cols"><div><div class="seg" role="group" aria-label="Day and league">${list.map((d, i) => `<button type="button" data-act="slateday" data-i="${i}" aria-pressed="${i === S.slateDay}">${esc(label(d.d))}</button>`).join('')}
@@ -1848,10 +1843,7 @@ function stepSheet() { const c = chal(SX.cid); if (!c) return ''; const cps = ch
 function stepPaint() { const n = $('#cxSheet'); if (!n) return; const c0 = n.querySelector('.csheet'), y = c0 ? c0.scrollTop : 0, same = n.dataset.sx === SX.cid + '|' + SX.i + '|' + SX.rid;
   n.innerHTML = SX.i >= 0 ? stepSheet() : CX.open ? chalSheet(CX.open) : ''; n.dataset.sx = SX.cid + '|' + SX.i + '|' + SX.rid; const c2 = n.querySelector('.csheet'); if (c2 && same) { c2.classList.add('still'); c2.scrollTop = y; }
   document.body.classList.toggle('sheet-on', !!n.innerHTML.trim()); }
-/* ── v64 · Nov 23, 11:26 PM, Chris: "if you can activate the ghost runs where you can run the challenge side by side with the top character
-   in the particular lane the challenge focuses on". 👻 Race a ghost: the character with the most units in the run's lane (its rule and
-   sport) runs the same challenge from the same start on the same route, a ticket a day from its own most confident calls in the lane
-   (the desk publishes those tickets as ghost.json). Side by side on the run card, and a ghost on the road map. ── */
+/* v64 · ghost runs (HISTORY.md) */
 const GH = { data: null, at: 0, busy: false, err: '' };
 const ghOn = rid => { try { return localStorage.getItem('tdp.ghost.' + rid) === '1'; } catch (e) { return false; } };
 const ghSet = (rid, v) => { try { if (v) localStorage.setItem('tdp.ghost.' + rid, '1'); else localStorage.removeItem('tdp.ghost.' + rid); } catch (e) { } };
@@ -2452,7 +2444,7 @@ function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = 
   if (pill) { if (!cur || !bar.offsetParent) { pill.style.opacity = '0'; return; } const B = bar.getBoundingClientRect(), C = cur.getBoundingClientRect();
     pill.style.opacity = '1'; pill.style.width = C.width + 'px'; pill.style.transform = `translateX(${(C.left - B.left).toFixed(1)}px)`; requestAnimationFrame(() => pill.classList.add('ready')); } }
 addEventListener('resize', () => dockPaint());
-let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=7').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
+let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=8').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
 const RMAPI = { S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
 function roomsOpen(f) { roomsLoad().then(m => m.open(f), () => toast('Rooms need a connection: try again in a moment')); }
 function roomsClose() { if (!ROOMS.open) return; ROOMS.open = false; ROOMS.edit = false; const n = $('#roomsLayer'); if (n) n.innerHTML = ''; dockPaint(); fsSettle(); try { const r = $('.tabs .rooms-btn'); r && r.offsetParent && r.focus({ preventScroll: true }); } catch (e) { } }
@@ -2619,6 +2611,7 @@ function goNow(tab, push) {
   if (typeof tab === 'string' && tab.startsWith('lg=')) { const lid = String(tab.slice(3)).replace(/[^a-z0-9]/gi, '').slice(0, 24); tab = 'leagues'; if (lid) { LGX.open = lid; LGX.focus = lid; } }
   /* v78 · #gc=<sport>:<ESPN game id> opens the Gamecast; Back (the button, the phone's back gesture) returns to where it was opened */
   if (typeof tab === 'string' && tab.startsWith('gc=')) { const [sp, id] = tab.slice(3).split(':'); if (sp && /^\d+$/.test(id || '')) S.gc = { sp, id }; tab = 'gc'; }
+  if (tab === 'finals') { S.slMode = 'fin'; tab = 'slate'; if (RVM) RVM.home(); }
   if (!TABS.includes(tab) || (tab === 'u' && !S.profile) || (tab === 'gc' && !S.gc)) tab = 'today';
   const back = gcMove(tab, push); if (S.tab === 'live' && tab !== 'live' && WIRE) WIRE.unmount(); if (S.tab === 'sweat' && tab !== 'sweat' && SWM) SWM.stop();
   S.tab = tab;
@@ -2657,7 +2650,7 @@ document.addEventListener('click', async e => {
     else if (S.dock.length >= 4) { toast('Your dock holds 4: tap one to take it off first'); return; } else S.dock.push(k);
     store.set('dock', S.dock); dockPaint(); roomsLoad().then(m => m.repaint(), () => { }); return; }
   if (act === 'jumpcast') { S.castPick = a.dataset.v || ''; store.set('castpick', S.castPick); go('cast', true); return; }
-  if (act === 'jumpgame') { S.slateDay = 0; S.slateSp = 'all'; S.openGame = a.dataset.v; go('slate', true); setTimeout(() => { const n = document.querySelector(`#v-slate [data-act="game"][data-k="${CSS.escape(a.dataset.v)}"]`); if (n) n.scrollIntoView({ block: 'center' }); }, 420); return; }
+  if (act === 'jumpgame') { S.slMode = ''; S.slateDay = 0; S.slateSp = 'all'; S.openGame = a.dataset.v; go('slate', true); setTimeout(() => { const n = document.querySelector(`#v-slate [data-act="game"][data-k="${CSS.escape(a.dataset.v)}"]`); if (n) n.scrollIntoView({ block: 'center' }); }, 420); return; }
   if (act === 'qpjump') { roomsClose(); const q = document.createElement('button'); q.type = 'button'; q.hidden = true; q.dataset.act = 'qpopen'; q.dataset.ctx = 'wal'; document.body.appendChild(q); q.click(); q.remove(); return; }
   if (act === 'cc' || act === 'ccwidget') { roomsClose(); fxLoad().then(m => m.openCC && m.openCC(act === 'ccwidget' ? 'widget' : ''), () => toast('Settings need a connection: try again in a moment')); return; }
   if (doorAct(act, a, e)) return;
@@ -2670,6 +2663,7 @@ document.addEventListener('click', async e => {
   else if (act === 'share') share();
   else if (act === 'retry') { S.feedErr = false; render(); loadFeed(); }
   else if (act === 'game') { S.openGame = S.openGame === a.dataset.k ? '' : a.dataset.k; render(); }
+  else if (act === 'slmode') { S.slMode = a.dataset.v; S.openGame = ''; if (RVM) RVM.home(); render(); window.scrollTo(0, 0); }
   else if (act === 'slateday') { S.slateDay = +a.dataset.i; S.openGame = ''; render(); slateLive(); }
   else if (act === 'slatesp') { S.slateSp = a.dataset.sp; render(); }
   else if (act === 'tail') { tailCopy(a.dataset.id); }
@@ -2834,8 +2828,8 @@ document.addEventListener('click', async e => {
     const f = $('#v-slate .fs-bar'); if (f) f.scrollIntoView({ block: 'start' }); }
   else if (act === 'bfreset') { S.bf = { ...BF0, view: S.bf.view || 'time' }; store.set('bf', S.bf); render(); }
   else if (act === 'fav') { favToggle(a.dataset.v, a.dataset.k); render(); }
-  else if (act === 'favgo') { S.bf = { ...S.bf, tier: 'all', fav: 'on' }; store.set('bf', S.bf); S.openGame = ''; go('slate', true); }
-  else if (act === 'gobf') { S.bf = { ...S.bf, ...BF0, tier: a.dataset.tier || 'all', view: 'time' }; store.set('bf', S.bf); S.slateDay = 0; go('slate', true); }
+  else if (act === 'favgo') { S.bf = { ...S.bf, tier: 'all', fav: 'on' }; store.set('bf', S.bf); S.openGame = ''; S.slMode = ''; go('slate', true); }
+  else if (act === 'gobf') { S.bf = { ...S.bf, ...BF0, tier: a.dataset.tier || 'all', view: 'time' }; store.set('bf', S.bf); S.slateDay = 0; S.slMode = ''; go('slate', true); }
   else if (act === 'ranksp') { S.rankSp = a.dataset.sp; S.rankAll = false; render(); }
   else if (act === 'rankall') { S.rankAll = !S.rankAll; render(); }
   else if (act.startsWith('cotd')) cotdAct(act, S.feed, CAPI()); else if (act.startsWith('bank')) bankLoad().then(m => m.act(act, a, S.feed, CAPI()), () => toast('Check your connection')); else if (act === 'vipkey') vipLoad().then(m => m.act(act, a, CAPI()), () => toast('Check your connection'));

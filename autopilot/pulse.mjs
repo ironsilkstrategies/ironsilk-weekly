@@ -48,9 +48,16 @@ export async function bankSend(full, deps, env) { const code = deps && 'pushCode
 /* v3.5.50 · THE MEMBERS' CARD (chat/card-lib.mjs): the page members get, from the full page the phone handed over (memberView in the worker:
    its open-beta form, nothing sealed, nothing more), to the chat worker, which gives each signed-in member their plan's part. Signed like the
    pulse; never to the site. Sent when it changes. */
-let LASTK = '';
+let LASTK = '', HELD = null;
 export async function cardSend(M, sig, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code || !M || !M.today || !M.today.d) return 0;
   if (LASTK === sig) return 0; const keep = ['today', 'parlay', 'vip', 'characters', 'board', 'founder', 'props', 'bloodlines', 'surgical', 'draft'], card = {}; for (const k of keep) if (M[k] != null) card[k] = M[k];
   const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/card/put', F = (deps && deps.fetch) || fetch;
   try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body: JSON.stringify({ sig, card }) });
-    if (r.ok) { LASTK = sig; return 1; } console.log('[autopilot] members card: HTTP', r.status); } catch (e) { console.log('[autopilot] members card:', String((e && e.message) || e).slice(0, 60)); } return 0; }
+    if (r.ok) { LASTK = sig; try { const j = await r.json(); HELD = Array.isArray(j && j.days) ? j.days : null; } catch (e) { HELD = null; } return 1; } console.log('[autopilot] members card: HTTP', r.status); } catch (e) { console.log('[autopilot] members card:', String((e && e.message) || e).slice(0, 60)); } return 0; }
+/* Dec 25 · the app's Finals: the server keeps each finished day's board as the next card lands. The day before today, when it isn't among
+   the days the server said it holds (its first day, or a card that never reached it), goes over once from the card this worker still has. */
+export async function pastSend(full, d, deps, env) { const B = full && full.board, code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim();
+  if (!code || !HELD || !B || !Array.isArray(B.games) || !B.games.length || !(B.d < d) || HELD.includes(B.d)) return 0;
+  const url = String((env && env.PUSH_URL) || 'https://thedesk-chat.ironsilkstrategies.workers.dev').replace(/\/$/, '') + '/acct/card/put', F = (deps && deps.fetch) || fetch;
+  try { const r = await F(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-push-key': pushKey(code), 'user-agent': 'thedesk-autopilot' }, body: JSON.stringify({ past: { until: d, board: B } }) });
+    if (r.ok) { HELD.push(B.d); return 1; } console.log('[autopilot] yesterday’s calls: HTTP', r.status); } catch (e) { console.log('[autopilot] yesterday’s calls:', String((e && e.message) || e).slice(0, 60)); } return 0; }

@@ -4,6 +4,7 @@
    Incremental: a final already stored is never fetched again; 21 days kept.
    usage: node feeds/build.mjs <outDir>          (FEEDS_FIXTURES=<file.json> replays saved responses, for tests) */
 import fs from 'node:fs';import path from 'node:path';
+import{finalsOf}from'./finals.mjs';   /* Dec 25 · finals.json: finished games for the public app's Finals */
 const OUT=process.argv[2]||'out';fs.mkdirSync(OUT,{recursive:true});
 const SPORTS={nfl:['football','nfl',''],ncaaf:['football','college-football','&groups=80&limit=300'],nba:['basketball','nba',''],ncaab:['basketball','mens-college-basketball','&groups=50&limit=300'],nhl:['hockey','nhl',''],mlb:['baseball','mlb','']};
 const KEEP_DAYS=21,DAYS_BACK=2,CONC=4;
@@ -719,6 +720,7 @@ async function main(){const now=+process.env.FEEDS_NOW||Date.now();const prev=re
   log.verify=diag;
   log.calls=calls;const n=Object.keys(games).length;
   fs.writeFileSync(path.join(OUT,'closes.json'),JSON.stringify({v:1,ts:log.ts,n,games}));
+  try{fs.writeFileSync(path.join(OUT,'finals.json'),JSON.stringify(finalsOf(games,now)));}catch(e){diag.finals={fail:String(e.message||e).slice(0,120)};}
   const idx=read('index.json')||{v:1,runs:[]};idx.v=1;idx.ts=log.ts;idx.files={...(idx.files||{}),closes:{ts:log.ts,n},...(diag.props&&diag.props.ev!=null?{props:{ts:log.ts,n:diag.props.ev}}:{}),...(diag.teams&&diag.teams.teams!=null?{teams:{ts:log.ts,n:diag.teams.teams}}:{}),...(diag.hist&&diag.hist.teams!=null?{historian:{ts:log.ts,n:diag.hist.teams}}:{}),...(diag.coach&&diag.coach.games!=null?{coach:{ts:log.ts,n:diag.coach.games}}:{}),...(diag.oracle&&diag.oracle.games!=null?{oracle:{ts:log.ts,n:diag.oracle.games}}:{}),...(diag.comps&&diag.comps.have?{comps:{ts:log.ts,n:Object.values(diag.comps.have).reduce((a,b)=>a+b,0)}}:{}),...(diag.halves&&diag.halves.n!=null?{halves:{ts:log.ts,n:diag.halves.n}}:{})};idx.runs=[log,...(idx.runs||[])].slice(0,12);
   fs.writeFileSync(path.join(OUT,'index.json'),JSON.stringify(idx));
   console.log(`feeds: +${log.added} finals, ${n} kept, ${calls} requests, ${log.errors.length} errors`);}

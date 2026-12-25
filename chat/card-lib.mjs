@@ -55,3 +55,17 @@ export function cardFor(card, acc, now) {
   C.member = { all: false, sp: acc.sp.slice() };
   return C;
 }
+
+/* Dec 25, Chris: "I want to be able to review the days games after they finish… on the public app they just disappear after they are over".
+   The server held one card, so a finished day's calls were gone the moment the next card landed. Now the outgoing card's board is kept by
+   day (day:YYYY-MM-DD, the last 30) before the new one goes over it, and a member's Finals reads a day back with their plan's own part:
+   the same calls the card showed that day, never more. The app grades them against the finals. */
+export const DAY_KEEP = 30;
+const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+/* a board (its own day and the days ahead) → one board a finished day, from its own day up to (not including) the new card's day */
+export function dayBoards(board, until) { const o = {}; if (!board || !isDay(board.d) || !Array.isArray(board.games) || !isDay(until)) return o;
+  if (JSON.stringify(board).length > CARD_MAX) return o;
+  for (const g of board.games) { const d = g && (g.day || board.d); if (!isDay(d) || d < board.d || d >= until) continue; (o[d] = o[d] || { d, heavy: board.heavy, cast: board.cast || {}, games: [] }).games.push(g); }
+  return o; }
+/* one kept day for one account, by the same rule as the live card (a League Pass: its own league) */
+export function dayFor(B, acc, now) { const C = B && cardFor({ today: { d: B.d, picks: [] }, board: B }, acc, now); return C ? C.board : null; }

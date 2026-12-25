@@ -19,7 +19,7 @@ import { Push, pushKeyOf } from './push-do.mjs';
 import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';
 import { keyOk, whopFetch, whopRead, whopKeep, vipOf, whopDue, whopDueOne, whList, whopSync, accessOf, paidOf, yearOf, WHOP_OK } from './whop-lib.mjs';
 import { gwClean, gwEnter, gwDraw, gwPublic, cryptoRnd } from './gw-lib.mjs';   /* v3.5.106 · the Monthly Drop, a free merch drawing */
-import { cardClean, cardFor, CARD_KEYS } from './card-lib.mjs';   /* v3.5.50 · each Whop plan opens its own part of the members' card */   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
+import { cardClean, cardFor, CARD_KEYS, dayBoards, dayFor, DAY_KEEP } from './card-lib.mjs';   /* v3.5.50 · each Whop plan opens its own part of the members' card */   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
 /* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
 const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
 import { DR_FMT, DR_SINGLE, DR_PARLAY, DR_PICK_MS, DR_OPEN_MS, DR_DAYS, DR_FEES, DR_XP_WIN, DR_XP_PLAY, drSnake, drPool, drAutoPick, drBoardGame, drCallers, drAssign, drAutoLegs, drDay, drStatus, drRank } from './draft-lib.mjs';   /* v3.3.2 · the Facebook inbox: comment FREE 3 → a private reply; the Page's inbox → an automated first reply */
@@ -348,6 +348,7 @@ export class Accounts {
       if (p === '/acct/gw/admin') return s.owner ? this.gwAdmin(s, b, H) : json({ error: 'owner only' }, 403, H);
       if (p === '/acct/vip/claim') return this.vipClaim(s, b, H);
       if (p === '/acct/card') return this.card(s, H);
+      if (p === '/acct/day') return this.day(s, b, H);   /* Dec 25 · a finished day's calls, for the app's Finals */
       if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name, ...(u.owner ? { owner: true } : {}) }, 200, H); }
       if (p === '/acct/year') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ year: A.year, owner: !!u.owner, until: u.owner ? 0 : yearOf(u), name: u.name }, 200, H); }   /* v3.5.51 · the VIP lounge's door */
       if (p === '/acct/vip/seat') return this.vipSeat(s, H);
@@ -452,6 +453,7 @@ export class Accounts {
     u.wh = L; whopSync(u); await this.ctx.storage.put('u:' + key, u); }
   /* v3.5.50 · THE MEMBERS' CARD (chat/card-lib.mjs): the autopilot hands it over signed like the pulse; a member reads their plan's part */
   async cardPut(req, b, H) { const code = this.env.ADMIN_CODE, k = String(req.headers.get('x-push-key') || ''); if (!code || !k || !(await keySame(k, await pushKeyOf(code)))) return json({ error: 'owner only' }, 403, H);
+    if (b.past && !b.card) { const kept = await this.dayKeep(b.past.board, String(b.past.until || '')); return json({ ok: true, kept, days: (await this.days()).slice(-7) }, 200, H); }   /* yesterday's board from the autopilot, for a day this server never kept */
     return this.cardStore(b, 'worker', H); }
   /* v3.5.54 · Dec 5, Chris: "I'm on my founder profile but games are locked for me … I need a permanent fix". The card used to reach
      this server only one way: phone → GitHub (the encrypted hand-off) → a GitHub Actions run → here. Any one link failing (a hand-off
@@ -470,7 +472,7 @@ export class Accounts {
        one is pasted, and the autopilot re-sends the whole card every few minutes from the copy it was handed earlier. Last write won,
        so an older LongShot list could come back over the newer one. The machine stamps each list (founder.at); on the same card day
        the newer list stays, whoever writes last. A new day starts clean. */
-    let founderKept = false;
+    let founderKept = false; if (meta && meta.d < c.d) { try { await this.dayKeep(await S.get('card:board'), c.d, true); } catch (e) { console.log('day kept', String(e && e.message || e).slice(0, 80)); } }   /* the day that's done, before the new card goes over it (and never in the new card's way) */
     if (meta && meta.d === c.d) { const old = await S.get('card:founder'), oa = +(old && old.at) || 0, na = +(c.founder && c.founder.at) || 0;
       if (old && oa > na) { c.founder = old; founderKept = true; }
       /* v3.5.101b · Dec 24, Chris: "Why is there never any games in the this weeks lane leaders". The autopilot re-sends the card it was
@@ -478,7 +480,18 @@ export class Accounts {
          the same card day a board without bx keeps the last bx this server was given for that board day. */
       if (c.board && !c.board.bx) { const ob = await S.get('card:board'); if (ob && ob.bx && ob.d === c.board.d) c.board = { ...c.board, bx: ob.bx }; } }
     for (const x of CARD_KEYS) { if (c[x] != null) await S.put('card:' + x, c[x]); else await S.delete('card:' + x); }
-    await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json(founderKept ? { ok: true, d: c.d, founderKept } : { ok: true, d: c.d }, 200, H); }
+    await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json({ ok: true, d: c.d, ...(founderKept ? { founderKept } : {}), days: (await this.days()).slice(-7) }, 200, H); }
+  /* Dec 25 · each finished day's board, 30 days of them (card-lib.mjs dayBoards). over: the server's own copy replaces one handed in later */
+  async days() { return (await this.ctx.storage.get('dayidx')) || []; }   /* which days it holds, by name only: the boards are big, so nothing lists them */
+  async dayKeep(board, until, over) { const S = this.ctx.storage, I = await this.days(), lo = new Date(this.now() - DAY_KEEP * 864e5).toISOString().slice(0, 10), out = [];
+    for (const [d, x] of Object.entries(dayBoards(board, until))) { if (d < lo || (!over && I.includes(d))) continue; await S.put('day:' + d, { ...x, at: this.now() }); out.push(d); }
+    if (out.length) { const old = I.filter(d => d < lo); if (old.length) await S.delete(old.map(d => 'day:' + d)); await S.put('dayidx', [...new Set([...I, ...out])].filter(d => d >= lo).sort()); }
+    return out; }
+  async day(s, b, H) { const S = this.ctx.storage, d = String(b.d || ''), u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
+    if (!A.all && !A.sp.length) return json({ error: 'the members’ card is for members', access: A }, 403, H);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: 'which day?' }, 400, H);
+    const B = await S.get('day:' + d); if (!B) return json({ d, none: true, from: (await this.days())[0] || '' }, 200, H);
+    return json({ d, at: B.at, board: dayFor(B, A, now) }, 200, H); }
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;
     const c = { d: meta.d, at: meta.at }; for (const x of CARD_KEYS) { const v = await S.get('card:' + x); if (v != null) c[x] = v; } this._card = { at: meta.at, c }; return c; }
   async card(s, H) { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);

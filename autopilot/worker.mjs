@@ -1030,7 +1030,7 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
     await Pu.cotdSend(V, p.feed, deps, env);   /* v3.5.42 · the Character of the Day's picks, for members' accounts only */
     const d1 = ds.find(x => x < d && state.posts[x] && state.posts[x].feed); if (d1) await Pu.bankSend(state.posts[d1].feed, deps, env);   /* (yesterday's late grades first) */
     await Pu.bankSend(p.feed, deps, env);   /* v3.5.42 · every character's book: Back a Character */
-    { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); } }   /* v3.5.50 · the members' card */
+    { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); if (d1) await Pu.pastSend(state.posts[d1].feed, d, deps, env); } }   /* v3.5.50 · the members' card (Dec 25: and yesterday's calls, for the app's Finals) */
   /* v3.5.52 · between midnight and 5 AM the desk's day is still the evening's slate: the members' card follows the desk's day too */
   else if (d === chicagoDay(now)) { const M = publicView(p.feed, p.st, now, true); await Pu.cardSend(M, sigOf(JSON.stringify({ ...M, generated: 0 })), deps, env); }
   state.pubSig = state.pubSig || {}; const prev = state.pubSig[d];
