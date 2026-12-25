@@ -344,16 +344,35 @@ function ticketKV(lines,kv){
    Tracked, Archived), the paste box answered "0 lines … saves to the NFL board next time you open it" and queued its own note as a board
    line, and a re-paste left the ticket wherever it already sat in the list. Now a pasted ticket goes to the top of My Picks → Pending,
    Tickets opens there, and the paste box says plainly saved or NOT saved. ticketPut reads the save back, so a full phone can't pass for a save. */
-function ticketPut(ticket){const L=get(LS.locked,[])||[];const i=L.findIndex(t=>String(t.id)===String(ticket.id));const old=i>=0?L.splice(i,1)[0]:null;
+/* v3.5.117 · Dec 25, Chris: "It shows up but this ticket disappears and vice versa". His book put one number, 1027045055, on two parlays
+   placed together (Knicks–Spurs $4 to win $34, Celtics–Heat $5 to win $28.75), and a ticket was its number: each paste replaced the other.
+   Now the number alone never replaces a ticket. The same ticket again (its money and a leg in common, or every leg the same) still updates
+   in place; another ticket under that number gets its own place, "Ticket #… (2)", id = the number + 02. A deleted ticket's id is never
+   reused (the sync would take the new one down with it); a settled one keeps its id, so its result is never counted twice. */
+const tkPickSet=t=>new Set((t.legs||[]).map(l=>String(l.pick||l.pk||'').trim().toLowerCase()));
+function ticketTwin(a,b){const A=tkPickSet(a),B=tkPickSet(b);let c=0;A.forEach(x=>{if(B.has(x))c++;});if(!A.size||!B.size)return false;
+  const na=(a.legs||[]).length,nb=(b.legs||[]).length;if(c===A.size&&c===B.size&&na===nb)return true;
+  const M=t=>[moneyNum(t.stake),moneyNum(t.toWin)],ma=M(a),mb=M(b);
+  if([...ma,...mb].every(isFinite))return Math.abs(ma[0]-mb[0])<0.005&&Math.abs(ma[1]-mb[1])<0.005&&(c>0||na===nb);   /* same money: a college name can be respelled between pastes */
+  return c>=Math.min(A.size,B.size)/2;}
+function ticketSlot(ticket,L){const no=String(ticket.id).replace(/^ext/,'');const sibs=L.filter(t=>t&&String(t.tno||String(t.id).replace(/^ext/,''))===no);
+  const hit=sibs.find(t=>ticketTwin(t,ticket));if(hit)return{id:String(hit.id),old:hit,tno:hit.tno,name:hit.tno?hit.name:ticket.name,shared:sibs.length>1};
+  let S={},T={};try{S=settledAll()||{};}catch(e){}try{T=syncTomb();}catch(e){}
+  for(let n=1;n<100;n++){const id='ext'+no+(n>1?String(n).padStart(2,'0'):'');if(L.some(t=>String(t.id)===id))continue;
+    if(S[id]){if(!ticketTwin(S[id],ticket))continue;}else if(T[id])continue;
+    return{id,old:null,tno:n>1?no:null,name:ticket.name+(sibs.length&&n>1?` (${n})`:''),shared:sibs.length>0};}
+  return{id:String(ticket.id),old:null,tno:null,name:ticket.name,shared:false};}
+function ticketPut(ticket){const L=get(LS.locked,[])||[];const at=ticketSlot(ticket,L);ticket.id=at.id;ticket.name=at.name;if(at.tno)ticket.tno=at.tno;
+  ticket.legs.forEach((l,i)=>{l.id=at.id+'_'+i;});const i=at.old?L.indexOf(at.old):-1;const old=i>=0?L.splice(i,1)[0]:null;
   L.unshift(keepRealMoney(ticket,old));const r=set(LS.locked,L);
-  return{replaced:!!old,saved:r!==false&&(get(LS.locked,[])||[]).some(t=>String(t.id)===String(ticket.id)&&(t.legs||[]).length===ticket.legs.length)};}
+  return{replaced:!!old,shared:at.shared,saved:r!==false&&(get(LS.locked,[])||[]).some(t=>String(t.id)===String(ticket.id)&&(t.legs||[]).length===ticket.legs.length)};}
 function ticketLand(){try{TICKETTAB='mine';TICKETTAB_USER=true;MINE_VIEW='pending';const v=document.getElementById('v-tickets');if(v&&v.classList.contains('on'))renderTickets();}catch(e){console.warn('ticket land',e);}}
 function ticketSee(){try{if(typeof deckClose==='function'&&document.getElementById('deckLayer'))deckClose();}catch(e){}ticketLand();tab('tickets',[...document.querySelectorAll('nav button')].find(x=>/tab\('tickets'/.test(x.getAttribute('onclick')||''))||null);}
 const intakeTix=r=>Object.values(r||{}).flatMap(b=>(b&&b.tix)||[]);
 /* one line per pasted ticket, for the paste box and the Deck: saved and where it is, or not saved and why */
 function ticketReceiptHtml(T){return T.map(x=>{const un=(x.unread||[]);const money=x.stake!=null&&x.toWin!=null?` · $${(+x.stake).toFixed(2)} to win $${(+x.toWin).toFixed(2)}`:'';
     const lost=un.length?`<div style="color:var(--gold,#F2D067);margin-top:3px">⚠ ${un.length} line${un.length>1?'s':''} on it couldn't be read. If ${un.length>1?'any of them is':'it\'s'} a leg, it isn't on the ticket:<br>${un.slice(0,12).map(l=>txtEsc(l)).join('<br>')}</div>`:'';
-    return x.ok?`<div class="tixR" style="margin:6px 0"><b>✅ Ticket #${txtEsc(x.no)} ${x.replaced?'updated':'saved'}</b> · ${x.legs} leg${x.legs>1?'s':''}${money}<br>It's at the top of Tickets → My Picks.${lost}</div>`
+    return x.ok?`<div class="tixR" style="margin:6px 0"><b>✅ ${txtEsc(x.name||'Ticket #'+x.no)} ${x.replaced?'updated':'saved'}</b> · ${x.legs} leg${x.legs>1?'s':''}${money}<br>It's at the top of Tickets → My Picks.${x.shared?' Your book put this number on more than one ticket, so each one is kept.':''}${lost}</div>`
       :`<div class="tixR" style="margin:6px 0;color:var(--rust,#ff8a7a)"><b>❌ Ticket${x.no?' #'+txtEsc(x.no):''} was NOT saved</b><br>${txtEsc(x.why||'it couldn\'t be read')}${lost}</div>`;}).join('')
   +(T.some(x=>x.ok)?`<div class="bar" style="margin-top:6px"><button class="primary" onclick="ticketSee()">🎟 See it in Tickets</button></div>`:'');}
 function keepRealMoney(ticket,old){if(old){if(ticket.stake==null&&old.stake!=null)ticket.stake=old.stake;if(ticket.toWin==null&&old.toWin!=null)ticket.toWin=old.toWin;}return ticket;}
@@ -634,7 +653,7 @@ function intakeNormalizeKV(text){
    same store lockSlip() writes to — so from that point on it's graded by
    gradeLeg/resolveLeg exactly like a ticket you built in the app, shows up
    in Tickets → My Picks, and the live elimination map tracks it the same
-   way. Re-pasting the same ticket (same Ticket Number) replaces it in place
+   way. Re-pasting the same ticket (see ticketSlot: same number AND same bet) replaces it in place
    rather than duplicating it, same "just re-upload to correct" pattern as
    every other intake type.
    Recognized shape (this book's export, one Description line per leg):
@@ -1446,7 +1465,7 @@ function parseMyTicketText(text){
     stake:moneyStr(kv.amount),toWin:moneyStr(kv.towin),status:kv.status||null,
     legs,p:legs.reduce((a,x)=>a*x.p,1)};
   const put=ticketPut(ticket);if(!put.saved)return{ok:false,ticketNo,skipped,note:TICKET_FULL};
-  return{ok:true,ticketNo,legCount:legs.length,skipped,replaced:put.replaced,ticket};
+  return{ok:true,ticketNo,legCount:legs.length,skipped,replaced:put.replaced,shared:put.shared,ticket};
 }
 /* ── SGP / combined-parlay import — same book, different export shape ──────
    No "|" per-leg lines, no per-leg game repeat, and critically NO PRICE on
@@ -1642,7 +1661,7 @@ function parseSGPTicketText(text){
     stake:moneyStr(kv.amount),toWin:moneyStr(kv.towin),status:kv.status||null,
     legs,p:legs.length?legs.reduce((a,x)=>a*x.p,1):null};
   const put=legs.length?ticketPut(ticket):{replaced:false,saved:true};if(!put.saved)return{ok:false,ticketNo,skipped,note:TICKET_FULL};
-  return{ok:true,ticketNo,legCount:legs.length,propSkipped,skipped,replaced:put.replaced,noneTracked:!legs.length,ticket};
+  return{ok:true,ticketNo,legCount:legs.length,propSkipped,skipped,replaced:put.replaced,noneTracked:!legs.length,shared:put.shared,ticket};
 }
 /* one pasted ticket → {ok,no,legs,replaced,stake,toWin,unread,why,how}: read, saved, and checked that it really is in the store */
 function intakeTicket(text){text=sgpNormalize(text);let res,sgp=/SGP\s*\d+\s*:/i.test(text);
@@ -1655,7 +1674,7 @@ function intakeTicket(text){text=sgpNormalize(text);let res,sgp=/SGP\s*\d+\s*:/i
   const parts=[`Ticket #${res.ticketNo} ${res.replaced?'updated':'saved'} — ${res.legCount} leg${res.legCount>1?'s':''} to My Picks`];
   if(sgp){if(ps)parts.push(`${ps} player-prop line${ps>1?'s':''} not recognized`);if(other>0)parts.push(`${other} other line${other>1?'s':''} unrecognized`);}
   const how=parts.join(' — ')+(!sgp&&S.length?` (${S.length} line${S.length>1?'s':''} skipped — ${(S[0].match(/\(([^()]+)\)\s*$/)||[,'unrecognized'])[1]})`:'');
-  return{ok:true,no:res.ticketNo,legs:res.legCount,replaced:!!res.replaced,stake:res.ticket.stake,toWin:res.ticket.toWin,unread:S,how};}
+  return{ok:true,no:res.ticketNo,name:res.ticket.name,shared:!!res.shared,legs:res.legCount,replaced:!!res.replaced,stake:res.ticket.stake,toWin:res.ticket.toWin,unread:S,how};}
 async function intakeText(text,sig,type,src){try{preIntakeSnap();}catch(e){}
   const sp=window.__PAGE_SPORT__||ACTIVE_SPORT;type=type||'auto';src=src||'';
   /* tickets first: each "Ticket Number:" in the paste is its own ticket (two copied together used to run into one) */
@@ -3676,7 +3695,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261225d',DESK_VER='3.5.116';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261225e',DESK_VER='3.5.117';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -20901,7 +20920,7 @@ const MS_TIER_LAB={ready:['READY','var(--win)'],close:['CLOSE','var(--gold)'],of
 function msFitsFor(t){return msAll().filter(m=>m.status==='active').flatMap(m=>msPotsOf(m).map((P,pi)=>msTicketFit(m,pi,t))).filter(Boolean).sort((a,b)=>MS_TIER_RANK[a.tier]-MS_TIER_RANK[b.tier]||b.score-a.score);}
 function msAttachId(mid,tid,pot){msAttach(mid,{value:String(tid)},pot);}
 function msChalName(F,pin){const nm=String(F.m.name||'');return(pin&&!/^\p{Extended_Pictographic}/u.test(nm)?'🎯 ':'')+txtEsc(nm)+(F.m.pots?' · '+txtEsc(F.P.name):'');}
-function msTicketLab(t){const id=String(t.id),nm=String(t.name||'');return'#'+txtEsc(id.replace(/^ext/,''))+(nm&&!nm.includes(id.replace(/^ext/,''))?' '+txtEsc(nm):'');}
+function msTicketLab(t){if(t.tno&&t.name)return txtEsc(String(t.name).replace(/^Ticket\s*(?=#)/,''));const id=String(t.id),nm=String(t.name||'');return'#'+txtEsc(id.replace(/^ext/,''))+(nm&&!nm.includes(id.replace(/^ext/,''))?' '+txtEsc(nm):'');}
 function msLegsN(t){const n=(t.legs||[]).length;return n+(n===1?' leg':' legs');}
 function msFitDates(F){return F.dates.map(d=>d===today()?'today':fmtDate(new Date(d+'T12:00:00'))).join(', ');}
 function msFitPips(F){return`<span class="fit-pips" title="${F.score}/${F.checks.length} checks">${F.checks.map(c=>`<i class="${c.ok?'ok':c.hard?'hard':'miss'}"></i>`).join('')}</span>`;}
