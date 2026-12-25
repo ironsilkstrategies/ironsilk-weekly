@@ -21,7 +21,7 @@ for (const a of ABS) { const H = NBA[a], v = ABS.find(x => x !== a), A = NBA[v];
 const nhl = { ...base, sp: 'nhl', game: 'CHI@MIN', away: { ab: 'CHI', name: 'Blackhawks', short: 'Chicago', city: 'Chicago' }, home: { ab: 'MIN', name: 'Wild', short: 'Minnesota', city: 'Saint Paul' }, venue: 'Grand Casino Arena', city: 'Saint Paul', pick: 'Under 5.5', price: -115,
   how: 'Both teams are missing scorers, and the Sim takes a goal off the total', why: ['The Sim\'s final is Wild 3, Blackhawks 2', 'Five of the last six meetings went under'] };
 for (const [sp, M, r] of [['nfl', NFL, SPEC.reads[2]], ['nhl', NHL, nhl]]) { const st = await Rc.stageOf(withLogo(r, M), R); writeFileSync(`${OUT}stages/${sp}_${r.home.name}.png`, Buffer.from(st.src.split(',')[1], 'base64')); }
-console.log('stages done');
+console.log('stages done'); if (process.env.STAGES_ONLY) process.exit(0);
 const vids = [['Thunder at Timberwolves (home floor, logos)', withLogo(SPEC.reads[0], NBA)], ['Thunder at Timberwolves (NBA Cup floor, logos)', { ...withLogo(SPEC.reads[0], NBA), cup: true }],
   ['Packers at Bears (end zones, logos)', withLogo(SPEC.reads[2], NFL)], ['Blackhawks at Wild (rink, logos)', withLogo(nhl, NHL)]];
 for (const [name, r] of vids) { try { const out = await Rc.render({ ...SPEC, reads: [r], hook: ['PICK', 'BY', 'PICK.'], sub: 'Who, what, when, where and why.' }, { sample: true, workers: 4 });
