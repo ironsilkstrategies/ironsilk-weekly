@@ -4,7 +4,7 @@
    all over the net…". A score ticker (live first; tap a live game for its Gamecast), a social box on Today, and the Live page: the live box
    scores, then one feed — scoring and finals as they happen on this phone, what the members' chat is saying, and ESPN's reporters' news
    (Schefter, Shams and the beat writers post there first). X/Twitter's feed is paid, so it isn't pulled. */
-import { gcAttr, gcSpan } from './gcgo.js?v=2';
+import { gcAttr, gcSpan } from './gcgo.js?v=3';
 const NEWS = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba: 'basketball/nba', ncaab: 'basketball/mens-college-basketball', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
 const TAG = { nfl: '🏈 NFL', ncaaf: '🏟 CFB', nba: '🏀 NBA', ncaab: '🏀 CBB', nhl: '🏒 NHL', mlb: '⚾ MLB' };
 const START = { nfl: 'Kickoff', ncaaf: 'Kickoff', nba: 'Tip-off', ncaab: 'Tip-off', nhl: 'Puck drop', mlb: 'First pitch' };

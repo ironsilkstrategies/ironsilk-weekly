@@ -6,7 +6,7 @@
    Every word still goes through the Copy Guard: the read through tidy(), each character's say through say().
    It shows who agrees, never how they got there. The app hands its helpers over once with cardApi(). */
 import { chipSvg } from './insignia.js?v=1';
-import { gcAttr } from './gcgo.js?v=2';
+import { gcAttr } from './gcgo.js?v=3';
 
 export const BAR = 0.62;   /* the desk's bar for an official pick: 62% on the honest number from the Dec 1 card (Chris, Nov 30: "62") */
 const BARP = Math.round(BAR * 100);

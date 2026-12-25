@@ -6,11 +6,12 @@
    ESPN's public game summary, every 12 s while the game is on and the screen is up: basketball shots where they were taken (made / missed,
    the latest one flies to the rim), hockey shots and goals on the rink, football drives on the field (each play drawn start to finish,
    the latest one animated, the ball, the line of scrimmage and the line to gain), win probability, and the play-by-play. */
-import { scene as scene3, spotOf, readPlay, pickNow } from './field3d.js?v=3';
-import { court as court3x, rink as rink3x, flow as flow3 } from './arena3d.js?v=2';
-import { houseOf, markOnIce } from './house.js?v=1';
-/* v145 · what is drawn lying on a floor, a field or the ice gets no team logo (they stay by the scores, where the app has always had them) */
-const bare = d => ({ ...d, a: { ...d.a, logo: '' }, h: { ...d.h, logo: '' }, tags: true });
+import { scene as scene3, spotOf, readPlay, pickNow } from './field3d.js?v=4';
+import { court as court3x, rink as rink3x, flow as flow3 } from './arena3d.js?v=3';
+import { houseOf, markOnIce } from './house.js?v=2';
+/* v146 · Dec 24, 10:18 PM, Chris: "I still don't see the logos on the floor". The home team's logo lies at center court, center ice and
+   midfield (each end zone's own sit in d.ends); a neutral site belongs to neither, so nothing at the middle */
+const bare = d => ({ ...d, a: { ...d.a, logo: '' }, h: { ...d.h, logo: d.neutral ? '' : d.h.logo }, tags: true });
 const scene = (d, o) => scene3(bare(d), o), court3 = (d, o) => court3x(bare(d), o), rink3 = (d, o) => { const b = bare(d); return rink3x({ ...b, a: { ...b.a, color: markOnIce(b.a.color) }, h: { ...b.h, color: markOnIce(b.h.color) } }, o); };
 const PATH = { nfl: 'football/nfl', ncaaf: 'football/college-football', nba: 'basketball/nba', ncaab: 'basketball/mens-college-basketball', nhl: 'hockey/nhl', mlb: 'baseball/mlb' };
 const BB = { nba: 1, ncaab: 1 }, FB = { nfl: 1, ncaaf: 1 };
