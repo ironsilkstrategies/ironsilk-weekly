@@ -1,4 +1,4 @@
-/* ══ machine v3.5.109 · 🎬 SOCIALS: EVERY NARRATED VIDEO, WHERE IT WENT, AND ONE TAP FOR THE REST (desk-socials.js) ══
+/* ══ machine v3.5.111 · 🎬 SOCIALS: EVERY NARRATED VIDEO, WHERE IT WENT, AND ONE TAP FOR THE REST (desk-socials.js) ══
    Dec 24, Chris: "a feature that allows me to share directly to all the platforms like TikTok etc without costing us… this shouldn't
    be difficult to do and it should be very clear and visible ui to make that happen".
    A 🎬 Socials tab in every sport page's header (beside ☀ Deck), or ?socials=1, opens one screen:
@@ -57,14 +57,14 @@ function socCss(){if(document.getElementById('socCss'))return;const s=document.c
 #socLayer .scOld button.on{border-color:#F2C94C}#socLayer .scOld b{display:block;font-family:Archivo,Inter,sans-serif;font-size:14px;line-height:1.15}#socLayer .scOld span{font-size:11.5px;color:rgba(244,246,248,.55)}
 .socTabBtn{white-space:nowrap}`;document.head.appendChild(s);}
 async function socLoad(force){if(!force&&SOC.index&&Date.now()-SOC.at<60e3)return;const bust='?t='+Math.floor(Date.now()/60e3);
-  try{const [a,b]=await Promise.all([fetch(SOC_RAW+'reads/index.json'+bust).then(r=>r.ok?r.json():null),fetch(SOC_RAW+'reads/status.json'+bust).then(r=>r.ok?r.json():null)]);SOC.index=a;SOC.status=b||{};SOC.at=Date.now();}
-  catch(e){SOC.index=SOC.index||null;}}
+  try{const [a,b]=await Promise.all([fetch(SOC_RAW+'reads/index.json'+bust).then(r=>r.ok?r.json():null),fetch(SOC_RAW+'reads/status.json'+bust).then(r=>r.ok?r.json():null)]);SOC.index=a||{items:[]};SOC.status=b||{};SOC.at=Date.now();}
+  catch(e){SOC.index=SOC.index||{items:[],err:1};}}
 function socMine(){try{return(typeof get==='function'?get(SOC_MINE,{}):JSON.parse(localStorage.getItem(SOC_MINE)||'{}'))||{};}catch(e){return{};}}
 function socMark(key,where){const M=socMine();M[key]={...(M[key]||{}),[where]:Date.now()};try{if(typeof set==='function')set(SOC_MINE,M);else localStorage.setItem(SOC_MINE,JSON.stringify(M));}catch(e){}}
 function socRender(){const box=document.getElementById('socLayer');if(!box)return;const items=socItems(SOC.index,SOC.status),it=items[SOC.cur]||items[0],mine=it?(socMine()[it.key]||{}):{};
   const head=`<div class="scTop"><div><div class="scK">COMMAND · SOCIALS</div></div><button class="scX" aria-label="Close" onclick="socClose()">✕</button></div>
     <h2>Send it everywhere</h2><div class="scSub">Every narrated pick video the robot makes, where it already went, and one tap for the rest. Free, every platform.</div>`;
-  if(!it){box.innerHTML=`<div class="sc">${head}<div class="scHero"><div class="scSub">${SOC.index?'No narrated videos on the shelf yet. The robot makes one for each Best 3 pick before its unlock.':'Loading the shelf…'}</div></div></div>`;return;}
+  if(!it){box.innerHTML=`<div class="sc">${head}<div class="scHero"><div class="scSub">${SOC.index?(SOC.index.err?'Couldn\'t reach the shelf just now. Close this and open it again to retry.':'No narrated videos on the shelf yet. The robot makes one for each Best 3 pick before its unlock.'):'Loading the shelf…'}</div></div></div>`;return;}
   const auto=SOC_AUTO.map(([k,n,d,c,ic])=>{const v=it.st?it.st[k]:undefined,S=socState(v);return`<div class="scRow"><div class="scIc" style="background:${c}">${ic}</div><div><div class="scN">${n}</div><div class="scD">${d}</div></div><div class="scChip ${S.c}">${S.t}${v===true&&it.st.at?' '+socWhen(it.st.at):''}</div></div>`;}).join('');
   const tap=SOC_TAP.map(([k,n,d,c,ic,up,lk,fg])=>`<div class="scRow"><div class="scIc" style="background:${c}${fg?';color:'+fg:''}">${ic}</div><div style="min-width:0"><div class="scN">${n}</div><div class="scD">${mine[k]?'Sent '+socWhen(mine[k])+' · ':''}${d}</div></div><div class="scAct">${lk?`<button class="scB" onclick="socGo('${k}')">Link</button>`:''}<button class="scB${k==='more'?'':' gold'}" onclick="socSend('${k}')">${mine[k]?'Again':lk?'Video':'Send'}</button></div></div>`).join('');
   const old=items.length>1?`<div class="scH" style="color:rgba(244,246,248,.6)">EARLIER VIDEOS</div><div class="scOld">${items.map((x,i)=>`<button class="${i===SOC.cur?'on':''}" onclick="socPick(${i})"><b>${socEsc(x.pick||x.title)}</b><span>${socEsc(x.game||'')} · ${socEsc(x.d||'')}</span></button>`).join('')}</div>`:'';

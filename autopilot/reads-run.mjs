@@ -19,7 +19,8 @@ export function due(legs, items, now) { const by = new Map((items || []).map(x =
     .sort((a, b) => (a.unlockAt || 0) - (b.unlockAt || 0)); }
 
 async function main() { if (/^(off|no|false|0)$/i.test(String(env.READS || '').trim())) { log('READS is off'); return; }
-  if (!Rc.ttsOk(env)) log('no voice model: reads go out as captions only');
+  /* Dec 25: the reads have no captions now (Chris: "we don't need captions"), so with no voice no read is made and the post goes out as before */
+  if (!Rc.ttsOk(env)) { log('no voice model: no reads made, posts go out as before'); return; }
   const now = Date.now(), d = chicagoDay(now), st = await readCard(); const p = st && st.posts && st.posts[d];
   if (!p || !p.pub || !(p.pub.legs || []).length) { log('no card for', d, 'yet'); return; }
   const index = (await Cl.readJSON(REPO, GH, 'reads/index.json')) || { items: [] }, todo = due(p.pub.legs, index.items, now).slice(0, MAX);
@@ -28,9 +29,9 @@ async function main() { if (/^(off|no|false|0)$/i.test(String(env.READS || '').t
   for (const leg of todo) { const r = await Rd.readOf(leg, { feed: p.feed }); if (!r) continue;
     let track = null; try { const t = St.pickTrack(tracks, d, env.VIDEO_TRACK, Math.random); if (t && !t.file && t.fetch) t.file = await t.fetch(); if (t && t.file) track = t; } catch (e) { track = null; }
     const v = await Rc.render({ kicker: `${leg.kind} · pick ${leg.n || 1}`, day: (p.pub.day || '').toUpperCase(), reads: [r], hook: ['PICK', `NO. ${leg.n || 1}.`, 'THE READ.'], sub: 'Who, what, when, where and why. Read by its own city.' },
-      { env, track: track && track.file, trackStart: track && track.start != null ? track.start : 18 });
+      { env, needVoice: true, track: track && track.file, trackStart: track && track.start != null ? track.start : 18 });
     if (!v || !v.mp4) { log('no video for', leg.game, leg.pick); continue; }
-    const side = Rc.pickWords(r).side === 'a' ? r.away : r.home, m = (await import('./mascots.mjs')).mascotOf(r.sp, side.ab, side.city), fk = Cl.fileKey(d, leg.k);
+    const m = Rc.castOf(r, env), fk = Cl.fileKey(d, leg.k);
     const entry = { key: leg.k, d, path: `reads/${fk}.mp4`, made: Date.now(), len: +v.len.toFixed(1), sp: r.sp, game: r.game, pick: r.pick, n: leg.n || null, start: r.start,
       title: `The read: ${r.away.name} at ${r.home.name}`, narrator: m.name, voice: v.voice, track: track ? track.title || track.name : null, credit: track ? St.creditLine(track) : null, out: (r.out.a.length + r.out.h.length), size: v.mp4.length };
     await Cl.addClip(REPO, GH, entry, v.mp4); } }

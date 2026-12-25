@@ -334,7 +334,8 @@ export async function voiceTrack(spec, dir, env = process.env) { if (!ttsOk(env)
   const file = path.join(dir, 'voice.wav'); writeWav(file, all, sr); return { file, lens, sr, env: mouthEnv(all, sr, P.total), P }; }
 
 export async function render(spec, opt = {}) { const env = opt.env || process.env, shape = opt.shape || Bc.shapeOf(env), dir = mkdtempSync(path.join(os.tmpdir(), 'tdr-')), t0 = Date.now();
-  try { const voice = opt.voice === false ? null : await voiceTrack(spec, dir, env), P = voice ? voice.P : plan(spec, null); P.day = spec.day || '';
+  try { const voice = opt.voice === false ? null : await voiceTrack(spec, dir, env); if (!voice && opt.needVoice) { log('no voice, no read'); return null; }
+    const P = voice ? voice.P : plan(spec, null); P.day = spec.day || '';
     const D = shape === 'feed' ? { w: W, h: H } : Bc.dims('tall'), n = Math.round(P.total * FPS), out = path.join(dir, 'frames.mp4');
     const ff = spawn(env.FFMPEG_PATH || 'ffmpeg', Bc.ffArgs(out, FPS, D.w, D.h), { stdio: ['pipe', 'ignore', 'pipe'] }); let err = '', dead = false;
     ff.stderr.on('data', d => { err += d; }); const done = new Promise(res => ff.on('close', res)); ff.on('error', e => { dead = true; err += e.message; }); ff.stdin.on('error', () => { dead = true; });
