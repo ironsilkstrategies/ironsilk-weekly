@@ -9,7 +9,8 @@
   "Trademarked fan items (Cheesehead, 12th Man...) go to the IronSilk legal team and Harvey before use",
   "Portraits come from Chris's Character Catalog (original species twists, team colors, no logos). Some names repeat across leagues in one city (Boreal: Wolves, Vikings, Wild; Marrow: Bears, Blackhawks); each club keeps its own ID.",
   "mouth: [cx, cy, w] in the 864x1080 portrait's pixels (middle of the closed mouth line and its width) makes the narrator's jaw move with its voice (autopilot/mouth.mjs); a portrait without it stays still.",
-  "voice: men's Kokoro voices only (Chris, Dec 25: aggressive like a wrestler, superhero / super mascot, not human, no women's voices); pitch is the factor that drops the voice to a mascot-sized 82\u2013104 Hz, run through the mascot chain in readcast.mjs (sub-octave weight, grit, doubling, compression)."
+  "voice: men's Kokoro voices only (Chris, Dec 25: aggressive like a wrestler, superhero / super mascot, not human, no women's voices); pitch is the factor that drops the voice to a mascot-sized 82\u2013104 Hz, run through the mascot chain in readcast.mjs (sub-octave weight, grit, doubling, compression).",
+  "colors: the club's [primary, secondary] (team colors only, Dec 25); the videos dress the court, rink or field in them, the nickname written in the end zone in whichever reads on the primary."
  ],
  "teams": [
   {
@@ -28,7 +29,11 @@
     785,
     70
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#E03A3E",
+    "#C1D32F"
+   ]
   },
   {
    "id": "NBA_BOSTON_CELTICS",
@@ -46,7 +51,11 @@
     765,
     110
    ],
-   "pitch": 0.764
+   "pitch": 0.764,
+   "colors": [
+    "#007A33",
+    "#BA9653"
+   ]
   },
   {
    "id": "NBA_BROOKLYN_NETS",
@@ -64,7 +73,11 @@
     805,
     90
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#000000",
+    "#FFFFFF"
+   ]
   },
   {
    "id": "NBA_CHARLOTTE_HORNETS",
@@ -77,7 +90,11 @@
    "voice": "am_liam",
    "portrait": "brand/narrators/NBA_CHARLOTTE_HORNETS.jpg",
    "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
-   "pitch": 0.763
+   "pitch": 0.763,
+   "colors": [
+    "#1D1160",
+    "#00788C"
+   ]
   },
   {
    "id": "NBA_CHICAGO_BULLS",
@@ -95,7 +112,11 @@
     855,
     120
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#CE1141",
+    "#000000"
+   ]
   },
   {
    "id": "NBA_CLEVELAND_CAVALIERS",
@@ -113,7 +134,11 @@
     705,
     130
    ],
-   "pitch": 0.683
+   "pitch": 0.683,
+   "colors": [
+    "#860038",
+    "#FDBB30"
+   ]
   },
   {
    "id": "NBA_DALLAS_MAVERICKS",
@@ -126,7 +151,11 @@
    "voice": "am_puck",
    "portrait": "brand/narrators/NBA_DALLAS_MAVERICKS.jpg",
    "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
-   "pitch": 0.81
+   "pitch": 0.81,
+   "colors": [
+    "#00538C",
+    "#B8C4CA"
+   ]
   },
   {
    "id": "NBA_DENVER_NUGGETS",
@@ -144,7 +173,11 @@
     765,
     90
    ],
-   "pitch": 0.717
+   "pitch": 0.717,
+   "colors": [
+    "#0E2240",
+    "#FEC524"
+   ]
   },
   {
    "id": "NBA_DETROIT_PISTONS",
@@ -162,7 +195,11 @@
     800,
     120
    ],
-   "pitch": 0.72
+   "pitch": 0.72,
+   "colors": [
+    "#C8102E",
+    "#1D42BA"
+   ]
   },
   {
    "id": "NBA_GOLDEN_STATE_WARRIORS",
@@ -180,7 +217,11 @@
     595,
     70
    ],
-   "pitch": 0.671
+   "pitch": 0.671,
+   "colors": [
+    "#1D428A",
+    "#FFC72C"
+   ]
   },
   {
    "id": "NBA_HOUSTON_ROCKETS",
@@ -198,7 +239,11 @@
     805,
     90
    ],
-   "pitch": 0.6
+   "pitch": 0.6,
+   "colors": [
+    "#CE1141",
+    "#C4CED4"
+   ]
   },
   {
    "id": "NBA_INDIANA_PACERS",
@@ -216,7 +261,11 @@
     752,
     90
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#002D62",
+    "#FDBB30"
+   ]
   },
   {
    "id": "NBA_LA_CLIPPERS",
@@ -234,7 +283,11 @@
     600,
     110
    ],
-   "pitch": 0.846
+   "pitch": 0.846,
+   "colors": [
+    "#C8102E",
+    "#1D428A"
+   ]
   },
   {
    "id": "NBA_LOS_ANGELES_LAKERS",
@@ -252,7 +305,11 @@
     718,
     100
    ],
-   "pitch": 0.857
+   "pitch": 0.857,
+   "colors": [
+    "#552583",
+    "#FDB927"
+   ]
   },
   {
    "id": "NBA_MEMPHIS_GRIZZLIES",
@@ -270,7 +327,11 @@
     608,
     110
    ],
-   "pitch": 0.847
+   "pitch": 0.847,
+   "colors": [
+    "#5D76A9",
+    "#12173F"
+   ]
   },
   {
    "id": "NBA_MIAMI_HEAT",
@@ -288,7 +349,11 @@
     590,
     200
    ],
-   "pitch": 0.84
+   "pitch": 0.84,
+   "colors": [
+    "#98002E",
+    "#F9A01B"
+   ]
   },
   {
    "id": "NBA_MILWAUKEE_BUCKS",
@@ -306,7 +371,11 @@
     872,
     120
    ],
-   "pitch": 0.764
+   "pitch": 0.764,
+   "colors": [
+    "#00471B",
+    "#EEE1C6"
+   ]
   },
   {
    "id": "NBA_MINNESOTA_TIMBERWOLVES",
@@ -324,7 +393,11 @@
     724,
     170
    ],
-   "pitch": 0.857
+   "pitch": 0.857,
+   "colors": [
+    "#0C2340",
+    "#78BE20"
+   ]
   },
   {
    "id": "NBA_NEW_ORLEANS_PELICANS",
@@ -342,7 +415,11 @@
     580,
     260
    ],
-   "pitch": 0.621
+   "pitch": 0.621,
+   "colors": [
+    "#0C2340",
+    "#B4975A"
+   ]
   },
   {
    "id": "NBA_NEW_YORK_KNICKS",
@@ -360,7 +437,11 @@
     805,
     120
    ],
-   "pitch": 0.8
+   "pitch": 0.8,
+   "colors": [
+    "#006BB6",
+    "#F58426"
+   ]
   },
   {
    "id": "NBA_OKLAHOMA_CITY_THUNDER",
@@ -378,7 +459,11 @@
     676,
     96
    ],
-   "pitch": 0.847
+   "pitch": 0.847,
+   "colors": [
+    "#007AC1",
+    "#EF3B24"
+   ]
   },
   {
    "id": "NBA_ORLANDO_MAGIC",
@@ -396,7 +481,11 @@
     720,
     60
    ],
-   "pitch": 0.606
+   "pitch": 0.606,
+   "colors": [
+    "#0077C0",
+    "#C4CED4"
+   ]
   },
   {
    "id": "NBA_PHILADELPHIA_76ERS",
@@ -414,7 +503,11 @@
     678,
     150
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#006BB6",
+    "#ED174C"
+   ]
   },
   {
    "id": "NBA_PHOENIX_SUNS",
@@ -432,7 +525,11 @@
     812,
     70
    ],
-   "pitch": 0.732
+   "pitch": 0.732,
+   "colors": [
+    "#1D1160",
+    "#E56020"
+   ]
   },
   {
    "id": "NBA_PORTLAND_TRAIL_BLAZERS",
@@ -450,7 +547,11 @@
     655,
     60
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#E03A3E",
+    "#000000"
+   ]
   },
   {
    "id": "NBA_SACRAMENTO_KINGS",
@@ -468,7 +569,11 @@
     765,
     100
    ],
-   "pitch": 0.712
+   "pitch": 0.712,
+   "colors": [
+    "#5A2D81",
+    "#63727A"
+   ]
   },
   {
    "id": "NBA_SAN_ANTONIO_SPURS",
@@ -486,7 +591,11 @@
     845,
     140
    ],
-   "pitch": 0.94
+   "pitch": 0.94,
+   "colors": [
+    "#C4CED4",
+    "#000000"
+   ]
   },
   {
    "id": "NBA_TORONTO_RAPTORS",
@@ -504,7 +613,11 @@
     712,
     160
    ],
-   "pitch": 0.846
+   "pitch": 0.846,
+   "colors": [
+    "#CE1141",
+    "#000000"
+   ]
   },
   {
    "id": "NBA_UTAH_JAZZ",
@@ -522,7 +635,11 @@
     785,
     90
    ],
-   "pitch": 0.776
+   "pitch": 0.776,
+   "colors": [
+    "#002B5C",
+    "#F9A01B"
+   ]
   },
   {
    "id": "NBA_WASHINGTON_WIZARDS",
@@ -540,7 +657,11 @@
     665,
     60
    ],
-   "pitch": 0.69
+   "pitch": 0.69,
+   "colors": [
+    "#002B5C",
+    "#E31837"
+   ]
   },
   {
    "id": "NFL_ARIZONA_CARDINALS",
@@ -558,7 +679,11 @@
     680,
     60
    ],
-   "pitch": 0.672
+   "pitch": 0.672,
+   "colors": [
+    "#97233F",
+    "#FFB612"
+   ]
   },
   {
    "id": "NFL_ATLANTA_FALCONS",
@@ -576,7 +701,11 @@
     730,
     60
    ],
-   "pitch": 0.631
+   "pitch": 0.631,
+   "colors": [
+    "#A71930",
+    "#000000"
+   ]
   },
   {
    "id": "NFL_BALTIMORE_RAVENS",
@@ -594,7 +723,11 @@
     745,
     60
    ],
-   "pitch": 0.671
+   "pitch": 0.671,
+   "colors": [
+    "#241773",
+    "#9E7C0C"
+   ]
   },
   {
    "id": "NFL_BUFFALO_BILLS",
@@ -612,7 +745,11 @@
     858,
     110
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#00338D",
+    "#C60C30"
+   ]
   },
   {
    "id": "NFL_CAROLINA_PANTHERS",
@@ -630,7 +767,11 @@
     765,
     90
    ],
-   "pitch": 0.813
+   "pitch": 0.813,
+   "colors": [
+    "#0085CA",
+    "#101820"
+   ]
   },
   {
    "id": "NFL_CHICAGO_BEARS",
@@ -648,7 +789,11 @@
     762,
     100
    ],
-   "pitch": 0.748
+   "pitch": 0.748,
+   "colors": [
+    "#0B162A",
+    "#C83803"
+   ]
   },
   {
    "id": "NFL_CINCINNATI_BENGALS",
@@ -666,7 +811,11 @@
     805,
     110
    ],
-   "pitch": 0.797
+   "pitch": 0.797,
+   "colors": [
+    "#FB4F14",
+    "#000000"
+   ]
   },
   {
    "id": "NFL_CLEVELAND_BROWNS",
@@ -684,7 +833,11 @@
     855,
     130
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#311D00",
+    "#FF3C00"
+   ]
   },
   {
    "id": "NFL_DALLAS_COWBOYS",
@@ -702,7 +855,11 @@
     815,
     90
    ],
-   "pitch": 0.732
+   "pitch": 0.732,
+   "colors": [
+    "#003594",
+    "#869397"
+   ]
   },
   {
    "id": "NFL_DENVER_BRONCOS",
@@ -720,7 +877,11 @@
     765,
     90
    ],
-   "pitch": 0.862
+   "pitch": 0.862,
+   "colors": [
+    "#FB4F14",
+    "#002244"
+   ]
   },
   {
    "id": "NFL_DETROIT_LIONS",
@@ -738,7 +899,11 @@
     740,
     110
    ],
-   "pitch": 0.6
+   "pitch": 0.6,
+   "colors": [
+    "#0076B6",
+    "#B0B7BC"
+   ]
   },
   {
    "id": "NFL_GREEN_BAY_PACKERS",
@@ -756,7 +921,11 @@
     774,
     110
    ],
-   "pitch": 0.932
+   "pitch": 0.932,
+   "colors": [
+    "#203731",
+    "#FFB612"
+   ]
   },
   {
    "id": "NFL_HOUSTON_TEXANS",
@@ -774,7 +943,11 @@
     880,
     140
    ],
-   "pitch": 0.698
+   "pitch": 0.698,
+   "colors": [
+    "#03202F",
+    "#A71930"
+   ]
   },
   {
    "id": "NFL_INDIANAPOLIS_COLTS",
@@ -792,7 +965,11 @@
     808,
     90
    ],
-   "pitch": 0.6
+   "pitch": 0.6,
+   "colors": [
+    "#002C5F",
+    "#A2AAAD"
+   ]
   },
   {
    "id": "NFL_JACKSONVILLE_JAGUARS",
@@ -810,7 +987,11 @@
     660,
     300
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#006778",
+    "#D7A22A"
+   ]
   },
   {
    "id": "NFL_KANSAS_CITY_CHIEFS",
@@ -828,7 +1009,11 @@
     808,
     90
    ],
-   "pitch": 0.683
+   "pitch": 0.683,
+   "colors": [
+    "#E31837",
+    "#FFB81C"
+   ]
   },
   {
    "id": "NFL_LAS_VEGAS_RAIDERS",
@@ -846,7 +1031,11 @@
     815,
     80
    ],
-   "pitch": 0.895
+   "pitch": 0.895,
+   "colors": [
+    "#000000",
+    "#A5ACAF"
+   ]
   },
   {
    "id": "NFL_LOS_ANGELES_CHARGERS",
@@ -864,7 +1053,11 @@
     717,
     90
    ],
-   "pitch": 0.881
+   "pitch": 0.881,
+   "colors": [
+    "#0080C6",
+    "#FFC20E"
+   ]
   },
   {
    "id": "NFL_LOS_ANGELES_RAMS",
@@ -882,7 +1075,11 @@
     695,
     60
    ],
-   "pitch": 0.9
+   "pitch": 0.9,
+   "colors": [
+    "#003594",
+    "#FFA300"
+   ]
   },
   {
    "id": "NFL_MIAMI_DOLPHINS",
@@ -900,7 +1097,11 @@
     645,
     280
    ],
-   "pitch": 0.813
+   "pitch": 0.813,
+   "colors": [
+    "#008E97",
+    "#FC4C02"
+   ]
   },
   {
    "id": "NFL_MINNESOTA_VIKINGS",
@@ -918,7 +1119,11 @@
     748,
     110
    ],
-   "pitch": 0.724
+   "pitch": 0.724,
+   "colors": [
+    "#4F2683",
+    "#FFC62F"
+   ]
   },
   {
    "id": "NFL_NEW_ENGLAND_PATRIOTS",
@@ -936,7 +1141,11 @@
     765,
     130
    ],
-   "pitch": 0.648
+   "pitch": 0.648,
+   "colors": [
+    "#002244",
+    "#C60C30"
+   ]
   },
   {
    "id": "NFL_NEW_ORLEANS_SAINTS",
@@ -954,7 +1163,11 @@
     748,
     110
    ],
-   "pitch": 0.832
+   "pitch": 0.832,
+   "colors": [
+    "#D3BC8D",
+    "#101820"
+   ]
   },
   {
    "id": "NFL_NEW_YORK_GIANTS",
@@ -972,7 +1185,11 @@
     772,
     130
    ],
-   "pitch": 0.604
+   "pitch": 0.604,
+   "colors": [
+    "#0B2265",
+    "#A71930"
+   ]
   },
   {
    "id": "NFL_NEW_YORK_JETS",
@@ -990,7 +1207,11 @@
     672,
     60
    ],
-   "pitch": 0.645
+   "pitch": 0.645,
+   "colors": [
+    "#125740",
+    "#FFFFFF"
+   ]
   },
   {
    "id": "NFL_PHILADELPHIA_EAGLES",
@@ -1008,7 +1229,11 @@
     648,
     60
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#004C54",
+    "#A5ACAF"
+   ]
   },
   {
    "id": "NFL_PITTSBURGH_STEELERS",
@@ -1026,7 +1251,11 @@
     722,
     140
    ],
-   "pitch": 0.764
+   "pitch": 0.764,
+   "colors": [
+    "#FFB612",
+    "#101820"
+   ]
   },
   {
    "id": "NFL_SAN_FRANCISCO_49ERS",
@@ -1044,7 +1273,11 @@
     750,
     100
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#AA0000",
+    "#B3995D"
+   ]
   },
   {
    "id": "NFL_SEATTLE_SEAHAWKS",
@@ -1057,7 +1290,11 @@
    "voice": "am_liam",
    "portrait": "brand/narrators/NFL_SEATTLE_SEAHAWKS.jpg",
    "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
-   "pitch": 0.763
+   "pitch": 0.763,
+   "colors": [
+    "#002244",
+    "#69BE28"
+   ]
   },
   {
    "id": "NFL_TAMPA_BAY_BUCCANEERS",
@@ -1070,7 +1307,11 @@
    "voice": "bm_lewis",
    "portrait": "brand/narrators/NFL_TAMPA_BAY_BUCCANEERS.jpg",
    "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#D50A0A",
+    "#34302B"
+   ]
   },
   {
    "id": "NFL_TENNESSEE_TITANS",
@@ -1088,7 +1329,11 @@
     830,
     130
    ],
-   "pitch": 0.683
+   "pitch": 0.683,
+   "colors": [
+    "#0C2340",
+    "#4B92DB"
+   ]
   },
   {
    "id": "NFL_WASHINGTON_COMMANDERS",
@@ -1106,7 +1351,11 @@
     783,
     80
    ],
-   "pitch": 0.81
+   "pitch": 0.81,
+   "colors": [
+    "#5A1414",
+    "#FFB612"
+   ]
   },
   {
    "id": "NHL_ANAHEIM_DUCKS",
@@ -1124,7 +1373,11 @@
     680,
     50
    ],
-   "pitch": 0.717
+   "pitch": 0.717,
+   "colors": [
+    "#F47A38",
+    "#B9975B"
+   ]
   },
   {
    "id": "NHL_BOSTON_BRUINS",
@@ -1142,7 +1395,11 @@
     800,
     140
    ],
-   "pitch": 0.72
+   "pitch": 0.72,
+   "colors": [
+    "#FFB81C",
+    "#000000"
+   ]
   },
   {
    "id": "NHL_BUFFALO_SABRES",
@@ -1160,7 +1417,11 @@
     718,
     120
    ],
-   "pitch": 0.671
+   "pitch": 0.671,
+   "colors": [
+    "#003087",
+    "#FFB81C"
+   ]
   },
   {
    "id": "NHL_CALGARY_FLAMES",
@@ -1178,7 +1439,11 @@
     760,
     110
    ],
-   "pitch": 0.6
+   "pitch": 0.6,
+   "colors": [
+    "#C8102E",
+    "#F1BE48"
+   ]
   },
   {
    "id": "NHL_CAROLINA_HURRICANES",
@@ -1196,7 +1461,11 @@
     765,
     90
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#CC0000",
+    "#000000"
+   ]
   },
   {
    "id": "NHL_CHICAGO_BLACKHAWKS",
@@ -1214,7 +1483,11 @@
     735,
     100
    ],
-   "pitch": 0.846
+   "pitch": 0.846,
+   "colors": [
+    "#CF0A2C",
+    "#000000"
+   ]
   },
   {
    "id": "NHL_COLORADO_AVALANCHE",
@@ -1232,7 +1505,11 @@
     773,
     100
    ],
-   "pitch": 0.857
+   "pitch": 0.857,
+   "colors": [
+    "#6F263D",
+    "#236192"
+   ]
   },
   {
    "id": "NHL_COLUMBUS_BLUE_JACKETS",
@@ -1250,7 +1527,11 @@
     672,
     60
    ],
-   "pitch": 0.847
+   "pitch": 0.847,
+   "colors": [
+    "#002654",
+    "#CE1126"
+   ]
   },
   {
    "id": "NHL_DALLAS_STARS",
@@ -1268,7 +1549,11 @@
     830,
     130
    ],
-   "pitch": 0.84
+   "pitch": 0.84,
+   "colors": [
+    "#006847",
+    "#8F8F8C"
+   ]
   },
   {
    "id": "NHL_DETROIT_RED_WINGS",
@@ -1286,7 +1571,11 @@
     698,
     150
    ],
-   "pitch": 0.764
+   "pitch": 0.764,
+   "colors": [
+    "#CE1126",
+    "#FFFFFF"
+   ]
   },
   {
    "id": "NHL_EDMONTON_OILERS",
@@ -1304,7 +1593,11 @@
     752,
     120
    ],
-   "pitch": 0.897
+   "pitch": 0.897,
+   "colors": [
+    "#041E42",
+    "#FF4C00"
+   ]
   },
   {
    "id": "NHL_FLORIDA_PANTHERS",
@@ -1317,7 +1610,11 @@
    "voice": "am_fenrir",
    "portrait": "brand/narrators/NHL_FLORIDA_PANTHERS.jpg",
    "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
-   "pitch": 0.621
+   "pitch": 0.621,
+   "colors": [
+    "#C8102E",
+    "#041E42"
+   ]
   },
   {
    "id": "NHL_LOS_ANGELES_KINGS",
@@ -1335,7 +1632,11 @@
     732,
     90
    ],
-   "pitch": 0.8
+   "pitch": 0.8,
+   "colors": [
+    "#111111",
+    "#A2AAAD"
+   ]
   },
   {
    "id": "NHL_MINNESOTA_WILD",
@@ -1353,7 +1654,11 @@
     722,
     100
    ],
-   "pitch": 0.6
+   "pitch": 0.6,
+   "colors": [
+    "#154734",
+    "#A6192E"
+   ]
   },
   {
    "id": "NHL_MONTREAL_CANADIENS",
@@ -1371,7 +1676,11 @@
     625,
     110
    ],
-   "pitch": 0.606
+   "pitch": 0.606,
+   "colors": [
+    "#AF1E2D",
+    "#192168"
+   ]
   },
   {
    "id": "NHL_NASHVILLE_PREDATORS",
@@ -1389,7 +1698,11 @@
     745,
     120
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#FFB81C",
+    "#041E42"
+   ]
   },
   {
    "id": "NHL_NEW_JERSEY_DEVILS",
@@ -1407,7 +1720,11 @@
     815,
     200
    ],
-   "pitch": 0.732
+   "pitch": 0.732,
+   "colors": [
+    "#CE1126",
+    "#000000"
+   ]
   },
   {
    "id": "NHL_NEW_YORK_ISLANDERS",
@@ -1425,7 +1742,11 @@
     697,
     60
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#00539B",
+    "#F47D30"
+   ]
   },
   {
    "id": "NHL_NEW_YORK_RANGERS",
@@ -1443,7 +1764,11 @@
     720,
     70
    ],
-   "pitch": 0.712
+   "pitch": 0.712,
+   "colors": [
+    "#0038A8",
+    "#CE1126"
+   ]
   },
   {
    "id": "NHL_OTTAWA_SENATORS",
@@ -1461,7 +1786,11 @@
     800,
     100
    ],
-   "pitch": 0.94
+   "pitch": 0.94,
+   "colors": [
+    "#C52032",
+    "#C2912C"
+   ]
   },
   {
    "id": "NHL_PHILADELPHIA_FLYERS",
@@ -1479,7 +1808,11 @@
     702,
     140
    ],
-   "pitch": 0.846
+   "pitch": 0.846,
+   "colors": [
+    "#F74902",
+    "#000000"
+   ]
   },
   {
    "id": "NHL_PITTSBURGH_PENGUINS",
@@ -1497,7 +1830,11 @@
     767,
     90
    ],
-   "pitch": 0.776
+   "pitch": 0.776,
+   "colors": [
+    "#000000",
+    "#FCB514"
+   ]
   },
   {
    "id": "NHL_SAN_JOSE_SHARKS",
@@ -1515,7 +1852,11 @@
     605,
     220
    ],
-   "pitch": 0.69
+   "pitch": 0.69,
+   "colors": [
+    "#006D75",
+    "#EA7200"
+   ]
   },
   {
    "id": "NHL_SEATTLE_KRAKEN",
@@ -1533,7 +1874,11 @@
     605,
     130
    ],
-   "pitch": 0.672
+   "pitch": 0.672,
+   "colors": [
+    "#001628",
+    "#99D9D9"
+   ]
   },
   {
    "id": "NHL_ST_LOUIS_BLUES",
@@ -1551,7 +1896,11 @@
     740,
     130
    ],
-   "pitch": 0.631
+   "pitch": 0.631,
+   "colors": [
+    "#002F87",
+    "#FCB514"
+   ]
   },
   {
    "id": "NHL_TAMPA_BAY_LIGHTNING",
@@ -1569,7 +1918,11 @@
     625,
     200
    ],
-   "pitch": 0.671
+   "pitch": 0.671,
+   "colors": [
+    "#002868",
+    "#FFFFFF"
+   ]
   },
   {
    "id": "NHL_TORONTO_MAPLE_LEAFS",
@@ -1587,7 +1940,11 @@
     806,
     120
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#00205B",
+    "#FFFFFF"
+   ]
   },
   {
    "id": "NHL_UTAH_MAMMOTH",
@@ -1605,7 +1962,11 @@
     770,
     120
    ],
-   "pitch": 0.813
+   "pitch": 0.813,
+   "colors": [
+    "#71AFE5",
+    "#090909"
+   ]
   },
   {
    "id": "NHL_VANCOUVER_CANUCKS",
@@ -1623,7 +1984,11 @@
     690,
     120
    ],
-   "pitch": 0.8
+   "pitch": 0.8,
+   "colors": [
+    "#00205B",
+    "#00843D"
+   ]
   },
   {
    "id": "NHL_VEGAS_GOLDEN_KNIGHTS",
@@ -1641,7 +2006,11 @@
     697,
     60
    ],
-   "pitch": 0.797
+   "pitch": 0.797,
+   "colors": [
+    "#B4975A",
+    "#333F42"
+   ]
   },
   {
    "id": "NHL_WASHINGTON_CAPITALS",
@@ -1659,7 +2028,11 @@
     733,
     100
    ],
-   "pitch": 0.95
+   "pitch": 0.95,
+   "colors": [
+    "#C8102E",
+    "#041E42"
+   ]
   },
   {
    "id": "NHL_WINNIPEG_JETS",
@@ -1677,7 +2050,11 @@
     648,
     60
    ],
-   "pitch": 0.732
+   "pitch": 0.732,
+   "colors": [
+    "#041E42",
+    "#004C97"
+   ]
   }
  ],
  "made_with": "autopilot/narr3d.py: Blender (bpy) renders of original designer-toy streetwear characters, team colors only, no logos"

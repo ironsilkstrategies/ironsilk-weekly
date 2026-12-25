@@ -22,7 +22,7 @@ export async function eventOf(leg, F = fetch) { const S = SPX[leg.sp]; if (!S) r
     for (const e of (j && j.events) || []) { const c = (e.competitions || [])[0] || {}, cs = c.competitors || [], A = cs.find(x => x.homeAway === 'away'), H = cs.find(x => x.homeAway === 'home');
       const ab = x => String(x && x.team && x.team.abbreviation || '').toUpperCase(); if (ab(A) === ga && ab(H) === gh) return { e, c, A, H }; } }
   return null; }
-const teamOf = (x, ab) => ({ ab, id: x.team.id, name: x.team.name || x.team.shortDisplayName || ab, short: x.team.location || x.team.shortDisplayName || ab, city: x.team.location || '', color: x.team.color ? '#' + x.team.color : '' });
+const teamOf = (x, ab) => ({ ab, id: x.team.id, name: x.team.name || x.team.shortDisplayName || ab, short: x.team.location || x.team.shortDisplayName || ab, city: x.team.location || '', color: x.team.color ? '#' + x.team.color : '', alt: x.team.alternateColor ? '#' + x.team.alternateColor : '', logo: x.team.logo || ((x.team.logos || [])[0] || {}).href || '' });
 
 /* who's out on each side: [{n, pos, st}], the worst first */
 const RANK = s => /out|injured reserve|^ir\b|suspend/i.test(s) ? 0 : /doubt/i.test(s) ? 1 : /question|game-time/i.test(s) ? 2 : /day-to-day/i.test(s) ? 3 : 9;
@@ -64,4 +64,4 @@ export async function readOf(leg, ctx = {}) { const F = ctx.fetch || fetch, ev =
   const v = ev.c.venue || {};
   return { sp: leg.sp, game: leg.game, key: leg.k, away, home, pick: leg.pick, price: leg.price ?? (fp && fp.price), p: fp && fp.p, kind: leg.kind || 'Best 3', n: leg.n,
     start: leg.start || ev.e.date, venue: v.fullName || '', city: (v.address && v.address.city) || '', chars: ((fp && fp.voices) || []).slice(0, 3),
-    out, how: howOf(fp, pb, T), why: whyOf(fp) }; }
+    out, how: howOf(fp, pb, T), why: whyOf(fp), cup: /nba cup|in-season tournament/i.test(JSON.stringify(ev.c.notes || []) + ' ' + (ev.e.name || '')) }; }

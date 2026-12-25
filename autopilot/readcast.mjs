@@ -25,11 +25,13 @@ import os from 'node:os';
 import path from 'node:path';
 import v8 from 'node:v8';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 import * as Bc from './broadcast.mjs';
 import * as K from './look.mjs';
 import * as Mz from './mascots.mjs';
 import * as Nr from './narrators.mjs';
 import * as Mo from './mouth.mjs';
+import * as Fl from '../desk/floors.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const { W, H, FPS, S } = Bc, { h, img, at, hexA, L: T } = K, { E, prog, rise, slam, mono, tf, clamp, lerp, cut, fitW, up } = Bc;
@@ -136,15 +138,47 @@ const SPORT = sp => /^(nba|ncaab|wnba|ncaaw)$/.test(sp) ? 'court' : sp === 'nhl'
 const SPOTS = { court: { a: [[16, 13], [27, 33], [12, 40], [34, 20]], h: [[78, 37], [67, 17], [82, 10], [60, 30]], mid: [47, 20], len: 94 },
   rink: { a: [[46, 22], [66, 60], [36, 50], [74, 32]], h: [[154, 62], [134, 26], [164, 36], [126, 52]], mid: [100, 34], len: 200 },
   field: { a: [[22, 14], [36, 38], [14, 30], [42, 22]], h: [[78, 38], [64, 14], [86, 24], [58, 30]], mid: [50, 20], len: 100 } };
-export async function stageOf(r, R) { const { A, F, css } = await g3(), kind = SPORT(r.sp), col = t => t.color || Mz.mascotOf(r.sp, t.ab, t.city).c.pop;
-  const d = { sp: r.sp, a: { ab: r.away.ab, color: col(r.away) }, h: { ab: r.home.ab, color: col(r.home) } };
+/* Dec 25 (Chris: "make it where the courts in the video match the respective teams… take the end zones and turn them into the actual
+   end zones teams use with their team logos and text logos… same for all sports applicable"): each side's floor, end zone or apron in
+   its club's own colors (registry, else the feed's), its nickname written there in the color that reads on it. Team logos (the
+   feed's own, the ones the app shows by the scores) go in the end zones and at center court, center ice or midfield only with
+   READS_LOGOS=on, a switch kept off until the IronSilk legal team and Harvey clear logos in promo videos. */
+const lum = hex => { const n = parseInt(String(hex).replace('#', '').padEnd(6, '0').slice(0, 6), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+export const inkOn = (bg, alt) => alt && contrast(bg, alt) >= 2.2 ? alt : contrast(bg, '#FFFFFF') >= contrast(bg, '#101820') ? '#FFFFFF' : '#101820';
+const LOGOS = new Map();
+async function logoData(url, env = process.env) { if (!/^(on|yes|true|1)$/i.test(String(env.READS_LOGOS || ''))) return '';
+  if (env.READS_LOGO_FILE) return `data:image/png;base64,${readFileSync(env.READS_LOGO_FILE).toString('base64')}`;   /* tests only */
+  if (!/^https:\/\//.test(String(url || ''))) return ''; if (LOGOS.has(url)) return LOGOS.get(url);
+  let out = ''; try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000), res = await fetch(url, { signal: ac.signal }); clearTimeout(tm);
+    const ty = res.headers.get('content-type') || 'image/png'; if (res.ok && /^image\//.test(ty)) out = `data:${ty.split(';')[0]};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`; } catch (e) { out = ''; }
+  LOGOS.set(url, out); return out; }
+export async function dressTeam(r, t, env = process.env) { const reg = Nr.dressOf(r.sp, t.name, env), color = (reg && reg.color) || t.color || Mz.mascotOf(r.sp, t.ab, t.city).c.pop, alt = (reg && reg.alt) || t.alt || '';
+  return { ab: t.ab, color, word: String((reg && reg.word) || t.short || t.ab).toUpperCase(), ink: inkOn(color, alt), logo: await logoData(t.logo, env) }; }
+export async function stageOf(r, R) { const { A, F, css } = await g3(), kind = SPORT(r.sp);
+  const d = { sp: r.sp, a: await dressTeam(r, r.away), h: await dressTeam(r, r.home) }, H = d.h, city = String(r.home.short || r.home.city || r.home.ab).toUpperCase();
+  /* the home team's own building (Chris: "use the actual court the home team has… nba cup games use the custom floors"): basketball
+     gets the home floor (desk/floors.js), football both end zones in the home team's colors, its city at one end and its name at the
+     other; hockey keeps each zone's color and puts the home logo, when logos are on, at center ice */
+  if (kind === 'court' && r.sp === 'nba') { const reg = Nr.dressOf(r.sp, r.home.name); d.floor = Fl.floorOf(reg ? reg.word : r.home.name, { color: H.color, alt: reg ? reg.alt : r.home.alt, city: r.home.short, cup: !!r.cup, ink: H.ink }); }
+  else if (kind === 'court') d.floor = Fl.floorOf(r.home.name, { color: H.color, alt: r.home.alt, city: r.home.short, ink: H.ink });
+  if (kind === 'field') d.a = { ...H, ab: r.away.ab, word: city === H.word ? H.word : city };
   const raw = kind === 'court' ? A.court(d, {}).svg : kind === 'rink' ? (A.rink(d, {}).svg || A.rink(d, {})) : F.scene(d, {});
   const vb = (raw.match(/viewBox="([^"]+)"/) || [])[1].split(/\s+/).map(Number), wpx = 1080, sx = wpx / vb[2], hpx = Math.round(vb[3] * sx);
   const svg = raw.replace(/<svg([^>]*)>/, (m, a) => `<svg xmlns="http://www.w3.org/2000/svg"${a}><style>${css}</style>`);
-  const png = new R.Resvg(svg, { fitTo: { mode: 'width', value: wpx }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo' } }).render().asPng();
+  const png = new R.Resvg(svg, { fitTo: { mode: 'width', value: wpx }, font: { loadSystemFonts: false, fontFiles: fontFiles(), defaultFontFamily: 'Archivo', sansSerifFamily: 'Barlow Condensed' } }).render().asPng();
   const P = kind === 'court' ? A.BB.P : kind === 'rink' ? A.NH.P : F.P, proj = (u, v, z = 0) => { const [x, y] = P(u, v, z); return [(x - vb[0]) * sx, (y - vb[1]) * sx]; };
   return { src: 'data:image/png;base64,' + Buffer.from(png).toString('base64'), w: wpx, h: hpx, proj, kind, spots: SPOTS[kind] }; }
-const fontFiles = () => [['archivo', 'archivo-latin-900-normal.woff']].map(([p, f]) => path.join(HERE, 'node_modules', '@fontsource', p, 'files', f)).filter(f => existsSync(f));
+/* Dec 25: resvg reads only TrueType/OpenType, so the stage's woff fonts are unpacked to plain .ttf once (WOFF 1 is the same tables,
+   each zlib-packed). Before this the stage's own words (end zones, aprons, the scorer's table) never drew in the videos. */
+function woffToTtf(src) { const out = path.join(os.tmpdir(), 'tdr-font-' + path.basename(src).replace(/\.woff$/, '.ttf')); if (existsSync(out)) return out;
+  const b = readFileSync(src); if (b.toString('ascii', 0, 4) !== 'wOFF') return src; const n = b.readUInt16BE(12), flavor = b.readUInt32BE(4), T = [];
+  for (let i = 0; i < n; i++) { const o = 44 + i * 20; T.push({ tag: b.readUInt32BE(o), off: b.readUInt32BE(o + 4), comp: b.readUInt32BE(o + 8), orig: b.readUInt32BE(o + 12), sum: b.readUInt32BE(o + 16) }); }
+  const data = T.map(t => { const raw = b.subarray(t.off, t.off + t.comp); return t.comp < t.orig ? zlib.inflateSync(raw) : Buffer.from(raw); });
+  let es = 0; while ((1 << (es + 1)) <= n) es++; const sr = (1 << es) * 16, head = Buffer.alloc(12 + 16 * n); head.writeUInt32BE(flavor, 0); head.writeUInt16BE(n, 4); head.writeUInt16BE(sr, 6); head.writeUInt16BE(es, 8); head.writeUInt16BE(n * 16 - sr, 10);
+  let off = head.length; const parts = [head]; T.forEach((t, i) => { const d = data[i], pad = (4 - (d.length % 4)) % 4, o = 12 + i * 16; head.writeUInt32BE(t.tag, o); head.writeUInt32BE(t.sum, o + 4); head.writeUInt32BE(off, o + 8); head.writeUInt32BE(d.length, o + 12); parts.push(d, Buffer.alloc(pad)); off += d.length + pad; });
+  try { writeFileSync(out, Buffer.concat(parts)); return out; } catch (e) { return src; } }
+const fontFiles = () => [['archivo', 'archivo-latin-900-normal.woff'], ['barlow-condensed', 'barlow-condensed-latin-800-normal.woff']].map(([p, f]) => path.join(HERE, 'node_modules', '@fontsource', p, 'files', f)).filter(f => existsSync(f)).map(woffToTtf);
 
 /* ── the narrator: each mascot's poses, drawn once (six mouths × open/shut eyes) ── */
 const MOUTHS = 6;
