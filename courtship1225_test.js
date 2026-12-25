@@ -1,7 +1,7 @@
 /* v3.5.113 · Dec 25, Chris: "Characters have been born yet they aren't currently listed in courtship … can we enable that". The courtship
    board shows every born character: a graduate courts like anyone, a rookie is matched but can't pair until it graduates, nobody pairs
-   with its own family, and the board's "first in line" is the pair the womb really conceives next. WB_HEIR_SLOT (0 by default) keeps a
-   womb slot for a pair with a born character in it. With it at 0, who can pair is exactly as it was. */
+   with its own family, and the board's "first in line" is the pair the womb really conceives next. WB_HEIR_SLOT (1: Chris, "Board and
+   fourth slot") keeps a womb slot for a pair with a born character in it. With it at 0, who can pair is exactly as it was. */
 const { JSDOM } = require('jsdom'); const fs = require('fs'); const path = require('path'); const W = '/home/claude/work';
 const out = []; const T = (n, ok, d) => out.push(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  — ' + d : ''}`);
 const page = f => fs.readFileSync(path.join(W, f), 'utf8').replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g, (m, x) => `<script>${fs.readFileSync(path.join(W, x), 'utf8')}</script>`);
@@ -78,10 +78,11 @@ const text = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const full = womb({ litters: [lit('L1', 'Pred', 'Dog'), lit('L2', 'Covers', 'Consensus'), lit('L3', 'Power', 'Scout')] });
   put(full); const tF = text(E('wbBoardHtml(wombAll())')); E('wombRun(true)');
   T('with the womb full nobody new pairs, and the board says so', live().length === 3 && /The womb is full \(3 of 3\): the first in line pairs when a spot opens/.test(tF), tF.slice(0, 420));
-  /* ── the heirs' slot (off unless switched on) ── */
-  T('the heirs\' slot is off by default', E('WB_HEIR_SLOT') === 0 && J('wbSlots(wombAll())').heir === false);
+  /* ── the heirs' slot ── */
+  T('one slot is kept for the heirs (and with none, the womb is full at three)', E('WB_HEIR_SLOT') === 1 && J('wbSlots(wombAll())').heir === false);
+  E('delete window.__HEIR_SLOT__');T('…on by itself: with three founder families expecting, a born character can still pair', J('wbSlots(wombAll())').heir === true && J('wbSlots(wombAll())').any === false && J('wbSlots(wombAll())').max === 4);
   put(full, null, 1); const p1 = J(`(()=>{wbBoardHtml(wombAll());const S=wbSlots(wombAll()),P=wbBoard().P.find(P=>P.free&&S.fits(P.a,P.b));return P?[P.a,P.b]:null;})()`); E('wombRun(true)'); const L4 = live();
-  T('switched on: a fourth family, with a born character in it, the board\'s first in line; the three others untouched', L4.length === 4 && L4[3].includes(GR) && !L4[3].includes(RK) && JSON.stringify(L4[3]) === JSON.stringify(p1) && JSON.stringify(L4.slice(0, 3)) === JSON.stringify(full.litters.map(L => [L.a, L.b])), JSON.stringify([p1, L4]));
+  T('a fourth family, with a born character in it, the board\'s first in line; the three others untouched', L4.length === 4 && L4[3].includes(GR) && !L4[3].includes(RK) && JSON.stringify(L4[3]) === JSON.stringify(p1) && JSON.stringify(L4.slice(0, 3)) === JSON.stringify(full.litters.map(L => [L.a, L.b])), JSON.stringify([p1, L4]));
   put(J('wombAll()'), '2026-12-06', 1); E('wombRun(true)'); T('…one born-character family at a time: no fifth the next day', live().length === 4, JSON.stringify(live()));
   put({ ...full, kids: [] }, D0, 1); E('wombRun(true)'); T('…and founders never take it', live().length === 3, JSON.stringify(live()));
   put(womb({ litters: [lit('L1', 'Pred', 'Dog'), lit('L2', 'Covers', 'Consensus'), { ...lit('L3', 'Coach', GR) }] }), D0, 1);

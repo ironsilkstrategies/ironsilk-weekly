@@ -86,7 +86,7 @@ const WOMB_KEY='d4.womb',WOMB_PREVIEW=14,WOMB_SLOTS=3,WOMB_EMB=3,WOMB_MAX_EMB=5,
   WOMB_K=12,WOMB_CAL=40,WOMB_RESPECT_N=15,WOMB_REST=14,WOMB_MAX_DAYS=28,
   WOMB_NURSERY=6,ROOKIE_DAYS=21,ROOKIE_N=150,ROOKIE_BAR=1.0,ROOKIE_MAX=42,
   FAM_H=7,FAM_MIN=6,FAM_Z=1.5,FAM_ZADM=2.0,FAM_LESSON=7,
-  WB_HEIR_SLOT=0;   /* v3.5.113 · womb slots kept for a pair with a born character in it (Chris's call: 0 leaves the three shared slots as they are) */
+  WB_HEIR_SLOT=1;   /* v3.5.113 · womb slots kept for a pair with a born character in it (Dec 25, Chris: "Board and fourth slot"; 0 leaves the three shared slots alone) */
 const FAM_ZR={Rebel:1.5,Prodigal:2.0,Prodigy:2.0};   /* how sure it must be before it fades a parent (a Steady heir never does) */
 const EVO_DAYS=21,EVO_N=300,EVO_BAR=3.0,LEGACY_MAX=5,LEG_STEP=0.025,LEG_Z=1,LEG_K=40,WB_DESK_MAX=12,
   LEG_BASE_FROM='2026-11-23',   /* Nov 22, Chris: "Whatever you feel is right" — from Nov 23 every character plays to the first standard */
@@ -681,7 +681,7 @@ const wbPairKey=(a,b)=>[a,b].sort().join('×');
 const wbResting=(W,d)=>new Set(W.litters.filter(L=>L.st==='ended'&&L.ended&&L.ended>dayShift(d,-WOMB_REST)).map(L=>wbPairKey(L.a,L.b)));
 /* every pair that may not court today: the ones resting, and the parents of a rookie (they wait until it graduates or retires) */
 const wbNoCourt=(W,d)=>{const S=wbResting(W,d);(W.kids||[]).forEach(K=>{if(K&&K.st==='rookie')S.add(wbPairKey(K.a,K.b));});return S;};
-/* v3.5.113 · room in the womb for a pair. Three litters at a time for anyone; WB_HEIR_SLOT more are kept for a pair with a born
+/* v3.5.113 · room in the womb for a pair. Three litters at a time for anyone; WB_HEIR_SLOT more is kept for a pair with a born
    character in it (0: none; the founders' three slots are never touched by it) */
 const wbBorn=(W,v)=>(W.kids||[]).some(K=>K&&K.key===v);
 const wbHeirSlots=()=>typeof window!=='undefined'&&window.__HEIR_SLOT__!=null?+window.__HEIR_SLOT__:WB_HEIR_SLOT;
