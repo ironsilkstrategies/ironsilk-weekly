@@ -24,14 +24,14 @@ try {
     vm.createContext(ctx); vm.runInContext(OBS, ctx);
     /* stub trackers: each writes its own key when it's due, as the real ones do (a tracker that isn't due writes nothing) */
     const due = new Set(['sncTick', 'ptrTick', 'labTick', 'hrdTick']);
-    const keys = { sncTick: 'd4.snc', mkcTick: 'd4.mkc', ptrTick: 'd4.ptier', hrdTick: 'd4.hrd', cchTick: 'd4.ctx', stgTick: 'd4.clvb', gtTick: 'd4.gate', rtTick: 'd4.retreat', frTick: 'd4.film', memTick: 'd4.mem', labTick: 'd4.lab', obsDaily: 'd4.obslog' };
+    const keys = { sncTick: 'd4.snc', mkcTick: 'd4.mkc', ptrTick: 'd4.ptier', hrdTick: 'd4.hrd', earnTick: 'd4.earn', cchTick: 'd4.ctx', stgTick: 'd4.clvb', gtTick: 'd4.gate', rtTick: 'd4.retreat', frTick: 'd4.film', memTick: 'd4.mem', labTick: 'd4.lab', obsDaily: 'd4.obslog' };
     Object.entries(keys).forEach(([fn, k]) => { win[fn] = async (force) => { calls.push(fn + (force ? '!' : '')); if (due.has(fn) || force) store[k] = { d: '2026-12-25', at: Date.now() }; return store[k] || null; }; });
     return { ctx, store, calls, heal, win, due }; };
   const RL = R => vm.runInContext('RUN_LIST', R.ctx);
   {
     const R = mkRun();
-    T('the runner knows all twelve trackers, the light ones first and the Lab and the daily log last',
-      RL(R).length === 12 && RL(R)[0][1] === 'sncTick' && RL(R)[10][1] === 'labTick' && RL(R)[11][1] === 'obsDaily', RL(R).map(x => x[1]).join(','));
+    T('the runner knows every tracker, the light ones first and the Lab and the daily log last',
+      RL(R).length === 13 && RL(R)[0][1] === 'sncTick' && RL(R)[11][1] === 'labTick' && RL(R)[12][1] === 'obsDaily', RL(R).map(x => x[1]).join(','));
     const rec = await R.ctx.deskRunTrackers('test', { wait: 0, gap: 0 });
     T('one pass gives every tracker its turn, one at a time, in order', R.calls.join(',') === RL(R).map(x => x[1]).join(','), R.calls.join(','));
     T('…and records which ones were due and took their look (their own key changed)', rec && JSON.stringify(rec.ran) === JSON.stringify(['Sniper tally', 'Power tier', 'History read', 'The Lab']), JSON.stringify(rec));
@@ -45,19 +45,19 @@ try {
     const R = mkRun({ DESK_EVAL_BUSY: true });
     vm.runInContext('DESK_EVAL_BUSY=true', R.ctx);
     const rec = await R.ctx.deskRunTrackers('busy', { wait: 0, gap: 0 });
-    T('never during the master evaluation: every tracker waits', R.calls.length === 0 && rec.skip.length === 12, JSON.stringify(rec));
+    T('never during the master evaluation: every tracker waits', R.calls.length === 0 && rec.skip.length === 13, JSON.stringify(rec));
   }
   {
     const R = mkRun(); R.ctx.document.hidden = true;
     const rec = await R.ctx.deskRunTrackers('hidden', { wait: 0, gap: 0 });
-    T('in the background it hands out no turns (the rest wait for the next visit)', R.calls.length === 0 && rec.skip.length === 12 && rec.tried === 0);
+    T('in the background it hands out no turns (the rest wait for the next visit)', R.calls.length === 0 && rec.skip.length === 13 && rec.tried === 0);
     T('…and a background pass doesn\'t count as a run (the next time the app comes forward it goes again)', vm.runInContext('RUN.last', R.ctx) === 0);
   }
   {
     const R = mkRun(); let first = true; R.ctx.SWEEP_BUSY = true; vm.runInContext('var SWEEP_BUSY=true', R.ctx);
     setTimeout(() => { vm.runInContext('SWEEP_BUSY=false', R.ctx); }, 30);
     const rec = await R.ctx.deskRunTrackers('after sweep', { wait: 10, poll: 10, gap: 0 });
-    T('the grading sweep goes first: the runner waits for it, then runs', rec && R.calls.length === 12, JSON.stringify(rec && rec.skip));
+    T('the grading sweep goes first: the runner waits for it, then runs', rec && R.calls.length === 13, JSON.stringify(rec && rec.skip));
   }
   {
     const R = mkRun(); R.win.location = { search: '?bg=1' }; R.ctx.location = { search: '?bg=1' };
@@ -75,7 +75,7 @@ try {
     const h = R.ctx.obsTrackersHtml({ d: '2026-12-25', now: Date.now() });
     T('the Observatory card lists every tracker with its last look: green today, amber yesterday, red older, grey none',
       /obL g" aria-hidden="true"><\/i> <b>Sniper tally<\/b> · today/.test(h) && /obL y" aria-hidden="true"><\/i> <b>Market check<\/b> · yesterday/.test(h) && /obL r" aria-hidden="true"><\/i> <b>Film Room<\/b> · Dec 20/.test(h) && /obL w" aria-hidden="true"><\/i> <b>History read<\/b> · no look yet/.test(h) && /obL g" aria-hidden="true"><\/i> <b>Observatory log<\/b>/.test(h), h.slice(0, 900));
-    T('…says how many looked today and offers the by-hand pass', /<b>2 of 12<\/b><small>looked today/.test(h) && /deskRunTrackers\('by hand',\{wait:0\}\)/.test(h));
+    T('…says how many looked today and offers the by-hand pass', /<b>2 of 13<\/b><small>looked today/.test(h) && /deskRunTrackers\('by hand',\{wait:0\}\)/.test(h));
     T('the card sits in the Observatory after the Lab', /\$\{obsLabHtml\(E\.lab,D\)\}\$\{obsTrackersHtml\(D\)\}/.test(OBS));
   }
 
@@ -170,7 +170,7 @@ try {
     T('five contrast fixes: the three numbers, the receipt\'s fine print, the League Pass buttons, a line button on paper, the Womb\'s tag',
       /\.pc-main \.pc-three \.t3\{color:#5b5446/.test(CSS) && /\.tape \.note,\.tape \.recwhy\{color:var\(--ink-2\)/.test(CSS) && /\.plan \.pl-lg \.btn\.paper\{color:var\(--foil-hi\)/.test(CSS) && /\.paper \.btn\.line\{color:var\(--ink\)/.test(CSS) && /\.crown\.womb \.paper \.rcr \.wst\{color:#7a5600/.test(CSS));
     T('app.js stays under its 460,000-byte budget', Buffer.byteLength(APP) < 460000, Buffer.byteLength(APP));
-    T('versions: app v147, css v91, card v9, shell v150', /app\.js\?v=147/.test(IDX) && /app\.css\?v=91/.test(IDX) && /'thedesk-shell-v150'/.test(SW) && /'app\.css\?v=91', 'app\.js\?v=147'/.test(SW) && /'card\.js\?v=9'/.test(SW) && /from '\.\/card\.js\?v=9'/.test(APP) && /card\.js\?v=9/.test(rd('desk/kit.js')));
+    T('versions: app v148, css v91, card v9, shell v151', /app\.js\?v=148/.test(IDX) && /app\.css\?v=91/.test(IDX) && /'thedesk-shell-v151'/.test(SW) && /'app\.css\?v=91', 'app\.js\?v=148'/.test(SW) && /'card\.js\?v=9'/.test(SW) && /from '\.\/card\.js\?v=9'/.test(APP) && /card\.js\?v=9/.test(rd('desk/kit.js')));
     T('machine 3.5.112 or later', /DESK_VER='3\.5\.(11[2-9]|1[2-9]\d)'/.test(rd('shared.js')));
   }
 } catch (e) { fail++; console.log('FAIL threw: ' + (e && e.stack || e)); }

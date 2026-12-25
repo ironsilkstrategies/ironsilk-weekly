@@ -98,8 +98,8 @@ export function storyOf(e, feed) { if (!e || !e.who) return null; const cs = (fe
   const hook = e.t === 'born' ? ['A NEW', 'CHARACTER', 'IS BORN.'] : nl.length > 1 ? [...nl.slice(0, 2), 'HAD TO EVOLVE.'] : [name, 'HAD TO', 'EVOLVE.'];
   const tiles = e.t === 'born'
     ? [days && { v: days, l: 'days in the womb, reading every game' }, { v: nth ? ORD[nth.toLowerCase()] : 'HEIR', l: `child of ${txt(k.a).replace(/^The /, 'the ')} and ${txt(k.b).replace(/^The /, 'the ')}` }, { v: 'ROOKIE', l: 'three weeks to prove it in public' }].filter(Boolean)
-    : [{ v: `LEGACY ${Math.max(2, Math.min(9, +e.n || 2))}`, l: 'a higher standard on every pick' }, e.by && { v: e.gen && +e.gen >= 2 ? `GEN ${+e.gen}` : 'HEIR', l: `${e.by} outdid it` }, { v: 'PUBLIC', l: 'every record, losses included' }].filter(Boolean);
-  const slip = e.t === 'born' ? born : `${e.by ? `Its child ${e.by} outdid it by so much that it` : 'It'} now plays to a higher standard: it can only claim what its own record proves.`;
+    : [{ v: `LEGACY ${Math.max(2, Math.min(9, +e.n || 2))}`, l: 'a fresh book, earned again pick by pick' }, e.by && { v: e.gen && +e.gen >= 2 ? `GEN ${+e.gen}` : 'HEIR', l: `${e.by} outdid it` }, { v: 'PUBLIC', l: 'every record, losses included' }].filter(Boolean);
+  const slip = e.t === 'born' ? born : `${e.by ? `Its child ${e.by} outdid it by so much that it` : 'It'} starts a fresh book: its confidence has to be earned again, pick by pick.`;
   return { t: e.t, e, c, name, short, color: colOf(c), title: up(c.title || ''), arch: up(k.arch || ''), hook, day: dayTag(e.d), slip: cut(slip, 150),
     seat: e.t === 'born' ? cut(seat || '', 120) : e.by && +e.gen >= 2 ? `${e.by} is Gen ${+e.gen} now: the child that outdid its parent.` : '', quote: cut(quote || c.title || '', 60), think,
     parents: e.t === 'born' ? [{ name: txt(k.a), color: isHex(k.ca) ? k.ca : S.gold, c: cs.find(x => x.name === k.a) }, { name: txt(k.b), color: isHex(k.cb) ? k.cb : S.gold, c: cs.find(x => x.name === k.b) }] : [],

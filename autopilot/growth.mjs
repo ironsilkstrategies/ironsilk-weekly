@@ -112,8 +112,8 @@ export function familyPost(e, ctx = {}) { if (!e || !e.id || !FAM_KINDS.includes
     text = `🎓 <b>${esc(e.who)} graduated</b>\nThree weeks of picking in public, and it kept beating both of its parents, ${esc(e.a)} and ${esc(e.b)}. It's a full character now.`;
     rows = [{ label: `Child of ${e.a} and ${e.b}`, meta: 'beat both, in public' }]; }
   else if (e.t === 'evolve') { const L = Math.max(2, Math.min(9, int(e.n) || 2)), g = int(e.gen); kicker = 'Evolution'; title = `${e.who}: Legacy ${L}`;
-    text = `⚡ <b>${esc(e.who)} had to evolve: Legacy ${L}</b>\n${e.by ? `Its child ${esc(e.by)} outdid it by so much that it` : 'It'} now plays to a higher standard: it can only claim what its own record proves.${g && g >= 2 && e.by ? ` ${esc(e.by)} is Gen ${g}.` : ''}`;
-    rows = [e.by ? { label: e.by, meta: g && g >= 2 ? `Gen ${g}` : 'its child' } : null, { label: `Legacy ${L}`, meta: 'a higher standard on every pick' }].filter(Boolean); }
+    text = `⚡ <b>${esc(e.who)} had to evolve: Legacy ${L}</b>\n${e.by ? `Its child ${esc(e.by)} outdid it by so much that it` : 'It'} starts a fresh book: its confidence has to be earned again, pick by pick.${g && g >= 2 && e.by ? ` ${esc(e.by)} is Gen ${g}.` : ''}`;
+    rows = [e.by ? { label: e.by, meta: g && g >= 2 ? `Gen ${g}` : 'its child' } : null, { label: `Legacy ${L}`, meta: 'a fresh book' }].filter(Boolean); }
   else { kicker = 'The North Star'; title = `${e.who} gets there`;
     text = `⭐ <b>${esc(e.who)} reached the North Star</b>\nWhen it says 80% or more on an official pick, it's hitting 9 in 10.`;
     rows = [{ label: '80%+ official picks', meta: 'hitting 9 in 10, the last 30 days' }]; }
