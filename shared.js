@@ -339,6 +339,23 @@ function ticketKV(lines,kv){
   if(kv.towin==null&&kv.payout!=null&&kv.amount!=null){const tw=moneyNum(kv.payout)-moneyNum(kv.amount);if(tw>0)kv.towin=String(+tw.toFixed(2));}
   return kv;}
 /* Re-uploading a ticket never erases a real stake/to-win the first upload had. */
+/* v3.5.116 · Dec 25, Chris: "I'm pasting this ticket in the machine but it's not showing up in the tickets section" (#1027045055, a 15-leg
+   Celtics–Heat same-game parlay). It had saved with every leg; three things hid it. Tickets reopens on the sub-tab last used (Build,
+   Tracked, Archived), the paste box answered "0 lines … saves to the NFL board next time you open it" and queued its own note as a board
+   line, and a re-paste left the ticket wherever it already sat in the list. Now a pasted ticket goes to the top of My Picks → Pending,
+   Tickets opens there, and the paste box says plainly saved or NOT saved. ticketPut reads the save back, so a full phone can't pass for a save. */
+function ticketPut(ticket){const L=get(LS.locked,[])||[];const i=L.findIndex(t=>String(t.id)===String(ticket.id));const old=i>=0?L.splice(i,1)[0]:null;
+  L.unshift(keepRealMoney(ticket,old));const r=set(LS.locked,L);
+  return{replaced:!!old,saved:r!==false&&(get(LS.locked,[])||[]).some(t=>String(t.id)===String(ticket.id)&&(t.legs||[]).length===ticket.legs.length)};}
+function ticketLand(){try{TICKETTAB='mine';TICKETTAB_USER=true;MINE_VIEW='pending';const v=document.getElementById('v-tickets');if(v&&v.classList.contains('on'))renderTickets();}catch(e){console.warn('ticket land',e);}}
+function ticketSee(){try{if(typeof deckClose==='function'&&document.getElementById('deckLayer'))deckClose();}catch(e){}ticketLand();tab('tickets',[...document.querySelectorAll('nav button')].find(x=>/tab\('tickets'/.test(x.getAttribute('onclick')||''))||null);}
+const intakeTix=r=>Object.values(r||{}).flatMap(b=>(b&&b.tix)||[]);
+/* one line per pasted ticket, for the paste box and the Deck: saved and where it is, or not saved and why */
+function ticketReceiptHtml(T){return T.map(x=>{const un=(x.unread||[]);const money=x.stake!=null&&x.toWin!=null?` · $${(+x.stake).toFixed(2)} to win $${(+x.toWin).toFixed(2)}`:'';
+    const lost=un.length?`<div style="color:var(--gold,#F2D067);margin-top:3px">⚠ ${un.length} line${un.length>1?'s':''} on it couldn't be read. If ${un.length>1?'any of them is':'it\'s'} a leg, it isn't on the ticket:<br>${un.slice(0,12).map(l=>txtEsc(l)).join('<br>')}</div>`:'';
+    return x.ok?`<div class="tixR" style="margin:6px 0"><b>✅ Ticket #${txtEsc(x.no)} ${x.replaced?'updated':'saved'}</b> · ${x.legs} leg${x.legs>1?'s':''}${money}<br>It's at the top of Tickets → My Picks.${lost}</div>`
+      :`<div class="tixR" style="margin:6px 0;color:var(--rust,#ff8a7a)"><b>❌ Ticket${x.no?' #'+txtEsc(x.no):''} was NOT saved</b><br>${txtEsc(x.why||'it couldn\'t be read')}${lost}</div>`;}).join('')
+  +(T.some(x=>x.ok)?`<div class="bar" style="margin-top:6px"><button class="primary" onclick="ticketSee()">🎟 See it in Tickets</button></div>`:'');}
 function keepRealMoney(ticket,old){if(old){if(ticket.stake==null&&old.stake!=null)ticket.stake=old.stake;if(ticket.toWin==null&&old.toWin!=null)ticket.toWin=old.toWin;}return ticket;}
 /* Can this page turn a TICKET's team names into abbreviations? (Slate text needs the sport's parser too; a ticket doesn't.) */
 const intakeCanNameResolve=sp=>sp==='mlb'||sp==='nhl'||sp==='nba'||sp==='nfl'||(sp==='ncaaf'&&typeof ncaafAbbrFor==='function')||sp==='ncaab';
@@ -536,7 +553,7 @@ function intakeMlbAbbrLines(text){const ab=n=>{const x=intakeAbbr('mlb',String(n
     return l;}).join('\n');}
 const _ic0=0;const intakeCount=r=>Object.values(r).reduce((n,b)=>n+b.picks.length+b.trends.length+b.consensus.length+b.preds.length+b.raw.length+(b.xpicks||[]).length+(b.props||[]).length,0);
 function intakeMerge(into,from){Object.entries(from).forEach(([sp,b])=>{const t=into[sp]||(into[sp]={picks:[],trends:[],consensus:[],preds:[],raw:[],xpicks:[],unread:[]});
-  ['picks','trends','consensus','preds','raw','xpicks','unread','props'].forEach(k=>{t[k]=t[k]||[];t[k].push(...(b[k]||[]))})});return into;}
+  ['picks','trends','consensus','preds','raw','xpicks','unread','props','tix'].forEach(k=>{t[k]=t[k]||[];t[k].push(...(b[k]||[]))})});return into;}
 /* A typed read: every line is read AS the chosen type, against the current slate. */
 function intakeTyped(text,type,src,sp){const o=intelParse(text,type,src,sp);return{[sp]:{picks:[],raw:[],...o}};}
 
@@ -616,7 +633,7 @@ function intakeNormalizeKV(text){
    a real ticket object and writes it straight into LS.locked, the exact
    same store lockSlip() writes to — so from that point on it's graded by
    gradeLeg/resolveLeg exactly like a ticket you built in the app, shows up
-   in Tickets → My Parlays, and the live elimination map tracks it the same
+   in Tickets → My Picks, and the live elimination map tracks it the same
    way. Re-pasting the same ticket (same Ticket Number) replaces it in place
    rather than duplicating it, same "just re-upload to correct" pattern as
    every other intake type.
@@ -1367,6 +1384,7 @@ function bolWhen(txt){const m=String(txt||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4
   const off=t=>{try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longOffset'}).formatToParts(new Date(t)).find(x=>x.type==='timeZoneName').value;const q=p.match(/([+-])(\d{2}):?(\d{2})?/);return q?(q[1]==='-'?-1:1)*(+q[2]*60+(+q[3]||0)):0;}catch(e){return-300;}};
   let t=wall-off(wall)*60e3;t=wall-off(t)*60e3;   /* twice, so a date near a clock change lands right */
   if(!isFinite(t))return null;const iso=new Date(t).toISOString().replace(/\.\d{3}Z$/,'Z');return{start:iso,day:tdDay(iso)};}
+const TICKET_FULL='this phone\'s storage is full — Settings → Free Space, then paste it again';
 function parseMyTicketText(text){
   const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
   const kv={};
@@ -1423,15 +1441,12 @@ function parseMyTicketText(text){
     if(price!=null&&!(Math.abs(+price)>=100)){price=null;}   /* v1.93: a "-2" is a misread, not a price */
     legs.push({id:'ext'+ticketNo+'_'+legs.length,game:gl,pick,p:price!=null?ticketAmerToProb(price):0.5,sport,gameDate,price,book:'external',...(bw?{start:bw.start}:{})});
   });
-  if(!legs.length)return{ok:false,note:'found Ticket Number '+ticketNo+' but no legs parsed'+(skipped.length?' — '+skipped.length+' line(s) unrecognized: '+(skipped[0].match(/\(([^()]+)\)\s*$/)||[,'leg text not understood'])[1]:'')};
-  const L=get(LS.locked,[]);
-  const idx=L.findIndex(t=>String(t.id)==='ext'+ticketNo);
+  if(!legs.length)return{ok:false,ticketNo,skipped,note:'found Ticket Number '+ticketNo+' but no legs parsed'+(skipped.length?' — '+skipped.length+' line(s) unrecognized: '+(skipped[0].match(/\(([^()]+)\)\s*$/)||[,'leg text not understood'])[1]:'')};
   const ticket={id:'ext'+ticketNo,date:legs[0].gameDate||today(),name:'Ticket #'+ticketNo,source:'mine',imported:true,
     stake:moneyStr(kv.amount),toWin:moneyStr(kv.towin),status:kv.status||null,
     legs,p:legs.reduce((a,x)=>a*x.p,1)};
-  if(idx>=0)L[idx]=keepRealMoney(ticket,L[idx]);else L.unshift(ticket);
-  set(LS.locked,L);
-  return{ok:true,ticketNo,legCount:legs.length,skipped,replaced:idx>=0};
+  const put=ticketPut(ticket);if(!put.saved)return{ok:false,ticketNo,skipped,note:TICKET_FULL};
+  return{ok:true,ticketNo,legCount:legs.length,skipped,replaced:put.replaced,ticket};
 }
 /* ── SGP / combined-parlay import — same book, different export shape ──────
    No "|" per-leg lines, no per-leg game repeat, and critically NO PRICE on
@@ -1489,7 +1504,9 @@ function parseSGPTicketText(text){
          Falcons, Bengals v Saints and Colts v Giants, 11/29, each at the first-named team). A known slate still has the last word. */
       let A=awayAb,H=homeAb;if(sport==='nfl'||sport==='ncaaf'||(blockMatch==null?matchStyle:blockMatch)){A=homeAb;H=awayAb;}
       try{const wk=sport==='nfl'||sport==='ncaaf'?Object.values(get(sport==='nfl'?'d4.nflgames':'d4.ncaafgames',{})||{}).flatMap(W=>(W&&(Array.isArray(W)?W:W.v))||[]).filter(g=>g&&g.away&&g.home):[];
-        const allG=[...(sportGames(sport)||[]),...wk,...(sport==='nhl'&&typeof NHL_UPCOMING!=='undefined'?NHL_UPCOMING:[])];
+        /* v3.5.116 · a basketball ticket pasted on another sport's page reads that league's saved schedule: the legs get their game's own day and start */
+        const bk=sport==='nba'||sport==='ncaab'?(S=>[...(S.games||[]),...(S.up||[])].filter(g=>g&&g.away&&g.home&&g.away.abbr&&g.home.abbr))(get('d4.'+sport+'sched',{})||{}):[];
+        const allG=[...(sportGames(sport)||[]),...wk,...bk,...(sport==='nhl'&&typeof NHL_UPCOMING!=='undefined'?NHL_UPCOMING:[])];
         const known=new Set(allG.map(g=>g.away.abbr+'@'+g.home.abbr));
         if(known.size&&!known.has(A+'@'+H)&&known.has(H+'@'+A)){const t=A;A=H;H=t;}
         /* v2.23 · a ticket bet days early (accepted 10/7 for a 10/12 game) takes the game's own date */
@@ -1618,41 +1635,34 @@ function parseSGPTicketText(text){
     }
     skipped.push(line+'  (leg text not understood)');
   });
-  if(!legs.length&&!propSkipped)return{ok:false,note:'found Ticket Number '+ticketNo+' but no legs parsed'};
+  if(!legs.length&&!propSkipped)return{ok:false,ticketNo,skipped,note:'found Ticket Number '+ticketNo+' but no legs parsed'};
   legs.forEach((l,i)=>l.id='ext'+ticketNo+'_'+i);
-  const L=get(LS.locked,[]);
-  const idx=L.findIndex(t=>String(t.id)==='ext'+ticketNo);
   legs.forEach(l=>{const d=gameDates[l.game];if(d)l.gameDate=d;else l.gdApprox=1;});
   const ticket={id:'ext'+ticketNo,date:accepted,name:'Ticket #'+ticketNo,source:'mine',imported:true,
     stake:moneyStr(kv.amount),toWin:moneyStr(kv.towin),status:kv.status||null,
     legs,p:legs.length?legs.reduce((a,x)=>a*x.p,1):null};
-  if(legs.length){if(idx>=0)L[idx]=keepRealMoney(ticket,L[idx]);else L.unshift(ticket);set(LS.locked,L);}
-  return{ok:true,ticketNo,legCount:legs.length,propSkipped,skipped,replaced:idx>=0,noneTracked:!legs.length};
+  const put=legs.length?ticketPut(ticket):{replaced:false,saved:true};if(!put.saved)return{ok:false,ticketNo,skipped,note:TICKET_FULL};
+  return{ok:true,ticketNo,legCount:legs.length,propSkipped,skipped,replaced:put.replaced,noneTracked:!legs.length,ticket};
 }
+/* one pasted ticket → {ok,no,legs,replaced,stake,toWin,unread,why,how}: read, saved, and checked that it really is in the store */
+function intakeTicket(text){text=sgpNormalize(text);let res,sgp=/SGP\s*\d+\s*:/i.test(text);
+  const no=(ticketKV(text.split('\n').map(l=>l.trim()).filter(Boolean),{}).ticketnumber||'').replace(/\D/g,'');
+  const bad=why=>({ok:false,no:no||null,legs:0,why,unread:((res&&res.skipped)||[]),how:(sgp?'SGP ticket':'Ticket')+' import failed: '+why});
+  try{res=sgp?parseSGPTicketText(text):/Description\s*:/i.test(text)?parseMyTicketText(text):{ok:false,note:'the paste has no legs (nothing under "Description"). Copy the whole ticket and paste it again'};}
+  catch(e){console.warn('ticket',e);return bad('reading it failed ('+String(e&&e.message||e).slice(0,80)+')');}
+  if(!res.ok)return bad(res.note);if(!res.legCount)return bad('none of its legs could be read');
+  const S=res.skipped||[],ps=res.propSkipped||0,other=S.length-ps;   /* v3.5.41 · a prop line it can't read was counted twice */
+  const parts=[`Ticket #${res.ticketNo} ${res.replaced?'updated':'saved'} — ${res.legCount} leg${res.legCount>1?'s':''} to My Picks`];
+  if(sgp){if(ps)parts.push(`${ps} player-prop line${ps>1?'s':''} not recognized`);if(other>0)parts.push(`${other} other line${other>1?'s':''} unrecognized`);}
+  const how=parts.join(' — ')+(!sgp&&S.length?` (${S.length} line${S.length>1?'s':''} skipped — ${(S[0].match(/\(([^()]+)\)\s*$/)||[,'unrecognized'])[1]})`:'');
+  return{ok:true,no:res.ticketNo,legs:res.legCount,replaced:!!res.replaced,stake:res.ticket.stake,toWin:res.ticket.toWin,unread:S,how};}
 async function intakeText(text,sig,type,src){try{preIntakeSnap();}catch(e){}
   const sp=window.__PAGE_SPORT__||ACTIVE_SPORT;type=type||'auto';src=src||'';
-  text=sgpNormalize(text);
-  if(/Ticket Number\s*:/i.test(text)&&/SGP\s*\d+\s*:/i.test(text)){
-    const res=parseSGPTicketText(text);
-    if(res.ok){
-      const parts=[`Ticket #${res.ticketNo} ${res.replaced?'updated':'saved'}`];
-      if(res.legCount)parts.push(`${res.legCount} leg${res.legCount>1?'s':''} to My Parlays`);
-      if(res.propSkipped)parts.push(`${res.propSkipped} player-prop line${res.propSkipped>1?'s':''} not recognized`);
-      const other=res.skipped.length-(res.propSkipped||0);   /* v3.5.41 · a prop line it can't read was counted twice ("6 player-prop lines not recognized — 6 lines unrecognized") */
-      if(other>0)parts.push(`${other} other line${other>1?'s':''} unrecognized`);
-      const note=parts.join(' — ');
-      return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:[note],xpicks:[],unread:[]}},how:note};
-    }
-    return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:['SGP ticket import failed: '+res.note],xpicks:[],unread:[]}},how:res.note};
-  }
-  if(/Ticket Number\s*:/i.test(text)&&/Description\s*:/i.test(text)){
-    const res=parseMyTicketText(text);
-    if(res.ok){
-      const note=`Ticket #${res.ticketNo} ${res.replaced?'updated':'saved'} — ${res.legCount} leg${res.legCount>1?'s':''} to My Parlays`+
-        (res.skipped.length?` (${res.skipped.length} line${res.skipped.length>1?'s':''} skipped — ${(res.skipped[0].match(/\(([^()]+)\)\s*$/)||[,'unrecognized'])[1]})`:'');
-      return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:[note],xpicks:[],unread:[]}},how:note};
-    }
-    return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:['Ticket import failed: '+res.note],xpicks:[],unread:[]}},how:res.note};
+  /* tickets first: each "Ticket Number:" in the paste is its own ticket (two copied together used to run into one) */
+  if(/Ticket Number\s*:/i.test(text)){
+    const T=text.split(/(?=^[^\S\n]*Ticket Number\s*:)/im).filter(x=>/Ticket Number\s*:/i.test(x)).map(intakeTicket);
+    if(T.some(x=>x.ok))ticketLand();
+    return{r:{[sp]:{picks:[],trends:[],consensus:[],preds:[],raw:[],xpicks:[],unread:[],tix:T}},how:T.map(x=>x.how).join(' · ')};
   }
   if(type!=='auto'&&type!=='odds'){
     let r=intakeTyped(text,type,src,sp);
@@ -1741,7 +1751,7 @@ async function intakeRun(){
   const all={};let i=0;
   const worker=async()=>{while(i<jobs.length){const n=i++;if(sig.aborted){st[n].s='fail';st[n].note='cancelled';continue;}
     st[n].s='running';paint();
-    try{const {r,how}=await jobs[n].run();intakeMerge(all,r);const c=intakeCount(r);st[n].s=c?'ok':'fail';st[n].note=c?c+' items, '+how:how;}
+    try{const {r,how}=await jobs[n].run();intakeMerge(all,r);const c=intakeCount(r),tk=intakeTix(r);st[n].s=c||tk.some(x=>x.ok)?'ok':'fail';st[n].note=c?c+' items, '+how:how;}
     catch(e){st[n].s='fail';st[n].note=String(e&&e.message||e).slice(0,140);}
     paint();}};
   try{await Promise.all([worker(),worker()]);}finally{INTAKE.busy=false;if(cancelBtn)cancelBtn.style.display='none';}
@@ -1750,12 +1760,15 @@ async function intakeRun(){
 function intakePreview(el,st){
   const r=INTAKE.result||{};const sports=Object.keys(r).filter(sp=>intakeCount({[sp]:r[sp]}));
   const log=st.map(x=>`<div class="sub mono" style="font-size:10px">${x.s==='ok'?'✅':'❌'} ${x.name}${x.note?' — '+x.note:''}</div>`).join('');
+  const tix=intakeTix(r),tixH=tix.length?ticketReceiptHtml(tix):'';
+  if(!sports.length&&tix.length){INTAKE.result=null;const ta=document.getElementById('intakePaste'),inp=document.getElementById('bookShots');if(tix.every(x=>x.ok)){if(ta)ta.value='';if(inp)inp.value='';}
+    const more=st.filter(x=>x.s!=='ok').length&&st.length>1?log:'';el.innerHTML=`<div class="tkt hi">${tixH}${more}</div>`;return;}
   if(!sports.length){el.innerHTML=`<div class="tkt"><h3>Nothing usable found</h3>${log}
     <div class="sub" style="margin-top:6px">Tip: select the board on the site, copy, and paste it here — that path never touches Gemini.</div></div>`;return;}
   const lab={nfl:'🏈 NFL',ncaaf:'🏟 CFB',mlb:'⚾ MLB',nhl:'🏒 NHL',nba:'🏀 NBA',ncaab:'🏀 CBB'};
   const games=b=>{const m={};b.picks.forEach(p=>{const k=(p.away||'')+'@'+(p.home||'');(m[k]=m[k]||new Set()).add(p.market)});
     [['preds','PRED'],['consensus','CONS'],['trends','TREND']].forEach(([f,t])=>b[f].forEach(x=>(m[x.game]=m[x.game]||new Set()).add(t)));return m;};
-  el.innerHTML=`<div class="tkt hi"><h3>Check it, then save</h3>${sports.map(sp=>{const b=r[sp];const g=games(b);
+  el.innerHTML=`<div class="tkt hi">${tixH}<h3>Check it, then save</h3>${sports.map(sp=>{const b=r[sp];const g=games(b);
     const use=[b.picks.length?`${b.picks.length} book lines → the board, EV and the Judge's market witness`:'',
       b.preds.length?`${b.preds.length} predicted scores → the Judge (weighted by this source's graded accuracy)`:'',
       (b.xpicks||[]).length?`${b.xpicks.length} outside picks → Master Eval as a signal, graded by source`:'',
@@ -1819,7 +1832,7 @@ async function intakeAutoDrop(day,ext){day=day||today();if(!ext){const r0=await 
   const m=text.match(/^\s*SOURCE\s*:\s*(.+)$/im);const src=m?m[1].trim():'drop';
   text=text.split('\n').filter(l=>!/^\s*(#|SOURCE\s*:)/i.test(l)).join('\n');
   let res;try{res=await intakeText(text,null,'auto',src);}catch(e){console.warn('auto intake',e);return null;}
-  if(!intakeCount(res.r))return null;
+  if(!intakeCount(res.r)&&!intakeTix(res.r).some(x=>x.ok))return null;
   const keep=INTAKE.result,keepSrc=INTAKE.source;INTAKE.result=res.r;INTAKE.source=src;
   try{intakeSave();}finally{INTAKE.result=keep;INTAKE.source=keepSrc;}
   seen[h]=Date.now();Object.keys(seen).sort((a,b)=>seen[a]-seen[b]).slice(0,-30).forEach(k=>delete seen[k]);set(DROP_KEY,seen);
@@ -3663,7 +3676,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261225c',DESK_VER='3.5.115';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261225d',DESK_VER='3.5.116';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -3783,7 +3796,7 @@ function doSportSwitch(sport){
 }
 let GRADETAB='sides',PICKSDAY=null,TICKETTAB='build',TICKETTAB_USER=false;
 /* v2.33 · Tickets opens where you are in the day: watching your games → My picks; nothing riding → Build */
-function ticketsDefaultTab(){if(TICKETTAB_USER)return;try{const L=get(LS.locked,[])||[];const live=L.some(t=>!t.archived&&(t.legs||[]).length&&String(t.date||'').slice(0,10)>=dayShift(today(),-1));TICKETTAB=live?'mine':'build';}catch(e){}}
+function ticketsDefaultTab(){if(TICKETTAB_USER)return;try{const L=get(LS.locked,[])||[],y0=dayShift(today(),-1);const live=L.some(t=>!t.archived&&(t.legs||[]).length&&[t.date,...t.legs.map(l=>l&&l.gameDate)].some(d=>String(d||'').slice(0,10)>=y0));TICKETTAB=live?'mine':'build';}catch(e){}}
 let TRACKED_VIEW='pending',TRACKED_SOURCE='all';
 
 /* today(): formatter built once per timezone; result cached for 1s (it's called thousands of times per render) */
@@ -10072,7 +10085,7 @@ function lockSlip(){
   if(money.stake){try{saveWager(tid,+money.stake);}catch(e){}}
   SLIP=[];set(LS.slip,SLIP);paintSlip();closeSlipSheet();try{slipRepaint();}catch(e){}
   /* v2.86.1 · the confirmation comes first; the board (≈0.7 s to redraw on a full slate) repaints right after it */
-  alert(`Locked${name?' — "'+name+'"':''}. See Tickets → My Parlays.`);
+  alert(`Locked${name?' — "'+name+'"':''}. See Tickets → My Picks.`);
   setTimeout(()=>{try{renderActiveBoard();}catch(e){}},0);
 }
 // ── Modify a pending ticket — add or remove legs before it's locked in ──
