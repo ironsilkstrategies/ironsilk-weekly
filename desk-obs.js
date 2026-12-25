@@ -196,12 +196,13 @@ function obsShadow(d,S){const L=S&&S.league;const top=[];let qual=0;
 function obsRetreat(d,S,V){const rows=[],events=[];const W=typeof RT_WATCH!=='undefined'?RT_WATCH:new Set(['Brain','Blend']);const TD=typeof RT_TRIAL_DAYS!=='undefined'?RT_TRIAL_DAYS:14;const from=obsShift(d,-OBS_JOURNAL_DAYS);
   const isC=v=>{try{return typeof rtIsChar==='function'?rtIsChar(v):obsIsFounder(v)&&v!=='Blend';}catch(e){return false;}};
   if(S&&S.by)obsOrder(Object.keys(S.by)).forEach(v=>{const o=S.by[v];if(!o||!isC(v))return;const M=o.mirror||{},tw=M.twin&&M.twin.pct>=0.6?M.twin:null;
-    const trial=o.trial?{lab:obsRtLabel(o.trial.ver),since:o.trial.since,day:Math.max(1,Math.min(TD,obsDays(o.trial.since,d)+1)),of:TD,decide:obsShift(o.trial.since,TD),fw:o.trial.fw||null}:null;
+    const TX=obsDays(o.trial?o.trial.since:d,d)>TD?(typeof RT_TRIAL_MAX!=='undefined'?RT_TRIAL_MAX:28):TD;   /* v3.5.112 · an extended trial reads day N of 28 */
+    const trial=o.trial?{lab:obsRtLabel(o.trial.ver),since:o.trial.since,day:Math.max(1,Math.min(TX,obsDays(o.trial.since,d)+1)),of:TX,decide:obsShift(o.trial.since,TX),fw:o.trial.fw||null}:null;
     const walk=o.adopted?{lab:obsRtLabel(o.adopted.ver),since:o.adopted.since,live:o.adopted.live||null,proof:o.adopted.proof||null}:null;
     const st=walk?'walk':trial?'trial':W.has(v)?'watch':'look';
     rows.push({v,name:obsName(v),twin:tw?{name:tw.name,pct:tw.pct}:null,weak:(M.weak||[])[0]||null,sniper:(M.snipers||[])[0]||null,fav:M.fav,slide:M.slide,slideN:M.slideN,
       st,trial,walk,lastLook:o.lastLook||null,nextLook:o.lastLook?obsShift(o.lastLook,7):null,story:(o.story||[]).slice(-1)[0]||null,watch:W.has(v)});
-    (o.story||[]).forEach(s=>{if(s&&s.d>=from&&!/^cp/.test(s.k||''))events.push({d:s.d,e:'retreat',k:s.k,t:`${({look:'🪞',adopt:'🌱',drop:'🍂',revert:'↩',pass:'📝'})[s.k]||'🧘'} ${obsName(v)}: ${s.t}`});});});
+    (o.story||[]).forEach(s=>{if(s&&s.d>=from&&!/^cp/.test(s.k||''))events.push({d:s.d,e:'retreat',k:s.k,t:`${({look:'🪞',adopt:'🌱',drop:'🍂',revert:'↩',pass:'📝',keep:'🧭'})[s.k]||'🧘'} ${obsName(v)}: ${s.t}`});});});
   /* what it changed today: calls an adopted walk sat out */
   const sat=[];if(S&&S.by&&typeof rtGate==='function')(V||[]).forEach(x=>{if(!x||obsDay(x.date)!==d)return;const o=S.by[x.voice];if(!o||!o.adopted)return;let why=null;try{why=rtGate(x);}catch(e){}if(why)sat.push({v:x.voice,name:obsName(x.voice),pick:x.pick,price:x.price,game:x.game,why});});
   const trials=rows.filter(r=>r.trial).map(r=>({fwDelta:r.trial.fw?r.trial.fw.delta:null,fwPass:r.trial.fw?r.trial.fw.pass:0,decide:r.trial.decide})),walks=rows.filter(r=>r.walk).map(r=>({liveDelta:r.walk.live?r.walk.live.delta:null,livePass:r.walk.live?r.walk.live.pass:0}));
@@ -209,8 +210,9 @@ function obsRetreat(d,S,V){const rows=[],events=[];const W=typeof RT_WATCH!=='un
     cool:typeof RT_COOL!=='undefined'?RT_COOL:28,twin:typeof RT_TWIN!=='undefined'?RT_TWIN:0.85,pass:typeof RT_MIN_PASS!=='undefined'?RT_MIN_PASS:12}};}
 function obsProtocol(d,S,V){const rows=[],events=[];const TD=typeof RT_TRIAL_DAYS!=='undefined'?RT_TRIAL_DAYS:14;const from=obsShift(d,-OBS_JOURNAL_DAYS);
   if(S&&S.by)obsOrder(Object.keys(S.by)).forEach(v=>{const o=S.by[v];if(!o)return;const cp=o.cp||{};
+    const TX=cp.trial&&obsDays(cp.trial.since,d)>TD?(typeof RT_TRIAL_MAX!=='undefined'?RT_TRIAL_MAX:28):TD;   /* v3.5.112 · an extended recipe trial reads day N of 28 */
     if(cp.trial||cp.adopted)rows.push({v,name:obsName(v),st:cp.adopted?'own':'trial',w:cp.adopted?cp.adopted.w:cp.trial.m&&cp.trial.m.w,since:(cp.adopted||cp.trial).since,
-      day:cp.trial?Math.max(1,Math.min(TD,obsDays(cp.trial.since,d)+1)):null,of:TD,decide:cp.trial?obsShift(cp.trial.since,TD):null,fw:cp.adopted?cp.adopted.live||null:cp.trial.fw||null,hold:cp.trial?cp.trial.hold||null:null,proof:cp.adopted?cp.adopted.proof||null:null});
+      day:cp.trial?Math.max(1,Math.min(TX,obsDays(cp.trial.since,d)+1)):null,of:TX,decide:cp.trial?obsShift(cp.trial.since,TX):null,fw:cp.adopted?cp.adopted.live||null:cp.trial.fw||null,hold:cp.trial?cp.trial.hold||null:null,proof:cp.adopted?cp.adopted.proof||null:null});
     (o.story||[]).forEach(s=>{if(s&&s.d>=from&&/^cp/.test(s.k||''))events.push({d:s.d,e:'protocol',t:`🎚 ${obsName(v)}: ${s.t}`});});});
   const own=new Map(rows.filter(r=>r.st==='own').map(r=>[r.v,r.since]));
   const todayOwn=(V||[]).filter(x=>x&&obsDay(x.date)===d&&own.has(x.voice)&&obsDay(x.date)>obsDay(own.get(x.voice))).length;
@@ -613,7 +615,7 @@ function obsHtml(D){const E=D.E,V=D.verdict;const tm=new Date(D.now).toLocaleTim
     <button class="obBase ${D.L.grader.c}" onclick="obsJump('grader')"><i class="obL ${D.L.grader.c} big" aria-hidden="true"></i><b>📋 Results</b><small>the foundation · ${obsEsc(obsWord(D.L.grader.c))}</small></button></div>
   <div class="obVerdict">${obsEsc(V.text)} <span class="dim">Read ${tm}${D.measured?'':' · still measuring the bar and the cap'}</span></div>
   <div class="obLegend">${['g','y','r','w'].map(c=>`<span>${obsLampHtml(c)}${obsEsc(c==='g'?'ran on time and helping':c==='y'?'ran, not helping yet':c==='r'?'didn\'t run, or hurting':'too early to tell')}</span>`).join('')}</div>
-  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsMemoryHtml(E.memory,D)}${obsLabHtml(E.lab,D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
+  ${obsGenomeHtml(E.genome,D)}${obsShadowHtml(E.shadow,D)}${obsRetreatHtml(E.retreat,D)}${obsFilmHtml(E.film,D)}${obsProtocolHtml(E.protocol,D)}${obsBarHtml2(E.bar,D)}${obsGutHtml(E.gut,D)}${obsMemoryHtml(E.memory,D)}${obsLabHtml(E.lab,D)}${obsTrackersHtml(D)}${obsLineHtml(E.line,D)}${obsGraderHtml(E.grader,D)}${obsJournalHtml(D)}
   <p class="obEnd">Read only: the Observatory watches the engines and changes nothing they do. It keeps one small daily log so the pulses can fill in.</p></div>`;}
 
 function obsCss(){if(typeof document==='undefined'||document.getElementById('obsCss'))return;const s=document.createElement('style');s.id='obsCss';s.textContent=`
@@ -772,7 +774,88 @@ function obsBoot(){if(OBS.booted||typeof document==='undefined'||(typeof BG_MODE
       ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5l9.5-6 2 3.5-9.5 6z"/><path d="M14 9.5l3-2 2 3.5-3 2"/><path d="M9 18l-2.5 3.5M11 17l2.5 4.5"/></svg>',run:()=>obsOpen()});}catch(e){}
   if(/[?&]obs=1/.test(location.search||'')||location.hash==='#obs')obsOpen();
   if(!window.__NO_BACKFILL__&&!window.__NO_OBS_DAILY__){setTimeout(()=>{obsDaily().catch(()=>{});},200e3);setInterval(()=>{if(document.visibilityState!=='hidden')obsDaily().catch(()=>{});},60*60e3);}}
+/* ══ THE TRACKER RUNNER (v3.5.112 · Dec 24) ══════════════════════════════════════════════════════════════════════════════
+   Chris, Dec 24: "I want everything from missing stats and key points and the shadow shit to become operational going forward."
+   Every shadow tracker waited 2½ to 4 minutes after the page loaded before its first look, and the phone is rarely open that long:
+   on Dec 24 the Retreat, the Film Room, the Checkpoints and the Sniper tally ran, while Memory, the History read, the Market check,
+   the Power tier, the Context check, Strategy research, the Lab and this screen's own daily log all missed the day.
+   The runner gives each of them a turn about 30 seconds into a visit, and again whenever the app comes back to the front (at most
+   every 10 minutes): one at a time, the light ones first, after the grading sweep has settled, never during the master evaluation,
+   and it stops handing out turns the moment the app goes to the background (the rest wait for the next visit). Each tracker still
+   decides for itself whether it's due (its own day and hour guards are untouched), so one that already ran answers from what it has.
+   Their own timers stay on as the backstop. Read and record only: nothing here changes a pick. */
+const RUN_KEY='d4.runner',RUN_FIRST=30e3,RUN_WAKE=8e3,RUN_EVERY=10*60e3;
+const RUN_LIST=[
+  ['Sniper tally','sncTick',()=>typeof SNC_KEY!=='undefined'?SNC_KEY:'d4.snc'],
+  ['Market check','mkcTick',()=>typeof MKC_KEY!=='undefined'?MKC_KEY:'d4.mkc'],
+  ['Power tier','ptrTick',()=>typeof PTR_KEY!=='undefined'?PTR_KEY:'d4.ptier'],
+  ['History read','hrdTick',()=>typeof HRD_KEY!=='undefined'?HRD_KEY:'d4.hrd'],
+  ['Context check','cchTick',()=>typeof CCH_KEY!=='undefined'?CCH_KEY:'d4.ctx'],
+  ['Strategy research','stgTick',()=>typeof STG_KEY!=='undefined'?STG_KEY:'d4.clvb'],
+  ['Checkpoints','gtTick',()=>typeof GT_KEY!=='undefined'?GT_KEY:'d4.gate'],
+  ['Retreat','rtTick',()=>typeof RT_KEY!=='undefined'?RT_KEY:'d4.retreat'],
+  ['Film Room','frTick',()=>typeof FR_KEY!=='undefined'?FR_KEY:'d4.film'],
+  ['Memory','memTick',()=>typeof MEM_KEY!=='undefined'?MEM_KEY:'d4.mem'],
+  ['The Lab','labTick',()=>typeof LAB_KEY!=='undefined'?LAB_KEY:'d4.lab'],
+  ['Observatory log','obsDaily',()=>OBS_LOG_KEY]];
+const RUN={busy:false,last:0,t:null};
+const runSleep=ms=>new Promise(r=>setTimeout(r,ms));
+function runRaw(k){try{const wp=typeof WB_PEND!=='undefined'&&WB_PEND&&WB_PEND.get(k);return wp?wp.json:localStorage.getItem(k);}catch(e){return null;}}
+function runState(){try{const R=typeof get==='function'?get(RUN_KEY,null):JSON.parse(localStorage.getItem(RUN_KEY)||'null');return R&&typeof R==='object'?R:{};}catch(e){return{};}}
+function runBlocked(){return(typeof location!=='undefined'&&/[?&]bg=1/.test(location.search||''))||(typeof BG_MODE!=='undefined'&&BG_MODE);}
+function runBusyNow(){return(typeof DESK_EVAL_BUSY!=='undefined'&&DESK_EVAL_BUSY)||(typeof SWEEP_BUSY!=='undefined'&&SWEEP_BUSY);}
+async function deskRunTrackers(why,opt){opt=opt||{};if(RUN.busy||runBlocked())return null;RUN.busy=true;const t0=Date.now(),ran=[],skip=[];let tried=0;
+  try{const W=opt.wait==null?24:opt.wait;for(let i=0;i<W&&runBusyNow();i++)await runSleep(opt.poll||5000);   /* the grading sweep and the master evaluation go first */
+    for(const [name,fn,key] of RUN_LIST){
+      if(!opt.force&&typeof document!=='undefined'&&document.hidden){skip.push(name);continue;}
+      if(typeof DESK_EVAL_BUSY!=='undefined'&&DESK_EVAL_BUSY){skip.push(name);continue;}
+      const f=typeof window!=='undefined'?window[fn]:null;if(typeof f!=='function')continue;
+      const k=key(),b=runRaw(k),s=Date.now();tried++;
+      try{await f(opt.force?true:undefined);}catch(e){console.warn('tracker runner · '+name,e);}
+      if(runRaw(k)!==b)ran.push({name,ms:Date.now()-s});
+      await runSleep(opt.gap==null?250:opt.gap);}
+    const R=runState(),last=Object.assign({},R.last||{}),now=Date.now();ran.forEach(x=>{last[x.name]=now;});
+    const rec={at:now,why:why||'',ms:now-t0,ran:ran.map(x=>x.name),skip,tried,last,n:(+R.n||0)+1};runDayMark(rec,obsToday());
+    try{if(typeof set==='function')set(RUN_KEY,rec);else localStorage.setItem(RUN_KEY,JSON.stringify(rec));}catch(e){}
+    if(ran.length)try{if(typeof healLog==='function')healLog('Tracker runner',`${ran.length} tracker${ran.length===1?'':'s'} due took ${ran.length===1?'its':'their'} look (${ran.map(x=>x.name).join(', ')})${why?' · '+why:''}`);}catch(e){}
+    if(tried)RUN.last=now;
+    try{if(typeof document!=='undefined'&&document.getElementById('obsLayer'))obsRender();}catch(e){}
+    return rec;}
+  catch(e){console.warn('tracker runner',e);return null;}finally{RUN.busy=false;}}
+function runSoon(why,ms){if(RUN.t)return;RUN.t=setTimeout(()=>{RUN.t=null;deskRunTrackers(why).catch(()=>{});},ms);}
+/* the Observatory card: when each tracker last took its look (green today, amber yesterday, red older) */
+function obsTrackerRows(td){const ymdAdd=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);},yd=ymdAdd(td,-1),R=runState(),last=R.last||{};
+  return RUN_LIST.map(([name,fn,key])=>{let S=null;try{S=typeof roGet==='function'?roGet(key(),null,60e3):get(key(),null);}catch(e){}
+    const L=Array.isArray(S)?S[S.length-1]:S;const d=L&&String(L.d||L.td||'').slice(0,10),at=Math.max(+(L&&(L.at||L.todayAt||L.ts))||0,+last[name]||0);
+    return{name,d,at,c:!L||!d?'w':d>=td?'g':d===yd?'y':'r'};});}
+/* the runner keeps a line a day (how many looked by its last pass), so the card has a pulse like every other engine */
+function runDayMark(rec,td){try{const rows=obsTrackerRows(td),g=rows.filter(x=>x.c==='g').length;const days=Object.assign({},(runState().days)||{});days[td]={g,n:rows.length};
+    Object.keys(days).sort().slice(0,-OBS_PULSE).forEach(k=>delete days[k]);rec.days=days;}catch(e){}return rec;}
+function obsTrackersHtml(D){try{const td=(D&&D.d)||obsToday(),R=runState();
+    const tm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});const rows=obsTrackerRows(td),n=rows.length,g=rows.filter(x=>x.c==='g').length;
+    const li=rows.map(x=>`<li>${obsLampHtml(x.c)} <b>${obsEsc(x.name)}</b> · ${obsEsc(x.c==='w'?(x.name==='History read'&&td<'2026-12-25'?'starts Dec 25':'no look yet'):x.c==='g'?(x.at?'today '+tm(x.at):'today'):x.c==='y'?'yesterday'+(x.at?' '+tm(x.at):''):obsShort(x.d))}</li>`).join('');
+    const wait=rows.filter(x=>x.c!=='g').map(x=>x.name);
+    const light={c:g===n?'g':g>=n-3?'y':R.at&&new Date(R.at).toDateString()===new Date().toDateString()?'r':'w',
+      why:g===n?`All ${n} took their look today.`:`${g} of ${n} took their look today. Still to look: ${wait.join(', ')}.`};
+    const days=R.days||{},P=[];for(let i=OBS_PULSE-1;i>=0;i--){const x=new Date(td+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-i);const k=x.toISOString().slice(0,10),e=days[k];P.push({d:k,c:e?(e.g>=e.n?'g':e.g>=e.n-3?'y':'r'):null});}
+    const pulse=`<div class="obPulse" title="How many trackers had looked by the runner's last pass, each of the last ${OBS_PULSE} days">${P.map(x=>`<span class="pd ${x.c||'none'}" title="${obsShort(x.d)}: ${x.c?obsWord(x.c):'no reading'}"></span>`).join('')}<em>${P.some(x=>x.c)?`last ${OBS_PULSE} days · ${P.filter(x=>x.c==='g').length} with every tracker`:'the pulse fills in one day at a time'}</em></div>`;
+    const runTxt=R.at?`runner ${tm(R.at)}${R.why?' · '+R.why:''}`:'first pass 30 seconds into a visit';
+    return`<section class="obCard" id="ob-trackers">${obsCardTop('trackers','🏃','The trackers',light,runTxt,D&&D.now)}
+  <p class="obWhat">The shadow tests and studies each take a look of their own: the Checkpoints, the Sniper tally, the Market check, the Power tier, the Context check, the History read, Strategy research, the Retreat, the Film Room, Memory and the Lab. The runner gives every one a turn early in each visit and whenever the app comes back to the front, so none of them misses a day because the phone wasn't open for four minutes. Each still decides for itself whether it's due.</p>
+  <div class="obStats"><div><b>${g} of ${n}</b><small>looked today</small></div><div><b>${R.ran?R.ran.length:0}</b><small>took a look on the last pass</small></div><div><b>${(+R.n||0).toLocaleString('en-US')}</b><small>passes so far</small></div></div>
+  <ul class="obPicks" style="list-style:none;padding-left:2px">${li}</ul>
+  ${obsToday2(`<p>${R.at&&new Date(R.at).toDateString()===new Date().toDateString()?`Last pass ${tm(R.at)}${R.why?' ('+obsEsc(R.why)+')':''}: ${R.ran&&R.ran.length?obsEsc(R.ran.join(', '))+' took a look':'nothing was due'}.`:'No pass yet today: the first comes 30 seconds into a visit.'}</p>`)}
+  ${obsRules('trackers','How the runner works',[`First pass 30 seconds into a visit, after the grading sweep settles; again whenever the app comes back to the front, at most every 10 minutes.`,
+    `One tracker at a time, the light ones first, in idle slices. Never during the master evaluation, never on its relay pages, and no new turns once the app goes to the background.`,
+    `Each tracker keeps its own guard (once a day, every 30 or 60 minutes, every 6 hours), so a tracker that already looked answers from what it has. Their own timers stay on as the backstop.`,
+    `Read and record only: it changes no pick, no confidence and no record.`])}
+  <div class="obFoot">${pulse}<button class="obGo" onclick="this.disabled=true;this.textContent='Running…';deskRunTrackers('by hand',{wait:0}).then(()=>{try{obsRender();}catch(e){}})">▶ Every tracker's turn now</button></div></section>`;}catch(e){return'';}}
+if(typeof window!=='undefined'&&!window.__RUN_WIRED__&&!window.__NO_BACKFILL__&&!window.__NO_RUNNER__&&(window.__RUNNER_TEST__||!/jsdom/i.test((typeof navigator!=='undefined'&&navigator.userAgent)||''))){window.__RUN_WIRED__=1;
+  const runBoot=()=>{if(runBlocked())return;runSoon('on open',+window.__RUN_FIRST__||RUN_FIRST);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-RUN.last>=RUN_EVERY)runSoon('back in front',+window.__RUN_WAKE__||RUN_WAKE);});
+    window.addEventListener('pageshow',e=>{if(e&&e.persisted&&Date.now()-RUN.last>=RUN_EVERY)runSoon('back in front',+window.__RUN_WAKE__||RUN_WAKE);});};
+  if(document.readyState==='complete')runBoot();else window.addEventListener('load',runBoot);}
 if(typeof window!=='undefined'&&!window.__OBS_WIRED__){window.__OBS_WIRED__=1;
   if(typeof engineRoomHtml==='function'){const ER2=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=obsEngineCard();}catch(e){}return ER2()+h;};}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(obsBoot,0));else setTimeout(obsBoot,0);}
-if(typeof module!=='undefined'&&module.exports)module.exports={obsBand,obsGutBar,obsRace,obsLightGenome,obsLightShadow,obsLightRetreat,obsLightProtocol,obsLightBar,obsLightGut,obsLightGrader,obsPulse,obsVerdict};
+if(typeof module!=='undefined'&&module.exports)module.exports={RUN_LIST,obsBand,obsGutBar,obsRace,obsLightGenome,obsLightShadow,obsLightRetreat,obsLightProtocol,obsLightBar,obsLightGut,obsLightGrader,obsPulse,obsVerdict};

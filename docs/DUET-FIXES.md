@@ -189,6 +189,13 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
     stamped as `x.mq` by voicesLog0), no −150 rule, no EV check; the card shows that chance (`pubConf`; `pubConfRaw` keeps the old one
     for everything else and the ghosts). Heavy lane, Sim 80%, Brain, gut voices, Dog, Lab and counter-punches unchanged; Dec 1–11 as
     posted. The Observatory's bar lamp judges the picks since Dec 12. If ~18 picks a day is too many, a daily cap is the follow-up.
+  - Dec 24, 10:53 PM, Chris: the forensic audit ("the shadow shit to become operational going forward… make it happen without second
+    guessing"). Machine 3.5.112 (build `20261224m`, public app v147): the tracker runner (desk-obs.js `deskRunTrackers`: a pass 30 s into
+    a visit and whenever the app comes forward, one tracker at a time, own guards and timers untouched; on Dec 24 eight of twelve had
+    missed the day because their first look waited 3–4 minutes); Retreat trials end past day 14 when behind or level (to day 28 when
+    ahead but short; three had been stuck since Dec 6); the Power tier files each game under its own day (the NFL's week-long board lost
+    them); the Start-time tally takes a call's start from the live board. App: the sheet's empty state, "Started" times, the three
+    numbers explained, five contrast fixes. Details and the open Best 3 question in BUILD-NEXT.md (3.5.112).
 
 ---
 

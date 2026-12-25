@@ -146,3 +146,14 @@ The longer history comments moved here word for word so app.js stays under its 4
    picture doesn't load, the team's name shows there instead. arena3d.js and field3d.js are shared with the pick videos, so with
    READS_LOGOS on they draw the same way. Test floors1225app_test.mjs. ── */
 ```
+
+## v147 · The Dec 24 audit (Dec 24)
+
+```
+/* ── v147 · Dec 24 audit ("genuinely appealing to the eyes… understandable for subscribers to use all the features without being lost").
+   The sheet: at night every game on today's sheet had started, so the default window ("Not over yet") left it empty and it said "No games
+   match these filters" right beside "Showing everything". It now says "Every game today has started" and offers See every game and the
+   next day's sheet; a real filter still gets the old line and its reset.
+   whenLabel: with no live score in hand (the scoreboard not loaded yet, or out of reach), a game that kicked off at 6:00 still read
+   "Tonight 6:00 PM" at 11. Past its start by 10 minutes it says "Started 6:00 PM". ── */
+```

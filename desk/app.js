@@ -2,7 +2,7 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=5';
-import { pickCard, cardApi } from './card.js?v=8';
+import { pickCard, cardApi } from './card.js?v=9';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
@@ -62,7 +62,8 @@ const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateStrin
 function whenLabel(t) {
   const x = ms(t); if (!fin(x)) return '';
   const now = Date.now();
-  if (sameDay(x, now)) return (new Date(x).getHours() >= 17 ? 'Tonight ' : 'Today ') + clock(x);
+  /* v147 · past its start, it says Started (HISTORY.md) */
+  if (sameDay(x, now)) return (x < now - 10 * 60e3 ? 'Started ' : new Date(x).getHours() >= 17 ? 'Tonight ' : 'Today ') + clock(x);
   if (sameDay(x, now + 864e5)) return 'Tomorrow ' + clock(x);
   return new Date(x).toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + clock(x);
 }
@@ -1185,7 +1186,12 @@ function viewSlate() {
   if (bOn && BF.view === 'time') { const T = new Map(); for (const g of games) { const k = fin(g.t) ? g.t : 0; if (!T.has(k)) T.set(k, []); T.get(k).push(g); }
     S.slTime = true; body = [...T.values()].map(gs => slotHead(gs) + gs.map(gameHtml).join('')).join(''); S.slTime = false; }
   else body = sps.filter(sp => S.slateSp === 'all' || sp === S.slateSp).map(sp => { const gs = games.filter(g => g.sp === sp); return gs.length ? `<div class="lg">${esc(LEAGUE[sp])}, ${gs.length} game${gs.length === 1 ? '' : 's'}</div>${gs.map(gameHtml).join('')}` : ''; }).join('');
-  if (bOn && !body) body = `<div class="blank"><b>No games match these filters</b><p><button type="button" class="btn line" data-act="bfreset">Show everything</button></p></div>`;
+  /* v147 · an empty sheet says why (HISTORY.md) */
+  if (bOn && !body) { const nx = list[S.slateDay + 1], nxN = nx ? nx.games.filter(g => !g.lite).length : 0;
+    const nxBtn = nxN ? `<button type="button" class="btn line" data-act="slateday" data-i="${S.slateDay + 1}">${esc(label(nx.d))}’s sheet · ${nxN} game${nxN === 1 ? '' : 's'}</button>` : '';
+    body = !inSp.length ? `<div class="blank"><b>No games on this sheet</b>${nxBtn ? `<div class="row">${nxBtn}</div>` : ''}</div>`
+      : BF.win === 'up' && !bfPills(BF).length ? `<div class="blank"><b>${label(D.d) === 'Today' ? 'Every game today has started' : 'Every game on this sheet has started'}</b><p>Their picks stay on each game and grade as the finals come in.</p><div class="row"><button type="button" class="btn line" data-act="bf" data-k="win" data-v="all">See every game</button>${nxBtn}</div></div>`
+      : `<div class="blank"><b>No games match these filters</b><p><button type="button" class="btn line" data-act="bfreset">Show everything</button></p></div>`; }
   const stale = Date.now() - SL.ts > 6 * 36e5;
   /* rankings */
   const rsps = ORDER.filter(sp => (SL.ranks[sp] || []).length); if (!rsps.includes(S.rankSp)) S.rankSp = rsps[0] || '';

@@ -85,6 +85,8 @@ async function pbxPanel(C,g,s){const sp=C.sp;const base=pbxGame(sp,g.away.abbr+'
   const M=await pbxMod();const chars=pbxCalls(sp,g,s);
   return M.pbxHtml({sp,id:'m'+String(g.id||'').replace(/\W/g,''),a:{ab:g.away.abbr,nick:g.away.name||g.away.abbr},h:{ab:g.home.abbr,nick:g.home.name||g.home.abbr},base,chars,props:pbxProps(sp,g),cast:v=>typeof charName==='function'?charName(v):v});}
 if(typeof window!=='undefined'&&!window.__PBX_WIRED__){window.__PBX_WIRED__=1;
-  if(typeof BB_PANELS!=='undefined'&&BB_PANELS&&BB_PANELS.box){const OLD=BB_PANELS.box;BB_PANELS.box=async(C,g,s)=>{try{return await pbxPanel(C,g,s);}catch(e){console.warn('character boxes',e);return OLD(C,g,s);}};}
+  /* v3.5.112 · Dec 24 audit: the projected score by quarter and half rides on top of the character boxes again (it left with 3.5.102) */
+  if(typeof BB_PANELS!=='undefined'&&BB_PANELS&&BB_PANELS.box){const OLD=BB_PANELS.box;BB_PANELS.box=async(C,g,s)=>{let top='';try{top=typeof bbPeriodBox==='function'?bbPeriodBox(C,g,s,true):'';}catch(e){}
+    try{return top+await pbxPanel(C,g,s);}catch(e){console.warn('character boxes',e);return OLD(C,g,s);}};}
   if(typeof pubBoard0==='function'){const PB0=pubBoard0;pubBoard0=function(V,d){return pbxBoardAdd(PB0(V,d));};}}
 if(typeof module!=='undefined'&&module.exports)module.exports={pbxNm,pbxHist,pbxTeam,pbxGame,pbxBoardAdd,pbxLast,pbxYmd,pbxShift,PBX_SP};

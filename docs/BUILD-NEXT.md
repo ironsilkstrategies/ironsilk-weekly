@@ -663,3 +663,43 @@ Chris, Dec 11, 9:22 PM: "What do you think is best" → the market's no-vig numb
 - Replay that decided it (Dec 1–10, distinct picks, no heavy moneylines): cast's number 101 picks, 53–48, −16.9u (said 66%, market 60%,
   hit 52.5%); market's number 179 picks, 126–53, −2.9u (said 69%, hit 70.4%; median −240, ~18 a day). Test: `floor1211_test.js` (20).
 
+
+### Machine 3.5.112 / app v147 (Dec 24): the forensic audit, the tracker runner
+Chris, Dec 24, 10:53 PM: "another forensic audit of the complete machine… I want everything from missing stats and key points and the
+shadow shit to become operational going forward and working surgically correctly on both the machine and the public app… anything that
+you feel can improve some feature or functionality make it happen without second guessing".
+- The finding that mattered most: the shadow trackers waited 150–240 s after load for their first look and a phone visit rarely lasts
+  that long. On Dec 24 the Retreat (150 s), Film Room (170 s), Checkpoints (170 s) and Sniper tally (190 s) ran; Memory, the History read
+  (never once), the Market check, the Power tier, the Context check (so Dec 24's prop rows were never captured), Strategy research, the
+  Lab and the Observatory's daily log all missed the day.
+- The tracker runner (desk-obs.js `deskRunTrackers`, `RUN_LIST`): a pass 30 s into a visit and again when the app comes back to the front
+  (at most every 10 min); one tracker at a time, light ones first (Sniper tally, Market check, Power tier, History read, Context check,
+  Strategy, Checkpoints, Retreat, Film Room, Memory, Lab, Observatory log); waits for the grading sweep (`SWEEP_BUSY`) and never runs
+  during the master evaluation or on bg=1 pages; stops handing out turns when the app goes to the background. Each tick keeps its own
+  guards (nothing is forced) and its own timer stays as the backstop. `d4.runner` keeps the pass (`ran`, `last`, `days` for the pulse);
+  the heal log names who looked. Wires only in a real browser (never jsdom unless `__RUNNER_TEST__`, never with `__NO_BACKFILL__` or
+  `__NO_RUNNER__`). The Observatory has a 🏃 The trackers card (each tracker's last look, a pulse, the rules, a by-hand button).
+  Replayed on the Dec 24 store at Dec 25 10 AM: all 12 took their look in one pass.
+- The Retreat: a trial that neither cleared +3u nor fell through −3u ran forever ("day 18 of 14": the Commissioner since Dec 6 at −1.7u,
+  the Oracle at +2.9u, the Underdog Spotter on 8 skipped calls) and blocked every other trial. Past day 14 a trial that's behind or level
+  ends with the old self kept (`keep` chapter, on the tried list); one ahead but short gets until day 28 (`RT_TRIAL_MAX`). Same for the
+  confidence recipe (`cpkeep`). Day counters read "day N of 28" once extended. On the Dec 24 store the Commissioner's trial closes and it
+  starts the next one.
+- The Power tier: the NFL board lists the whole week, so `ptrSnap` filed every game under the day it was seen ("2026-12-23|nfl|JAX@DAL")
+  and the grader (final on that day or the next) never found it; it dropped out after 4 days. Games are filed under their own day
+  (`o.day` = `tdDay`), an ungraded NFL copy under an earlier day moves over, and a final dated a day early still grades.
+- The Start-time tally: calls carry no start, so the Clock read it only from the matchup's final (403 graded calls had none: college
+  hoops finals never stored, rematches overwriting a final). `gtCtx` now carries `startOf: gtBoardStart` (the live board) and `gtClock`
+  caches the slot for calls still waiting on their game.
+- Context check note (not changed): it grades only rows that reach the prop ledger, which keeps 150 calls a sport a day, so most rows past
+  those never grade (Dec 23: 710 rows, 127 graded after the replay). The record is a fair sample of the ledger's props, not all of them.
+- Public app v147 (css v91, card.js v9, shell v150): the sheet's empty state says "Every game today has started" with See every game and
+  the next day's sheet (it said "No games match these filters" beside "Showing everything"); a game past its start by 10 min reads
+  "Started 6:00 PM" when no live score is in hand; the three numbers carry titles and one plain line explaining History; five contrast
+  fixes (the three numbers on the cream card, the receipt's fine print and Proof Vault link, the League Pass sport buttons, a line button
+  on paper, the Womb's EXPECTING tag).
+- For Chris to decide (not changed): since Dec 12 the official floor picks went 73–16, +10.8u (distinct picks, 82% vs the market's 72%),
+  but the Best 3 card caps prices at −200 (`b3lo`), so those picks (median −265) almost never reach it; the card's fills went about +0.4u
+  over the same days.
+- Tests: `runner1224_test.js` (47); obs1207 counts 13 cards. ptier1222's optional replay of the synced history fails with or without
+  this change (the history grew since Dec 22).

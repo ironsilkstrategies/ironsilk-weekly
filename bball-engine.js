@@ -419,6 +419,10 @@ function bbPlayerRows(C,g,team,proj){const sp=C.sp;const P=(typeof pstTeam==='fu
   const sc=sum>0?Math.min(1.25,Math.max(0.75,(proj*0.92)/sum)):1;   /* a top nine score ~92% of a team's points */
   return rows.map(r=>[bbEsc(r.x.name),r.pts!=null?(r.pts*sc).toFixed(1):'—',r.reb!=null?r.reb.toFixed(1):'—',r.ast!=null?r.ast.toFixed(1):'—',r.fg3!=null?r.fg3.toFixed(1):'—',
     r.f5?`<span style="color:${r.pts!=null&&r.f5.avg>r.pts*1.08?'var(--win)':r.pts!=null&&r.f5.avg<r.pts*0.9?'var(--rust)':'var(--chalk)'}">${r.f5.avg.toFixed(1)}</span>`:'—',r.f10?r.f10.avg.toFixed(1):'—']);}
+/* the projected score line and the table by quarter / half / final (NBA) or half / final (college) */
+function bbPeriodBox(C,g,s,noPlayers){const P=BB_PANELS.boxOld(C,g,s);
+  return`<div class="sub">Projected ${bbEsc(g.away.abbr)} ${P.pa.toFixed(1)} – ${P.ph.toFixed(1)} ${bbEsc(g.home.abbr)}${P.L?' (live: the score now + the rest of the game)':''}.${noPlayers?'':' Player lines are form-weighted and scaled to the team\'s projection; L5 / L10 = his last 5 and 10 games.'}</div>`+
+    bbTable(['',bbEsc(g.away.abbr),bbEsc(g.home.abbr)],P.lines);}
 const BB_PANELS={
   coach:(C,g,s)=>{try{return coachBriefing(g,s,C.sp)||'<div class="sub">Coach has no read on this game yet.</div>'}catch(e){return'<div class="sub">Coach has no read on this game yet.</div>'}},
   trends:(C,g)=>{const game=bbKey(g);const out=[];const d=g.__date||today();
@@ -448,12 +452,16 @@ const BB_PANELS={
   box:(C,g,s)=>{const L=bbLive(C,g);const pa=L?L.projA:s.awayProj,ph=L?L.projH:s.homeProj;
     const head=['PTS','REB','AST','3PM','L5 pts','L10 pts'];
     const side=(ab,proj)=>{const rows=bbPlayerRows(C,g,ab,proj);return rows.length?bbTable([bbEsc(ab)+' '+proj.toFixed(0),...head],rows):`<div class="sub">${bbEsc(ab)}: no player logs yet — they fill in as box scores and game logs arrive.</div>`;};
+    return bbPeriodBox(C,g,s,false)+side(g.away.abbr,pa)+side(g.home.abbr,ph);},
+  /* v3.5.112 · Dec 24 audit ("missing stats"): the character boxes (desk-pbox.js, 3.5.102) took over this tab and the projected score
+     by quarter and half went with it. The score line and its period table are their own piece now, so the character boxes keep them. */
+  periods:(C,g,s,noPlayers)=>bbPeriodBox(C,g,s,noPlayers),
+  boxOld:(C,g,s)=>{const L=bbLive(C,g);const pa=L?L.projA:s.awayProj,ph=L?L.projH:s.homeProj;
     let lines;if(C.sp==='ncaab'){const h1=bbSimFor(C,g,'h1');lines=[['1st half',h1.awayProj,h1.homeProj],['2nd half',(s.awayProj-h1.awayProj).toFixed(1),(s.homeProj-h1.homeProj).toFixed(1)]];}
     else{const q1=bbSimFor(C,g,'q1'),h1=bbSimFor(C,g,'h1');const h2a=s.awayProj-h1.awayProj,h2h=s.homeProj-h1.homeProj;
       lines=[['Q1',q1.awayProj,q1.homeProj],['Q2',(h1.awayProj-q1.awayProj).toFixed(1),(h1.homeProj-q1.homeProj).toFixed(1)],['Q3',(h2a*0.49).toFixed(1),(h2h*0.49).toFixed(1)],['Q4',(h2a*0.51).toFixed(1),(h2h*0.51).toFixed(1)],['1st half',h1.awayProj,h1.homeProj],['2nd half',h2a.toFixed(1),h2h.toFixed(1)]];}
     lines.push(['Final',s.awayProj,s.homeProj]);
-    return`<div class="sub">Projected ${bbEsc(g.away.abbr)} ${pa.toFixed(1)} – ${ph.toFixed(1)} ${bbEsc(g.home.abbr)}${L?' (live: the score now + the rest of the game)':''}. Player lines are form-weighted and scaled to the team's projection; L5 / L10 = his last 5 and 10 games.</div>`+
-      bbTable(['',bbEsc(g.away.abbr),bbEsc(g.home.abbr)],lines)+side(g.away.abbr,pa)+side(g.home.abbr,ph);},
+    return{pa,ph,L,lines};},
   verdict:(C,g,s)=>{let v=null;try{v=takeFadeVerdict(g,s,C.sp)}catch(e){}if(!v)return'<div class="sub">No take/fade read yet.</div>';
     return`<div class="sub"><b>${bbEsc(v.verdict)}</b>${!(v.reasons||[]).length?' — no strong take or fade signals on this game.':''}</div>`+(v.reasons||[]).map(x=>`<div class="sub">• ${bbEsc(typeof x==='string'?x:(x.text||''))}</div>`).join('');},
   live:async(C,g)=>{const j=await fetch(C.espn+'/summary?event='+g.id).then(r=>r.json()).catch(()=>null);if(!j)return'<div class="sub">Box score unavailable.</div>';

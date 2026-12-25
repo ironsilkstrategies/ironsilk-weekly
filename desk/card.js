@@ -72,7 +72,10 @@ function stampHtml(x, key) {
 function threeHtml(t) {
   if (!t || t.mkt == null) return '';
   const pc = p => (p == null ? '—' : Math.round(p * 100) + '%'), up = t.hist - t.mkt, tone = up >= 0.02 ? ' up' : up <= -0.02 ? ' dn' : '';
-  return `<div class="pc-three"><span class="t3 mk">Market <b>${pc(t.mkt)}</b></span><span class="t3 own">${esc(String(t.who || '').replace(/^The /, ''))} <b>${pc(t.own)}</b></span><span class="t3 hi${tone}">History <b>${pc(t.hist)}</b></span></div>`;
+  /* v147 · Dec 24 audit ("understandable for subscribers"): each number says what it is on a long press or hover, and one plain line
+     says what History means, the one of the three nobody can guess */
+  const who = String(t.who || '').replace(/^The /, ''), whoT = esc(t.who || who);
+  return `<div class="pc-three" role="group" aria-label="Three numbers on this pick"><span class="t3 mk" title="The book’s own chance with the juice taken out. The desk’s ${BARP}% bar tests this one.">Market <b>${pc(t.mkt)}</b></span><span class="t3 own" title="${whoT}’s own read on this pick">${esc(who)} <b>${pc(t.own)}</b></span><span class="t3 hi${tone}" title="The book’s chance, bent by ${whoT}’s record on bets like this one">History <b>${pc(t.hist)}</b></span>${t.hist != null ? `<small class="t3-why">History is the book’s ${pc(t.mkt)} bent by ${whoT}’s record on bets like this one.</small>` : ''}</div>`;
 }
 export function pickCard(x0, i, key, opt = {}) {
   const no = opt.no || `No. ${i + 1}`, lg = A.LEAGUE[x0.sp] || String(x0.sp || '').toUpperCase();
@@ -82,7 +85,7 @@ export function pickCard(x0, i, key, opt = {}) {
       <span class="corner l">${esc(no)}</span><span class="corner r">${esc(lg)}</span>
       <div class="plate">${LOCK}${u ? 'Opens ' + esc(A.clock(u)) : 'Opens 30 min before'}</div>
       ${u ? `<div class="count" data-until="${u}">${esc(A.left(u - Date.now()))}</div>` : ''}
-      <p>${A.fin(A.ms(x0.start)) ? `The game starts <b>${esc(A.whenLabel(x0.start).replace(/^(Today|Tonight) /, 'at '))}</b>. ` : ''}${opt.vip || ''}</p>
+      <p>${A.fin(A.ms(x0.start)) ? `The game starts <b>${esc(A.whenLabel(x0.start).replace(/^(Today|Tonight|Started) /, 'at '))}</b>. ` : ''}${opt.vip || ''}</p>
       ${opt.cta ? `<button type="button" class="btn foil sm getnow" data-go="join">Get it now</button>` : ''}
     </div></article>`;
   }

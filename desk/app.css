@@ -2094,3 +2094,24 @@ svg.crown{width:1em;height:1em;flex:none;vertical-align:-.12em;color:var(--foil)
 .fl:has(.gcgo),.leg:has(.gcgo),.sw-lane:has(.gcgo),.sw-hwl:has(.gcgo),.wf-score:has(.gcgo){cursor:pointer;-webkit-tap-highlight-color:rgba(242,208,103,.22)}
 .fl:has(.gcgo):active,.leg:has(.gcgo):active{background:rgba(196,147,42,.12)}
 .leg:has(.sg-gc) .gcgo::after{content:none}
+/* v147 · Dec 24 audit ("genuinely appealing to the eyes… understandable for subscribers"): five spots where the type had the
+   same color as the card under it. Each gets the ink of the surface it actually sits on; nothing else on those cards changes. */
+/* the three numbers sit on the cream pick card: glass chips (white on white) all but vanished there, so ink on paper */
+.pc-main .pc-three .t3{color:#5b5446;background:rgba(21,19,15,.045);border-color:rgba(21,19,15,.2);backdrop-filter:none;-webkit-backdrop-filter:none}
+.pc-main .pc-three .t3 b{color:#15130f}
+.pc-main .pc-three .t3.mk{border-color:rgba(8,111,147,.5);background:rgba(8,111,147,.07);box-shadow:none}.pc-main .pc-three .t3.mk b{color:#086f93}
+.pc-main .pc-three .t3.hi{border-color:rgba(150,110,0,.5);background:linear-gradient(90deg,rgba(214,166,30,.2),rgba(214,166,30,.05))}.pc-main .pc-three .t3.hi b{color:#7a5600}
+.pc-main .pc-three .t3.hi.up{border-color:rgba(22,101,52,.55);box-shadow:0 0 0 2px rgba(22,101,52,.08)}.pc-main .pc-three .t3.hi.up b{color:#166534}
+.pc-main .pc-three .t3.hi.dn b{color:#b42318}
+/* the record's fine print and its Proof Vault link inside the receipt tape (cream text on a cream receipt before) */
+.tape .note,.tape .recwhy{color:var(--ink-2);opacity:1}.tape .recwhy a{color:var(--ink);text-decoration-color:rgba(21,19,15,.45)}
+/* League Pass sport buttons on the dark plan card (ink buttons on a dark card before) */
+.plan .pl-lg .btn.paper{color:var(--foil-hi);background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px rgba(242,208,103,.55)}
+.plan .pl-lg .btn.paper:hover,.plan .pl-lg .btn.paper:focus-visible{background:rgba(242,208,103,.14)}
+/* a line button inside a paper card (the sheet's empty state) reads as ink, not as a grey slab */
+.paper .btn.line{color:var(--ink);background:transparent;box-shadow:inset 0 0 0 1.5px rgba(21,19,15,.42)}
+.paper .blank .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+/* the Womb's EXPECTING tag on its cream race card (gold on cream before) */
+.crown.womb .paper .rcr .wst{color:#7a5600;background:rgba(214,166,30,.16);box-shadow:inset 0 0 0 1px rgba(150,110,0,.3)}
+.pc-three .t3-why{flex-basis:100%;font-size:12px;line-height:1.35;color:rgba(243,238,223,.72);margin-top:1px}
+.pc-main .pc-three .t3-why{color:var(--ink-2)}

@@ -119,7 +119,11 @@ function gtState(){return gtRead(GT_KEY,null);}
 function gtAb(){return(sp,x)=>{try{return typeof pwrAbbr==='function'?pwrAbbr(sp,x):String(x||'').toUpperCase();}catch(e){return String(x||'').toUpperCase();}};}
 const GT_CTX={at:0,c:null};
 function gtCtx(){if(GT_CTX.c&&Date.now()-GT_CTX.at<10*60e3)return GT_CTX.c;const ab=gtAb(),finals=gtRead('d4.allfinals',{});
-  const c={ab,finals,log:gtTeamLog(finals,ab),hist:gtRead(typeof PWR_HIST_KEY!=='undefined'?PWR_HIST_KEY:'d4.pwrhist',{}),closes:gtRead('d4.closes',{})};GT_CTX.c=c;GT_CTX.at=Date.now();return c;}
+  const c={ab,finals,log:gtTeamLog(finals,ab),hist:gtRead(typeof PWR_HIST_KEY!=='undefined'?PWR_HIST_KEY:'d4.pwrhist',{}),closes:gtRead('d4.closes',{}),startOf:gtBoardStart};GT_CTX.c=c;GT_CTX.at=Date.now();return c;}
+/* v3.5.112 · a call's start from the live board: its game on today's board, within a day of the call's date */
+function gtBoardStart(x){try{if(typeof sportGames!=='function'||!x||!x.game)return null;const G=sportGames(x.sp)||[];
+    const g=G.find(g=>g&&g.away&&g.home&&g.away.abbr+'@'+g.home.abbr===x.game);const st=g&&(g.start||g.date);if(!st||!/T\d/.test(String(st)))return null;
+    const d=typeof tdDay==='function'?tdDay(st):String(st).slice(0,10);return Math.abs(gtDays(d,x.date))<=1?String(st):null;}catch(e){return null;}}
 function gtIsChar(v){try{return!!(typeof CHARS!=='undefined'&&CHARS[v]&&!CHARS[v].kid);}catch(e){return false;}}
 /* for any other part of the machine that wants to show a call's flags; never used to gate */
 function gtFlagsFor(x){try{const F=gtFlags(x,gtCtx());return{red:F.red.map(f=>GT_RED[f]),green:F.green.map(f=>GT_GREEN[f]),verdict:gtVerdict(F),mv:F.mv};}catch(e){return null;}}
@@ -205,6 +209,11 @@ function gtClock(V,ctx,o){o=o||{};const from=o.from||GT_CLOCK_FROM,isChar=o.isCh
   const mk=()=>({n:0,w:0,need:0,vr:0,u:0,g:0});const T={back:{all:{},off:{}},fwd:{all:{},off:{}},chars:{back:{},fwd:{}},n:0,noStart:0};const seen=new Set();
   const add=(B,k,x,ip,gk)=>{const a=B[k]||(B[k]=mk());a.n++;if(x.hit)a.w++;a.need+=ip;a.vr+=ip*(1-ip);a.u+=+x.units||0;if(!seen.has(k+'|'+gk+'|'+B.__id)){seen.add(k+'|'+gk+'|'+B.__id);a.g++;}};
   ['back','fwd'].forEach(s=>{T[s].all.__id=s+'a';T[s].off.__id=s+'o';T.chars[s].__id=s+'c';});
+  /* v3.5.112 · Dec 24 audit: a call's start came only from its matchup's final, and 403 graded calls had none (college hoops finals
+     never stored, rematches that wrote over an older final). A call still waiting on its game now takes the start from the live
+     board and its slot goes in the cache, so the slot is on file when the call grades. */
+  if(ctx&&typeof ctx.startOf==='function')for(const x of V||[]){if(!x||x.graded||!isChar(x.voice))continue;const gk=x.sp+'|'+x.game+'|'+gtDay(x.date);if(cache[gk])continue;
+    let st=null;try{st=ctx.startOf(x);}catch(e){}const sl=st?gtSlot(st):null;if(sl)cache[gk]=sl;}
   for(const x of V||[]){if(!x||!x.graded||x.push||x.hit==null||x.price==null||!isChar(x.voice))continue;const ip=gtImp(x.price);if(ip==null)continue;
     const gk=x.sp+'|'+x.game+'|'+gtDay(x.date);let slot=cache[gk];if(!slot){slot=gtSlot(gtStartFor(x,ctx));if(slot)cache[gk]=slot;}
     if(!slot){T.noStart++;continue;}const k=gtLaneKey(x,slot);if(!k)continue;const side=gtDay(x.date)<from?'back':'fwd';T.n++;

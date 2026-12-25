@@ -26,12 +26,19 @@ function ptrK(d,sp,game){return d+'|'+sp+'|'+game;}
 /* 1 · live: games on the board that haven't started, ranks from the live power board. o.games(sp), o.rank(sp,abbr). */
 function ptrSnap(S,td,o){let n=0;PTR_SP.forEach(sp=>{let G=[];try{G=o.games(sp)||[];}catch(e){}
   G.forEach(g=>{try{if(!g||!g.away||!g.home)return;const st=String(g.abstract||'pre').toLowerCase();if(!(st==='pre'||st==='preview'||st==='scheduled'))return;
-    const game=g.away.abbr+'@'+g.home.abbr;const k=ptrK(td,sp,game);const was=S.games[k];if(was&&was.g)return;
+    const game=g.away.abbr+'@'+g.home.abbr;
+    /* v3.5.112 · Dec 24 audit: the NFL board lists the whole week, and every game on it was filed under the day it was SEEN
+       ("2026-12-23|nfl|JAX@DAL" for a game played days later), so the grader, which looks for the final on that day or the next,
+       never found it and the game dropped out after 4 days. A game is filed under its own day now, and an NFL copy filed under an
+       earlier day that never graded moves over to it. */
+    let gd=td;try{const gs=g.date||g.start||'';const x=gs&&o.day?o.day(gs):'';if(/^\d{4}-\d{2}-\d{2}$/.test(x)&&x>td)gd=x;}catch(e){}
+    const k=ptrK(gd,sp,game);if(sp==='nfl')for(let i=1;i<=7;i++){const k0=ptrK(ptrDay(gd,-i),sp,game),e0=S.games[k0];if(e0&&!e0.g&&e0.src==='live')delete S.games[k0];}
+    const was=S.games[k];if(was&&was.g)return;
     const ra=o.rank(sp,g.away.abbr),rh=o.rank(sp,g.home.abbr);const top=ptrTop(ra,rh);
     if(!top){if(was&&was.src==='live')delete S.games[k];return;}
     let ml=null,ov=null;try{const L=o.lines?o.lines(sp,g):null;if(L){const m=top==='home'?L.mlH:L.mlA;ml=m?ptrPx(m.price):null;
       if(L.ov&&L.ov.line!=null&&isFinite(+L.ov.line))ov={line:+L.ov.line,price:ptrPx(L.ov.price)};}}catch(e){}
-    S.games[k]={d:td,sp,game,ra:+ra,rh:+rh,top,src:'live',at:Date.now(),ml,ov};n++;}catch(e){}});});return n;}
+    S.games[k]={d:gd,sp,game,ra:+ra,rh:+rh,top,src:'live',at:Date.now(),ml,ov};n++;}catch(e){}});});return n;}
 /* 2 · catch-up from the finals: a tier game the board never saw takes the ranks saved the day before */
 function ptrBack(S,F,H,td,from){let n=0;Object.entries(F||{}).forEach(([key,f])=>{try{const sp=f&&f.sport;if(!PTR_SP.includes(sp))return;const d=String(f.d||'').slice(0,10);
     if(!d||d<from||d>=td)return;const game=String(key).split(':').slice(1).join(':');if(!/@/.test(game))return;const k=ptrK(d,sp,game);if(S.games[k]||S.games[ptrK(ptrDay(d,-1),sp,game)])return;
@@ -39,7 +46,7 @@ function ptrBack(S,F,H,td,from){let n=0;Object.entries(F||{}).forEach(([key,f])=
     S.games[k]={d,sp,game,ra:+R[a],rh:+R[h],top,src:'hist',at:Date.now(),ml:null,ov:null};n++;}catch(e){}});return n;}
 /* 3 · grade after the final: the top team's moneyline and the over, at the captured closing price (the snapshot's if none) */
 function ptrGrade(e,F,CL){if(e.g)return;const f=(F||{})[e.sp+':'+e.game];if(!f||f.a==null||f.h==null)return;const fd=String(f.d||'').slice(0,10);
-  if(fd!==e.d&&fd!==ptrDay(e.d,1))return;const a=+f.a,h=+f.h;if(!isFinite(a)||!isFinite(h))return;
+  if(fd!==e.d&&fd!==ptrDay(e.d,1)&&fd!==ptrDay(e.d,-1))return;const a=+f.a,h=+f.h;if(!isFinite(a)||!isFinite(h))return;
   const c=(((CL||{})[e.d]||{})[e.sp+'|'+e.game])||(((CL||{})[fd]||{})[e.sp+'|'+e.game])||null;
   const mlc=c&&c.ml&&c.ml[e.top]?ptrPx(c.ml[e.top].close):null;const tc=c&&c.total&&c.total.over;
   const ovl=tc&&tc.cl!=null&&isFinite(+tc.cl)?+tc.cl:(e.ov?e.ov.line:null);const ovp=tc&&tc.cl!=null?ptrPx(tc.close):(e.ov?e.ov.price:null);
@@ -69,7 +76,7 @@ async function ptrTick(force){if(PTR_BUSY)return null;if(typeof location!=='unde
   try{try{if(typeof deskIdle==='function')await deskIdle(600);}catch(e){}
     const F=roGet('d4.allfinals',{},30e3)||{};const H=roGet(typeof PWR_HIST_KEY!=='undefined'?PWR_HIST_KEY:'d4.pwrhist',{},30e3)||{};
     const CL=roGet(typeof CLOSES_KEY!=='undefined'?CLOSES_KEY:'d4.closes',{},30e3)||{};
-    const S=ptrStep(S0,F,H,CL,td,{games:sp=>typeof sportGames==='function'?sportGames(sp):[],rank:ptrLiveRank,lines:typeof voicesLines==='function'?voicesLines:null});
+    const S=ptrStep(S0,F,H,CL,td,{games:sp=>typeof sportGames==='function'?sportGames(sp):[],rank:ptrLiveRank,lines:typeof voicesLines==='function'?voicesLines:null,day:typeof tdDay==='function'?tdDay:null});
     S.td=td;set(PTR_KEY,S);return S;}catch(e){console.warn('power tier',e);return null;}finally{PTR_BUSY=false;}}
 /* ---------- the Command Deck panel ---------- */
 function ptrLogHtml(){try{const S=ptrState();const e=typeof txtEsc==='function'?txtEsc:String;

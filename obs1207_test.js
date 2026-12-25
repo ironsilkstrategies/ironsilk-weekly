@@ -165,6 +165,6 @@ setTimeout(async()=>{try{
   T('?obs=1 opens it on load',!!eb);
   await e.eval('obsMeasure(true)');const ED=e.eval('obsCollect()');
   T('an empty phone: no crash, every light ⚪ or 🔴-with-a-reason, nothing invented',['genome','shadow','retreat','film','protocol','bar','gut','line','grader'].every(k=>ED.L[k]&&['w','r'].includes(ED.L[k].c)&&ED.L[k].why),JSON.stringify(Object.fromEntries(Object.entries(ED.L).map(([k,v])=>[k,v.c]))));
-  e.eval('obsRender()');T('an empty phone renders every card',e.document.querySelectorAll('#obsLayer .obCard').length===12);
+  e.eval('obsRender()');T('an empty phone renders every card',e.document.querySelectorAll('#obsLayer .obCard').length===13);   /* 3.5.112: + the trackers */
 }catch(err){T('no crash',false,err.stack);}
 const p=out.filter(x=>x.startsWith('PASS')).length;console.log(out.join('\n'));console.log(`${p} pass / ${out.length-p} fail`);process.exit(out.length-p?1:0);},3500);

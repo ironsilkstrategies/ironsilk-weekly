@@ -30,7 +30,8 @@
      the Command Deck's Retreat log.
    Pure parts (rtIndex, rtPass, rtEval, rtLeague, rtStep, cpFit, cpEval) take no machine state; the rest reads the machine. */
 const RT_KEY='d4.retreat',RT_TWIN=0.85,RT_SHARED=30,RT_TRIAL_DAYS=14,RT_ADOPT_U=3,RT_DROP_U=-3,RT_REVERT_U=-5,RT_MIN_PASS=12,RT_SLIDE=-5,
-  RT_CP_MIN=60,RT_CP_GAIN=0.002,RT_CP_DROP=-0.004,RT_STORY_MAX=12,RT_COOL=28,RT_MAX_SHARE=0.5,RT_TWIN_TOL=0.03;
+  RT_CP_MIN=60,RT_CP_GAIN=0.002,RT_CP_DROP=-0.004,RT_STORY_MAX=12,RT_COOL=28,RT_MAX_SHARE=0.5,RT_TWIN_TOL=0.03,
+  RT_TRIAL_MAX=28;   /* v3.5.112 · a trial that's ahead but short of the bar gets until day 28, then it ends */
 const RT_WATCH=new Set(['Brain','Blend']);   /* watch only: the Brain is winning and the Blend is retired */
 const RT_OUT={
   own:{lab:'Own read',me:t=>`I stop seconding ${t||'my twin'} unless the spot is one I've proven`},
@@ -147,7 +148,13 @@ function rtStep(S0,I,L,d,opt){opt=opt||{};const name=opt.name||(v=>v);const S=JS
       if(E.pass&&E.delta<=RT_DROP_U){ch(o,'drop',`The trial didn't hold. Skipping those calls cost me ${(-E.delta).toFixed(1)} units in ${days} days, so I'm dropping ${rtLabel(o.trial.ver)}.`);o.tried[o.trial.ver]=d;o.trial=null;}
       else if(days>=RT_TRIAL_DAYS&&E.pass>=RT_MIN_PASS&&E.delta>=RT_ADOPT_U&&!(E.ktwin!=null&&E.twin!=null&&E.ktwin>E.twin+RT_TWIN_TOL)){
         if(RT_WATCH.has(v)){ch(o,'pass',`My trial of ${rtLabel(o.trial.ver)} beat my old self by ${E.delta.toFixed(1)} units, but I'm winning as I am, so I'm only taking notes.`);o.tried[o.trial.ver]=d;o.trial=null;}
-        else{o.adopted={ver:o.trial.ver,since:d,proof:E};ch(o,'adopt',`New walk in life: ${rtMe(o.trial.ver,tw).join('. ')}. In ${days} days the calls I would have skipped lost ${E.delta.toFixed(1)} units${E.twin!=null&&E.ktwin!=null&&E.ktwin<E.twin?`, and I stopped copying ${tw||'my twin'} as much (${Math.round(E.twin*100)}% to ${Math.round(E.ktwin*100)}%)`:''}.`);o.trial=null;}}}
+        else{o.adopted={ver:o.trial.ver,since:d,proof:E};ch(o,'adopt',`New walk in life: ${rtMe(o.trial.ver,tw).join('. ')}. In ${days} days the calls I would have skipped lost ${E.delta.toFixed(1)} units${E.twin!=null&&E.ktwin!=null&&E.ktwin<E.twin?`, and I stopped copying ${tw||'my twin'} as much (${Math.round(E.twin*100)}% to ${Math.round(E.ktwin*100)}%)`:''}.`);o.trial=null;}}
+      /* v3.5.112 · Dec 24 audit: a trial that neither cleared the bar nor fell through it ran on forever (the Commissioner since Dec 6
+         at −1.7u, the Oracle at +2.9u, the Underdog Spotter on 8 skipped calls: "day 18 of 14"), and while one ran the character could
+         try nothing else. Past day 14, a trial that's behind or level ends with the old self kept; one that's ahead but short of the
+         bar (or of skipped calls to judge it on) gets until day 28, then ends the same way. It goes on the tried list like a drop. */
+      else if(days>=RT_TRIAL_DAYS&&(days>=RT_TRIAL_MAX||!(E.delta>0))){const dl=+E.delta||0;
+        ch(o,'keep',`My trial of ${rtLabel(o.trial.ver)} ran ${days} days and didn't beat my old self by enough (${dl>=0?'+':'−'}${Math.abs(dl).toFixed(1)} units on the ${E.pass||0} calls it would have skipped), so I'm keeping my way.`);o.tried[o.trial.ver]=d;o.trial=null;}}
     /* the mirror: weekly, or sooner on a slide or when it has turned into a copy */
     const LB=(L&&L.by)||(S.league&&S.league.top)||{};
     const cand=!o.trial&&!o.adopted?((LB[v]||[]).find(x=>!(o.tried[x.ver]&&rtDays(o.tried[x.ver],d)<RT_COOL))||null):null;
@@ -163,7 +170,10 @@ function rtStep(S0,I,L,d,opt){opt=opt||{};const name=opt.name||(v=>v);const S=JS
     if(cp.trial){const E=cpEval(cpRows(R,dayShiftR(cp.trial.since,1),d),cp.trial.m);cp.trial.fw=E;const days=rtDays(cp.trial.since,d);
       if(E&&E.n>=RT_CP_MIN&&E.gain<=RT_CP_DROP){cp.trial=null;cp.last=d;ch(o,'cpdrop',`My new way of setting my confidence was off by more than the old one, so I kept the old one.`);}
       else if(E&&days>=RT_TRIAL_DAYS&&E.n>=RT_CP_MIN&&E.gain>=RT_CP_GAIN){cp.adopted={...cp.trial.m,since:d,proof:E};cp.trial=null;
-        ch(o,'cpadopt',`I set my own confidence now: ${Math.round(cp.adopted.w*100)}% the Sim's chance and ${Math.round((1-cp.adopted.w)*100)}% the price, checked against how often my own calls hit.`);}}
+        ch(o,'cpadopt',`I set my own confidence now: ${Math.round(cp.adopted.w*100)}% the Sim's chance and ${Math.round((1-cp.adopted.w)*100)}% the price, checked against how often my own calls hit.`);}
+      /* v3.5.112 · the same for the confidence recipe: past day 14 a recipe that isn't closer ends; one closer but short of the bar
+         (or short of graded calls) gets until day 28 */
+      else if(days>=RT_TRIAL_DAYS&&(days>=RT_TRIAL_MAX||!(E&&E.gain>0))){cp.trial=null;cp.last=d;ch(o,'cpkeep',`I tried setting my own confidence for ${days} days and it wasn't closer than the shared recipe by enough, so I kept the shared one.`);}}
     else if(!cp.adopted&&(!cp.last||rtDays(cp.last,d)>=7)){const F=cpFit(R,d);cp.last=d;if(F&&F.hold.brier<F.hold.cur){cp.trial={since:d,m:{w:F.w,bins:F.bins},hold:F.hold};}}
     if(cp.adopted){const E=cpEval(cpRows(R,dayShiftR(cp.adopted.since,1),d),cp.adopted);cp.adopted.live=E;if(E&&E.n>=RT_CP_MIN&&E.gain<=RT_CP_DROP){cp.adopted=null;cp.last=d;ch(o,'cprevert',`My own confidence recipe slipped, so I'm back on the shared one.`);}}});
   S.league=L?{d,n:L.n,top:Object.fromEntries(Object.entries(L.by).map(([v,a])=>[v,a.slice(0,3)]))}:S.league;return S;}
@@ -218,16 +228,16 @@ function cpWhy(c){try{const out=[];if(c.cfb!=null)out.push(`starts at ${Math.rou
     if(Array.isArray(c.cff)&&c.cff.length)out.push('capped: '+String(c.cff[0]).split(':')[0]);return out.slice(0,3);}catch(e){return[];}}
 /* the public cut, for the Cast card */
 function retreatPub(v){try{const S=rtState();const o=S&&S.by&&S.by[v];if(!o)return null;const M=o.mirror||{};const tw=M.twin&&M.twin.pct>=0.6?M.twin:null;const cp=o.cp||{};
-    return{twin:tw?{with:tw.name,pct:tw.pct}:null,trying:o.trial?{lab:rtLabel(o.trial.ver),day:Math.min(RT_TRIAL_DAYS,rtDays(o.trial.since,S.d)),of:RT_TRIAL_DAYS}:null,
+    return{twin:tw?{with:tw.name,pct:tw.pct}:null,trying:o.trial?{lab:rtLabel(o.trial.ver),day:Math.min(RT_TRIAL_MAX,rtDays(o.trial.since,S.d)),of:rtDays(o.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX:RT_TRIAL_DAYS}:null,
       walk:o.adopted?{lab:rtLabel(o.adopted.ver),since:o.adopted.since,me:rtMe(o.adopted.ver,tw?tw.name:null)}:null,watch:RT_WATCH.has(v)||undefined,
-      conf:cp.adopted?{own:true,w:cp.adopted.w,since:cp.adopted.since}:cp.trial?{own:false,w:cp.trial.m.w,day:Math.min(RT_TRIAL_DAYS,rtDays(cp.trial.since,S.d)),of:RT_TRIAL_DAYS}:null,
+      conf:cp.adopted?{own:true,w:cp.adopted.w,since:cp.adopted.since}:cp.trial?{own:false,w:cp.trial.m.w,day:Math.min(RT_TRIAL_MAX,rtDays(cp.trial.since,S.d)),of:rtDays(cp.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX:RT_TRIAL_DAYS}:null,
       story:(o.story||[]).slice(-3).reverse().map(x=>({d:x.d,t:x.t}))};}catch(e){return null;}}
 /* the Command Deck's Retreat log and a character's own page */
 function retreatLogHtml(){try{const S=rtState();const e=typeof txtEsc==='function'?txtEsc:String;const nm=v=>{try{return charName(v);}catch(x){return v;}};
     const rows=S&&S.by?Object.entries(S.by).filter(([v])=>rtIsChar(v)):[];
     return`<div class="tkt" id="retreatLog" style="border-left:3px solid var(--gold)"><h3 style="margin:0 0 4px">🧘 The Retreat</h3>
     <div class="sub" style="font-size:10.5px">${S?`Last look ${e(S.d)}. ${S.league?`${(S.league.n||0).toLocaleString()} versions tested in the Shadow League. `:''}Shadow first: an outlook changes live picks only after a 14-day forward trial, and never in a Sniper lane.`:'The first look in the mirror runs the first time the Desk sits idle today.'}</div>
-    ${rows.map(([v,o])=>{const M=o.mirror||{},t=M.twin;return`<div class="mono" style="font-size:10.5px;padding:4px 0;border-top:1px solid var(--rule)"><b>${e(nm(v))}</b>${t?` · twin: ${e(t.name)} ${Math.round(t.pct*100)}%`:''}${o.adopted?` · <span style="color:var(--win)">walks: ${e(rtLabel(o.adopted.ver))}</span>`:''}${o.trial?` · trying: ${e(rtLabel(o.trial.ver))} (day ${rtDays(o.trial.since,S.d)} of ${RT_TRIAL_DAYS})`:''}${o.cp&&o.cp.adopted?' · own confidence':o.cp&&o.cp.trial?' · confidence on trial':''}
+    ${rows.map(([v,o])=>{const M=o.mirror||{},t=M.twin;return`<div class="mono" style="font-size:10.5px;padding:4px 0;border-top:1px solid var(--rule)"><b>${e(nm(v))}</b>${t?` · twin: ${e(t.name)} ${Math.round(t.pct*100)}%`:''}${o.adopted?` · <span style="color:var(--win)">walks: ${e(rtLabel(o.adopted.ver))}</span>`:''}${o.trial?` · trying: ${e(rtLabel(o.trial.ver))} (day ${rtDays(o.trial.since,S.d)} of ${rtDays(o.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX+', ahead but short of the bar':RT_TRIAL_DAYS})`:''}${o.cp&&o.cp.adopted?' · own confidence':o.cp&&o.cp.trial?' · confidence on trial':''}
       ${(o.story||[]).length?`<div style="color:var(--mute);font-size:9.5px">${e(o.story[o.story.length-1].d)} · ${e(o.story[o.story.length-1].t)}</div>`:''}</div>`;}).join('')}</div>`;}catch(e){return'';}}
 function retreatHtml(v){try{const P=retreatPub(v);if(!P)return'';const e=typeof txtEsc==='function'?txtEsc:String;
     return`<div class="card"><div style="font:800 14px system-ui">🧘 The Retreat <span class="muted">(shadow first)</span></div>
