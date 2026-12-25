@@ -112,8 +112,8 @@ async function deckFile(jobs){if(DECK.busy)return null;DECK.busy=true;deckSay('R
     for(const j of jobs){const nm=j.label||(j.file?(j.file.name||'screenshot'):'paste');try{deckSay('Reading '+(j.label||(j.file?j.file.name||'a screenshot':'the paste'))+'…','run');
         const res=j.file?await intakeFile(j.file,null):await intakeText(j.text,null,'auto','');if(res&&res.r)intakeMerge(acc,res.r);out.push({name:nm,ok:true});}
       catch(e){const m=String(e&&e.message||e);errs.push(nm+': '+m);out.push({name:nm,ok:false,err:m});}}
-    const rc=deckReceipt(acc);if(intakeCount(acc))deckSave(acc,'upload');const dr=deckDrainPending();
-    DECK.last={ts:Date.now(),rc,drained:dr.done,errs,out};deckSay(rc.length||dr.done.length?'Filed.':errs.length?'Nothing filed.':'Nothing recognized in that.',rc.length||dr.done.length?'ok':'bad');
+    const rc=deckReceipt(acc),tix=typeof intakeTix==='function'?intakeTix(acc):[],tkOk=tix.some(x=>x.ok);if(intakeCount(acc))deckSave(acc,'upload');const dr=deckDrainPending();
+    DECK.last={ts:Date.now(),rc,drained:dr.done,errs,out,tix};deckSay(tix.some(x=>!x.ok)?'A ticket was NOT saved. See below.':tkOk&&!rc.length?'Ticket saved.':rc.length||dr.done.length?'Filed.':errs.length?'Nothing filed.':'Nothing recognized in that.',tix.some(x=>!x.ok)?'bad':tkOk||rc.length||dr.done.length?'ok':'bad');
     try{if(typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}return DECK.last;}
   finally{DECK.busy=false;deckRender();}}
 /* ⚡ one pull, every sport filed here */
@@ -230,7 +230,7 @@ function deckRowHtml(r){const price=r.price!=null?' '+deckSgn(r.price):'';
 function deckReceiptHtml(){const L=DECK.last;if(!L)return'';const parts=L.rc.map(x=>{const bits=[];if(x.lines)bits.push(`<b>${x.games}</b> game${x.games===1?'':'s'} (${x.lines} lines)`);if(x.props)bits.push(x.props+' props');if(x.intel)bits.push(x.intel+' trends/preds');
     if(x.waiting)bits.push(x.waiting+' still waiting');if(x.unread)bits.push(x.unread+' unread');return`${DECK_LAB[x.sp]}: ${bits.join(', ')}`;});
   if(L.drained.length)parts.push('Filed what was waiting for '+L.drained.map(sp=>DECK_LAB[sp]).join(', '));
-  L.errs.forEach(e=>parts.push(`<span style="color:#ff8a7a">${deckEsc(e)}</span>`));return parts.length?`<div class="dkRc">${parts.join('<br>')}</div>`:'';}
+  L.errs.forEach(e=>parts.push(`<span style="color:#ff8a7a">${deckEsc(e)}</span>`));const tk=(L.tix||[]).length?ticketReceiptHtml(L.tix):'';return parts.length||tk?`<div class="dkRc">${tk}${parts.join('<br>')}</div>`:'';}
 function deckRender(){const box=document.getElementById('deckLayer');if(!box)return;let D;try{D=deckData();}catch(e){console.warn('deck data',e);D={d:today(),board:[],lanes:[]};}
   const now=new Date();const clock=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'<br>'+now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   const floors=D.lanes.map(L=>{const f=deckFloorFor(L.sp,D.d);return f?DECK_LAB[L.sp]+' '+f+'%':null;}).filter(Boolean);
@@ -265,7 +265,7 @@ function deckWire(){const z=document.getElementById('deckDrop');if(!z||z.__wired
   z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');const fs=[...((e.dataTransfer&&e.dataTransfer.files)||[])];const t=e.dataTransfer&&e.dataTransfer.getData&&e.dataTransfer.getData('text');
     const jobs=fs.map(file=>({file}));if(!fs.length&&t&&t.trim())jobs.push({text:t});if(jobs.length)deckFile(jobs);});}
 function deckFileText(){const ta=document.getElementById('deckPaste');const t=ta&&ta.value||'';if(!t.trim()){deckSay('Paste some lines first, or tap 📋 Paste shots.','bad');return;}
-  return deckFile([{text:t}]).then(r=>{const t2=document.getElementById('deckPaste');if(t2&&r&&(r.rc.length||r.drained.length))t2.value='';return r;});}
+  return deckFile([{text:t}]).then(r=>{const t2=document.getElementById('deckPaste');if(t2&&r&&(r.rc.length||r.drained.length||(r.tix||[]).length)&&!(r.tix||[]).some(x=>!x.ok))t2.value='';return r;});}
 function deckPick(inp){const fs=[...(inp.files||[])];inp.value='';if(fs.length)return deckFile(fs.map(file=>({file})));}
 /* 📋 whatever is on the clipboard: screenshots and text */
 async function deckPasteShots(){const jobs=[];try{if(navigator.clipboard&&navigator.clipboard.read){const items=await navigator.clipboard.read();

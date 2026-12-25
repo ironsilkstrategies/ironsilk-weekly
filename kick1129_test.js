@@ -79,10 +79,10 @@ setTimeout(async () => { try {
   /* 3 · the import note: once per line */
   const w3 = page('nfl.html'); await new Promise(res => setTimeout(res, 900));
   w3.__T = TICKET; const n1 = (await w3.eval('intakeText(window.__T)')).how;
-  T('the import note for the whole ticket: "Ticket #1019992791 saved — 22 legs to My Parlays", nothing unrecognized', /^Ticket #1019992791 saved — 22 legs to My Parlays$/.test(n1), n1);
+  T('the import note for the whole ticket: "Ticket #1019992791 saved — 22 legs to My Picks", nothing unrecognized', /^Ticket #1019992791 saved — 22 legs to My Picks$/.test(n1), n1);
   w3.__T = TICKET.replace('1019992791', '1019992792') + '\nPlayer stats - Spencer Shrader 2+ Onside kicks recovered (Game)';
   const n2 = (await w3.eval('intakeText(window.__T)')).how;
-  T('a prop line it can\'t read is counted once ("1 player-prop line not recognized", not again as "1 line unrecognized")', /22 legs to My Parlays — 1 player-prop line not recognized$/.test(n2) && !/other line|lines? unrecognized/.test(n2), n2);
+  T('a prop line it can\'t read is counted once ("1 player-prop line not recognized", not again as "1 line unrecognized")', /22 legs to My Picks — 1 player-prop line not recognized$/.test(n2) && !/other line|lines? unrecognized/.test(n2), n2);
   /* 4 · grading from a real-shaped box */
   w.__S = summary('post', [['HOU', [["Ka'imi Fairbairn", ['2/3', '66.7', '48', '3/3', '9']]]], ['BAL', [['Tyler Loop', ['1/1', '100.0', '41', '2/2', '5']]]]]);
   const box = w.eval('fbpParseBox(window.__S)');
