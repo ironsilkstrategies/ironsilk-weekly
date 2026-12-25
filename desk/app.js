@@ -2,11 +2,12 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=5';
-import { pickCard, cardApi } from './card.js?v=4';
+import { pickCard, cardApi } from './card.js?v=5';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { pbxSection } from './pbox.js?v=2';
+import { gl } from './gl.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
@@ -403,7 +404,7 @@ function founderLeg(l) {
       const stale = set && /\(live\)|so far/i.test(l.detail);
       const dt = l.detail && !stale && !(on && (!l.prop || l.ph)) && !(l.ph && l.ph.st !== 'live') ? `<small class="fl-d">${esc(l.detail)}</small>` : '';
       const qb = on && (!l.prop || l.ph) ? qBit(l, true) : '', fin = l.ph && l.ph.st !== 'live' ? `<small class="fl-d">${esc(nmShort(l.pick))} ${l.ph.v} · ${(liveOf(l) || {}).state === 'post' ? 'final' : l.ph.st === 'hit' ? 'cleared it' : 'went over'}</small>` : '';
-      return (on ? `<small class="lv">${scoreBit(l, lv)}${qb ? ' · ' + qb : ''}</small>` : '') + (fin || dt); })()}${bar != null ? `<span class="fl-bar"><i style="width:${bar.toFixed(0)}%"></i></span>` : ''}</span></li>`;
+      return (on ? `<small class="lv">${scoreBit(l, lv)}${qb ? ' · ' + qb : ''}</small>` : '') + (fin || dt); })()}${bar != null ? `<span class="fl-bar"><i style="width:${bar.toFixed(0)}%"></i></span>` : gl(l, liveOf, ab, 1)}</span></li>`;
 }
 function founderSum(t) { const L = t.legs || []; if (L.length < 2) return ''; const lv = l => { const x = l.game ? liveOf(l) : null; return l.st === 'live' || (l.st === 'open' && x && x.state === 'in'); };
   const live = L.filter(lv).length, togo = L.filter(l => l.st === 'open' && !lv(l)).length, lost = t.res === 'lost', started = L.some(l => l.st !== 'open') || live;
@@ -2604,7 +2605,7 @@ const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, 
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile , shop: () => import('./merch.js?v=1').then(m => m.view(CAPI())) };
-let SWM = null; const swLoad = () => import('./sweat.js?v=1').then(m => (SWM = m));   /* v114 · the Sweat Board (sweat.js) */
+let SWM = null; const swLoad = () => import('./sweat.js?v=2').then(m => (SWM = m));
 function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in
