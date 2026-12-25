@@ -22,6 +22,7 @@
   header h1{margin:0;font-size:20px;letter-spacing:.02em}
   header h1 span{color:var(--gold)}
   header a{margin-left:auto;color:var(--mute);text-decoration:none;font-size:13px;border:1px solid var(--rule);border-radius:999px;padding:6px 12px}
+  header a.vids{color:var(--gold);border-color:rgba(242,201,76,.5)}header a.nx{margin-left:0}
   .state{max-width:1100px;margin:0 auto 14px;color:var(--soft);font-size:14px;min-height:20px}
   .acts{max-width:1100px;margin:0 auto 18px;display:flex;flex-wrap:wrap;gap:8px}
   button{font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px;cursor:pointer}
@@ -46,7 +47,7 @@
 </head>
 <body>
 <div class="bar"></div>
-<header><img src="brand/badge-112.png" alt=""><h1>Social <span>Kit</span></h1><a href="nfl.html?deck=1">☀ Deck</a></header>
+<header><img src="brand/badge-112.png" alt=""><h1>Social <span>Kit</span></h1><a href="nba.html?socials=1" id="kitVids" class="vids">🎬 Videos</a><a href="nfl.html?deck=1" class="nx">☀ Deck</a></header>
 <div class="state" id="kitState" role="status" aria-live="polite">Loading…</div>
 <div class="acts">
   <button class="gold" data-kit="all">📤 Share all three</button>
@@ -64,6 +65,10 @@
 <div class="words"><label for="kitWords">Words for Telegram and Facebook</label><textarea id="kitWords" spellcheck="false"></textarea></div>
 <p class="note">Made from the public card only. A sealed pick stays sealed in every picture and in the words, and opens on its own at unlock. Nothing here posts anywhere: Share hands the pictures to your phone's share sheet.</p>
 <div id="kitToast"></div>
+<script>
+/* Dec 25 · 🎬 Videos: the machine's share screen (desk-socials.js), opened right here; if it can't load, the link goes to a sport page that opens it */
+document.getElementById('kitVids').onclick=function(){window.SOC_HOST='kit';if(window.socOpen){socOpen();return false;}var a=this,s=document.createElement('script');s.src='min/desk-socials.js?v=943dc3af';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.href;};document.head.appendChild(s);return false;};
+</script>
 <script type="module">import { open } from './desk/kit.js?v=1'; open();</script>
 </body>
 </html>

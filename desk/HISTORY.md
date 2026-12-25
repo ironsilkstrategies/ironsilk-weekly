@@ -246,3 +246,13 @@ The longer history comments moved here word for word so app.js stays under its 4
    until it ends, for members too. A game's score is looked up by its own start, so a late game never lends its score to tonight's
    rematch. Then it's in Finals: never in both, never in neither. Test started1225app_test.mjs. ── */
 ```
+
+## v152 · The owner's Share button (Dec 25)
+
+```
+/* ── v152 · Dec 25, Chris: "where are my options to share them to other platforms… I need it readily available all the time". When the
+   signed-in account is the owner's, the dock gets a Share button beside Rooms (wide screens: after Admin) that opens the machine's own
+   share screen, min/desk-socials.js: every video the robots make, where it already went, one tap for TikTok, YouTube, X and Snapchat.
+   desk/ownshare.js, brought in by member.js only once the server says owner; members and visitors get neither the button nor the files.
+   Its ?v is the first 8 of min/desk-socials.js's sha1. Test ownshare1225app_test.mjs. ── */
+```
