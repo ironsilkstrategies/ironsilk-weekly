@@ -1,10 +1,7 @@
-/* ══ THE NARRATORS (Dec 24 redo): lifelike superfans built from each team's fan culture, not its mascot ══
-   Chris, Dec 24: "Those mascots look so horrible… I want them to be 1000000x more realistic, authentic, and cool in looks and style
-   like if it was the packers it should've been a cheese head… use the teams nicknames". Each narrator is an original character
-   (no logos, team names, real people or official mascots), a portrait kept in brand/narrators/<ID>.jpg (IDs from the registry, e.g. NBA_OKLAHOMA_CITY_THUNDER), with its
-   own free Kokoro voice. A team without a portrait yet falls back to the drawn city mascot (mascots.mjs), so nothing breaks.
-   Trademark note: "Cheesehead" and the foam wedge hat are Foamation's marks; the Green Bay narrator uses neither until the
-   IronSilk legal team and Harvey clear it. */
+/* ══ THE NARRATORS (Dec 25): Chris's TheDesk Mascot Universe Character Catalog ══
+   94 original characters (a species twist on each club, team colors, streetwear, no logos or official mascots), cut from his catalog
+   sheets into brand/narrators/<ID>.jpg (IDs from the registry, e.g. NBA_OKLAHOMA_CITY_THUNDER) with /home/user/scripts/cutcat.py,
+   each with its own free Kokoro voice. A team without a portrait falls back to the drawn city mascot (mascots.mjs), so nothing breaks. */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
