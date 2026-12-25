@@ -63,7 +63,7 @@ const socOpenNow=()=>typeof document!=='undefined'&&!!document.getElementById('s
 async function socLoad(force){if(!force&&SOC.index&&Date.now()-SOC.at<60e3)return;const bust='?t='+Math.floor(Date.now()/60e3);
   try{const [a,b]=await Promise.all([fetch(SOC_RAW+'reads/index.json'+bust).then(r=>r.ok?r.json():null),fetch(SOC_RAW+'reads/status.json'+bust).then(r=>r.ok?r.json():null)]);SOC.index=a||(SOC.index&&!SOC.index.err?SOC.index:{items:[]});SOC.status=b||SOC.status||{};SOC.at=Date.now();}
   catch(e){SOC.index=SOC.index||{items:[],err:1};}socCount();}
-function socMine(){try{return(typeof get==='function'?get(SOC_MINE,{}):JSON.parse(localStorage.getItem(SOC_MINE)||'{}'))||{};}catch(e){return{};}}
+function socMine(){try{return{...((typeof get==='function'?get(SOC_MINE,{}):JSON.parse(localStorage.getItem(SOC_MINE)||'{}'))||{})};}catch(e){return{};}}
 function socKeep(M){M=socPrune(M);try{if(typeof set==='function')set(SOC_MINE,M);else localStorage.setItem(SOC_MINE,JSON.stringify(M));}catch(e){}socCount();}
 function socMark(key,where){const M=socMine();M[key]={...(M[key]||{}),[where]:Date.now()};socKeep(M);}
 function socUnmark(where){const it=socCur();if(!it)return;const M=socMine(),v={...(M[it.key]||{})};delete v[where];if(Object.keys(v).length)M[it.key]=v;else delete M[it.key];socKeep(M);socRender();}
