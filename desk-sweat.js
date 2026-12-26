@@ -142,7 +142,7 @@ function sweatCss(){if(typeof document==='undefined'||document.getElementById('s
 #sweatLayer{position:fixed;inset:0;z-index:9100;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#e6edf3;font-family:Inter,system-ui,sans-serif;
   background:radial-gradient(110% 50% at 50% -8%,rgba(229,72,77,.20),transparent 62%),radial-gradient(120% 70% at 50% 0%,#141016 0%,#0B0F14 58%) fixed,#0B0F14}
 #sweatLayer *{box-sizing:border-box}
-#sweatLayer .sw{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 14px max(40px,env(safe-area-inset-bottom))}
+#sweatLayer .sw{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 14px max(40px,env(safe-area-inset-bottom))}
 #sweatLayer .swTop{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:44px;padding-right:54px}
 #sweatLayer .swTitle{flex:1;font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:30px;line-height:.92;letter-spacing:.01em;text-transform:uppercase}
 #sweatLayer .swTitle span{background:linear-gradient(180deg,#FFF2BD,#F2D067 55%,#C9962A);-webkit-background-clip:text;background-clip:text;color:transparent}

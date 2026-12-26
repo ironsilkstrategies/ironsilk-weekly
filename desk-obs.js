@@ -623,7 +623,7 @@ function obsCss(){if(typeof document==='undefined'||document.getElementById('obs
 #obsLayer{position:fixed;inset:0;z-index:9200;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#E6EDF3;font-family:Inter,system-ui,sans-serif;
   background:radial-gradient(90% 38% at 50% -6%,rgba(242,208,103,.13),transparent 64%),radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.35),transparent 60%),radial-gradient(1px 1px at 78% 9%,rgba(255,255,255,.28),transparent 60%),radial-gradient(1px 1px at 46% 31%,rgba(255,255,255,.22),transparent 60%),radial-gradient(1px 1px at 88% 44%,rgba(255,255,255,.2),transparent 60%),radial-gradient(1px 1px at 23% 61%,rgba(255,255,255,.18),transparent 60%),linear-gradient(180deg,#060A12,#0A0F18 60%,#080C14) fixed,#070B12}
 #obsLayer *{box-sizing:border-box}
-#obsLayer .ob{max-width:680px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 14px max(48px,env(safe-area-inset-bottom))}
+#obsLayer .ob{max-width:680px;margin:0 auto;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 14px max(48px,env(safe-area-inset-bottom))}
 body.bnav.mdock-on #obsLayer .ob{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 #obsLayer .obHead{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding-right:54px}
 #obsLayer .obTitle{flex:1}#obsLayer .obTitle small{display:block;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#9AA7B4}

@@ -10,7 +10,7 @@
 <title>Social Kit · TheDesk</title>
 <!-- The Social Kit (Dec 1): one tap makes the day's story, feed post and Telegram square from the public card, in the
      Status Report's look. Sealed picks stay sealed. It makes pictures and words only; it posts nothing. -->
-<script src="desk/edge.js?v=1"></script>
+<script src="desk/edge.js?v=2"></script>
 <style>
   :root{--bg:#0A0D12;--card:#10151D;--rule:#243042;--ink:#F2F4F8;--soft:#C9D2DE;--mute:#8D9AAE;--gold:#F2C94C;--green:#3DDC84}
   *{box-sizing:border-box}
@@ -68,7 +68,7 @@
 <div id="kitToast"></div>
 <script>
 /* Dec 25 · 🎬 Videos: the machine's share screen (desk-socials.js), opened right here; if it can't load, the link goes to a sport page that opens it */
-document.getElementById('kitVids').onclick=function(){window.SOC_HOST='kit';if(window.socOpen){socOpen();return false;}var a=this,s=document.createElement('script');s.src='min/desk-socials.js?v=977f5c78';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.href;};document.head.appendChild(s);return false;};
+document.getElementById('kitVids').onclick=function(){window.SOC_HOST='kit';if(window.socOpen){socOpen();return false;}var a=this,s=document.createElement('script');s.src='min/desk-socials.js?v=77a67ffc';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.href;};document.head.appendChild(s);return false;};
 </script>
 <script type="module">import { open } from './desk/kit.js?v=2'; open();</script>
 </body>
