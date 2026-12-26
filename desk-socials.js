@@ -75,7 +75,7 @@ function socCount(){let n=0;try{n=SOC.index?socLeft(socItems(SOC.index,SOC.statu
 const socRoot=()=>(typeof window!=='undefined'&&window.SOC_ROOT)||'';
 /* v3.5.123 · the page that opens this can be older than this file (a phone keeps a page open, or a saved copy of it). The ✕'s looks are in the styles below,
    and desk/edge.js, which adds pulling down to close, comes along when the page didn't bring it */
-const socEdge=()=>{if(window.TDEdge||document.getElementById('socEdge'))return;const s=document.createElement('script');s.id='socEdge';s.src=socRoot()+'desk/edge.js?v=2';document.head.appendChild(s);};
+const socEdge=()=>{if(window.TDEdge||document.getElementById('socEdge'))return;const s=document.createElement('script');s.id='socEdge';s.src=socRoot()+'desk/edge.js?v=3';document.head.appendChild(s);};
 async function socFaces(){if(SOC.faces)return;SOC.faces={};try{const r=await fetch(socRoot()+'brand/narrators/registry.json');if(!r.ok)return;const j=await r.json();(j.teams||[]).forEach(t=>{if(t&&t.alias&&t.portrait)SOC.faces[String(t.league).toLowerCase()+'|'+t.alias]=socRoot()+t.portrait;});if(socOpenNow())socRender();}catch(e){}}
 const socFace=it=>(SOC.faces&&SOC.faces[`${it.sp}|${it.narrator}`])||'';
 
