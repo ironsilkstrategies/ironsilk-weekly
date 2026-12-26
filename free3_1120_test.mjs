@@ -56,7 +56,7 @@ T('no card today: nothing to post', (await F3.free3Of({ today: { d: '2026-11-20'
 /* ── outside the open beta: a pick that hasn't unlocked is drawn locked, never shown early ── */
 const hid = feed([P3[0], { hidden: true, sp: 'nba', start: '2026-11-21T02:30Z', unlockAt: Date.parse('2026-11-21T02:00Z') }, P3[2]]); hid.beta = false;
 D = await F3.free3Of(hid, deps); cap = Soc.plain(F3.free3Caption(D, {})); tree = JSON.stringify(F3.free3Tree(D));
-T('a locked pick: "unlocks 8:00 PM CT", its pick nowhere in the words or the picture', D.picks[1].hidden && /🔒 Free pick — unlocks 8:00 PM CT, 30 minutes before its game\./.test(cap) && !/UTAH/.test(cap) && !/UTAH/.test(tree) && tree.includes('LOCKED') && tree.includes('FREE PICK #2'), cap);
+T('a locked pick: "unlocks by 8:00 PM CT, at least 30 minutes before", its pick nowhere in the words or the picture', D.picks[1].hidden && /🔒 Free pick — unlocks by 8:00 PM CT, at least 30 minutes before its game\./.test(cap) && !/UTAH/.test(cap) && !/UTAH/.test(tree) && tree.includes('LOCKED') && tree.includes('FREE PICK #2'), cap);
 
 /* ── the picture renders (1080 × 1350) ── */
 D = await F3.free3Of(feed(P3), deps); const img = await F3.renderFree3(D);

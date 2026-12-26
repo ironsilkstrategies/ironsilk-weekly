@@ -52,7 +52,7 @@ function socCaption(it,noUrl,short){it=it||{};const url=noUrl?'':' ironsilkweekl
   if(it.caption&&!((noUrl||short)&&String(it.caption).length>240))return noUrl?String(it.caption).replace(/[:\s]*(https?:\/\/)?ironsilkweekly\.com\/\S*/g,''):String(it.caption);
   if(it.kind==='game')return`${it.pick||it.title}: ${String(it.title||'the breakdown').replace(/^The /,'the ')}. Who's in, who's out and where it swings, told by ${it.narrator||'the desk'}. Follow us and get the app${noUrl?'.':':'+url} #TheDesk${tag}`;
   if(it.kind)return`${it.title||'TheDesk'}. Follow us and get the app${noUrl?'.':':'+url} #TheDesk${tag}`;
-  return`${it.title||'The read'}: ${it.pick||''}. Who, what, when, where and why, read by ${it.narrator||'the desk'}. Free picks 30 minutes before every game${noUrl?'':': ironsilkweekly.com/desk'} #TheDesk #sportspicks`;}
+  return`${it.title||'The read'}: ${it.pick||''}. Who, what, when, where and why, read by ${it.narrator||'the desk'}. Free picks at least 30 minutes before every game${noUrl?'':': ironsilkweekly.com/desk'} #TheDesk #sportspicks`;}
 /* the free direct link for a row (X's post page, Snapchat's share page), or null */
 function socLink(k,it){const r=SOC_TAP.find(x=>x[0]===k);return r&&r[5]?r[5](it||{}):null;}
 /* the sends worth keeping: the newest 60 videos' */
