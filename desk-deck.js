@@ -167,12 +167,11 @@ function deckCss(){if(document.getElementById('deckCss'))return;const s=document
 #deckLayer{position:fixed;inset:0;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#e6edf3;
   background:radial-gradient(120% 60% at 50% 0%,#1a1406 0%,#0B0F14 55%) fixed,#0B0F14;font-family:Inter,system-ui,sans-serif}
 #deckLayer *{box-sizing:border-box}
-#deckLayer .dk{max-width:640px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 60px}
-#deckLayer .dkTop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#deckLayer .dk{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 16px 60px}
+#deckLayer .dkTop{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px;padding-right:54px}
 #deckLayer .dkTitle{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:30px;letter-spacing:.02em;text-transform:uppercase;line-height:1;flex:1}
 #deckLayer .dkTitle span{background:linear-gradient(180deg,#FFF2BD,#F2D067 55%,#C9962A);-webkit-background-clip:text;background-clip:text;color:transparent}
 #deckLayer .dkClock{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#9aa7b4;text-align:right;line-height:1.3}
-#deckLayer .dkX{background:none;border:1px solid #2a323c;color:#e6edf3;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
 #deckLayer .dkDrop{position:relative;overflow:hidden;border:1.5px dashed #F2D067;border-radius:16px;padding:14px;background:rgba(242,208,103,.04)}
 #deckLayer .dkDrop.over{background:rgba(242,208,103,.12)}
 #deckLayer .dkDrop:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,242,189,.10) 50%,transparent 70%);transform:translateX(-100%);animation:dkSweep 4.5s ease-in-out infinite;pointer-events:none}
@@ -235,7 +234,7 @@ function deckRender(){const box=document.getElementById('deckLayer');if(!box)ret
   const now=new Date();const clock=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'<br>'+now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   const floors=D.lanes.map(L=>{const f=deckFloorFor(L.sp,D.d);return f?DECK_LAB[L.sp]+' '+f+'%':null;}).filter(Boolean);
   const keepTa=box.querySelector('textarea');const taVal=keepTa?keepTa.value:'';
-  const html=`<div class="dk"><div class="dkTop"><div class="dkTitle">Morning <span>Run</span></div><div class="dkClock">\u0000CLOCK\u0000</div><button class="dkX" aria-label="Close the deck" onclick="deckClose()">✕</button></div>
+  const html=`<div class="dk"><div class="edge-bar"><button type="button" class="edge-x dkX" aria-label="Close the deck" onclick="deckClose()">✕</button></div><div class="dkTop"><div class="dkTitle">Morning <span>Run</span></div><div class="dkClock">\u0000CLOCK\u0000</div></div>
   <div class="dkDrop" id="deckDrop"><div class="dkHint">Drop every sport here · shots, pastes, files</div>
     <textarea id="deckPaste" placeholder="Paste lines for any sport, in any order. NHL, NBA, CFB, all at once."></textarea>
     <input type="file" id="deckFiles" accept="image/*,application/pdf,.txt,.csv,.docx" multiple hidden onchange="deckPick(this)">

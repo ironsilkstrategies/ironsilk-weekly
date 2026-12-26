@@ -17,6 +17,7 @@
      games held from an earlier pull, its last 24 pulls, its record, and the page it reads. Tap a source for every game it read and its
      numbers, side by side with the book's line, to check against the page. The look borrows the 3D gamecast: a field in perspective,
      a scan line, glass and foil. Nothing here is a Desk pick. -->
+<script src="edge.js?v=1"></script>
 <style>
 @font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -30,8 +31,8 @@ body{margin:0;min-height:100vh;color:var(--txt);font:16px/1.45 Franklin,system-u
 a{color:var(--foil)}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
 /* ── the field, in perspective, with the scan line ── */
-.hero{position:relative;height:250px;overflow:hidden;margin:0 -14px;perspective:520px;perspective-origin:50% 0%}
-.field{position:absolute;left:-40%;right:-40%;top:42%;height:420px;transform:rotateX(64deg);transform-origin:50% 0;
+.hero{position:relative;height:calc(250px + var(--edge-top,env(safe-area-inset-top,0px)));overflow:hidden;margin:0 -14px;perspective:520px;perspective-origin:50% 0%}
+.field{position:absolute;left:-40%;right:-40%;top:calc(105px + var(--edge-top,env(safe-area-inset-top,0px)));height:420px;transform:rotateX(64deg);transform-origin:50% 0;
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 2px,transparent 2px 9.09%),linear-gradient(180deg,var(--turf),#0b3324 70%,#06190f);
   box-shadow:inset 0 0 120px rgba(0,0,0,.75);border-top:2px solid rgba(255,255,255,.35)}
 .field::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 34px)}
@@ -44,7 +45,7 @@ a{color:var(--foil)}
 .pin::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--c,var(--live));opacity:0;animation:ring 2.6s ease-out infinite;animation-delay:var(--d,0s)}
 @keyframes ping{0%,100%{filter:brightness(1)}50%{filter:brightness(1.6)}}
 @keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}
-.title{position:absolute;left:0;right:0;top:26px;text-align:center;z-index:2;text-shadow:0 3px 18px rgba(0,0,0,.8)}
+.title{position:absolute;left:0;right:0;top:calc(26px + var(--edge-top,env(safe-area-inset-top,0px)));text-align:center;z-index:2;text-shadow:0 3px 18px rgba(0,0,0,.8)}
 .kick{font:600 12px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--foil);opacity:.9}
 h1{margin:4px 0 0;font:900 46px/0.95 "Big Shoulders",Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;
   background:linear-gradient(180deg,var(--foil-hi),var(--foil) 45%,var(--brass));-webkit-background-clip:text;background-clip:text;color:transparent}

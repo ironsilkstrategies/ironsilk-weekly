@@ -497,7 +497,7 @@ button.castcard{appearance:none;font:inherit;color:inherit;text-align:left;curso
 .owner{margin-top:16px;max-width:560px;padding:14px 16px;border-radius:14px;box-shadow:inset 0 0 0 1.5px rgba(242,208,103,.5)}
 .owner .row{margin-top:10px}
 .chat-inv code{font:700 16px/1 ui-monospace,monospace;color:var(--foil);background:rgba(0,0,0,.35);padding:4px 8px;border-radius:6px}
-body.embed .top,body.embed .tabs,body.embed .foot,body.embed .skip{display:none!important}
+body.embed .top,body.embed .tabs,body.embed .foot,body.embed .skip,body.embed .statusband{display:none!important}
 body.embed .view{padding-bottom:20px}
 
 /* empty / loading / error */
@@ -756,7 +756,7 @@ body.embed .view{padding-bottom:20px}
 .ddown{padding:14px 16px;margin:0 0 16px}.ddown form{display:grid;grid-template-columns:1fr 100px auto;gap:8px;align-items:end;margin-top:8px}.ddown label{display:grid;gap:4px;font:600 12px var(--text);color:#3b4a40}.ddown input{font:500 16px var(--text);padding:8px 10px;border-radius:8px;border:1.5px solid rgba(27,42,33,.25);background:#fffaf0}
 .ddmode{display:inline-flex;border:1px solid rgba(233,194,90,.5);border-radius:999px;padding:2px;margin-bottom:6px}.ddmode button{appearance:none;border:0;background:none;color:var(--cream-2);font:700 11.5px/1 var(--text);padding:5px 12px;border-radius:999px;cursor:pointer}.ddmode button.on{background:#E9C25A;color:#1a1405}
 .ddwarn{color:#f0a58f!important;font-weight:600}.ddslip .btn[disabled]{opacity:.45;pointer-events:none}
-.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:60;transform:translate(-50%,-56px);opacity:0;display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:#0e1712;border:1px solid #E9C25A;color:#f0cd6a;font:700 13px/1 var(--text);box-shadow:0 8px 20px rgba(0,0,0,.45);pointer-events:none;transition:opacity .15s}
+.ptr{position:fixed;left:50%;top:calc(var(--edge-top,env(safe-area-inset-top)) + 6px);z-index:60;transform:translate(-50%,-56px);opacity:0;display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:#0e1712;border:1px solid #E9C25A;color:#f0cd6a;font:700 13px/1 var(--text);box-shadow:0 8px 20px rgba(0,0,0,.45);pointer-events:none;transition:opacity .15s}
 .ptr-ic{display:inline-block;transition:transform .2s}.ptr.ready .ptr-ic{transform:rotate(180deg)}.ptr.spin .ptr-ic{animation:ptrspin .8s linear infinite}.ptr.spin .ptr-ic::before{content:''}.ptr.done .ptr-ic{transform:none}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 .tg #installChip,.tg [data-act="guide"]{display:none!important}
@@ -1035,10 +1035,9 @@ em.own,em.sus{font:800 9.5px/1 var(--text);font-style:normal;letter-spacing:.06e
 .hl-x:hover{color:var(--cream)}
 .hello+.stdoor,.hello+.title{margin-top:16px}
 .howscrim{z-index:60}
-.intro.howsheet{width:min(100%,560px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;margin:0;border-radius:24px 24px 0 0;border-bottom:0;padding:26px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px rgba(0,0,0,.6);animation:up .36s cubic-bezier(.2,.8,.2,1) both}
+.intro.howsheet{width:min(100%,560px);max-height:var(--sheet-max);overflow:auto;overscroll-behavior:contain;margin:0;border-radius:24px 24px 0 0;border-bottom:0;padding:26px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px rgba(0,0,0,.6);animation:up .36s cubic-bezier(.2,.8,.2,1) both}
 .howsheet:focus{outline:none}
-.how-x{position:absolute;top:14px;right:14px;z-index:2;appearance:none;cursor:pointer;width:36px;height:36px;border-radius:50%;border:1px solid rgba(242,208,103,.4);background:rgba(0,0,0,.35);color:var(--cream);font:400 22px/1 var(--text);display:grid;place-items:center;padding:0 0 3px}
-.howsheet h1{padding-right:34px}
+.how-x{position:sticky;top:10px;float:right;margin:-14px -8px 12px 10px;z-index:3;appearance:none;cursor:pointer;width:44px;height:44px;border-radius:50%;border:1px solid rgba(242,208,103,.4);background:#14251c;color:var(--cream);font:400 22px/1 var(--text);display:grid;place-items:center;padding:0 0 3px}
 html.howon,html.howon body{overflow:hidden}
 .agescrim{z-index:80}.age-row{gap:10px;margin:18px 0 6px;flex-wrap:wrap;position:relative}.age-fine{margin-top:12px;font-size:13px}.age-fine a{color:var(--cream);font-weight:650}
 .foot-how{appearance:none;border:0;background:none;padding:0;cursor:pointer;color:var(--cream-2);font:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -1397,16 +1396,20 @@ html.calm .hello,html.calm .hello::after,html.calm .ipill,html.calm .intro.howsh
    there as well". iOS blurs and fades whatever sits under the status bar (and a little below it) in an app that draws to the top edge.
    Three things keep every button out of it: a solid strip of our own green under the status bar (blurring one flat colour shows
    nothing), the top bar starts below the blurred band, and no sheet ever rises far enough for its close button to reach it. */
-:root{--topsafe:calc(env(safe-area-inset-top) + 22px)}
+/* v157 · Dec 26, Chris: the ✕ on some menus was still in the blur, and only turning the phone sideways reached it. The blur reaches about 44px below
+   the clock's strip, not the 22 allowed for here, and "How TheDesk works" could rise under the clock itself. --edge-top (edge.js) is how far down the
+   phone's strip and its blur reach; every sheet stops under it, whatever is in it, and every ✕ is 44px. */
+:root{--topsafe:max(calc(env(safe-area-inset-top) + 22px),var(--edge-top,0px));--sheet-max:calc(100dvh - var(--topsafe) - 10px);--edge-c:#1a3527}
+body.sheet-on,body.fs-on,body.cc-on,html.howon{--edge-c:#0a1c15}
 .statusband,.statusband::after{background:radial-gradient(78% 44% at 50% -4%,rgba(255,231,160,.2),transparent 72%),radial-gradient(125% 85% at 50% 6%,var(--lamp) 0%,var(--felt) 46%,var(--shade) 100%);background-size:100vw 100vh;background-repeat:no-repeat}
 .statusband{position:fixed;left:0;right:0;top:0;z-index:40;height:env(safe-area-inset-top);background-position:0 0;pointer-events:none}
 .statusband::after{content:'';position:absolute;left:0;right:0;top:100%;height:22px;background-position:0 calc(-1 * env(safe-area-inset-top));-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}
 .top{padding-top:calc(var(--topsafe) + 6px)}
-.csheet,.adpanel{max-height:calc(100dvh - var(--topsafe) - 26px)}
-.guide{max-height:calc(100dvh - var(--topsafe) - 26px)}
-.cs-x{top:12px;width:40px;height:40px;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.csheet,.adpanel,.guide,.intro.howsheet{max-height:var(--sheet-max)}
+@media (orientation:landscape){.adpanel{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}}
+.cs-x{top:12px;width:44px;height:44px;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .ptr{top:calc(var(--topsafe) + 6px)}
-@media (min-width:760px){.csheet{max-height:min(88vh,calc(100dvh - var(--topsafe) - 26px))}.adpanel{top:max(4vh,calc(var(--topsafe) + 10px))}}
+@media (min-width:760px){.csheet{max-height:min(88vh,var(--sheet-max))}.adpanel{top:max(4vh,calc(var(--topsafe) + 10px))}}
 
 /* v81 · the ghost picker, the tail and the field */
 .gh-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -1613,8 +1616,8 @@ html.calm .hello,html.calm .hello::after,html.calm .ipill,html.calm .intro.howsh
 .qp-filt>summary small{padding:3px 7px;border-radius:99px;background:var(--foil);color:#1b1405;font:800 11px/1 var(--text)}
 .qp-filt[open] .qp-fw{display:none}
 /* v86 · the Quick Pick sheet holds its full height while you build (it grew from the bottom with each leg, moving everything) */
-.csheet.qps{height:92vh;height:min(92vh,calc(100dvh - var(--topsafe) - 26px))}
-@media (min-width:760px){.csheet.qps{height:min(88vh,calc(100dvh - var(--topsafe) - 26px))}}
+.csheet.qps{height:92vh;height:min(92vh,var(--sheet-max))}
+@media (min-width:760px){.csheet.qps{height:min(88vh,var(--sheet-max))}}
 .csheet.still{animation:none}
 /* v87 · after the beta: a way in on every sealed pick, and members-only rooms that say so */
 .slip-back .getnow{position:relative;z-index:1;margin-top:2px}
@@ -1668,7 +1671,7 @@ body.fs-on{overflow:hidden}
 .fs-h{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -18px 4px;padding:20px 18px 12px;background:rgba(18,54,39,.96);border-bottom:1px solid rgba(255,244,214,.08)}
 .fs-h::before{content:"";position:absolute;left:50%;top:7px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(243,238,223,.28)}
 .fs-h h2{margin:0;font:900 22px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--foil)}
-.fs-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--cream);font-size:15px;cursor:pointer}
+.fs-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--cream);font-size:15px;cursor:pointer}
 .fs-k{margin:16px 0 6px;font:800 15px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--foil)}
 .fs-f{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:3;margin:16px -18px calc(-24px - env(safe-area-inset-bottom));padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,24,15,0),rgba(6,24,15,.97) 34%)}
 .fs-done{width:100%;justify-content:center;min-height:50px;font-size:16px}

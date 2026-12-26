@@ -79,12 +79,11 @@ const socFace=it=>(SOC.faces&&SOC.faces[`${it.sp}|${it.narrator}`])||'';
 /* ── the look ── */
 function socCss(){if(document.getElementById('socCss'))return;const s=document.createElement('style');s.id='socCss';s.textContent=`
 #socLayer{position:fixed;inset:0;z-index:9001;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color:#F4F6F8;background:radial-gradient(120% 60% at 50% 0%,#1f1807 0%,#0A0E13 55%) fixed,#0A0E13;font-family:'IBM Plex Sans',Inter,system-ui,sans-serif}
-#socLayer *{box-sizing:border-box}#socLayer .sc{max-width:640px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+#socLayer *{box-sizing:border-box}#socLayer .sc{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 16px calc(40px + env(safe-area-inset-bottom))}
 body.bnav.mdock-on #socLayer .sc{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
 #socLayer button{-webkit-appearance:none;appearance:none;cursor:pointer;margin:0;-webkit-tap-highlight-color:transparent;text-transform:none;letter-spacing:0}
-#socLayer .scTop{display:flex;align-items:flex-start;gap:10px}#socLayer .scK{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.22em;color:#F2C94C;text-transform:uppercase}
+#socLayer .scTop{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding-right:54px}#socLayer .scK{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.22em;color:#F2C94C;text-transform:uppercase}
 #socLayer h2{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:30px;line-height:1.05;margin:4px 0 4px;color:#F4F6F8;text-transform:none;letter-spacing:-.01em}#socLayer .scSub{color:rgba(244,246,248,.68);font-size:14px;line-height:1.4}
-#socLayer .scX{margin-left:auto;flex:none;background:rgba(255,255,255,.06);border:1px solid #2a323c;color:#F4F6F8;border-radius:50%;width:42px;height:42px;font-size:17px;padding:0}
 #socLayer .scStrip{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:2px 16px 6px;scroll-snap-type:x proximity}#socLayer .scStrip::-webkit-scrollbar{display:none}
 #socLayer .scV{position:relative;flex:none;width:104px;height:146px;border-radius:16px;overflow:hidden;padding:0;border:2px solid rgba(255,255,255,.12);background:linear-gradient(170deg,#1D5F47,#0B2A20);text-align:left;color:#fff;scroll-snap-align:center}
 #socLayer .scV img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
@@ -124,7 +123,7 @@ body.bnav.mdock-on #socLayer .sc{padding-bottom:calc(116px + env(safe-area-inset
 function socIcon(k){const a=SOC_AUTO.find(r=>r[0]===k),t=SOC_TAP.find(r=>r[0]===k);const c=a?a[2]:t?t[2]:'#3A4651',ic=a?a[3]:t?t[3]:'+',fg=t&&t[6];return`<span class="scIc" aria-hidden="true" style="background:${c}${fg?';color:'+fg:''}">${ic}</span>`;}
 function socRender(){const box=document.getElementById('socLayer');if(!box)return;const now=Date.now(),items=SOC.shown=socItems(SOC.index,SOC.status),sent=socMine(),it=items.find(x=>x.key===SOC.key)||items[0],N=socLeft(items,sent,now),T=socDay(now),nT=items.filter(x=>x.d===T).length;
   const line=!SOC.index?'Getting the videos…':nT?`${nT} video${nT===1?'':'s'} today${N?` · ${N} you haven't shared yet`:' · nothing left to share'}`:'No new videos yet today';
-  const head=`<div class="scTop"><div style="min-width:0"><div class="scK">Socials</div><h2>Share the videos</h2><div class="scSub">${line}</div></div><button type="button" class="scX" aria-label="Close" onclick="socClose()">✕</button></div>`;
+  const head=`<div class="edge-bar"><button type="button" class="edge-x scX" aria-label="Close" onclick="socClose()">✕</button></div><div class="scTop"><div style="min-width:0"><div class="scK">Socials</div><h2>Share the videos</h2><div class="scSub">${line}</div></div></div>`;
   const pos=(box.querySelector('.scStrip')||{}).scrollLeft||0;
   if(!it){box.innerHTML=`<div class="sc">${head}<div class="scHero"><div class="scSub">${SOC.index?(SOC.index.err?'Couldn\'t reach the videos just now.':'No narrated videos on the shelf yet. The robot adds each one as soon as it\'s made.'):'Loading…'}${SOC.index?'<div class="scBtns"><button type="button" class="scB" onclick="socLoad(true).then(socReady)">Look again</button></div>':''}</div></div></div>`;return;}
   const strip=items.length>1?`<div class="scStrip" role="list" aria-label="Videos">${items.map((x,i)=>{const S=socSealed(x,now),P=socSplit(x,sent[x.key],now),me=P.out.filter(o=>o.by==='you').length,f=socFace(x),n=SOC_TAP.length;
