@@ -46,10 +46,10 @@
   function close(L) { if (!L) return false; if (!vis(L.x)) L.x = L.el.querySelector(X);   /* the room repainted meanwhile */
     if (!vis(L.x) || dirty(L.el)) return false; L.x.click(); return true; }
 
-  /* pull down to close: only from the top of the sheet or the upper half of the screen, only when nothing under the finger is scrolled, never on a control that drags */
+  /* pull down to close: only from its top row (a flick up to the start of a long room must not close it), only when nothing under the finger is scrolled, never on a control that drags */
   var T = null;
   document.addEventListener('touchstart', function (e) { T = null; if (!e.touches || e.touches.length !== 1) return; var t = e.touches[0], n = e.target; if (!n || !n.closest) return;
-    if (n.closest('textarea,input,select,canvas,video,iframe,[contenteditable="true"],[data-noswipe],.st-stage')) return; var L = layer(n); if (!L || t.clientY > Math.max(innerHeight * .5, L.x.getBoundingClientRect().bottom + 40)) return;
+    if (n.closest('textarea,input,select,canvas,video,iframe,[contenteditable="true"],[data-noswipe],.st-stage')) return; var L = layer(n); if (!L || t.clientY > L.x.getBoundingClientRect().bottom + 40) return;
     for (var p = n, S = []; p && p !== L.el.parentElement; p = p.parentElement) { if (p.scrollTop > 0) return; if (p.scrollHeight > p.clientHeight + 1) S.push(p); }
     T = { L: L, S: S, x: t.clientX, y: t.clientY, at: Date.now() }; }, { passive: true });
   document.addEventListener('touchmove', function (e) { if (T && (!e.touches || e.touches.length !== 1)) T = null; }, { passive: true });
