@@ -1955,7 +1955,7 @@ async function deskTgPostCard(force){const tok=String(get('d4.tgbot','')||'').tr
   return{ok:true,n:parts.length,card};}
 /* the public channel's lock post: in the beta it lists the free picks (each comes back 30 min before its game) */
 function pubLockText(day,n,beta){const head=`🔒 <b>TheDesk — ${day}</b>`;if(!n)return`${head}\nNo play cleared the bar today — we don't force picks.\n<i>Every pick locked before the games, graded at the final.</i>`;
-  if(!beta)return`${head}\nToday's Best ${n} are locked. Each one unlocks here and on the public page <b>30 minutes before its game</b>.${get('d4.sublink','')?`\nVIP has every pick now → ${txtEsc(get('d4.sublink',''))}`:''}\n<i>Every pick locked before the games, graded at the final.</i>`;
+  if(!beta)return`${head}\nToday's Best ${n} are locked. Each one unlocks here and on the public page <b>at least 30 minutes before its game</b>.${get('d4.sublink','')?`\nVIP has every pick now → ${txtEsc(get('d4.sublink',''))}`:''}\n<i>Every pick locked before the games, graded at the final.</i>`;
   let L=[];try{const T=(publicFeedCore(true).today)||{};const tm=t=>{try{return new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT';}catch(e){return'';}};
     L=(T.picks||[]).filter(x=>x&&!x.hidden&&x.pick).map((x,i)=>`⭐ #${i+1} <b>${txtEsc(pkShow(x,true))}</b> (${tcSgn(x.price)})${x.game?' · '+txtEsc(String(x.game).replace('@',' at ')):''}${x.start?' · '+tm(x.start):''}`)
       .concat((T.props||[]).filter(x=>x&&!x.hidden&&x.label).map(x=>`🎯 <b>${txtEsc(x.label)}</b>`));}catch(e){}
@@ -1984,7 +1984,7 @@ async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg
   if(B.pub&&!sent.k.pub&&S.locked){const j=await tgApi('sendMessage',{chat_id:B.pub,text:pubLockText(day,n,beta),parse_mode:'HTML',disable_web_page_preview:'true'});if(j)sent.k.pub=1;}
   if(B.pubLounge&&!sent.k.pubL&&S.locked){let ok=false;
     if(beta)ok=await fullCard(B.pubLounge,'public lounge');
-    else{const j=await tgApi('sendMessage',{chat_id:B.pubLounge,text:`🔒 <b>TheDesk — ${day}</b>\n${n?`Today's Best ${n} are locked. They unlock in the channel 30 minutes before each game.`:'No play cleared the bar today — we don\'t force picks.'}\n<i>Every pick locked before the games, graded at the final.</i>`,parse_mode:'HTML',disable_web_page_preview:'true'});ok=!!j;}
+    else{const j=await tgApi('sendMessage',{chat_id:B.pubLounge,text:`🔒 <b>TheDesk — ${day}</b>\n${n?`Today's Best ${n} are locked. They unlock in the channel at least 30 minutes before each game.`:'No play cleared the bar today — we don\'t force picks.'}\n<i>Every pick locked before the games, graded at the final.</i>`,parse_mode:'HTML',disable_web_page_preview:'true'});ok=!!j;}
     if(ok)sent.k.pubL=1;}
   set('d4.bcsent',sent);return{msg:out.join(' · '),out};}
 /* the worker gets the public side too: who's where, what unlocks when, and the full page to publish */

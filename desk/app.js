@@ -336,7 +336,7 @@ function viewToday() {
   if (T && picks.length) {
     title = `${weekday(T.d)}’s ${picks.length === 1 ? 'best play' : 'Best ' + picks.length}`;
     if (done) { const t = tally(graded); lede = `Final. The card went <b>${t.w}–${t.l}${t.p ? '–' + t.p : ''}</b> for <b>${signed(t.u)} units</b>.`; }
-    else lede = F.beta ? `Locked at <b>${esc(clock(T.lockedAt))}</b>. Open to everyone during the beta, and graded at the final.` : `Locked at <b>${esc(clock(T.lockedAt))}</b>. Each pick opens 30 minutes before its game and is graded at the final.`;
+    else lede = F.beta ? `Locked at <b>${esc(clock(T.lockedAt))}</b>. Open to everyone during the beta, and graded at the final.` : `Locked at <b>${esc(clock(T.lockedAt))}</b>. Each pick opens at least 30 minutes before its game and is graded at the final.`;
   } else if (T) { title = `${weekday(T.d)}: no play`; lede = 'Nothing cleared the bar today. The desk doesn’t force picks.'; }
   else { title = 'Today’s card isn’t locked yet'; lede = 'The desk locks the card before the first game. Some days the answer is pass.'; }
 
@@ -664,7 +664,7 @@ function viewProps() {
       <h4 class="fs-k">Stat</h4><div class="lenses sub wrap">${chip('stat', 'all', 'Every stat')}${stats.map(t => chip('stat', t, t)).join('')}</div>
       <h4 class="fs-k">Desk Score floor</h4><div class="ptools"><label class="pmin">Desk Score <b>${f.min || 0}+</b><input type="range" min="0" max="90" step="5" value="${f.min || 0}" data-act="pmin" aria-label="Minimum Desk Score"></label></div>`, `Show ${L.length} prop${L.length === 1 ? '' : 's'}`)}
     ${L.length ? (f.view === 'sheet' ? propSheet(L.slice(0, S.pN)) : `<div class="pgrid">${L.slice(0, S.pN).map(propCard).join('')}</div>`) + (L.length > S.pN ? `<div class="pmore"><button type="button" class="btn line" data-act="pmore">Show ${Math.min(P_STEP, L.length - S.pN)} more <small>${S.pN} of ${L.length}</small></button></div>` : '') : `<div class="paper blank"><b>Nothing through this lens</b><p>Try another lens, or lower the Desk Score.</p></div>`}`
-    : F.beta === false && !F.props ? vipGate('Today’s prop board is for members', `Members get every prop the characters like, the minute the card locks. The Best ${((F.today || {}).props || []).length || 3} props on Today open 30 minutes before their games.`, 'today')
+    : F.beta === false && !F.props ? vipGate('Today’s prop board is for members', `Members get every prop the characters like, the minute the card locks. The Best ${((F.today || {}).props || []).length || 3} props on Today open at least 30 minutes before their games.`, 'today')
     : `<div class="paper blank"><b>Props post when the desk publishes today’s card</b><p>Check back closer to game time.</p></div>`}
     ${slipBar()}${footHtml()}`;
 }
@@ -1647,7 +1647,7 @@ function viewJoin() {
       ? `Members have had the card since ${esc(clock(H.lock))}. The public’s first look is at ${esc(clock(H.first))}.`
       : `Members had the card at ${esc(clock(H.lock))}. The public saw its first pick at ${esc(clock(H.first))}.`}</span></div>` : '';
   const proof = n ? `<p class="proof">On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, <b>${signed(+R.u || 0)} units</b>${R.first ? ' since ' + esc(monthDay(R.first)) : ''}. <button type="button" class="link" data-go="receipts">See every result</button> ${recWhy(R)}</p>` : '';
-  const rows = [['The Best 3', '30 min before each game', 'The minute it locks'], ['The Top 10 plays of the day', 0, 1], ['Every character’s official picks, with each one’s breakdown', 0, 1], ['Every character’s parlay, plus the Banker’s', 0, 1],
+  const rows = [['The Best 3', '30+ min before each game', 'The minute it locks'], ['The Top 10 plays of the day', 0, 1], ['Every character’s official picks, with each one’s breakdown', 0, 1], ['Every character’s parlay, plus the Banker’s', 0, 1],
     ['The members’ chatroom', 0, 1], ['The VIP lounge on Telegram and in the app', 0, 'Yearly plan'], ['Every result, graded in public', 1, 1], ['The slate, Power Rankings, bios and bloodlines', 1, 1], ['The free lounge', 1, 1]];
   const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ''}>${v === 1 ? YES : v === 0 ? NO : esc(v)}</td>`;
   const plans = ((F.plans || []).length ? F.plans : CFG.plans).filter(x => x && x.name && isFinite(+x.price));
@@ -1664,9 +1664,9 @@ function viewJoin() {
       ${proof}<p class="small">Checkout runs on Whop. Cancel there any time. Bought it already? <button type="button" class="link" data-act="vipkey">Unlock it with your key</button></p></div>` : '';
   const faq = beta ? [['Where do the picks show up?', 'Right here, the minute the card locks, free for everyone during the beta.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'],
       ['What happens after the beta?', 'Memberships open: $50 a month, $300 a year, $100 per league for a season, a $20 two-day pass, or $2 for a single pick. Free stays free.']]
-    : [['Where do the picks show up?', 'Right here in the app, the minute the card locks, once your Whop key unlocks your account. The public sees each pick 30 minutes before its game.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'], ['Can I cancel?', 'Any time, in your Whop orders. No contract, and you keep access to the end of what you paid for. How refunds work is in the Terms, linked at the bottom of every page.']];
+    : [['Where do the picks show up?', 'Right here in the app, the minute the card locks, once your Whop key unlocks your account. The public sees each pick at least 30 minutes before its game.'], ['Do you guarantee wins?', 'No, and nobody honest can. Every pick is graded in public, losses included, and the full record is on Receipts.'], ['Can I cancel?', 'Any time, in your Whop orders. No contract, and you keep access to the end of what you paid for. How refunds work is in the Terms, linked at the bottom of every page.']];
   el.innerHTML = `<h1 class="title">${beta ? 'Everything’s free during the beta' : 'Get the card before the games'}</h1>
-    <p class="lede">${beta ? 'Every pick, every character and every stat line is open while the desk is in beta.' : 'The public sees each pick 30 minutes before its game. Members see the whole card the minute it locks.'}</p>
+    <p class="lede">${beta ? 'Every pick, every character and every stat line is open while the desk is in beta.' : 'The public sees each pick at least 30 minutes before its game. Members see the whole card the minute it locks.'}</p>
     <div class="cols join"><div>${pass}
     <article class="slip stubcard"><div class="slip-head"><span>Admit all</span><span>Free</span></div><div class="slip-main"><h3>Follow the desk</h3>
       <p>The free picks before every game, every result and the nightly recap, wherever you scroll. Keep an eye out… now and then we leave something hidden.</p></div>
@@ -1678,7 +1678,7 @@ function viewJoin() {
       <tbody>${rows.map(([k, f, v]) => `<tr><th scope="row">${esc(k)}</th>${cell(f)}${cell(v, 'v')}</tr>`).join('')}</tbody></table></div>
     <h2 class="h2">How the desk works</h2>
     <ol class="steps"><li><div><b>Locked every morning</b><span>The card is sealed and time-stamped before the first game. A fingerprint of it goes public right then.</span></div></li>
-      <li><div><b>${beta ? 'Open the minute it locks' : 'Opened 30 minutes before each game'}</b><span>${beta ? 'During the beta everyone sees the whole card at once.' : 'Each slip turns over on its own clock. Members have it from the lock.'}</span></div></li>
+      <li><div><b>${beta ? 'Open the minute it locks' : 'Opened at least 30 minutes before each game'}</b><span>${beta ? 'During the beta everyone sees the whole card at once.' : 'Each slip turns over on its own clock. Members have it from the lock.'}</span></div></li>
       <li><div><b>Graded at the final</b><span>Win or lose, the stamp goes on and the result stays on the record.</span></div></li></ol>
     <h2 class="h2">Questions</h2>
     <div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
@@ -1738,7 +1738,7 @@ function toast(msg) {
 }
 async function share() {
   const T = S.feed && S.feed.today; if (!T) return;
-  const lines = (T.picks || []).map((x, i) => (x.hidden ? `${i + 1}. Sealed until 30 minutes before the game` : `${i + 1}. ${readPick(x).big} ${odds(x.price)}${x.game ? ` (${[matchup(x), x.start && x.hit == null && !x.push ? whenLabel(x.start) : ''].filter(Boolean).join(', ')})` : ''}${x.hit === true ? ' (won)' : x.hit === false ? ' (lost)' : x.push ? ' (push)' : ''}`));
+  const lines = (T.picks || []).map((x, i) => (x.hidden ? `${i + 1}. Sealed. Opens at least 30 minutes before the game` : `${i + 1}. ${readPick(x).big} ${odds(x.price)}${x.game ? ` (${[matchup(x), x.start && x.hit == null && !x.push ? whenLabel(x.start) : ''].filter(Boolean).join(', ')})` : ''}${x.hit === true ? ' (won)' : x.hit === false ? ' (lost)' : x.push ? ' (push)' : ''}`));
   const text = `TheDesk, ${shortDay(T.d)}\n${lines.join('\n')}`;
   try { if (navigator.share) { await navigator.share({ title: 'TheDesk', text, url: CFG.home }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(`${text}\n${CFG.home}`); toast('Card copied'); } catch { toast('Couldn’t copy the card'); }
@@ -2459,7 +2459,7 @@ document.addEventListener('keydown', e => {
 const FOLD = new Set(); document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.fold) return; if (d.open) FOLD.add(d.dataset.fold); else FOLD.delete(d.dataset.fold); }, true);
 const legStrip = L => `<span class="fl-strip" aria-hidden="true">${L.map(l => `<i class="${l.st === 'open' && l.game && (liveOf(l) || {}).state === 'in' ? 'live' : (FST[l.st] || FST.open)[1]}"></i>`).join('')}</span>`;
 /* the effects layer (sound, haptics, foil, the alerts and widget sheets) loads on its own once the page is up: if it can't, the app is the same app */
-let FX = null; const fxLoad = () => FX || (FX = import('./fx.js?v=4').then(m => { try { m.boot && m.boot(FXAPI); } catch (e) { } return m; }, e => { FX = null; throw e; }));
+let FX = null; const fxLoad = () => FX || (FX = import('./fx.js?v=5').then(m => { try { m.boot && m.boot(FXAPI); } catch (e) { } return m; }, e => { FX = null; throw e; }));
 const FXAPI = { S, store, toast, go: (t) => go(t, true), esc, deskDay, LEAGUE, teamName, clock, roomsClose, feed: () => S.feed, slate: () => S.slate, acct: () => acctPass(), cfg: () => CFG };
 const confirmQuit = (b, msg) => { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = msg || 'Tap again to quit'; return false; };
 /* ── The owner's dashboard (v3.1.1, Chris, Nov 15: "an admin dashboard … stats on users and names and balances … a subscriber

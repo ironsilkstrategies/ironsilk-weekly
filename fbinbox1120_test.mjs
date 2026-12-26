@@ -85,7 +85,7 @@ const D = FB.free3Dm;
 T('before the card locks: "isn\'t out yet"', /isn't out yet/.test(D({ today: { d: '2026-11-19', picks: [] } }, Date.parse('2026-11-20T15:00:00Z'))));
 T('a pass day: "No free picks today… we don\'t force plays"', /No free picks today\. Nothing cleared the bar, and we don't force plays\./.test(D({ today: { d: '2026-11-20', picks: [] } }, Date.parse('2026-11-20T18:00:00Z'))));
 const hid = D({ today: { d: '2026-11-20', picks: [FEED.today.picks[1], { hidden: true, sp: 'nba', start: '2026-11-21T02:30Z', unlockAt: Date.parse('2026-11-21T02:00Z') }] } }, Date.parse('2026-11-20T18:00:00Z'));
-T('a locked pick (outside the open beta): "unlocks 8:00 PM CT", never the pick', /2\) 🔒 Free pick: unlocks 8:00 PM CT, 30 minutes before its game/.test(hid) && !/UTAH/.test(hid), hid);
+T('a locked pick (outside the open beta): "unlocks by 8:00 PM CT", never the pick', /2\) 🔒 Free pick: unlocks by 8:00 PM CT, at least 30 minutes before its game/.test(hid) && !/UTAH/.test(hid), hid);
 T('three picks: no "only two" note', !/Only/.test(D({ today: { d: '2026-11-20', picks: [FEED.today.picks[0], FEED.today.picks[1], { sp: 'nhl', game: 'MIN@TOR', pick: 'MIN ML', price: -170, start: '2026-11-21T00:00Z' }] } }, Date.parse('2026-11-20T18:00:00Z'))));
 T('keywords: FREE 3 / free3 / Free Three / free-3, not "free agent 3"', ['FREE 3', 'free3', 'Free Three', 'free-3 pls'].every(s => FB.KEYWORD.test(s)) && !FB.KEYWORD.test('free agent 3'));
 T('the public note uses a first name only when it\'s a plain name', FB.sentNote('Mike Jones') === 'Sent ✅ Check your messages, Mike.' && FB.sentNote('') === 'Sent ✅ Check your messages.' && FB.sentNote('<script>') === 'Sent ✅ Check your messages.');

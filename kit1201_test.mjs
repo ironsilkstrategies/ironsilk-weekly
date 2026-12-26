@@ -42,6 +42,7 @@ const SECRET = /Buccaneers|Panthers|TB ML|WSU|MUR|Blackhawks|Jets|CHI|WPG|−190
 /* ── 1 · the seal rules ── */
 T('a hidden pick is sealed', kit.isSealed({ hidden: true, sp: 'nfl', start: new Date(NOW - 36e5).toISOString() }, { beta: false, unlockMin: 30 }, NOW));
 T('after the beta, a pick more than 30 minutes before its start is sealed even with its words on the page', kit.isSealed(SEALED[0], { beta: false, unlockMin: 30 }, NOW));
+T('one that opened early with its video shows from that moment, not before (Dec 25)', !kit.isSealed({ ...SEALED[0], unlockAt: NOW - 60e3 }, { beta: false, unlockMin: 30 }, NOW) && kit.isSealed({ ...SEALED[0], unlockAt: NOW + 60e3 }, { beta: false, unlockMin: 30 }, NOW));
 T('…and opens inside the window (20 minutes out)', !kit.isSealed(pk('nfl', 'CAR@TB', 'TB ML', -190, 0.7, 1 / 3), { beta: false, unlockMin: 30 }, NOW));
 T('…exactly at the 30-minute mark it is open', !kit.isSealed(pk('nfl', 'CAR@TB', 'TB ML', -190, 0.7, 0.5), { beta: false, unlockMin: 30 }, NOW));
 T('a graded pick always shows', !kit.isSealed({ ...SEALED[0], hit: true }, { beta: false, unlockMin: 30 }, NOW));
