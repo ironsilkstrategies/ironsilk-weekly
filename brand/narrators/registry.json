@@ -9,7 +9,7 @@
   "Trademarked fan items (Cheesehead, 12th Man...) go to the IronSilk legal team and Harvey before use",
   "Portraits come from Chris's Character Catalog (original species twists, team colors, no logos). Some names repeat across leagues in one city (Boreal: Wolves, Vikings, Wild; Marrow: Bears, Blackhawks); each club keeps its own ID.",
   "mouth: [cx, cy, w] in the 864x1080 portrait's pixels (middle of the closed mouth line and its width) makes the narrator's jaw move with its voice (autopilot/mouth.mjs); a portrait without it stays still.",
-  "voice: men's Kokoro voices only (Chris, Dec 25: aggressive like a wrestler, superhero / super mascot, not human, no women's voices); pitch is the factor that drops the voice to a mascot-sized 82\u2013104 Hz, run through the mascot chain in readcast.mjs (sub-octave weight, grit, doubling, compression).",
+  "voice: men's Kokoro voices only (Chris, Dec 25: aggressive like a wrestler, superhero / super mascot, not human, no women's voices); pitch is the factor that drops the voice to a mascot-sized 82–104 Hz, run through the mascot chain in readcast.mjs (sub-octave weight, grit, doubling, compression).",
   "colors: the club's [primary, secondary] (team colors only, Dec 25); the videos dress the court, rink or field in them, the nickname written in the end zone in whichever reads on the primary."
  ],
  "teams": [
@@ -67,11 +67,11 @@
    "alias": "Crux",
    "voice": "am_echo",
    "portrait": "brand/narrators/NBA_BROOKLYN_NETS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    425,
-    805,
-    90
+    670,
+    590,
+    110
    ],
    "pitch": 0.95,
    "colors": [
@@ -128,11 +128,11 @@
    "alias": "Valor",
    "voice": "am_adam",
    "portrait": "brand/narrators/NBA_CLEVELAND_CAVALIERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    705,
-    130
+    600,
+    620,
+    120
    ],
    "pitch": 0.683,
    "colors": [
@@ -167,11 +167,11 @@
    "alias": "Ridge",
    "voice": "am_fenrir",
    "portrait": "brand/narrators/NBA_DENVER_NUGGETS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    450,
-    765,
-    90
+    440,
+    600,
+    110
    ],
    "pitch": 0.717,
    "colors": [
@@ -189,11 +189,11 @@
    "alias": "Anvil",
    "voice": "bm_daniel",
    "portrait": "brand/narrators/NBA_DETROIT_PISTONS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    425,
-    800,
-    120
+    590,
+    680,
+    200
    ],
    "pitch": 0.72,
    "colors": [
@@ -211,10 +211,10 @@
    "alias": "Strike",
    "voice": "bm_george",
    "portrait": "brand/narrators/NBA_GOLDEN_STATE_WARRIORS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    595,
+    640,
+    720,
     70
    ],
    "pitch": 0.671,
@@ -255,11 +255,11 @@
    "alias": "RPM",
    "voice": "am_onyx",
    "portrait": "brand/narrators/NBA_INDIANA_PACERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    435,
-    752,
-    90
+    610,
+    590,
+    120
    ],
    "pitch": 0.95,
    "colors": [
@@ -277,11 +277,11 @@
    "alias": "Squall",
    "voice": "am_michael",
    "portrait": "brand/narrators/NBA_LA_CLIPPERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    600,
-    110
+    690,
+    490,
+    130
    ],
    "pitch": 0.846,
    "colors": [
@@ -299,11 +299,11 @@
    "alias": "Majesty",
    "voice": "am_echo",
    "portrait": "brand/narrators/NBA_LOS_ANGELES_LAKERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
     432,
-    718,
-    100
+    430,
+    120
    ],
    "pitch": 0.857,
    "colors": [
@@ -343,11 +343,11 @@
    "alias": "Ember",
    "voice": "bm_lewis",
    "portrait": "brand/narrators/NBA_MIAMI_HEAT.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    590,
-    200
+    560,
+    480,
+    130
    ],
    "pitch": 0.84,
    "colors": [
@@ -431,11 +431,11 @@
    "alias": "Gotham",
    "voice": "bm_daniel",
    "portrait": "brand/narrators/NBA_NEW_YORK_KNICKS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    805,
-    120
+    660,
+    600,
+    110
    ],
    "pitch": 0.8,
    "colors": [
@@ -475,11 +475,11 @@
    "alias": "Eclipse",
    "voice": "am_eric",
    "portrait": "brand/narrators/NBA_ORLANDO_MAGIC.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    720,
-    60
+    690,
+    430,
+    170
    ],
    "pitch": 0.606,
    "colors": [
@@ -497,11 +497,11 @@
    "alias": "Philly",
    "voice": "am_onyx",
    "portrait": "brand/narrators/NBA_PHILADELPHIA_76ERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    678,
-    150
+    470,
+    420,
+    110
    ],
    "pitch": 0.95,
    "colors": [
@@ -519,11 +519,11 @@
    "alias": "Scorch",
    "voice": "am_michael",
    "portrait": "brand/narrators/NBA_PHOENIX_SUNS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    812,
-    70
+    590,
+    580,
+    130
    ],
    "pitch": 0.732,
    "colors": [
@@ -541,11 +541,11 @@
    "alias": "Summit",
    "voice": "am_echo",
    "portrait": "brand/narrators/NBA_PORTLAND_TRAIL_BLAZERS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    440,
-    655,
-    60
+    690,
+    450,
+    110
    ],
    "pitch": 0.95,
    "colors": [
@@ -585,11 +585,11 @@
    "alias": "Chuck",
    "voice": "bm_lewis",
    "portrait": "brand/narrators/NBA_SAN_ANTONIO_SPURS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    845,
-    140
+    720,
+    410,
+    110
    ],
    "pitch": 0.94,
    "colors": [
@@ -629,11 +629,11 @@
    "alias": "Spire",
    "voice": "am_puck",
    "portrait": "brand/narrators/NBA_UTAH_JAZZ.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    785,
-    90
+    490,
+    540,
+    120
    ],
    "pitch": 0.776,
    "colors": [
@@ -651,11 +651,11 @@
    "alias": "Merlin",
    "voice": "am_fenrir",
    "portrait": "brand/narrators/NBA_WASHINGTON_WIZARDS.jpg",
-   "status": "made: cut from Chris's TheDesk Mascot Universe Character Catalog (original characters), Dec 25",
+   "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
-    665,
-    60
+    630,
+    500,
+    110
    ],
    "pitch": 0.69,
    "colors": [
