@@ -1,15 +1,18 @@
 /* TheDesk public app — offline shell. Pages and assets: network first, so a new deploy shows up at once; the cached
    copy only answers when the network can't. The picks feed, the slate and live scores always go to the network
    (the page keeps its own last good copy). */
-const V = 'thedesk-shell-v158';
-const SHELL = ['./', 'index.html', 'guard.js?v=1', 'app.css?v=93', 'app.js?v=155', 'qpx.js?v=1', 'rooms.js?v=8', 'review.js?v=2', 'review.css?v=1', 'sweat.js?v=6', 'gl.js?v=1', 'gcgo.js?v=4', 'late.js?v=1', 'lounge.js?v=1', 'merch.js?v=1', 'merch.css?v=1', 'sig.js?v=4', 'shadow.js?v=1', 'insignia.js?v=1', 'card.js?v=11', 'door.js?v=3', 'rec.js?v=2', 'studio.js?v=6', 'cotd.js?v=2', 'cotd-pick.js?v=2', 'bank.js?v=2', 'vip.js?v=4', 'member.js?v=7', 'fx.js?v=5', 'widget.html', 'widget.js?v=1', 'gamecast.js?v=8', 'pre3d.js?v=1', 'field3d.js?v=4', 'arena3d.js?v=3', 'house.js?v=2', 'floors.js?v=1', 'gamecast.css?v=1', 'pbox.js?v=2', 'wire.js?v=6', 'voice.js?v=5', 'chal-lib.js?v=1', 'privacy.html', 'terms.html', 'manifest.webmanifest', 'fonts/big-shoulders.woff2', 'fonts/franklin.woff2', 'fonts/franklin-italic.woff2', '../brand/badge-112.png', '../brand/icon-192.png'];
+const V = 'thedesk-shell-v164';
+const SHELL = ['./', 'index.html', 'guard.js?v=2', 'edge.js?v=3', 'app.css?v=95', 'app.js?v=161', 'qpx.js?v=1', 'rooms.js?v=8', 'review.js?v=3', 'review.css?v=1', 'sweat.js?v=8', 'gl.js?v=1', 'gcgo.js?v=5', 'late.js?v=1', 'lounge.js?v=1', 'merch.js?v=1', 'merch.css?v=1', 'sig.js?v=4', 'shadow.js?v=1', 'insignia.js?v=1', 'card.js?v=12', 'door.js?v=3', 'rec.js?v=2', 'studio.js?v=7', 'cotd.js?v=2', 'cotd-pick.js?v=2', 'bank.js?v=2', 'vip.js?v=4', 'member.js?v=10', 'fx.js?v=5', 'widget.html', 'widget.js?v=1', 'gamecast.js?v=9', 'pre3d.js?v=2', 'marks.js?v=1', 'field3d.js?v=4', 'arena3d.js?v=3', 'house.js?v=2', 'floors.js?v=1', 'gamecast.css?v=1', 'pbox.js?v=3', 'wire.js?v=7', 'voice.js?v=5', 'chal-lib.js?v=1', 'privacy.html', 'terms.html', 'manifest.webmanifest', 'fonts/big-shoulders.woff2', 'fonts/franklin.woff2', 'fonts/franklin-italic.woff2', '../brand/badge-112.png', '../brand/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('thedesk-shell-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()).then(() => widgetsAll())); });
+/* v158 · a page always asks the site for its newest copy. The site lets a phone reuse a saved one for 10 minutes, so a fix could stay unseen even after
+   closing the app and opening it again (Dec 26, 3:10 PM). Files with a version in their name don't need it. */
+const fresh = r => r.mode === 'navigate' ? fetch(r.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }) : fetch(r);
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin !== self.location.origin || u.pathname.endsWith('.json')) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)).catch(() => {}); } return res; })
+  e.respondWith(fresh(r).then(res => { if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)).catch(() => {}); } return res; })
     .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
 

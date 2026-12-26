@@ -13,7 +13,7 @@
 
 import { entitled } from './member.js?v=2';
 import { gl } from './gl.js?v=1';
-import { gcSpan } from './gcgo.js?v=4';
+import { gcSpan } from './gcgo.js?v=5';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -195,7 +195,7 @@ export function css() { if (typeof document === 'undefined' || document.getEleme
 #v-sweat .sw-live i,#v-sweat .sw-bd.live i,#v-sweat .sw-tag i{width:8px;height:8px;border-radius:50%;background:var(--live);display:inline-block;animation:swPing 1.4s ease-out infinite}
 #v-sweat .sw-live.calm{color:var(--cream-3)}#v-sweat .sw-live.calm i{background:rgba(243,238,223,.3);animation:none}
 @keyframes swPing{0%{box-shadow:0 0 0 0 rgba(229,72,77,.65)}80%,100%{box-shadow:0 0 0 9px rgba(229,72,77,0)}}
-#v-sweat .sw-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(243,238,223,.22);background:rgba(6,25,15,.5);color:var(--cream);font-size:17px;cursor:pointer}
+#v-sweat .sw-x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(243,238,223,.22);background:rgba(6,25,15,.5);color:var(--cream);font-size:17px;cursor:pointer}
 #v-sweat .sw-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 #v-sweat .sw-stat{border:1px solid rgba(242,208,103,.22);border-radius:14px;padding:10px 11px;background:linear-gradient(180deg,rgba(6,25,15,.72),rgba(6,25,15,.5))}
 #v-sweat .sw-stat small{display:block;font:700 10px/1.2 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--cream-3)}

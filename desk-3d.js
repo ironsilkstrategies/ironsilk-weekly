@@ -53,7 +53,7 @@ function g3mPred(sp,game,d){const [a,h]=String(game||'').split('@');if(!a||!h)re
   let kids={};try{(wombAll().kids||[]).forEach(K=>{if(K&&K.key)kids[K.key]={ca:wbCol(K.a),cb:wbCol(K.b)};});}catch(e){}
   const chars=raw.map(({v,sc})=>{const L=CH[v]||{};return{v,name:name(v),color:L.color||'#d8c690',chip:L.chip||'',...(kids[v]?{kid:kids[v]}:{}),sc,
       calls:V.filter(x=>x.v===v).sort((x,y)=>['ml','spread','total'].indexOf(x.m)-['ml','spread','total'].indexOf(y.m)).map(x=>({m:x.m,pick:(()=>{try{return charPickText(x.c);}catch(e){return x.c.pick||'';}})(),price:x.c.price!=null?+x.c.price:null,
-        p:(()=>{try{return pubConf(x.c);}catch(e){return x.c.cf!=null?+x.c.cf:null;}})(),hit:x.c.hit==null?null:x.c.hit,
+        p:(()=>{try{return pubConf(x.c);}catch(e){return x.c.cf!=null?+x.c.cf:null;}})(),hit:x.c.hit==null?null:x.c.hit,...(typeof pbxLane==='function'?pbxLane(x.c,x.m):{}),
         /* its own words, read only when its chip is tapped; a character losing in that lane bets but isn't quoted (his Dec 24 rule) */
         get q(){try{if(typeof vxReadOk==='function'&&!vxReadOk(x.c))return'';const R=charRead(v,{...x.c,m:x.m,sd:x.c.side},x.c);return R?[R.take,...(R.story||[]).slice(0,1),...(R.proof||[]).slice(0,1)].filter(Boolean).join(' '):'';}catch(e){return'';}}}))};})
     .sort((x,y)=>(y.v==='Sim')-(x.v==='Sim')||String(x.name).localeCompare(String(y.name)));

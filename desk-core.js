@@ -1402,8 +1402,8 @@ function deskProcessHtml(){const d=today();let graded=0,cal=null;try{const A=get
 
 /* v2.98 · the members' chatroom, inside the desk: the public app's Chat tab in a sheet (same room, same pass; the owner's tools work here) */
 function deskChatOpen(){let v=document.getElementById('deskChat');if(v){v.remove();return;}v=document.createElement('div');v.id='deskChat';
-  v.style.cssText='position:fixed;inset:0;z-index:9998;background:#06190F;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';
-  v.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0F0D09;color:#F2D067;font:800 15px system-ui;border-bottom:1px solid rgba(242,208,103,.4)">💬 Members\' chat<button onclick="deskChatOpen()" style="background:none;border:1px solid #F2D067;color:#F2D067;border-radius:8px;padding:6px 12px;font:700 13px system-ui">Close</button></div><iframe src="desk/?embed=1#chat" title="Members\' chat" style="flex:1;border:0;width:100%;background:#06190F"></iframe>';
+  v.style.cssText='position:fixed;inset:0;z-index:9998;background:#06190F;display:flex;flex-direction:column;padding-top:var(--edge-top,env(safe-area-inset-top))';
+  v.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:6px max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));background:#0F0D09;color:#F2D067;font:800 15px system-ui;border-bottom:1px solid rgba(242,208,103,.4)">💬 Members\' chat<button type="button" class="edge-x wide" onclick="deskChatOpen()" style="border-color:#F2D067;color:#F2D067">Close</button></div><iframe src="desk/?embed=1#chat" title="Members\' chat" style="flex:1;border:0;width:100%;background:#06190F"></iframe>';
   document.body.appendChild(v);}
 /* ── 13 · THE PUBLIC PAGE — premium, honest, and live ──────────────────────────
    Today's Best 3, the Best 3 props and the Banker's parlay stay locked on the
@@ -1916,8 +1916,8 @@ if(typeof subCardHtml==='function'){const SUBCARD0=subCardHtml;subCardHtml=funct
 /* a slate update: weather, injuries, a line move — to the places you tick */
 function bcComposer(){let ov=document.getElementById('bcComp');if(ov){ov.remove();return;}const B=bcCfg();const vip=tgChatNorm(get('d4.tgchat',''));
   const box=(id,lab,on,ok)=>`<label class="mono bc-opt${ok?'':' off'}"><input type="checkbox" id="${id}" ${on&&ok?'checked':''} ${ok?'':'disabled'}> ${lab}</label>`;
-  ov=document.createElement('div');ov.id='bcComp';ov.className='desk-modal';ov.onclick=e=>{if(e.target===ov)ov.remove();};
-  ov.innerHTML=`<div class="desk-sheet"><h3 style="margin:0 0 6px">📣 Slate update</h3>
+  ov=document.createElement('div');ov.id='bcComp';ov.className='desk-modal';ov.onclick=e=>{if(e.target===ov&&!(window.TDEdge&&TDEdge.dirty(ov)))ov.remove();};   /* a tap beside it doesn't throw away what you've typed; ✕ and Cancel do */
+  ov.innerHTML=`<div class="desk-sheet"><div class="edge-bar s"><button type="button" class="edge-x" aria-label="Close" onclick="document.getElementById('bcComp').remove()">✕</button></div><h3 style="margin:0 0 6px">📣 Slate update</h3>
     <div class="chipset">${[['update','📣 Update'],['weather','🌧 Weather'],['injury','🚑 Injury'],['line','🔁 Line move'],['result','🏁 Result']].map(([k,l],i)=>`<button class="msg-chip${i?'':' on'}" data-k="${k}" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join('')}</div>
     <textarea id="bcText" rows="4" style="width:100%;margin-top:8px" placeholder="e.g. Wind 20 mph in Chicago — we're off the over. Nothing else changes."></textarea>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${box('bcPage','Public page',true,true)}${box('bcVip','VIP channel',true,!!vip)}${box('bcVipL','VIP lounge',true,!!B.vipLounge)}${box('bcPub','Public channel',true,!!B.pub)}${box('bcPubL','Public lounge',true,!!B.pubLounge)}</div>
@@ -2202,8 +2202,9 @@ const DESK_CSS=`
 .ps-step.half .ps-n{background:var(--gold);color:#000}.ps-step.half .mono{color:var(--gold)}.ps-card .deskStatus{font-size:12px!important;color:var(--gold)}   /* v2.82.4 · evaluated, waiting for your OK; the freeze's progress line readable */
 .ps-card .bar{flex-wrap:wrap}.ps-card .bar button{flex:1 1 calc(50% - 6px);min-width:0}.ps-card .bar button.primary{flex-basis:100%}   /* v2.82.1 · seven buttons in one row ran off a phone screen: the main action gets its own row, the tools two by two */
 .today-best .tb-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}.tb-n{font-family:'Archivo';font-weight:900;font-size:20px;color:var(--gold);width:20px;text-align:center}.tb-p{font-family:'Archivo';font-weight:900;font-size:18px}
-.desk-modal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
-.desk-sheet{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--hair);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:var(--sh-lg)}
+.desk-modal{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.desk-sheet{width:100%;max-width:560px;max-height:min(90vh,calc(100dvh - var(--edge-top,0px) - 8px));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--panel);border:1px solid var(--hair);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--edge-bot,env(safe-area-inset-bottom)));box-shadow:var(--sh-lg)}
+.desk-sheet>h3{display:flex;align-items:center;min-height:42px;padding-right:54px}
 .bc-opt{display:flex;gap:5px;align-items:center;font-size:10.5px;padding:5px 8px;border:1px solid var(--rule);border-radius:20px}.bc-opt.off{opacity:.4}
 /* v2.36 · a checkbox is never a full-width input — the page-wide input{width:100%} rule stretched every checkbox and crushed its label into a sliver */
 input[type=checkbox],input[type=radio]{width:18px;height:18px;min-width:18px;max-width:18px;flex:0 0 18px;margin:0;padding:0;border-radius:4px;accent-color:#F0A01E;vertical-align:middle}
@@ -2617,10 +2618,10 @@ async function vipCardPhotos(btn){const o=btn?btn.textContent:'';if(btn){btn.tex
   finally{if(btn){btn.textContent=o;btn.disabled=false;}}}
 /* a full-screen viewer: every page, a Share button (Save Image / Facebook), and long-press to save */
 function vipImgViewer(cs,files){const old=document.getElementById('vipImgView');if(old)old.remove();
-  const v=document.createElement('div');v.id='vipImgView';v.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(3,6,12,.96);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 90px';
+  const v=document.createElement('div');v.id='vipImgView';v.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(3,6,12,.96);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 max(14px,env(safe-area-inset-right)) 90px max(14px,env(safe-area-inset-left))';
   const urls=cs.map(c=>c.toDataURL('image/png'));
-  v.innerHTML=`<div style="display:flex;gap:8px;position:sticky;top:0;z-index:2;padding-bottom:10px;background:rgba(3,6,12,.96)">
-    <button class="primary" style="flex:1" id="vipImgShare">📤 Share / Save ${files.length>1?`all ${files.length} photos`:'photo'}</button><button onclick="document.getElementById('vipImgView').remove()">✕ Close</button></div>
+  v.innerHTML=`<div style="display:flex;gap:8px;align-items:stretch;position:sticky;top:0;z-index:2;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 0 10px;background:#03060c">
+    <button class="primary" style="flex:1" id="vipImgShare">📤 Share / Save ${files.length>1?`all ${files.length} photos`:'photo'}</button><button type="button" class="edge-x wide" onclick="document.getElementById('vipImgView').remove()">✕ Close</button></div>
     <div class="sub" style="color:#94a3b8;margin:0 0 10px">Tip: Share → "Save ${files.length>1?files.length+' Images':'Image'}" puts them in Photos for Facebook groups. Or long-press any page to save it.</div>
     ${urls.map((u,i)=>`<img src="${u}" alt="VIP card page ${i+1}" style="width:100%;border-radius:14px;margin-bottom:14px;display:block;box-shadow:0 10px 40px rgba(0,0,0,.6)">`).join('')}`;
   document.body.appendChild(v);
@@ -2684,8 +2685,8 @@ async function fbpText(){const C=subCard();const I=await fbpIntel();const day=ne
   L.push(`📲 Full card, live tracking + every parlay in the VIP${handle?' → '+handle:''}`,`👇 Tail or fade — drop your picks below`,'',`#SportsBetting #GamblingTwitter #NBA #NHL #CFB #Parlay #BestBets #TheDesk`,`21+ · For entertainment · Gambling problem? Call or text 1-800-MY-RESET`);
   return L.join('\n');}
 async function fbpOpen(){const old=document.getElementById('fbpView');if(old)old.remove();let t='';try{t=await fbpText();}catch(e){t='Could not build the post: '+(e&&e.message||e);}
-  const v=document.createElement('div');v.id='fbpView';v.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(3,6,12,.97);overflow-y:auto;padding:14px 14px 90px';
-  v.innerHTML=`<div style="display:flex;gap:8px;position:sticky;top:0;padding-bottom:10px;background:rgba(3,6,12,.97)"><button class="primary" style="flex:1" id="fbpCopy">📋 Copy post</button><button id="fbpShare">📤 Share</button><button id="fbpImg">📸 + photos</button><button onclick="document.getElementById('fbpView').remove()">✕</button></div>
+  const v=document.createElement('div');v.id='fbpView';v.style.cssText='position:fixed;inset:0;z-index:99998;background:rgba(3,6,12,.97);overflow-y:auto;padding:0 max(14px,env(safe-area-inset-right)) 90px max(14px,env(safe-area-inset-left))';
+  v.innerHTML=`<div style="display:flex;gap:8px;align-items:stretch;position:sticky;top:0;z-index:2;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 0 10px;background:#03060c"><button class="primary" style="flex:1" id="fbpCopy">📋 Copy post</button><button id="fbpShare">📤 Share</button><button id="fbpImg">📸 + photos</button><button type="button" class="edge-x" aria-label="Close" onclick="document.getElementById('fbpView').remove()">✕</button></div>
     <div class="sub" style="color:#94a3b8;margin:0 0 8px">Edit anything below before copying. Paste into Facebook, then add the 📸 card photos for max reach.</div>
     <textarea id="fbpTxt" style="width:100%;min-height:70vh;background:#0b1220;color:#f8fafc;border:1px solid #334155;border-radius:12px;padding:12px;font:15px/1.45 system-ui">${txtEsc(t)}</textarea>`;
   document.body.appendChild(v);const tx=()=>document.getElementById('fbpTxt').value;
