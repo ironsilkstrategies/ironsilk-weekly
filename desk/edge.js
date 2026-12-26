@@ -9,8 +9,11 @@
    · --edge-bot  what covers the bottom: the home bar, and the machine's dock where it shows (desk-dock.js sets that).
    · .edge-bar   holds a ✕ that stays put while the room scrolls under it.   · .edge-x  the ✕ itself: 44 px, solid, sharp.
    A second way out of every sheet and room: pull it down from its top (or Esc on a keyboard). Neither closes one that holds something
-   you've typed. The invisible strip at the end asks the phone to leave its blur off (it does for a solid bar pinned to the top); the layout
-   above doesn't count on that. edge1226_test.mjs fails when a menu is added that doesn't follow this. */
+   you've typed. Nothing here can switch the phone's blur off: iOS lets a page do that only when its icon was added with another status-bar
+   style than ours, and our icons keep the style they were added with. Apple shrank the blur in iOS 27.3 (Dec 14, 2026).
+   A phone can hold a page that's older than the scripts it loads (3:10 PM the same day: his page came from before this file, the share screen from
+   after it, and the ✕ landed small in the corner). So shared.js and desk-socials.js bring this file in themselves when the page didn't.
+   edge1226_test.mjs fails when a menu is added that doesn't follow this. */
 (function () {
   if (window.TDEdge) return;
   var root = document.documentElement, sub = false, app = false;
@@ -27,9 +30,7 @@
     'border-radius:50%;border:1px solid rgba(255,255,255,.26);background:#171c23;color:#fff;font:700 17px/1 system-ui,sans-serif;letter-spacing:0;text-transform:none;' +
     'box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     'button.edge-x.wide{width:auto;padding:0 16px;border-radius:22px;font-size:14px}' +
-    'button.edge-x:focus-visible{outline:2px solid #F2D067;outline-offset:2px}' +
-    '#edgeStrip{display:none}@media (orientation:portrait){html.ios-app #edgeStrip{display:block;position:fixed;left:0;right:0;top:0;height:max(env(safe-area-inset-top,0px),12px);z-index:2147483647;' +
-    'pointer-events:none;background-color:var(--edge-c,#0b0f14);-webkit-background-clip:text;background-clip:text}}';
+    'button.edge-x:focus-visible{outline:2px solid #F2D067;outline-offset:2px}';
   (document.head || root).appendChild(st);
 
   /* every close button in both apps wears one of these */
@@ -62,7 +63,5 @@
   document.addEventListener('keydown', function (e) { K = e.key === 'Escape' ? top() : null; }, true);
   window.addEventListener('keydown', function (e) { var L = K; K = null; if (e.key !== 'Escape' || !L || e.defaultPrevented || !L.el.isConnected || !L.x.matches('.edge-x')) return; close(L); });
 
-  function strip() { if (!app || document.getElementById('edgeStrip')) return; var d = document.createElement('div'); d.id = 'edgeStrip'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); }
-  if (document.body) strip(); else document.addEventListener('DOMContentLoaded', strip);
   window.TDEdge = { app: app, dirty: dirty, close: function () { return close(top()); } };
 })();

@@ -1399,8 +1399,7 @@ html.calm .hello,html.calm .hello::after,html.calm .ipill,html.calm .intro.howsh
 /* v157 · Dec 26, Chris: the ✕ on some menus was still in the blur, and only turning the phone sideways reached it. The blur reaches about 44px below
    the clock's strip, not the 22 allowed for here, and "How TheDesk works" could rise under the clock itself. --edge-top (edge.js) is how far down the
    phone's strip and its blur reach; every sheet stops under it, whatever is in it, and every ✕ is 44px. */
-:root{--topsafe:max(calc(env(safe-area-inset-top) + 22px),var(--edge-top,0px));--sheet-max:calc(100dvh - var(--topsafe) - 10px);--edge-c:#1a3527}
-body.sheet-on,body.fs-on,body.cc-on,html.howon{--edge-c:#0a1c15}
+:root{--topsafe:max(calc(env(safe-area-inset-top) + 22px),var(--edge-top,0px));--sheet-max:calc(100dvh - var(--topsafe) - 10px)}
 .statusband,.statusband::after{background:radial-gradient(78% 44% at 50% -4%,rgba(255,231,160,.2),transparent 72%),radial-gradient(125% 85% at 50% 6%,var(--lamp) 0%,var(--felt) 46%,var(--shade) 100%);background-size:100vw 100vh;background-repeat:no-repeat}
 .statusband{position:fixed;left:0;right:0;top:0;z-index:40;height:env(safe-area-inset-top);background-position:0 0;pointer-events:none}
 .statusband::after{content:'';position:absolute;left:0;right:0;top:100%;height:22px;background-position:0 calc(-1 * env(safe-area-inset-top));-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}

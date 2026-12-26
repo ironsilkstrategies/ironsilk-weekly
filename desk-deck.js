@@ -167,7 +167,7 @@ function deckCss(){if(document.getElementById('deckCss'))return;const s=document
 #deckLayer{position:fixed;inset:0;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#e6edf3;
   background:radial-gradient(120% 60% at 50% 0%,#1a1406 0%,#0B0F14 55%) fixed,#0B0F14;font-family:Inter,system-ui,sans-serif}
 #deckLayer *{box-sizing:border-box}
-#deckLayer .dk{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 16px 60px}
+#deckLayer .dk{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 16px 60px}
 #deckLayer .dkTop{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:44px;padding-right:54px}
 #deckLayer .dkTitle{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:30px;letter-spacing:.02em;text-transform:uppercase;line-height:1;flex:1}
 #deckLayer .dkTitle span{background:linear-gradient(180deg,#FFF2BD,#F2D067 55%,#C9962A);-webkit-background-clip:text;background-clip:text;color:transparent}

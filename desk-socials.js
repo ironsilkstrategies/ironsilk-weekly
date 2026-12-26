@@ -73,13 +73,18 @@ function socDone(){const it=socCur();if(!it)return;socMark(it.key,'done');socSay
 function socCount(){let n=0;try{n=SOC.index?socLeft(socItems(SOC.index,SOC.status),socMine(),Date.now()):0;}catch(e){n=0;}if(n===SOC.n)return;SOC.n=n;if(typeof window!=='undefined'){window.SOC_LEFT=n;try{if(typeof dockSoon==='function')dockSoon();}catch(e){}}}
 /* the narrators' portraits for the strip: brand/narrators/registry.json, once, only when the screen opens */
 const socRoot=()=>(typeof window!=='undefined'&&window.SOC_ROOT)||'';
+/* v3.5.123 · the page that opens this can be older than this file (a phone keeps a page open, or a saved copy of it). The ✕'s looks are in the styles below,
+   and desk/edge.js, which adds pulling down to close, comes along when the page didn't bring it */
+const socEdge=()=>{if(window.TDEdge||document.getElementById('socEdge'))return;const s=document.createElement('script');s.id='socEdge';s.src=socRoot()+'desk/edge.js?v=2';document.head.appendChild(s);};
 async function socFaces(){if(SOC.faces)return;SOC.faces={};try{const r=await fetch(socRoot()+'brand/narrators/registry.json');if(!r.ok)return;const j=await r.json();(j.teams||[]).forEach(t=>{if(t&&t.alias&&t.portrait)SOC.faces[String(t.league).toLowerCase()+'|'+t.alias]=socRoot()+t.portrait;});if(socOpenNow())socRender();}catch(e){}}
 const socFace=it=>(SOC.faces&&SOC.faces[`${it.sp}|${it.narrator}`])||'';
 
 /* ── the look ── */
 function socCss(){if(document.getElementById('socCss'))return;const s=document.createElement('style');s.id='socCss';s.textContent=`
 #socLayer{position:fixed;inset:0;z-index:9001;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;color:#F4F6F8;background:radial-gradient(120% 60% at 50% 0%,#1f1807 0%,#0A0E13 55%) fixed,#0A0E13;font-family:'IBM Plex Sans',Inter,system-ui,sans-serif}
-#socLayer *{box-sizing:border-box}#socLayer .sc{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 16px calc(40px + env(safe-area-inset-bottom))}
+#socLayer *{box-sizing:border-box}#socLayer .sc{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px))) 16px calc(40px + env(safe-area-inset-bottom))}
+#socLayer .edge-bar{position:sticky;top:var(--edge-pad,max(14px,calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),44px) + 4px)));z-index:60;height:0;margin:0;padding:0;display:flex;justify-content:flex-end;align-items:flex-start;pointer-events:none}#socLayer .edge-bar>*{pointer-events:auto}
+#socLayer button.edge-x{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.26);background:#171c23;color:#fff;font:700 17px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation}
 body.bnav.mdock-on #socLayer .sc{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
 #socLayer button{-webkit-appearance:none;appearance:none;cursor:pointer;margin:0;-webkit-tap-highlight-color:transparent;text-transform:none;letter-spacing:0}
 #socLayer .scTop{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding-right:54px}#socLayer .scK{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.22em;color:#F2C94C;text-transform:uppercase}
@@ -192,7 +197,7 @@ function socGo(k){const it=socCur(),u=socLink(k,it);if(!u||!it)return;const S=so
   if(S&&k==='x'&&!(SOC.arm&&SOC.arm.key===it.key&&SOC.arm.k==='xlink'&&Date.now()-SOC.arm.at<20e3)){SOC.arm={k:'xlink',key:it.key,at:Date.now(),seal:1};socSay(`This pick is members-only until ${socWhen(S)}, and the post names it. Tap again to go on.`);return;}
   SOC.arm=null;window.open(u,'_blank','noopener');socMark(it.key,k);SOC.msg=k==='x'?'X opens a new post with the caption and the link to TheDesk.':'Snapchat opens with TheDesk attached.';socRender();}
 function socPick(i){const x=SOC.shown[i];if(!x)return;SOC.key=x.key;SOC.msg='';SOC.arm=null;SOC.play=null;socReady();}
-async function socOpen(){if(typeof document==='undefined')return;socCss();let box=document.getElementById('socLayer');
+async function socOpen(){if(typeof document==='undefined')return;socEdge();socCss();let box=document.getElementById('socLayer');
   if(box){try{box.scrollTo({top:0,behavior:'smooth'});}catch(e){box.scrollTop=0;}return;}
   box=document.createElement('div');box.id='socLayer';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Share the videos');document.body.appendChild(box);
   SOC.msg='';SOC.arm=null;SOC.play=null;SOC.jump=true;const at=()=>{const L=socItems(SOC.index,SOC.status),x=L[socFirst(L,socMine(),Date.now())];SOC.key=x?x.key:'';};at();socRender();
