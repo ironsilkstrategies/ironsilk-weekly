@@ -10,7 +10,8 @@
    card gets one button (g3Btn): before the start it opens the room on the characters' predictions (pre3d.js: the 3D box scores for
    basketball, everyone's final on the home field or ice for the rest), once it's on it opens the 3D gamecast. The room finds the game by
    its teams and day until ESPN's id is in, and says plainly when a view is for members or the calls aren't in yet. */
-import { CARD, entitled } from './member.js?v=5';
+import { CARD, entitled } from './member.js?v=6';
+import { snipersOf, withLanes } from './marks.js?v=1';
 const GC_SP = { nfl: 1, ncaaf: 1, nba: 1, ncaab: 1, nhl: 1, mlb: 1 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* "nba:401909320" for a game with a Gamecast, '' for one without */
@@ -100,8 +101,8 @@ function gcPred(g) { const S = A.S, r = rowOf(g), gm = gcGame(g); if (!gm) retur
   const fl = b && !same2(sp, b.game, gm), pair = L => (fl ? [L[1], L[0]] : [L[0], L[1]]), side = (ab, i) => { const x = sg && (sf ? (i ? sg.a : sg.h) : i ? sg.h : sg.a); return { ab, nick: (x && x.nick) || A.teamName(sp, ab) || ab }; };
   const cast = v => A.castOf(v), props = {}, T = [ga, gh].map(x => A.ab(sp, x));
   if (b && b.pb) for (const p of A.propsAll()) { if (p.sp !== sp || !p.player || (p.team && !T.includes(A.ab(sp, p.team)))) continue; for (const c of p.by || []) (props[c.v] = props[c.v] || []).push({ player: p.player, k: p.k, thr: p.thr, side: p.side, p: c.p }); }
-  const calls = {}; for (const m of ['ml', 'spread', 'total']) for (const c of (b && b.calls && b.calls[m]) || []) (calls[c.v] = calls[c.v] || []).push({ m, pick: c.pick, price: c.price, p: c.p, hit: c.hit, q: c.q || b.fx ? A.voice(c.v, { sp, game: b.game, pick: c.pick, price: c.price, note: c.q || '', gf: b.fx || '' }, 0) : '' });
-  const chars = Object.entries((b && b.sc) || {}).filter(([, x]) => Array.isArray(x) && isFinite(+x[0]) && isFinite(+x[1])).map(([v, x]) => { const c = cast(v), k2 = kidOf(v); return { v, name: c.name, color: c.color, chip: ((B.cast || {})[v] || {}).chip, ...(k2 ? { kid: k2 } : {}), sc: pair(x).map(Number), calls: calls[v] || [] }; })
+  const SN = snipersOf(S.feed), calls = {}; for (const m of ['ml', 'spread', 'total']) for (const c of (b && b.calls && b.calls[m]) || []) (calls[c.v] = calls[c.v] || []).push({ m, s: c.s, r: c.r, pick: c.pick, price: c.price, p: c.p, hit: c.hit, q: c.q || b.fx ? A.voice(c.v, { sp, game: b.game, pick: c.pick, price: c.price, note: c.q || '', gf: b.fx || '' }, 0) : '' });
+  const chars = Object.entries((b && b.sc) || {}).filter(([, x]) => Array.isArray(x) && isFinite(+x[0]) && isFinite(+x[1])).map(([v, x]) => { const c = cast(v), k2 = kidOf(v); return { v, name: c.name, color: c.color, chip: ((B.cast || {})[v] || {}).chip, ...(k2 ? { kid: k2 } : {}), sc: pair(x).map(Number), calls: withLanes(sp, v, calls[v], SN) }; })
     .sort((x, y) => (y.v === 'Sim') - (x.v === 'Sim') || x.name.localeCompare(y.name));
   let base = b && b.pb; if (base && fl) base = { ...base, a: base.h, h: base.a, ...(base.dog ? { dog: base.dog === 'a' ? 'h' : 'a' } : {}) };
   const ln = (sg && sg.ln) || A.lnFromBoard(b), read = sg && sg.read && isFinite(+sg.read.a) ? (sf ? { a: sg.read.h, h: sg.read.a } : sg.read) : null, msg = whyNot(g, B, b, r ? r[1].state : '');
@@ -119,6 +120,6 @@ export function gcOthers(g) { const S = A.S, me = rowOf(g), ymd = me && me[1].ym
 function swap(id) { const S = A.S, t = (S.gcTk || []).find(l => l.k.split(':')[1] === String(id)), sp = t ? t.k.split(':')[0] : S.gc.sp; S.gc = { sp, id: String(id) }; history.replaceState(null, '', `#gc=${sp}:${id}`); window.scrollTo(0, 0); viewGc(); }
 export async function viewGc() {
   const S = A.S, el = A.$('#v-gc'), g = S.gc; if (!g) return; const key = gcHash(g); if (ON === key && el.querySelector('.gc-top')) { if (GCM && GCM.refresh) GCM.refresh(); return; }
-  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=8'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
+  if (!GCM) { el.innerHTML = '<div class="shimmer"></div>'; try { GCM = await import('./gamecast.js?v=9'); } catch (e) { el.innerHTML = '<div class="paper blank"><b>Gamecast didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="slate">go back to the Slate</button>.</p></div>'; return; } }
   if (S.tab !== 'gc' || S.gc !== g) return; ON = key;
   GCM.mount(el, { sp: g.sp, id: g.id, idOf: () => gcId(g), pred: () => gcPred(g), from: NAME[S.gcFrom] || '', back: gcBack, picksHtml: () => gcPicks(g), picks: () => gcPk(g), others: () => gcOthers(g), swap }); }

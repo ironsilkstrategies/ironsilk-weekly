@@ -9,7 +9,7 @@
 import { scene as scene3, spotOf, readPlay, pickNow } from './field3d.js?v=4';
 import { court as court3x, rink as rink3x, flow as flow3 } from './arena3d.js?v=3';
 import { houseOf, markOnIce } from './house.js?v=2';
-import { allHtml, boxHtml, sideTabs, nowTxt, dOf, isHoop } from './pre3d.js?v=1';
+import { allHtml, boxHtml, sideTabs, nowTxt, dOf, isHoop } from './pre3d.js?v=2';
 /* v146 · Dec 24, 10:18 PM, Chris: "I still don't see the logos on the floor". The home team's logo lies at center court, center ice and
    midfield (each end zone's own sit in d.ends); a neutral site belongs to neither, so nothing at the middle */
 const bare = d => ({ ...d, a: { ...d.a, logo: '' }, h: { ...d.h, logo: d.neutral ? '' : d.h.logo }, tags: true });

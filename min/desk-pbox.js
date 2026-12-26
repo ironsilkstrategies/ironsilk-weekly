@@ -12,7 +12,7 @@
    to add up to the character's score exactly. An absence older than two weeks is already in everyone's averages, so it moves nothing
    and is only named. The base rides on the public board (game.pb) so the app draws the same boxes. Display only: no pick, %, record or
    card changes. */
-const PBX_VER='3.5.108',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'],PBX_OWN=['pts','reb','ast','fg3','stl','blk'];
+const PBX_VER='3.5.121',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'],PBX_OWN=['pts','reb','ast','fg3','stl','blk'];
 const pbxYmd=d=>{const m=String(d||'').match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);return m?+(m[1]+m[2]+m[3]):null;};
 function pbxShift(d,n){try{const t=new Date(String(d).slice(0,10)+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}catch(e){return d;}}
 /* the last day he played (yymmdd as a number), from his game log */
@@ -72,7 +72,17 @@ function pbxBoardAdd(B){try{if(!B||!Array.isArray(B.games))return B;const memo={
 let PBX_MOD=null;
 /* v3.5.115 · Dec 25: a page script's import() is read from the script's own folder, so './desk/…' asked for min/desk/pbox.js, which isn't
    there: the characters' boxes never drew here and the tab fell back to the old one box. The address is the page's now. */
-async function pbxMod(){if(!PBX_MOD)PBX_MOD=import(new URL('desk/pbox.js?v=2',location.href).href).catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
+async function pbxMod(){if(!PBX_MOD)PBX_MOD=import(new URL('desk/pbox.js?v=3',location.href).href).catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
+/* v3.5.121 · Dec 26, Chris: "any character with sniper status in said games or has a crown for said games to be identified as I scroll thru
+   the predictions from this screen". A call's kind of bet with this character's rank there, the way the public board sends it (r: the 👑 is
+   say 'top'), and its Sniper lane when it has one (sn, desk-sig.js). desk/marks.js draws the marks from these. Reads only. */
+function pbxLane(c,m){const o={};const px=c.price!=null?+c.price:null,ln=c.line!=null?+c.line:null;
+  try{const P=prFor(c.sp,m,c.side,px,ln),i=P?P.list.findIndex(x=>x.v===c.voice):-1;if(i>=0){const x=P.list[i];o.r={k:P.k,lab:P.lab,rk:i+1,of:P.list.length,w:x.w,l:x.n-x.w,u:+(+x.u).toFixed(1),say:P.king&&P.king.v===c.voice?'top':P.goat&&P.goat.v===c.voice?'worst':''};}}catch(e){}
+  try{const L=sigLaneOf(c.voice,{sp:c.sp,m,sd:c.side,price:px,line:ln});if(L&&L.badge==='sniper')o.sn={k:L.k,lab:L.lab,w:L.w,l:L.l,u:L.u,rank:L.rank,of:L.of};}catch(e){}
+  return o;}
+/* every character's bets on one game with those ranks: {voice: [{m, pick, price, hit, r, sn}]} */
+function pbxBets(sp,game,d){const by={},rev=String(game).split('@').reverse().join('@');try{(roGet(VOICES_KEY,[],30e3)||[]).forEach(c=>{if(!c||c.sp!==sp||(c.game!==game&&c.game!==rev)||String(c.date).slice(0,10)!==d)return;const m=mkNorm(c.market);if(m!=='ml'&&m!=='spread'&&m!=='total')return;
+    (by[c.voice]=by[c.voice]||[]).push({m,pick:(()=>{try{return charPickText(c);}catch(e){return c.pick||'';}})(),price:c.price!=null?+c.price:null,hit:c.hit==null?null:c.hit,...pbxLane(c,m)});});}catch(e){}return by;}
 /* each character's final score on this game today (d4.scorecalls), the Sim's projection first */
 function pbxCalls(sp,g,s){const key=g.away.abbr+'@'+g.home.abbr,d=g.__date||(typeof today==='function'?today():'');const out=[];
   try{Object.values(roGet(SCORECALL_KEY,{},30e3)||{}).forEach(x=>{if(!x||x.sp!==sp||x.game!==key||String(x.date).slice(0,10)!==d)return;if(typeof shownV==='function'&&!shownV(x.voice))return;
@@ -84,11 +94,11 @@ function pbxProps(sp,g){const T=new Set([g.away.abbr,g.home.abbr]),by={};try{(ty
     (by[c.voice]=by[c.voice]||[]).push({player:c.player,team:c.team,k:c.k,thr:+c.thr,side:c.side||'over',p:c.cal!=null?+c.cal:+c.p});});}catch(e){}return by;}
 async function pbxPanel(C,g,s){const sp=C.sp;const base=pbxGame(sp,g.away.abbr+'@'+g.home.abbr,g.__date||today());
   if(!base)return'<div class="sub">Not enough player numbers on file for these teams yet. The boxes fill in as box scores and game logs arrive.</div>';
-  const M=await pbxMod();const chars=pbxCalls(sp,g,s);
+  const M=await pbxMod();const bets=pbxBets(sp,g.away.abbr+'@'+g.home.abbr,g.__date||today()),chars=pbxCalls(sp,g,s).map(c=>({...c,calls:bets[c.v]||[]}));
   return M.pbxHtml({sp,id:'m'+String(g.id||'').replace(/\W/g,''),a:{ab:g.away.abbr,nick:g.away.name||g.away.abbr},h:{ab:g.home.abbr,nick:g.home.name||g.home.abbr},base,chars,props:pbxProps(sp,g),cast:v=>typeof charName==='function'?charName(v):v});}
 if(typeof window!=='undefined'&&!window.__PBX_WIRED__){window.__PBX_WIRED__=1;
   /* v3.5.112 · Dec 24 audit: the projected score by quarter and half rides on top of the character boxes again (it left with 3.5.102) */
   if(typeof BB_PANELS!=='undefined'&&BB_PANELS&&BB_PANELS.box){const OLD=BB_PANELS.box;BB_PANELS.box=async(C,g,s)=>{let top='';try{top=typeof bbPeriodBox==='function'?bbPeriodBox(C,g,s,true):'';}catch(e){}
     try{return top+await pbxPanel(C,g,s);}catch(e){console.warn('character boxes',e);return OLD(C,g,s);}};}
   if(typeof pubBoard0==='function'){const PB0=pubBoard0;pubBoard0=function(V,d){return pbxBoardAdd(PB0(V,d));};}}
-if(typeof module!=='undefined'&&module.exports)module.exports={pbxNm,pbxHist,pbxTeam,pbxGame,pbxBoardAdd,pbxLast,pbxYmd,pbxShift,PBX_SP};
+if(typeof module!=='undefined'&&module.exports)module.exports={pbxLane,pbxBets,pbxNm,pbxHist,pbxTeam,pbxGame,pbxBoardAdd,pbxLast,pbxYmd,pbxShift,PBX_SP};

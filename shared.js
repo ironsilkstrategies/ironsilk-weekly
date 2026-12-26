@@ -3695,7 +3695,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261225g',DESK_VER='3.5.119';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261226b',DESK_VER='3.5.121';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -22574,7 +22574,7 @@ function gc3Picks(sp,game,d){const out=[],seen={};const k=x=>{try{return mgKey(s
 function gc3Others(sp,d){const out=[];try{Object.entries(MG_LIVE[sp]||{}).forEach(([g,evs])=>(evs||[]).forEach(e=>{if(e&&e.date===d&&e.espnId)out.push({id:String(e.espnId),g,state:e.state,detail:e.detail||'',a:e.a,h:e.h,t:Date.parse(e.start||'')||0});}));}catch(e){}return out;}
 async function gc3Mount(){const pr=typeof g3mPred==='function',host=document.getElementById('gc3Host');if(!host||!(GC.id||pr)||!(GC3_SP[GC.sp]||pr))return;const me=GC.id,sp=GC.sp,game=GC.game,d=GC.d,here=()=>GC.sp===sp&&GC.game===game&&GC.d===d&&document.getElementById('gc3Host');gc3Css();
   /* a page script's import() is read from the script's own folder (min/), so the address is the page's */
-  try{GC3M=GC3M||await import(new URL('desk/gamecast.js?v=8',location.href).href);}catch(e){GC3M=null;const b=document.getElementById('gcBody');if(!me&&b&&here())b.innerHTML=`<div class="empty">No ESPN game found for ${txtEsc(game)} on ${txtEsc(d)} yet.</div>`;return;}
+  try{GC3M=GC3M||await import(new URL('desk/gamecast.js?v=9',location.href).href);}catch(e){GC3M=null;const b=document.getElementById('gcBody');if(!me&&b&&here())b.innerHTML=`<div class="empty">No ESPN game found for ${txtEsc(game)} on ${txtEsc(d)} yet.</div>`;return;}
   const h2=here();if(!h2||GC.id!==me)return;
   /* v3.5.115 · Dec 25, Chris: "Add the 3D button": the same sheet opens before a game starts, on the characters' predictions (desk-3d.js), and finds ESPN's id itself */
   try{GC3M.mount(h2,{sp,id:me||'',embed:true,back:closeGamecast,pred:pr?()=>g3mPred(sp,game,d):null,idOf:async()=>{if(!pr)return'';const id=GC.id||await g3mId(sp,game,d);if(id&&!GC.id&&here()){GC.id=id;gc3Run();}return id;},picks:()=>gc3Picks(GC.sp,GC.game,GC.d),others:()=>gc3Others(GC.sp,GC.d),
