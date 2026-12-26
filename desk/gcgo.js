@@ -10,7 +10,7 @@
    card gets one button (g3Btn): before the start it opens the room on the characters' predictions (pre3d.js: the 3D box scores for
    basketball, everyone's final on the home field or ice for the rest), once it's on it opens the 3D gamecast. The room finds the game by
    its teams and day until ESPN's id is in, and says plainly when a view is for members or the calls aren't in yet. */
-import { CARD, entitled } from './member.js?v=6';
+import { CARD, entitled } from './member.js?v=9';
 import { snipersOf, withLanes } from './marks.js?v=1';
 const GC_SP = { nfl: 1, ncaaf: 1, nba: 1, ncaab: 1, nhl: 1, mlb: 1 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

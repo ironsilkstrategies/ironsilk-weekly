@@ -19,7 +19,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- v2.81.6 · the game-night look (theme.css). Settings → Look → Classic turns it off: this script disables the sheet before the first paint. -->
-<link rel="stylesheet" id="d4theme" href="theme.css?v=20261226b">
+<script src="desk/edge.js?v=3"></script>
+<link rel="stylesheet" id="d4theme" href="theme.css?v=20261226f">
 <script>(function(){var c=false;try{c=window.localStorage.getItem('d4.classic')==='1';}catch(e){}var r=document.documentElement;if(c){r.classList.add('classic');var l=document.getElementById('d4theme');if(l)l.disabled=true;}else r.classList.add('th');var mt=document.querySelector('meta[name=theme-color]');if(mt&&!c)mt.setAttribute('content','#000000');})();</script>
 <style>
 :root{
@@ -50,7 +51,7 @@ background-attachment:fixed}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 
 header{position:sticky;top:0;z-index:40;background:rgba(8,11,16,.72);
-border-bottom:1px solid var(--hair);padding:calc(env(safe-area-inset-top) + 10px) 14px 0;
+border-bottom:1px solid var(--hair);padding:calc(var(--edge-top,env(safe-area-inset-top)) + 10px) 14px 0;
 backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);
 box-shadow:0 1px 0 rgba(255,255,255,.03),0 8px 24px rgba(0,0,0,.4)}
 .brand{display:flex;align-items:baseline;justify-content:space-between}
@@ -351,8 +352,8 @@ border-radius:7px;padding:10px 12px;cursor:pointer;border:1px solid var(--rule)}
 .slip-sheet.on{transform:translateY(0)}
 .slip-sheet-handle{width:40px;height:4px;background:var(--rule);border-radius:3px;
   margin:9px auto 4px;flex:0 0 auto}
-.slip-sheet-head{padding:6px 16px 10px;flex:0 0 auto;display:flex;justify-content:space-between;
-  align-items:baseline;border-bottom:1px solid var(--rule)}
+.slip-sheet-head{padding:0 16px 8px;flex:0 0 auto;display:flex;justify-content:space-between;gap:12px;
+  align-items:center;border-bottom:1px solid var(--rule)}
 .slip-sheet-body{overflow-y:auto;padding:8px 14px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
 .slip-leg{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--rule)}
 .slip-leg:last-child{border-bottom:none}
@@ -435,7 +436,7 @@ background:var(--gold);color:#0B0F14;border:1px solid var(--gold);border-radius:
 .note{font-size:11px;color:var(--mute);line-height:1.55;border-left:2px solid var(--rule);padding-left:9px;margin:14px 3px 0}
 .note b{color:var(--gold);font-weight:600}
 .empty{text-align:center;padding:38px 18px;color:var(--mute);font-size:12.5px;line-height:1.6}
-.setup{position:fixed;inset:0;z-index:80;background:var(--ink);padding:calc(env(safe-area-inset-top) + 26px) 18px 18px;overflow-y:auto}
+.setup{position:fixed;inset:0;z-index:80;background:var(--ink);padding:max(176px,calc(var(--edge-top,env(safe-area-inset-top)) + 132px)) 18px calc(18px + var(--edge-bot,0px));overflow-y:auto}/* the sport switcher sits over this screen, so its words start under it */
 .setup.hide{display:none}
 .setup h2{font-family:"Archivo";font-weight:900;font-size:22px;text-transform:uppercase;margin:0 0 5px}
 .setup p,.steps{font-size:12.5px;color:var(--mute);line-height:1.65}
@@ -510,7 +511,7 @@ background:var(--panel);border:1px solid var(--rule);color:var(--mute);cursor:po
   <div class="brand"><img class="brand-badge" src="brand/badge-112.png" alt="" width="34" height="34"><h1>The<span>Desk</span></h1>
     <div style="display:flex;align-items:baseline;gap:8px">
       <div class="dateline" id="dateline">—</div>
-      <div style="font-family:'IBM Plex Mono';font-size:9px;color:var(--gold);letter-spacing:.06em;margin-top:2px;text-align:right" id="buildTag">BUILD v3.5.121</div>
+      <div style="font-family:'IBM Plex Mono';font-size:9px;color:var(--gold);letter-spacing:.06em;margin-top:2px;text-align:right" id="buildTag">BUILD v3.5.125</div>
     </div>
   </div>
   <div class="meterwrap">
@@ -802,7 +803,8 @@ font-family:'IBM Plex Mono';font-size:11px;line-height:1.5"></div>
   <div class="slip-sheet-handle"></div>
   <div class="slip-sheet-head">
     <div style="font-family:'Archivo';font-weight:900;font-size:15px">Review ticket</div>
-    <div class="m" id="slipSheetSummary">—</div>
+    <div class="m" id="slipSheetSummary" style="margin-left:auto">—</div>
+    <button type="button" class="edge-x" aria-label="Close" onclick="closeSlipSheet()">✕</button>
   </div>
   <div class="slip-sheet-body" id="slipSheetBody"></div>
   <div class="slip-sheet-foot">
@@ -848,57 +850,57 @@ window.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <template id="d4s">
-<script src="min/shared.js?v=20261226b"></script>
-<script src="min/desk-core.js?v=20261226b"></script>
-<script src="min/desk-book.js?v=20261226b"></script>
-<script src="min/desk-mind.js?v=20261226b"></script>
-<script src="min/desk-voice.js?v=20261226b"></script>
-<script src="min/desk-heir.js?v=20261226b"></script>
-<script src="min/desk-world.js?v=20261226b"></script>
-<script src="min/desk-gen.js?v=20261226b"></script>
-<script src="min/desk-womb.js?v=20261226b"></script>
-<script src="min/desk-sig.js?v=20261226b"></script>
-<script src="min/desk-draft.js?v=20261226b"></script>
-<script src="min/desk-retreat.js?v=20261226b"></script>
-<script src="min/desk-film.js?v=20261226b"></script>
-<script src="min/desk-mem.js?v=20261226b"></script>
-<script src="min/desk-lab.js?v=20261226b"></script>
-<script src="min/desk-phrase.js?v=20261226b"></script>
-<script src="min/desk-gate.js?v=20261226b"></script>
-<script src="min/desk-feeds.js?v=20261226b"></script>
-<script src="min/desk-mcal.js?v=20261226b"></script>
-<script src="min/desk-sgp.js?v=20261226b"></script>
-<script src="min/desk-bank.js?v=20261226b"></script>
-<script src="min/desk-dog.js?v=20261226b"></script>
-<script src="min/desk-hist.js?v=20261226b"></script>
-<script src="min/desk-fcst.js?v=20261226b"></script>
-<script src="min/desk-coach.js?v=20261226b"></script>
-<script src="min/desk-oracle.js?v=20261226b"></script>
-<script src="min/desk-brain.js?v=20261226b"></script>
-<script src="min/desk-score.js?v=20261226b"></script>
-<script src="min/desk-share.js?v=20261226b"></script>
-<script src="min/desk-eval.js?v=20261226b"></script>
-<script src="min/desk-cmd.js?v=20261226b"></script>
-<script src="min/desk-revive.js?v=20261226b"></script>
-<script src="min/desk-team.js?v=20261226b"></script>
-<script src="min/desk-guard.js?v=20261226b"></script>
-<script src="min/desk-deck.js?v=20261226b"></script>
-<script src="min/desk-forge.js?v=20261226b"></script>
-<script src="min/desk-sweat.js?v=20261226b"></script>
-<script src="min/desk-snap.js?v=20261226b"></script>
-<script src="min/desk-dock.js?v=20261226b"></script>
-<script src="min/desk-obs.js?v=20261226b"></script>
-<script src="min/desk-cap.js?v=20261226b"></script>
-<script src="min/desk-snp.js?v=20261226b"></script>
-<script src="min/desk-clv.js?v=20261226b"></script>
-<script src="min/desk-mkc.js?v=20261226b"></script>
-<script src="min/desk-ptier.js?v=20261226b"></script>
-<script src="min/desk-ctx.js?v=20261226b"></script>
-<script src="min/desk-shpub.js?v=20261226b"></script><script src="min/desk-pbox.js?v=20261226b"></script>
-<script src="min/desk-hrd.js?v=20261226b"></script>
-<script src="min/desk-earn.js?v=20261226b"></script>
-<script src="min/desk-socials.js?v=20261226b"></script>
-<script src="min/desk-3d.js?v=20261226b"></script>
+<script src="min/shared.js?v=20261226f"></script>
+<script src="min/desk-core.js?v=20261226f"></script>
+<script src="min/desk-book.js?v=20261226f"></script>
+<script src="min/desk-mind.js?v=20261226f"></script>
+<script src="min/desk-voice.js?v=20261226f"></script>
+<script src="min/desk-heir.js?v=20261226f"></script>
+<script src="min/desk-world.js?v=20261226f"></script>
+<script src="min/desk-gen.js?v=20261226f"></script>
+<script src="min/desk-womb.js?v=20261226f"></script>
+<script src="min/desk-sig.js?v=20261226f"></script>
+<script src="min/desk-draft.js?v=20261226f"></script>
+<script src="min/desk-retreat.js?v=20261226f"></script>
+<script src="min/desk-film.js?v=20261226f"></script>
+<script src="min/desk-mem.js?v=20261226f"></script>
+<script src="min/desk-lab.js?v=20261226f"></script>
+<script src="min/desk-phrase.js?v=20261226f"></script>
+<script src="min/desk-gate.js?v=20261226f"></script>
+<script src="min/desk-feeds.js?v=20261226f"></script>
+<script src="min/desk-mcal.js?v=20261226f"></script>
+<script src="min/desk-sgp.js?v=20261226f"></script>
+<script src="min/desk-bank.js?v=20261226f"></script>
+<script src="min/desk-dog.js?v=20261226f"></script>
+<script src="min/desk-hist.js?v=20261226f"></script>
+<script src="min/desk-fcst.js?v=20261226f"></script>
+<script src="min/desk-coach.js?v=20261226f"></script>
+<script src="min/desk-oracle.js?v=20261226f"></script>
+<script src="min/desk-brain.js?v=20261226f"></script>
+<script src="min/desk-score.js?v=20261226f"></script>
+<script src="min/desk-share.js?v=20261226f"></script>
+<script src="min/desk-eval.js?v=20261226f"></script>
+<script src="min/desk-cmd.js?v=20261226f"></script>
+<script src="min/desk-revive.js?v=20261226f"></script>
+<script src="min/desk-team.js?v=20261226f"></script>
+<script src="min/desk-guard.js?v=20261226f"></script>
+<script src="min/desk-deck.js?v=20261226f"></script>
+<script src="min/desk-forge.js?v=20261226f"></script>
+<script src="min/desk-sweat.js?v=20261226f"></script>
+<script src="min/desk-snap.js?v=20261226f"></script>
+<script src="min/desk-dock.js?v=20261226f"></script>
+<script src="min/desk-obs.js?v=20261226f"></script>
+<script src="min/desk-cap.js?v=20261226f"></script>
+<script src="min/desk-snp.js?v=20261226f"></script>
+<script src="min/desk-clv.js?v=20261226f"></script>
+<script src="min/desk-mkc.js?v=20261226f"></script>
+<script src="min/desk-ptier.js?v=20261226f"></script>
+<script src="min/desk-ctx.js?v=20261226f"></script>
+<script src="min/desk-shpub.js?v=20261226f"></script><script src="min/desk-pbox.js?v=20261226f"></script>
+<script src="min/desk-hrd.js?v=20261226f"></script>
+<script src="min/desk-earn.js?v=20261226f"></script>
+<script src="min/desk-socials.js?v=20261226f"></script>
+<script src="min/desk-3d.js?v=20261226f"></script>
 <script>
 (function(){
   ACTIVE_SPORT='mlb';
@@ -912,7 +914,7 @@ window.addEventListener('DOMContentLoaded',function(){
 })();
 </script>
 </template>
-<script src="min/store.js?v=20261226b"></script>
+<script src="min/store.js?v=20261226f"></script>
 <script>D4_BOOT();</script>
 </body>
 </html>

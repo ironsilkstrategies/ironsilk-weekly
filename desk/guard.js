@@ -41,7 +41,7 @@
     var a = x ? 'This phone closed and reopened the app ' + L.length + (L.length === 1 ? ' time' : ' times') + ' this week (last at ' + clk(x.ts) + ' on ' + esc(x.tab || 'today') + ', after ' + x.up + ' s).' : '';
     return '<p class="small-note restarts">' + a + (G.lite ? ' Light mode is on' + (G.until ? ' until ' + clk(G.until) : '') + ': effects are off so the app uses less memory.' : '') + '</p>'; };
   function note() { var go = function () { if (!document.body || document.getElementById('tdp-lite')) return; var d = document.createElement('div'); d.id = 'tdp-lite'; d.setAttribute('role', 'status');
-      d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#2b2106;color:#fde68a;border:1px solid #f2d067;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif';
+      d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + var(--edge-top,env(safe-area-inset-top)));z-index:9999;background:#2b2106;color:#fde68a;border:1px solid #f2d067;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui,sans-serif';
       d.textContent = 'The app kept restarting on this phone, so light mode is on for 30 minutes: effects are off to save memory. Picks, scores and your account work as usual.';
       d.addEventListener('click', function () { d.remove(); }); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 12000); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }

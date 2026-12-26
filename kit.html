@@ -10,11 +10,12 @@
 <title>Social Kit · TheDesk</title>
 <!-- The Social Kit (Dec 1): one tap makes the day's story, feed post and Telegram square from the public card, in the
      Status Report's look. Sealed picks stay sealed. It makes pictures and words only; it posts nothing. -->
+<script src="desk/edge.js?v=3"></script>
 <style>
   :root{--bg:#0A0D12;--card:#10151D;--rule:#243042;--ink:#F2F4F8;--soft:#C9D2DE;--mute:#8D9AAE;--gold:#F2C94C;--green:#3DDC84}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+  body{padding:max(16px,var(--edge-pad,env(safe-area-inset-top))) 16px max(24px,env(safe-area-inset-bottom));
     background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px}
   .bar{height:6px;margin:-16px -16px 16px;background:linear-gradient(90deg,#C9A227,#F2C94C 55%,#FFE8A3 80%,#F2C94C)}
   header{display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto 14px}
@@ -67,7 +68,7 @@
 <div id="kitToast"></div>
 <script>
 /* Dec 25 · 🎬 Videos: the machine's share screen (desk-socials.js), opened right here; if it can't load, the link goes to a sport page that opens it */
-document.getElementById('kitVids').onclick=function(){window.SOC_HOST='kit';if(window.socOpen){socOpen();return false;}var a=this,s=document.createElement('script');s.src='min/desk-socials.js?v=d13d7cea';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.href;};document.head.appendChild(s);return false;};
+document.getElementById('kitVids').onclick=function(){window.SOC_HOST='kit';if(window.socOpen){socOpen();return false;}var a=this,s=document.createElement('script');s.src='min/desk-socials.js?v=e43e6ee1';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.href;};document.head.appendChild(s);return false;};
 </script>
 <script type="module">import { open } from './desk/kit.js?v=2'; open();</script>
 </body>

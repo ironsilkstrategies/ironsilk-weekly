@@ -1,4 +1,4 @@
-/* TheDesk · Sniper and crown marks on the predicted screens (public app v156, machine 3.5.121) — shared by both apps.
+/* TheDesk · Sniper and crown marks on the predicted screens (public app v160, machine 3.5.125) — shared by both apps.
    Dec 26, 1:37 PM, Chris, on a game's box scores: "any character with sniper status in said games or has a crown for said games to be
    identified as I scroll thru the predictions from this screen".
    Two marks, each read from a lane THIS game has a call in, never from a character's name alone:

@@ -1,4 +1,4 @@
-/* app v156 / machine v3.5.121 · Dec 26, Chris, on a game's box scores: "any character with sniper status in said games or has a crown for said
+/* app v160 / machine v3.5.125 · Dec 26, Chris, on a game's box scores: "any character with sniper status in said games or has a crown for said
    games to be identified as I scroll thru the predictions from this screen". desk/marks.js: a crown (#1 in that kind of bet) and a scope
    (Sniper in it) on the character strip, on the chip on the 3D floor and spelled out beside the score, only for a lane this game has a call
    in. The marks themselves in Node, the machine's side against the public board's, then the real app in a phone-size browser. */

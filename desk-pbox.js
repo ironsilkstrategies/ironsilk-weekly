@@ -12,7 +12,7 @@
    to add up to the character's score exactly. An absence older than two weeks is already in everyone's averages, so it moves nothing
    and is only named. The base rides on the public board (game.pb) so the app draws the same boxes. Display only: no pick, %, record or
    card changes. */
-const PBX_VER='3.5.121',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'],PBX_OWN=['pts','reb','ast','fg3','stl','blk'];
+const PBX_VER='3.5.125',PBX_SP={nba:{tot:240,cap:40},ncaab:{tot:200,cap:38}},PBX_FRESH=14,PBX_GONE=21,PBX_KEYS=['pts','reb','ast','fg3','stl','blk','to'],PBX_OWN=['pts','reb','ast','fg3','stl','blk'];
 const pbxYmd=d=>{const m=String(d||'').match(/^\d{2}(\d{2})-(\d{2})-(\d{2})/);return m?+(m[1]+m[2]+m[3]):null;};
 function pbxShift(d,n){try{const t=new Date(String(d).slice(0,10)+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}catch(e){return d;}}
 /* the last day he played (yymmdd as a number), from his game log */
@@ -73,7 +73,7 @@ let PBX_MOD=null;
 /* v3.5.115 · Dec 25: a page script's import() is read from the script's own folder, so './desk/…' asked for min/desk/pbox.js, which isn't
    there: the characters' boxes never drew here and the tab fell back to the old one box. The address is the page's now. */
 async function pbxMod(){if(!PBX_MOD)PBX_MOD=import(new URL('desk/pbox.js?v=3',location.href).href).catch(e=>{PBX_MOD=null;throw e;});return PBX_MOD;}
-/* v3.5.121 · Dec 26, Chris: "any character with sniper status in said games or has a crown for said games to be identified as I scroll thru
+/* v3.5.125 · Dec 26, Chris: "any character with sniper status in said games or has a crown for said games to be identified as I scroll thru
    the predictions from this screen". A call's kind of bet with this character's rank there, the way the public board sends it (r: the 👑 is
    say 'top'), and its Sniper lane when it has one (sn, desk-sig.js). desk/marks.js draws the marks from these. Reads only. */
 function pbxLane(c,m){const o={};const px=c.price!=null?+c.price:null,ln=c.line!=null?+c.line:null;

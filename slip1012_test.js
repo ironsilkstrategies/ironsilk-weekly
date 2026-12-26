@@ -6,7 +6,7 @@ const w=new JSDOM(html,{runScripts:'dangerously',url:'https://ironsilkweekly.com
   w.fetch=()=>Promise.resolve({ok:false,status:404,json:()=>Promise.resolve({}),text:()=>Promise.resolve('{}')});w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;w.prompt=()=>'';w.localStorage.setItem('d4.setupDone','1');}}).window;
 setTimeout(()=>{try{
   const css=w.eval('SKIN_CSS');
-  T('the slip docks above the bottom nav and the review sheet covers it',/body\.bnav \.slip\{bottom:var\(--bnh/.test(css)&&/\.slip-sheet\{z-index:86/.test(css)&&/\.slip\.expanded\{display:none/.test(css));
+  T('the slip docks above the bottom nav and the review sheet covers it',/body\.bnav \.slip\{bottom:var\(--bnh/.test(css)&&+(css.match(/\.slip-sheet\{z-index:(\d+)/)||[])[1]>=86&&/\.slip\.expanded\{display:none/.test(css));
   w.eval(`set(LS.slip,[{id:'x|JAX spread',pick:'JAX spread',game:'PHI@JAX',sport:'nfl',date:dayShift(today(),-1)},{id:'y|LAR ML',pick:'LAR ML',game:'BUF@LAR',sport:'nfl',date:today()}]);loadSlip();`);
   T('yesterday\'s legs fall off the slip on load',w.eval('SLIP.length')===1&&w.eval('SLIP[0].pick')==='LAR ML');
   const g={id:'g1',away:{abbr:'BUF'},home:{abbr:'LAR'},date:w.eval('today()')+'T23:15Z'};

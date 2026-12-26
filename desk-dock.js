@@ -160,10 +160,15 @@ body.bnav.mdock-on .slip{bottom:calc(86px + env(safe-area-inset-bottom))!importa
 body.bnav.mdock-on #dToastBox,body.bnav.mdock-on #deskToast{bottom:calc(98px + env(safe-area-inset-bottom))!important}
 body.bnav.mdock-on #fbpFab{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 body.bnav.mdock-on #deckLayer .dk,body.bnav.mdock-on #sweatLayer .sw{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+/* v3.5.122 · every sheet that rises from the bottom ends above the dock: Review ticket's Clear all / Lock in, a slate update's Post it / Cancel,
+   the Share sheets' Close, the radio's last Save and its player bar all sat under it */
+body.bnav.mdock-on{--edge-bot:calc(104px + env(safe-area-inset-bottom,0px))}
+body.bnav.mdock-on .slip-sheet{padding-bottom:0}body.bnav.mdock-on .slip-sheet-foot,body.bnav.mdock-on .setup{padding-bottom:var(--edge-bot)}
+body.bnav.mdock-on #radioBar,body.bnav.mdock-on #legPop{bottom:var(--edge-bot)!important}
 /* Rooms: a dark glass sheet that rises over the page; the dock stays put under the thumb */
 #mdScrim{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:mdFade .25s ease-out}
 @keyframes mdFade{from{opacity:0}}
-#mdSheet{position:fixed;z-index:9650;left:0;right:0;bottom:0;max-height:min(84vh,760px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+#mdSheet{position:fixed;z-index:9650;left:0;right:0;bottom:0;max-height:min(84vh,760px,calc(100dvh - var(--edge-top,0px) - 8px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   padding:0 16px calc(104px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;color:#efe9da;
   background:#0d0c09;background:linear-gradient(180deg,rgba(34,29,15,.97),rgba(8,8,9,.985) 40%);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
   border-top:1px solid rgba(255,214,120,.22);box-shadow:0 -24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,236,190,.16);
@@ -176,7 +181,7 @@ body.bnav.mdock-on #deckLayer .dk,body.bnav.mdock-on #sweatLayer .sw{padding-bot
 #mdSheet .md-h h2{flex:1;margin:0;font:italic 900 28px/1 "Barlow Condensed","Barlow Semi Condensed",Archivo,sans-serif;letter-spacing:.02em;text-transform:uppercase;
   background:linear-gradient(180deg,#FFF2BD,#FFC72C 55%,#C98A12);-webkit-background-clip:text;background-clip:text;color:transparent}
 #mdSheet .md-h small{display:block;margin-top:4px;font:500 12.5px/1.2 Barlow,sans-serif;color:var(--md-mute);-webkit-text-fill-color:var(--md-mute)}
-#mdSheet .md-x{-webkit-appearance:none;appearance:none;flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:#efe9da;font-size:16px;cursor:pointer}
+#mdSheet .md-x{-webkit-appearance:none;appearance:none;flex:none;width:44px;height:44px;border-radius:50%;border:0;box-shadow:none;background:rgba(255,255,255,.09);color:#efe9da;font-size:16px;cursor:pointer}
 #mdSheet .md-jump{display:flex;align-items:center;gap:10px;margin:8px 0 6px;padding:0 14px;min-height:48px;border-radius:16px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1.5px rgba(255,199,44,.32)}
 #mdSheet .md-jump:focus-within{box-shadow:inset 0 0 0 2px var(--md-gold)}
 #mdSheet .md-jump svg{flex:none;width:20px;height:20px;color:var(--md-gold)}
@@ -246,7 +251,7 @@ function dockSheetHtml(){const R=dockRooms();const pins=dockPins(R);const act=do
   const run=hits.filter(r=>r.group==='run'),desk=hits.filter(r=>r.group!=='run');const sports=dockSports(),here=dockHereSport();
   const q=DOCK.q.trim();
   return`<div class="md-h"><div style="flex:1;min-width:0"><h2 id="mdTitle">${DOCK.edit?'Edit dock':'Rooms'}</h2><small>${DOCK.edit?'Tap a room to put it on or take it off. Four fit; Share and Rooms always stay.':'Every room on the machine, one tap away'}</small></div>
-      <button type="button" class="md-x" data-act="close" aria-label="Close">✕</button></div>
+      <button type="button" class="edge-x md-x" data-act="close" aria-label="Close">✕</button></div>
     <label class="md-jump">${DOCK_SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>')}<input id="mdQ" type="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="Jump to a room…" value="${dockEsc(DOCK.q)}" aria-label="Jump to a room"></label>
     ${DOCK.edit?`<p class="md-note">On the dock now: <b>${pins.map(id=>dockEsc((R.find(r=>r.id===id)||{}).lab||id)).join(' · ')}</b></p>`:''}
     ${!q&&!DOCK.edit&&sports.length>1?`<div class="md-k">Sport</div><div class="md-sports">${sports.map(s=>`<button type="button" class="md-sp${s.sp===here?' on':''}" data-sp="${dockEsc(s.sp)}">${dockEsc(s.lab)}</button>`).join('')}</div>`:''}
