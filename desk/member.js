@@ -13,7 +13,7 @@ export const entitled = me => !!(me && (me.owner || me.member || (me.access && (
    waits on anything quietly: when today's card isn't on the server (or the server can't be reached), CARD.why says so, the Today tab
    shows the owner why (ownerNote) instead of the free page's paywall, and it looks again every minute until the card is there. */
 export async function cardLoad(D) { const P = D.pass, own = !!(D.me && D.me.owner), drop = () => { if (CARD.c) { CARD.c = null; D.refeed(); } };
-  if (own) import('./ownshare.js?v=3').then(m => m.mount(), () => { });   /* v152 · the owner's Share button (the machine's video share screen); nobody else downloads it */
+  if (own) import('./ownshare.js?v=4').then(m => m.mount(), () => { });   /* v152 · the owner's Share button (the machine's video share screen); nobody else downloads it */
   if (!P || !entitled(D.me)) { CARD.on = false; CARD.why = ''; clearTimeout(CARD.t); CARD.t = 0; drop(); return; }
   if (CARD.busy) return; CARD.busy = true; CARD.on = true; const w0 = CARD.why;
   try { const j = await D.api('/acct/card', { token: P.token }); CARD.at = Date.now(); const c = j && j.card; CARD.why = c ? '' : 'none'; CARD.last = (j && j.last) || (c && c.d) || '';

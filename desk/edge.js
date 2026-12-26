@@ -11,6 +11,9 @@
    A second way out of every sheet and room: pull it down from its top (or Esc on a keyboard). Neither closes one that holds something
    you've typed. Nothing here can switch the phone's blur off: iOS lets a page do that only when its icon was added with another status-bar
    style than ours, and our icons keep the style they were added with. Apple shrank the blur in iOS 27.3 (Dec 14, 2026).
+   · the plain strip  (3:24 PM the same day) since the blur stays, nothing is left in it to smear: whatever scrolls up there goes behind a strip in the
+   page's own colour. The public app's Slate and Today have .statusband, every full-screen room .edge-bar::before,
+   the other pages #edgeCap (the machine's header starts below it). It fades in with the first 28 px of scrolling, so nothing changes until you scroll.
    A phone can hold a page that's older than the scripts it loads (3:10 PM the same day: his page came from before this file, the share screen from
    after it, and the ✕ landed small in the corner). So shared.js and desk-socials.js bring this file in themselves when the page didn't.
    edge1226_test.mjs fails when a menu is added that doesn't follow this. */
@@ -30,7 +33,14 @@
     'border-radius:50%;border:1px solid rgba(255,255,255,.26);background:#171c23;color:#fff;font:700 17px/1 system-ui,sans-serif;letter-spacing:0;text-transform:none;' +
     'box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     'button.edge-x.wide{width:auto;padding:0 16px;border-radius:22px;font-size:14px}' +
-    'button.edge-x:focus-visible{outline:2px solid #F2D067;outline-offset:2px}';
+    'button.edge-x:focus-visible{outline:2px solid #F2D067;outline-offset:2px}' +
+    '@media (orientation:portrait){html.ios-app .statusband{height:var(--edge-top)}html.ios-app .statusband::after{background-position:0 calc(-1 * var(--edge-top))}}' +
+    '@keyframes edgeCap{from{opacity:0}to{opacity:1}}' +
+    '@supports (animation-timeline:scroll()){@media (orientation:portrait){html.ios-app .edge-bar:not(.s)::before,html.ios-app #edgeCap{content:"";display:block;pointer-events:none;height:calc(var(--edge-top) + 22px);' +
+    'background:linear-gradient(var(--edge-cap,#0a0e13) calc(100% - 22px),transparent);opacity:0;animation:edgeCap linear both;animation-timeline:scroll(nearest);animation-range:0 28px}' +
+    'html.ios-app .edge-bar:not(.s)::before{position:absolute;z-index:-1;left:50%;margin-left:-50vw;width:100vw;top:calc(-1 * var(--edge-pad))}' +
+    '#obsLayer{--edge-cap:#060a12}#deckLayer,#sweatLayer{--edge-cap:#0b0f14}' +
+    'html.ios-app #edgeCap{position:fixed;left:0;right:0;top:0;z-index:35;animation-timeline:scroll(root)}html.ios-app #edgeCap.hd{z-index:1000;height:var(--edge-top);background:var(--edge-cap)}}}';
   (document.head || root).appendChild(st);
 
   /* every close button in both apps wears one of these */
@@ -62,6 +72,13 @@
   var K = null;
   document.addEventListener('keydown', function (e) { K = e.key === 'Escape' ? top() : null; }, true);
   window.addEventListener('keydown', function (e) { var L = K; K = null; if (e.key !== 'Escape' || !L || e.defaultPrevented || !L.el.isConnected || !L.x.matches('.edge-x')) return; close(L); });
+
+  /* every page but the public app's (it has its band) gets a strip in the page's own colour. On the machine's it lies over the header's empty top, so the
+     sport tabs go behind it too */
+  function cap() { if (!app || document.getElementById('edgeCap') || document.querySelector('.statusband')) return; var h = document.querySelector('body>header');
+    var c = ''; [document.body, root].forEach(function (e) { var k = getComputedStyle(e).backgroundColor; if (!c && k && !/, 0\)$|^transparent$/.test(k)) c = k; });
+    var d = document.createElement('div'); d.id = 'edgeCap'; if (h && getComputedStyle(h).position === 'sticky') d.className = 'hd'; d.setAttribute('aria-hidden', 'true'); d.style.setProperty('--edge-cap', c || '#000'); document.body.appendChild(d); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cap); else cap();
 
   window.TDEdge = { app: app, dirty: dirty, close: function () { return close(top()); } };
 })();

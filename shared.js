@@ -1,5 +1,5 @@
 /* v3.5.123 · desk/edge.js holds every menu's ✕ clear of the top of the phone. A saved copy of the page from before it doesn't load it, so this does */
-(function(){try{if(typeof document==='undefined'||typeof window==='undefined'||window.TDEdge||!document.head||document.querySelector('script[src*="edge.js"]'))return;const s=document.createElement('script');s.src='desk/edge.js?v=2';document.head.appendChild(s);}catch(e){}})();
+(function(){try{if(typeof document==='undefined'||typeof window==='undefined'||window.TDEdge||!document.head||document.querySelector('script[src*="edge.js"]'))return;const s=document.createElement('script');s.src='desk/edge.js?v=3';document.head.appendChild(s);}catch(e){}})();
 /* ══ v2.78 · CRASH-LOOP GUARD ══════════════════════════════════════════════════════════════════════
    If the page reloads twice inside a minute without ever settling (iOS killing the tab for memory, then reopening
    it), the next load runs in SAFE MODE: the heavy optional extras (score/half call logging, generations, the team
@@ -3697,7 +3697,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261226d',DESK_VER='3.5.123';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261226e',DESK_VER='3.5.124';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -20721,7 +20721,7 @@ function storageTidy(force){if(storeDegraded())return 0;
 /* v2.86.7 · a page that came up without the big store says so at the top: what you see is missing your history, nothing is lost,
    and nothing will be saved over it — force-quit and reopen */
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{try{if(!storeDegraded()||document.getElementById('storeWarn'))return;const b=document.createElement('div');b.id='storeWarn';
-  b.style.cssText='position:sticky;top:0;z-index:90;background:#3a2a05;color:#f5c542;border-bottom:1px solid #f5c542;padding:9px 14px;font:600 13px system-ui;line-height:1.4';
+  b.style.cssText='position:sticky;top:0;z-index:1001;background:#3a2a05;color:#f5c542;border-bottom:1px solid #f5c542;padding:calc(var(--edge-top,env(safe-area-inset-top,0px)) + 9px) 14px 9px;font:600 13px system-ui;line-height:1.4';   /* its words and Reload start below the phone's strip */
   b.innerHTML=`⚠️ Your saved history didn't load this time${storeWhyText()?' ('+txtEsc(storeWhyText())+')':''}. Nothing is lost and nothing will be saved over it — force-quit TheDesk (swipe it away) and reopen it. <button onclick="location.reload()" style="margin-left:6px">↻ Reload</button>`;
   document.body.insertBefore(b,document.body.firstChild);}catch(e){}});
 /* v2.86.7 · RESTORE — the Nov 5, 5:01 PM copy of your history (character calls, prop calls, archives, ledgers: 44 records) sits on
