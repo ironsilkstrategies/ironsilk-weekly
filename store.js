@@ -141,7 +141,7 @@
     /* v2.86.7 · waits up to 30 s on every page (v3.0.25; it was 6 s, then 12 s) — a slow phone morning tipped pages onto the small shelf */
     /* v3.0.25 · 30 s (it was 12): a slow open is waited out with a quiet notice; safe mode is for a real failure, not a slow phone */
     var lim=30000,note0=setTimeout(function(){if(done)return;try{var n=document.createElement('div');n.id='d4open';n.setAttribute('role','status');
-      n.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#111;color:#f2d067;border:1px solid #f2d067;border-radius:999px;padding:9px 16px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)';
+      n.style.cssText='position:fixed;left:50%;top:calc(10px + var(--edge-top,env(safe-area-inset-top)));transform:translateX(-50%);z-index:99999;background:#111;color:#f2d067;border:1px solid #f2d067;border-radius:999px;padding:9px 16px;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5)';
       n.textContent='Opening your saved history…';(document.body||document.documentElement).appendChild(n);}catch(e){}},2500);
     var clr=function(){clearTimeout(note0);try{var n=document.getElementById('d4open');if(n)n.remove();}catch(e){}};var go0=go;go=function(){clr();go0();};
     /* v3.0.26 · a second try: if the phone's storage hasn't answered in 5 s, open a fresh connection (after nudging Safari's

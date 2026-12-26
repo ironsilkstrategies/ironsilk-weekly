@@ -16,7 +16,7 @@ var SAFE_MODE=false;
   /* v2.80.3 · leaving the page on purpose (tapping to another sport, the master-eval relay, a reload) fires pagehide;
      iOS killing the tab never does. So only real crashes count — hopping NBA→NHL→CFB→NFL quickly no longer trips safe mode. */
   window.addEventListener('pagehide',settle);
-  if(SAFE_MODE)document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#3b2a06;color:#fde68a;border:1px solid #f5c542;border-radius:10px;padding:8px 10px;font:600 12px system-ui';
+  if(SAFE_MODE)document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,var(--edge-top,env(safe-area-inset-top)));z-index:99999;background:#3b2a06;color:#fde68a;border:1px solid #f5c542;border-radius:10px;padding:8px 10px;font:600 12px system-ui';
     d.innerHTML='🛟 Safe mode — the page kept restarting, so the heavy extras are paused for 10 minutes. Picks and grading still work. <u onclick="this.parentNode.remove()">OK</u>';document.body.appendChild(d);setTimeout(()=>d.remove(),12000);});}catch(e){}})();
 /* ══ v3.5.18 · TYPING WINS ══════════════════════════════════════════════════════════════════════════════
    Nov 24, 7:33 PM, Chris: "it's not letting me type by prices in the machine". During games My Bets repainted itself every 20 seconds
@@ -3695,7 +3695,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261225g',DESK_VER='3.5.119';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261226c',DESK_VER='3.5.122';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -14151,7 +14151,7 @@ function legClockTxt(x,d){return'';   /* v2.87.7 · the live line below already 
   if(!e)return'';return` <span class="mono" style="font-size:10.5px;color:#ff4b5c;font-weight:800">⏱ ${txtEsc(e.detail||'')}${e.a!=null?` · ${e.a}–${e.h}`:''}</span>`;}catch(e){return'';}}
 function legTap(tid,i){try{const t=(get(LS.locked,[])||[]).find(z=>String(z.id)===String(tid));if(!t)return;const l=t.legs[i];if(!l)return;
   let el=document.getElementById('legPop');if(!el){el=document.createElement('div');el.id='legPop';el.style.cssText='position:fixed;left:8px;right:8px;bottom:80px;z-index:1600;background:var(--panel,#111);border:1px solid var(--rule);border-radius:12px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.6)';document.body.appendChild(el);}
-  const draw=()=>{el.innerHTML=`<div style="text-align:right"><button onclick="document.getElementById('legPop').remove()">✕</button></div>${legLiveCard(t,l,{})}`;};draw();clearInterval(window.__legPopT);window.__legPopT=setInterval(()=>{if(!document.getElementById('legPop'))return clearInterval(window.__legPopT);draw();},20000);}catch(e){}}
+  const draw=()=>{el.innerHTML=`<div style="display:flex;justify-content:flex-end"><button type="button" class="edge-x" aria-label="Close" onclick="document.getElementById('legPop').remove()">✕</button></div>${legLiveCard(t,l,{})}`;};draw();clearInterval(window.__legPopT);window.__legPopT=setInterval(()=>{if(!document.getElementById('legPop'))return clearInterval(window.__legPopT);draw();},20000);}catch(e){}}
 function legRowCls(x,d){const S=legRowState(x,d);return S.st==='in'?'leg-live':S.st==='pre'?'leg-pre':'';}
 function legStartTxt(x,d){const S=legRowState(x,d);
   /* v2.67.2 · live: score, quarter and clock right on the row */
@@ -22452,16 +22452,16 @@ function ticketSheetHtml(t){let M=null;try{M=ticketMoney(t);}catch(e){}let rec=n
   const status=!rec?'':rec.l>0?'<b style="color:var(--rust)">❌ LOST</b>':won?'<b style="color:var(--win)">✅ CASHED</b>':`<b style="color:var(--gold)">${rec.w}/${n-rec.p} legs in</b>`;
   const dec=(t.legs||[]).reduce((a,l)=>a*(l.price!=null?americanToDecimal(+l.price):1),1);
   let live='';try{const p0=t.p>0?t.p:(t.legs||[]).reduce((a,l)=>a*(l.p>0&&l.p<1?+l.p:(l.price!=null?imp(+l.price):1)),1);live=liveTicketHtml({...t,p:p0});}catch(e){}
-  return`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-family:'Archivo';font-weight:900;font-size:18px">${txtEsc(t.name||('Ticket #'+t.id))}</div>
+  return`<div class="edge-bar s"><button type="button" class="edge-x" aria-label="Close the ticket" onclick="closeTicketSheet()">✕</button></div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-height:44px;padding-right:54px"><div><div style="font-family:'Archivo';font-weight:900;font-size:18px">${txtEsc(t.name||('Ticket #'+t.id))}</div>
       <div class="mono" style="font-size:10px;color:var(--mute)">${txtEsc(t.date||'')} · ${n} leg${n>1?'s':''} · ${txtEsc(t.source||'mine')}${n>1?` · ${decimalToAmerican(dec)}`:''}</div></div>
-    <button onclick="closeTicketSheet()" style="font-size:16px;padding:4px 10px">✕</button></div>
+    </div>
   <div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12px">${M?`<span>stake <b>$${(+M.stake).toFixed(2)}</b></span><span>pays <b style="color:var(--gold)">$${(+M.payout).toFixed(2)}</b></span>`:''}<span>${status}</span></div>
   ${live}${(t.legs||[]).map(l=>legLiveCard(t,l)).join('')}
   <div class="mono" style="font-size:9px;color:var(--mute);margin-top:6px">${done?'Settled — locked in your record.':'Live — refreshes every 20 seconds while open.'}</div>`;}
 function openTicketSheet(id){const t=(get(LS.locked,[])||[]).find(x=>String(x.id)===String(id));if(!t)return;TK_SHEET=String(id);
   let ov=document.getElementById('tkSheet');if(!ov){ov=document.createElement('div');ov.id='tkSheet';ov.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center';
     ov.onclick=ev=>{if(ev.target===ov)closeTicketSheet();};document.body.appendChild(ov);}
-  ov.innerHTML=`<div id="tkSheetIn" style="background:var(--panel,#12151c);width:min(100vw,620px);max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 22px;border:1px solid var(--rule)">${ticketSheetHtml(t)}</div>`;
+  ov.innerHTML=`<div id="tkSheetIn" style="background:var(--panel,#12151c);width:min(100vw,620px);max-height:min(88vh,calc(100dvh - var(--edge-top,0px) - 8px));overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border-radius:16px 16px 0 0;padding:14px 14px calc(22px + var(--edge-bot,0px));border:1px solid var(--rule)">${ticketSheetHtml(t)}</div>`;
   document.body.style.overflow='hidden';clearInterval(TK_SHEET_T);
   TK_SHEET_T=setInterval(()=>{if(deskTyping())return;const inn=document.getElementById('tkSheetIn');const t2=(get(LS.locked,[])||[]).find(x=>String(x.id)===TK_SHEET);if(!inn||!t2){closeTicketSheet();return;}const y=inn.scrollTop;inn.innerHTML=ticketSheetHtml(t2);inn.scrollTop=y;},20000);}
 function closeTicketSheet(){clearInterval(TK_SHEET_T);TK_SHEET=null;const ov=document.getElementById('tkSheet');if(ov)ov.remove();document.body.style.overflow='';}
@@ -22542,7 +22542,7 @@ async function openGamecast(sp,game,d,id){d=d||today();id=id||gcEventId(sp,game,
   let ov=document.getElementById('gcSheet');if(!ov){ov=document.createElement('div');ov.id='gcSheet';ov.style.cssText='position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
     ov.onclick=ev=>{if(ev.target===ov)closeGamecast();};document.body.appendChild(ov);}
   const x3=!!((id||typeof g3mPred==='function')&&(GC3_SP[sp]||(typeof g3mOn==='function'&&g3mOn(sp,game,d))));GC.x3=false;try{if(GC3M)GC3M.unmount();}catch(e){}
-  ov.innerHTML=`<div id="gcIn" style="background:var(--panel,#12151c);width:min(100vw,640px);height:94vh;height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:12px 12px calc(26px + env(safe-area-inset-bottom));border:1px solid var(--rule);box-sizing:border-box">${x3?'<div id="gcTop"></div><div id="gc3Host" class="gcx"></div><div id="gcBody">':''}<div class="empty">${id||x3?'Loading the gamecast…':'No ESPN game found for '+txtEsc(game)+' on '+txtEsc(d)+' yet.'}</div>${x3?'</div>':''}</div>`;
+  ov.innerHTML=`<div id="gcIn" style="background:var(--panel,#12151c);width:min(100vw,640px);height:94vh;height:min(94dvh,calc(100dvh - var(--edge-top,0px) - 8px));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:12px 12px calc(26px + var(--edge-bot,env(safe-area-inset-bottom)));border:1px solid var(--rule);box-sizing:border-box"><div class="edge-bar s"><button type="button" class="edge-x" aria-label="Close the gamecast" onclick="closeGamecast()">✕</button></div>${x3?'<div id="gcTop"></div><div id="gc3Host" class="gcx"></div>':''}<div id="gcBody"><div class="empty">${id||x3?'Loading the gamecast…':'No ESPN game found for '+txtEsc(game)+' on '+txtEsc(d)+' yet.'}</div></div></div>`;
   document.body.style.overflow='hidden';clearInterval(GC.T);GC.sig=null;GC.touchAt=0;if(!id&&!x3)return;if(x3)gc3Mount();
   /* v2.33 · on a phone the 15-second refresh never fights your finger: it waits while you're touching or scrolling */
   const inn=document.getElementById('gcIn');if(inn){['touchstart','touchmove','scroll','wheel'].forEach(ev=>inn.addEventListener(ev,()=>{GC.touchAt=Date.now();},{passive:true}));
@@ -22559,7 +22559,7 @@ async function gcLoad(){if(!GC.id||!FBP_ESPN[GC.sp])return;const want=GC.id;try{
 function gcTab(t){GC.tab=t;GC.pend=false;gcPaintNow();}
 function gcPaint(){if(Date.now()-(GC.touchAt||0)<650){GC.pend=true;return;}gcPaintNow();}
 function gcPaintNow(){GC.pend=false;const inn=document.getElementById('gcIn');if(!inn)return;const y=inn.scrollTop;let h='';try{h=gcHtml(GC.sp,GC.j);}catch(e){h=`<div class="empty">Gamecast error: ${txtEsc(e.message)}</div>`;}
-  const body=document.getElementById('gcBody'),top=document.getElementById('gcTop');if(body&&top){if(GC.x3){let t='';try{t=gcHeadRow(GC.sp,gcTeams(GC.j||{}));}catch(e){}top.innerHTML=t;}else top.innerHTML='';body.innerHTML=h;}else inn.innerHTML=h;inn.scrollTop=y;}
+  const body=document.getElementById('gcBody'),top=document.getElementById('gcTop');if(body&&top){if(GC.x3){let t='';try{t=gcHeadRow(GC.sp,gcTeams(GC.j||{}));}catch(e){}top.innerHTML=t;}else top.innerHTML='';body.innerHTML=h;}else(body||inn).innerHTML=h;inn.scrollTop=y;}
 /* v3.5.103 · Dec 24, Chris: the 3D football gamecast "is a hell of a feature that should also be on the machine… and find a way to create
    3d versions that give that same vibe for basketball and hockey". The machine's sheet now carries the public app's own 3D gamecast
    (desk/gamecast.js: the field for football, desk/arena3d.js for the court and the rink) over its win-probability line, bets and
@@ -22687,8 +22687,8 @@ function gcBets(sp,game,d){const out=[];const k=x=>{try{return mgKey(sp,x)}catch
   let props='';try{const [a,h]=String(game).split('@');const L=cpropLiveList().filter(x=>x.sp===sp&&(x.team===a||x.team===h));
     props=L.map(x=>`<div class="mono" style="font-size:11px;padding:4px 0;border-bottom:1px solid var(--rule)"><b>${txtEsc(cpropLine(x))}</b> ${x.hitLive?'<b style="color:var(--win)">✅ HIT</b>':x.miss?'<b style="color:var(--rust)">❌</b>':x.val!=null?`<span style="color:#ff4b5c">● ${x.val}/${x.thr}</span>`:''} <span style="color:${(CHARS[x.voice]||{}).color}">${txtEsc(charName(x.voice))}</span></div>`).join('');}catch(e){}
   return(out.length?out.join(''):'<div class="sub">No tickets on this game.</div>')+(props?`<div class="mktlab" style="margin-top:8px">Character props in this game</div>${props}`:'');}
-function gcHeadRow(sp,G){const live=G.state==='in',fin=G.state==='post';return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div class="mono" style="font-size:10px;color:${live?'#ff4b5c':'var(--mute)'};font-weight:800">${live?'● LIVE':fin?'FINAL':'PREGAME'} · ${txtEsc((SP_LAB[sp]||'').split(' ').slice(1).join(' ')||sp.toUpperCase())}${GC.x3?' · 3D':''}</div>
-      <div>${radioBtn(sp,GC.game)}<button onclick="closeGamecast()" style="font-size:16px;padding:3px 10px;margin-left:6px">✕</button></div></div>`;}
+function gcHeadRow(sp,G){const live=G.state==='in',fin=G.state==='post';return`<div style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding-right:54px;margin-bottom:6px"><div class="mono" style="font-size:10px;color:${live?'#ff4b5c':'var(--mute)'};font-weight:800">${live?'● LIVE':fin?'FINAL':'PREGAME'} · ${txtEsc((SP_LAB[sp]||'').split(' ').slice(1).join(' ')||sp.toUpperCase())}${GC.x3?' · 3D':''}</div>
+      <div>${radioBtn(sp,GC.game)}</div></div>`;}
 function gcHtml(sp,j){const G=gcTeams(j);const T=G.T;const a=T.away||{},h=T.home||{};
   const live=G.state==='in',fin=G.state==='post';
   const team=(t,right)=>`<div style="flex:1;text-align:${right?'right':'left'};min-width:0"><div style="display:flex;align-items:center;gap:6px;justify-content:${right?'flex-end':'flex-start'}">${!right&&t.logo?`<img src="${t.logo}" alt="" style="width:30px;height:30px">`:''}<b style="font-size:16px">${teamNameHtml(GC.sp,t.abbr||'')}</b>${t.poss?'<span title="possession">🏈</span>':''}${right&&t.logo?`<img src="${t.logo}" alt="" style="width:30px;height:30px">`:''}</div>
@@ -22879,7 +22879,8 @@ body.bnav #dToastBox{bottom:calc(84px + env(safe-area-inset-bottom))!important}
    while the sheet is up the bar hides so it can't sit over the sheet's own Clear / Lock in buttons */
 body.bnav .slip{bottom:var(--bnh,64px)!important;z-index:79!important;padding-bottom:11px!important;border-radius:14px 14px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.45)}
 .slip.expanded{display:none!important}
-.slip-scrim{z-index:85!important}.slip-sheet{z-index:86!important}
+/* Dec 26 · above the sport switcher (999), which covered the top of a long ticket and its ✕ */
+.slip-scrim{z-index:1100!important}.slip-sheet{z-index:1101!important}
 /* v2.80.0 · a closed sheet is hidden outright (not just slid below the screen): when the page got zoomed out it showed mid-screen on every tab. And nothing may widen the page sideways. */
 .slip-sheet:not(.on){visibility:hidden;transition:transform .3s,visibility 0s .3s}.slip-sheet.on{visibility:visible}
 html,body{overflow-x:hidden;max-width:100%}
@@ -22892,7 +22893,7 @@ body.bnav.slipon #dToastBox{bottom:calc(150px + env(safe-area-inset-bottom))!imp
 .slip-money{margin:10px 0 6px;padding:10px 12px;border:1px solid var(--rule);border-radius:12px;background:rgba(255,255,255,.02)}
 .slip-money-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 0}
 .slip-money-row>span:first-child{color:var(--mute)}
-.slip-sheet{max-height:86vh!important}
+.slip-sheet{max-height:min(86vh,calc(100dvh - var(--edge-top,0px) - 10px))!important;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .slip .sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bnMore .bn-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;background:var(--panel2);border:1px solid var(--rule);font-weight:700;font-size:11.5px;color:var(--chalk)}
 #bnMore .bn-tile span{font-size:22px}
@@ -23702,16 +23703,16 @@ function radioName(sp,abbr){try{const m=(pwrStore()[sp]||{}).meta||{};if(m[abbr]
 function radioSaved(sp,abbr){return((get(RADIO_KEY,{})||{})[sp+':'+abbr])||'';}
 function radioBtn(sp,game){const g=String(game||'').replace(/'/g,'');return`<button class="radio-btn" onclick="event.stopPropagation();radioOpen('${sp}','${g}')" title="Listen to the game" style="font-size:10px;padding:2px 7px;margin-left:6px">📻</button>`;}
 function radioOpen(sp,game){const [A,H]=String(game).split('@');let ov=document.getElementById('radioSheet');
-  if(!ov){ov=document.createElement('div');ov.id='radioSheet';ov.style.cssText='position:fixed;inset:0;z-index:9200;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center';ov.onclick=e=>{if(e.target===ov)ov.remove();};document.body.appendChild(ov);}
+  if(!ov){ov=document.createElement('div');ov.id='radioSheet';ov.style.cssText='position:fixed;inset:0;z-index:9200;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center';ov.onclick=e=>{if(e.target===ov&&!(window.TDEdge&&TDEdge.dirty(ov)))ov.remove();};document.body.appendChild(ov);}
   const off=RADIO_OFFICIAL[sp];const q=s=>encodeURIComponent(s);
   const team=ab=>{const nm=radioName(sp,ab);const url=radioSaved(sp,ab);const id='rad_'+sp+'_'+ab.replace(/\W/g,'');
     return`<div style="padding:8px 0;border-top:1px solid var(--rule)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${teamNameHtml(sp,ab)} <span style="font-weight:500;color:var(--mute);font-size:11px">${txtEsc(nm)}</span></b>
         ${url?`<button class="primary" onclick="radioPlay('${sp}','${ab}')">▶ Listen</button>`:''}</div>
       <div class="mono" style="font-size:10px;margin-top:4px"><a href="https://tunein.com/search/?query=${q(nm+' radio')}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none">🔎 Find ${txtEsc(ab)} radio on TuneIn ↗</a></div>
       <div style="display:flex;gap:6px;margin-top:5px"><input id="${id}" placeholder="paste a stream link for ${txtEsc(ab)}" value="${txtEsc(url)}" style="flex:1;min-width:0;font-size:11px"><button onclick="radioSave('${sp}','${ab}','${id}')">Save</button></div></div>`;};
-  ov.innerHTML=`<div style="background:var(--panel,#12151c);width:min(100vw,560px);border-radius:16px 16px 0 0;padding:14px 14px 24px;border:1px solid var(--rule)">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">📻 Listen · ${gameLabelHtml(sp,game)}</b><button onclick="document.getElementById('radioSheet').remove()">✕</button></div>
-    <div class="sub" style="font-size:10.5px;margin:4px 0 6px">Game broadcasts are licensed — the app can't stream them itself. Find your station below; paste its stream link once and the ▶ button plays it here, docked above the nav while you work.</div>
+  ov.innerHTML=`<div style="background:var(--panel,#12151c);width:min(100vw,560px);max-height:min(90vh,calc(100dvh - var(--edge-top,0px) - 8px));overflow-y:auto;box-sizing:border-box;border-radius:16px 16px 0 0;padding:14px 14px calc(24px + var(--edge-bot,0px));border:1px solid var(--rule)"><div class="edge-bar s"><button type="button" class="edge-x" aria-label="Close" onclick="document.getElementById('radioSheet').remove()">✕</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;min-height:44px;padding-right:54px"><b style="font-size:15px">📻 Listen · ${gameLabelHtml(sp,game)}</b></div>
+    <div class="sub" style="font-size:10.5px;margin:10px 0 6px">Game broadcasts are licensed — the app can't stream them itself. Find your station below; paste its stream link once and the ▶ button plays it here, docked above the nav while you work.</div>
     ${team(A)}${team(H)}${off?`<div class="mono" style="font-size:10px;padding-top:8px;border-top:1px solid var(--rule)">Official: <a href="${off[1]}" target="_blank" rel="noopener" style="color:var(--gold)">${txtEsc(off[0])} ↗</a></div>`:''}</div>`;}
 function radioSave(sp,ab,id){const v=String((document.getElementById(id)||{}).value||'').trim();const M=get(RADIO_KEY,{})||{};
   if(v&&!/^https?:\/\//i.test(v)){alert('That needs to be a link starting with http.');return;}if(v)M[sp+':'+ab]=v;else delete M[sp+':'+ab];set(RADIO_KEY,M);
@@ -23719,7 +23720,7 @@ function radioSave(sp,ab,id){const v=String((document.getElementById(id)||{}).va
 function radioBar(){let el=document.getElementById('radioBar');if(el)return el;el=document.createElement('div');el.id='radioBar';
   el.style.cssText='position:fixed;left:8px;right:8px;bottom:70px;z-index:9050;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(18,21,28,.97);border:1px solid var(--gold,#FFC72C);box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:12px';
   el.innerHTML=`<span style="font-size:16px">📻</span><div style="flex:1;min-width:0"><b id="radioLab" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block"></b><span id="radioSt" class="mono" style="font-size:9.5px;color:var(--mute)"></span></div>
-    <button id="radioPP" onclick="radioToggle()">⏸</button><button onclick="radioStop()">✕</button><audio id="radioAud" preload="none" playsinline></audio>`;
+    <button id="radioPP" onclick="radioToggle()" aria-label="Play or pause" style="flex:none;min-width:44px;min-height:44px">⏸</button><button onclick="radioStop()" aria-label="Stop the radio" style="flex:none;min-width:44px;min-height:44px">✕</button><audio id="radioAud" preload="none" playsinline></audio>`;
   document.body.appendChild(el);const a=el.querySelector('audio');
   a.addEventListener('playing',()=>{radioState('● live');});a.addEventListener('waiting',()=>radioState('buffering…'));a.addEventListener('pause',()=>radioState('paused'));
   a.addEventListener('error',()=>radioState('this link won\'t play here — try the station\'s direct stream URL'));return el;}

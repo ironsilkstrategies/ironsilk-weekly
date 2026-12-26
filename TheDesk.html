@@ -12,12 +12,13 @@
 <meta name="theme-color" content="#000000">
 <meta http-equiv="Cache-Control" content="no-cache">
 <title>TheDesk</title>
+<script src="desk/edge.js?v=1"></script>
 <script>
 /* Front door. One bookmark → the board you used last.
    Each sport lives on its own page; this just routes. The ?b= build tag
    makes Safari fetch the current page after a deploy instead of a cached one. */
 (function(){
-  var BUILD='20261225g';
+  var BUILD='20261226c';
   var PAGES={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
   var last='';try{last=localStorage.getItem('d4.activeSport')||''}catch(e){}
   var q=(location.search.match(/[?&]sport=(mlb|nfl|ncaaf|cfb|nhl|nba|ncaab|cbb)/)||[])[1];
@@ -36,7 +37,7 @@
 </script>
 <style>
   body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#1a1406 0%,#000 60%);color:#e6edf3;font-family:system-ui,-apple-system,sans-serif;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(24px,var(--edge-pad,env(safe-area-inset-top))) 24px max(24px,env(safe-area-inset-bottom));box-sizing:border-box}
   .logo{width:min(220px,58vw);height:auto;border-radius:50%;filter:drop-shadow(0 0 28px rgba(255,197,0,.35));margin-bottom:6px}
   .tag{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.28em;color:#c9a227;margin:0 0 10px}
   a{display:flex;align-items:center;justify-content:center;gap:10px;width:min(320px,100%);padding:15px;border-radius:14px;background:linear-gradient(180deg,#16130a,#0c0b07);
@@ -70,7 +71,7 @@
 </details>
 <script>
 /* v3.5.119 · the share screen (desk-socials.js: every video, one tap to TikTok, YouTube, X, Snapchat) opens right here; if it can't load, the link goes to a sport page that opens it */
-function tdShare(){window.SOC_HOST='door';if(window.socOpen){socOpen();return false;}var a=document.getElementById('tdShare'),s=document.createElement('script');s.src='min/desk-socials.js?v=20261225g';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.getAttribute('href');};document.head.appendChild(s);return false;}
+function tdShare(){window.SOC_HOST='door';if(window.socOpen){socOpen();return false;}var a=document.getElementById('tdShare'),s=document.createElement('script');s.src='min/desk-socials.js?v=20261226c';s.onload=function(){socOpen();};s.onerror=function(){location.href=a.getAttribute('href');};document.head.appendChild(s);return false;}
 /* v2.13 front-door restore — same whitelist as shared.js MOVE_KEYS; writes only key slots */
 function tdMovePaste(){var go=function(c){if(!c)return;document.getElementById('mvIn').value=c;tdMove();};
   var ask=function(){go(prompt('Paste your transfer code (long-press → Paste):','')||'');};
@@ -84,6 +85,6 @@ function tdMove(){var K=['d4.key','d4.ai','d4.sharp','d4.rundown','d4.oddspapi',
   localStorage.setItem('d4.setupDone','1');document.getElementById('mvIn').value='';
   msg.style.color='#5fd38d';msg.textContent=n+' keys restored — opening the desk and pulling your cloud copy…';
   var sp=localStorage.getItem('d4.activeSport')||'nfl',P={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
-  setTimeout(function(){location.replace((P[sp]||'nfl.html')+'?b='+'20261225g'+'&moved=1');},900);}
+  setTimeout(function(){location.replace((P[sp]||'nfl.html')+'?b='+'20261226c'+'&moved=1');},900);}
 </script>
 </body></html>

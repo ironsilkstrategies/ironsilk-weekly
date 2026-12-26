@@ -153,7 +153,7 @@ const tick = (p, ms) => p.clock.runFor(ms);
     /* the owner's door on Today */
     const src = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8');
     T('the owner gets a 🎬 Studio button on Today; Studio loads only when opened (lazy import), and the shell caches it under a new version',
-      /isOwner\(\) \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=[1-4]'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=[1-4]'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 101 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 98);
+      /isOwner\(\) \? '<div class="row stdoor"[^']*data-act="studio"/.test(src) && /import\('\.\/studio\.js\?v=\d+'\)/.test(src) && !/from '\.\/studio\.js/.test(src) && /'studio\.js\?v=\d+'/.test(sw) && +((sw.match(/thedesk-shell-v(\d+)/) || [])[1]) >= 101 && +((idx.match(/app\.js\?v=(\d+)/) || [])[1]) >= 98);
     T('the app stays under its 460 KB budget', Buffer.byteLength(src) < 460000, Buffer.byteLength(src));
     /* the machine's Command Deck */
     const dk = fs.readFileSync(path.join(W, 'desk-deck.js'), 'utf8'), mdk = fs.readFileSync(path.join(W, 'min/desk-deck.js'), 'utf8'), sh = fs.readFileSync(path.join(W, 'shared.js'), 'utf8');

@@ -1,7 +1,7 @@
 import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=6';
+import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=7';
 import { pickCard, cardApi } from './card.js?v=10';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
@@ -316,7 +316,7 @@ doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () =
 /* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
    owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
 let STM = null, STUDIO_WAIT = false; const stripStudio = () => { try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { } };
-const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=5').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
+const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=6').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
@@ -2593,7 +2593,7 @@ const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, 
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile , shop: () => import('./merch.js?v=1').then(m => m.view(CAPI())) };
-let SWM = null; const swLoad = () => import('./sweat.js?v=6').then(m => (SWM = m));
+let SWM = null; const swLoad = () => import('./sweat.js?v=7').then(m => (SWM = m));
 function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in

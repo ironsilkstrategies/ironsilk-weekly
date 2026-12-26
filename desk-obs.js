@@ -610,7 +610,7 @@ function obsJournalHtml(D){const E=[...D.E.genome.events,...D.E.retreat.events,.
     ${L.length?`<ol class="obJl">${L.map(x=>`<li class="${x.e}"><span>${obsShort(x.d)}</span><p>${obsEsc(x.t)}</p></li>`).join('')}</ol>`:'<p class="obNone">Nothing happened in the engines in the last two weeks.</p>'}</section>`;}
 
 function obsHtml(D){const E=D.E,V=D.verdict;const tm=new Date(D.now).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  return`<div class="ob"><div class="obHead"><div class="obTitle"><small>THE ENGINES BEHIND THE PICKS</small><span>The Observatory</span></div><button class="obX" onclick="obsClose()" aria-label="Close the Observatory">✕</button></div>
+  return`<div class="ob"><div class="edge-bar"><button type="button" class="edge-x obX" aria-label="Close the Observatory" onclick="obsClose()">✕</button></div><div class="obHead"><div class="obTitle"><small>THE ENGINES BEHIND THE PICKS</small><span>The Observatory</span></div></div>
   <p class="obLede">Ten engines work behind every pick, on top of the results coming in. Each light says whether it ran on time and whether it's helping, and why. Tap one to study it.</p>
   <div class="obPanel">${OBS_ENG.map(([k,ico,name])=>`<button class="obLamp ${D.L[k].c}${k==='lab'?' obWide':''}" onclick="obsJump('${k}')"><i class="obL ${D.L[k].c} big" aria-hidden="true"></i><b>${ico} ${obsEsc(name.replace(/^The /,''))}</b><small>${obsEsc(obsWord(D.L[k].c))}</small></button>`).join('')}
     <button class="obBase ${D.L.grader.c}" onclick="obsJump('grader')"><i class="obL ${D.L.grader.c} big" aria-hidden="true"></i><b>📋 Results</b><small>the foundation · ${obsEsc(obsWord(D.L.grader.c))}</small></button></div>
@@ -623,12 +623,11 @@ function obsCss(){if(typeof document==='undefined'||document.getElementById('obs
 #obsLayer{position:fixed;inset:0;z-index:9200;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#E6EDF3;font-family:Inter,system-ui,sans-serif;
   background:radial-gradient(90% 38% at 50% -6%,rgba(242,208,103,.13),transparent 64%),radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.35),transparent 60%),radial-gradient(1px 1px at 78% 9%,rgba(255,255,255,.28),transparent 60%),radial-gradient(1px 1px at 46% 31%,rgba(255,255,255,.22),transparent 60%),radial-gradient(1px 1px at 88% 44%,rgba(255,255,255,.2),transparent 60%),radial-gradient(1px 1px at 23% 61%,rgba(255,255,255,.18),transparent 60%),linear-gradient(180deg,#060A12,#0A0F18 60%,#080C14) fixed,#070B12}
 #obsLayer *{box-sizing:border-box}
-#obsLayer .ob{max-width:680px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px max(48px,env(safe-area-inset-bottom))}
+#obsLayer .ob{max-width:680px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 14px max(48px,env(safe-area-inset-bottom))}
 body.bnav.mdock-on #obsLayer .ob{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-#obsLayer .obHead{display:flex;align-items:flex-start;gap:10px}
+#obsLayer .obHead{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding-right:54px}
 #obsLayer .obTitle{flex:1}#obsLayer .obTitle small{display:block;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.18em;color:#9AA7B4}
 #obsLayer .obTitle span{display:block;font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:34px;line-height:.95;letter-spacing:.005em;text-transform:uppercase;margin-top:4px;background:linear-gradient(180deg,#FFF2BD,#F2D067 55%,#C9962A);-webkit-background-clip:text;background-clip:text;color:transparent}
-#obsLayer .obX{background:none;border:1px solid #2A323C;color:#E6EDF3;border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:none}
 #obsLayer .obLede{margin:10px 0 14px;font-size:14px;line-height:1.45;color:#C9D4DE;max-width:56ch}
 #obsLayer .obPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;border-radius:20px;border:1px solid rgba(242,208,103,.28);background:linear-gradient(180deg,rgba(242,208,103,.07),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 #obsLayer .obLamp{display:grid;justify-items:center;gap:5px;padding:12px 6px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.28);color:#E6EDF3;cursor:pointer;text-align:center;min-width:0}

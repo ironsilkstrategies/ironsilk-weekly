@@ -142,8 +142,8 @@ function sweatCss(){if(typeof document==='undefined'||document.getElementById('s
 #sweatLayer{position:fixed;inset:0;z-index:9100;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#e6edf3;font-family:Inter,system-ui,sans-serif;
   background:radial-gradient(110% 50% at 50% -8%,rgba(229,72,77,.20),transparent 62%),radial-gradient(120% 70% at 50% 0%,#141016 0%,#0B0F14 58%) fixed,#0B0F14}
 #sweatLayer *{box-sizing:border-box}
-#sweatLayer .sw{max-width:640px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom))}
-#sweatLayer .swTop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#sweatLayer .sw{max-width:640px;margin:0 auto;padding:var(--edge-pad,max(14px,env(safe-area-inset-top))) 14px max(40px,env(safe-area-inset-bottom))}
+#sweatLayer .swTop{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:44px;padding-right:54px}
 #sweatLayer .swTitle{flex:1;font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:30px;line-height:.92;letter-spacing:.01em;text-transform:uppercase}
 #sweatLayer .swTitle span{background:linear-gradient(180deg,#FFF2BD,#F2D067 55%,#C9962A);-webkit-background-clip:text;background-clip:text;color:transparent}
 #sweatLayer .swLive{display:inline-flex;align-items:center;gap:6px;font:700 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#ff6b72;margin-top:6px}
@@ -151,7 +151,6 @@ function sweatCss(){if(typeof document==='undefined'||document.getElementById('s
 #sweatLayer .swLive.calm{color:#7d8a97}#sweatLayer .swLive.calm i{background:#3a4450;animation:none}
 @keyframes swPing{0%{box-shadow:0 0 0 0 rgba(255,75,92,.65)}80%,100%{box-shadow:0 0 0 9px rgba(255,75,92,0)}}
 #sweatLayer .swClock{font:12px/1.3 'IBM Plex Mono',monospace;color:#9aa7b4;text-align:right}
-#sweatLayer .swX{background:none;border:1px solid #2a323c;color:#e6edf3;border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer}
 #sweatLayer .swStrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 #sweatLayer .swStat{border:1px solid #1f2731;border-radius:14px;padding:10px 11px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01))}
 #sweatLayer .swStat small{display:block;font:600 9.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#7d8a97;text-transform:uppercase}
@@ -256,7 +255,7 @@ function sweatHtml(D){const now=new Date(),tz=typeof APP_TZ!=='undefined'?APP_TZ
   const notes=[];if(D.stale)notes.push(`${D.stale} older ticket${D.stale>1?'s are':' is'} still waiting on a grade. <a href="#" onclick="sweatToTickets();return false">My Tickets</a>`);
   if(D.systems&&!SWEAT.all)notes.push(`${D.systems} tracked system ticket${D.systems>1?'s are':' is'} live too. <a href="#" onclick="sweatShowAll(true);return false">Show them</a>`);
   if(SWEAT.all)notes.push(`Showing tracked systems too. <a href="#" onclick="sweatShowAll(false);return false">Just mine</a>`);
-  return`<div class="sw"><div class="swTop"><div style="flex:1"><div class="swTitle">Sweat <span>Board</span></div>${live}</div><div class="swClock">${clock}</div><button class="swX" aria-label="Close the Sweat Board" onclick="sweatClose()">✕</button></div>
+  return`<div class="sw"><div class="edge-bar"><button type="button" class="edge-x swX" aria-label="Close the Sweat Board" onclick="sweatClose()">✕</button></div><div class="swTop"><div style="flex:1"><div class="swTitle">Sweat <span>Board</span></div>${live}</div><div class="swClock">${clock}</div></div>
   ${strip}${hw.length?hw.map(sweatHedgeHtml).join(''):''}
   <div class="swH">Open tickets · ${D.open.length}</div>
   ${D.open.length?D.open.map(v=>sweatCardHtml(v,false)).join(''):`<div class="swEmpty"><b>Nothing to sweat</b>Track a ticket from the Forge or paste one into Intake, and it shows up here live.</div>`}

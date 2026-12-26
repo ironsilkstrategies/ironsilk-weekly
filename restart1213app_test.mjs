@@ -57,9 +57,9 @@ const now = Date.now();
 /* wiring */
 const idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'),
   css = fs.readFileSync(path.join(W, 'desk/app.css'), 'utf8'), fx = fs.readFileSync(path.join(W, 'desk/fx.js'), 'utf8');
-T('guard.js runs first, a plain script before the styles and the app', idx.indexOf('<script src="guard.js?v=1"></script>') > 0 && idx.indexOf('guard.js') < idx.indexOf('app.css?v=') && idx.indexOf('app.css?v=') < idx.indexOf('app.js?v='));
-T('the offline shell carries it under a new version', +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 134 && /'guard\.js\?v=1'/.test(sw) && +(sw.match(/'app\.js\?v=(\d+)'/) || [])[1] >= 130 && +(sw.match(/'member\.js\?v=(\d+)'/) || [])[1] >= 5 && /'fx\.js\?v=4'/.test(sw) && +(sw.match(/'app\.css\?v=(\d+)'/) || [])[1] >= 84);
-T('the app loads the new member.js and fx.js', +(app.match(/from '\.\/member\.js\?v=(\d+)'/) || [])[1] >= 5 && /import\('\.\/fx\.js\?v=4'\)/.test(app));
+T('guard.js runs first, a plain script before the styles and the app', /<script src="guard\.js\?v=\d+"><\/script>/.test(idx) && idx.indexOf('guard.js') < idx.indexOf('app.css?v=') && idx.indexOf('app.css?v=') < idx.indexOf('app.js?v='));
+T('the offline shell carries it under a new version', +(sw.match(/thedesk-shell-v(\d+)/) || [])[1] >= 134 && /'guard\.js\?v=\d+'/.test(sw) && +(sw.match(/'app\.js\?v=(\d+)'/) || [])[1] >= 130 && +(sw.match(/'member\.js\?v=(\d+)'/) || [])[1] >= 5 && +(sw.match(/'fx\.js\?v=(\d+)'/) || [])[1] >= 4 && +(sw.match(/'app\.css\?v=(\d+)'/) || [])[1] >= 84);
+T('the app loads the new member.js and fx.js', +(app.match(/from '\.\/member\.js\?v=(\d+)'/) || [])[1] >= 5 && +(app.match(/import\('\.\/fx\.js\?v=(\d+)'\)/) || [])[1] >= 4);
 T('the footer shows this phone’s restarts', /window\.tdpRestartLine \? tdpRestartLine\(\) : ''/.test(app));
 T('light mode drops blur, blends, foil, particles and animations', /\.lite \*,\.lite \*::before,\.lite \*::after\{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important\}/.test(css) && /\.lite \.fx-glare,\.lite \.fx-holo,\.lite \.fx-shine,\.lite \.fx-cv,\.lite \.felt::after\{display:none!important\}/.test(css));
 T('the effects layer goes calm in light mode', /const calm = \(\) => P\.motion === 'calm' \|\| reduced\(\) \|\| document\.documentElement\.classList\.contains\('lite'\)/.test(fx));
