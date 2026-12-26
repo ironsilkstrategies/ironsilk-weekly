@@ -170,7 +170,7 @@
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
     440,
-    600,
+    604,
     110
    ],
    "pitch": 0.717,
@@ -191,7 +191,7 @@
    "portrait": "brand/narrators/NBA_DETROIT_PISTONS.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    590,
+    662,
     680,
     200
    ],
@@ -279,9 +279,9 @@
    "portrait": "brand/narrators/NBA_LA_CLIPPERS.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    690,
-    490,
-    130
+    561,
+    445,
+    116
    ],
    "pitch": 0.846,
    "colors": [
@@ -301,7 +301,7 @@
    "portrait": "brand/narrators/NBA_LOS_ANGELES_LAKERS.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    432,
+    530,
     430,
     120
    ],
@@ -345,9 +345,9 @@
    "portrait": "brand/narrators/NBA_MIAMI_HEAT.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    560,
-    480,
-    130
+    477,
+    436,
+    116
    ],
    "pitch": 0.84,
    "colors": [
@@ -477,9 +477,9 @@
    "portrait": "brand/narrators/NBA_ORLANDO_MAGIC.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    690,
-    430,
-    170
+    653,
+    390,
+    151
    ],
    "pitch": 0.606,
    "colors": [
@@ -499,9 +499,9 @@
    "portrait": "brand/narrators/NBA_PHILADELPHIA_76ERS.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    470,
-    420,
-    110
+    591,
+    444,
+    114
    ],
    "pitch": 0.95,
    "colors": [
@@ -587,9 +587,9 @@
    "portrait": "brand/narrators/NBA_SAN_ANTONIO_SPURS.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    720,
-    410,
-    110
+    547,
+    360,
+    97
    ],
    "pitch": 0.94,
    "colors": [
@@ -631,7 +631,7 @@
    "portrait": "brand/narrators/NBA_UTAH_JAZZ.jpg",
    "status": "made: cut from Chris's streetwear mascot sheet (Dec 25, fully customized original characters), chest-up, EDSR 4x",
    "mouth": [
-    490,
+    498,
     540,
     120
    ],
