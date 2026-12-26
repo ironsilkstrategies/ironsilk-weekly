@@ -54,6 +54,7 @@ T('without edge.js a room still starts under the blur', !/--edge-pad,max\(14px,e
 T('the public app asks for the newest page every time it\'s opened', /r\.mode === 'navigate' \? fetch\(r\.url, \{ cache: 'no-cache'/.test(src['desk/sw.js']) && /respondWith\(fresh\(r\)/.test(src['desk/sw.js']));
 
 /* 2c · the plain strip: nothing is left in the blur to smear */
+T('the "history didn\'t load" warning starts below it, and the strip never covers it', /storeWarn[\s\S]{0,120}z-index:1001;[^']*padding:calc\(var\(--edge-top/.test(src['shared.js']));
 T('every room and page has a plain strip up there', ['.statusband{height:var(--edge-top)}', '.edge-bar:not(.s)::before', "d.id = 'edgeCap'"].every(k => src['desk/edge.js'].includes(k)));
 for (const f of ['cfb.html', 'mlb.html', 'nba.html', 'ncaab.html', 'nfl.html', 'nhl.html']) T(`${f}: the header's first row starts below the blur`, /header\{position:sticky[^}]*padding:calc\(var\(--edge-top,env\(safe-area-inset-top\)\) \+ 10px\) 14px 0/.test(src[f] || fs.readFileSync(f, 'utf8')));
 

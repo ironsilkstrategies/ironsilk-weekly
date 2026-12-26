@@ -20721,7 +20721,7 @@ function storageTidy(force){if(storeDegraded())return 0;
 /* v2.86.7 · a page that came up without the big store says so at the top: what you see is missing your history, nothing is lost,
    and nothing will be saved over it — force-quit and reopen */
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{try{if(!storeDegraded()||document.getElementById('storeWarn'))return;const b=document.createElement('div');b.id='storeWarn';
-  b.style.cssText='position:sticky;top:0;z-index:90;background:#3a2a05;color:#f5c542;border-bottom:1px solid #f5c542;padding:9px 14px;font:600 13px system-ui;line-height:1.4';
+  b.style.cssText='position:sticky;top:0;z-index:1001;background:#3a2a05;color:#f5c542;border-bottom:1px solid #f5c542;padding:calc(var(--edge-top,env(safe-area-inset-top,0px)) + 9px) 14px 9px;font:600 13px system-ui;line-height:1.4';   /* its words and Reload start below the phone's strip */
   b.innerHTML=`⚠️ Your saved history didn't load this time${storeWhyText()?' ('+txtEsc(storeWhyText())+')':''}. Nothing is lost and nothing will be saved over it — force-quit TheDesk (swipe it away) and reopen it. <button onclick="location.reload()" style="margin-left:6px">↻ Reload</button>`;
   document.body.insertBefore(b,document.body.firstChild);}catch(e){}});
 /* v2.86.7 · RESTORE — the Nov 5, 5:01 PM copy of your history (character calls, prop calls, archives, ledgers: 44 records) sits on
