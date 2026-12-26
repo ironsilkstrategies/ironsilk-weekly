@@ -226,9 +226,10 @@ export async function fbStory(img, deps) { const c = cfg(deps).fb; if (!c.page |
   catch (e) { log('facebook story: upload', String(e && e.message || e).slice(0, 60)); return false; }
   const fin = await call(F, `${G}/${encodeURIComponent(c.page)}/video_stories`, new URLSearchParams({ upload_phase: 'finish', video_id: st.video_id, access_token: c.tok }), [c.tok], 'facebook story');
   if (fin && (fin.success || fin.post_id)) { log('facebook ✓ story'); return true; } return false; }
-export async function igStory(vurl, deps, mp4, more) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(vurl || mp4)) return false; const F = deps?.fetch || fetch; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
+export async function igStory(vurl, deps, mp4, { after, ...more } = {}) { const c = cfg(deps).ig; if (!c.user || !c.tok || !(vurl || mp4)) return false; const F = deps?.fetch || fetch; const G = `https://graph.facebook.com/${c.v || 'v24.0'}`;
   if (igHoldUntil() > (deps?.now || Date.now())) { log('instagram story: resting (Meta\'s request limit) — skipped'); return false; }
-  const id = await igVideo('STORIES', { mp4, vurl, ...more }, {}, deps, 10000, 100e3); if (!id) return null;   /* null: nothing went up, so the picture may */
+  if (RUNEND && RUNEND - (deps?.clock || Date.now)() < 90e3) { log('instagram story: the run is about to end, so the picture goes'); return null; }
+  const id = await igVideo('STORIES', { mp4, vurl, ...more }, {}, deps, 10000, after ? 60e3 : 100e3); if (!id) return null;   /* null: nothing went up, so the picture may */
   const p = await call(F, `${G}/${encodeURIComponent(c.user)}/media_publish`, new URLSearchParams({ creation_id: id, access_token: c.tok }), [c.tok], 'instagram story publish'); if (p) log('instagram ✓ story'); else igLimited(deps); return !!p; }
 /* Dec 25 · the last resort for a Story: the post's picture, so a refused video still leaves something there for the day */
 export async function igStoryPic(imgUrl, deps) { const c = cfg(deps).ig; if (!c.user || !c.tok || !imgUrl) return false; const F = deps?.fetch || fetch, w = deps?.wait || sleep, G = `https://graph.facebook.com/${c.v || 'v24.0'}`; if (igHoldUntil() > (deps?.now || Date.now())) return false;
@@ -288,6 +289,6 @@ export async function mirror(html, img, deps, opt = {}, done = {}) { const out =
   if (on(deps, 'th') && !done.th) out.th = vurl ? ((await thSend(html, null, deps, vo, vurl)) || await thSend(html, await pic(), deps, opt)) : await thSend(html, url || (vid ? await pic() : null), deps, opt);
   if (on(deps, 'x') && !done.x) out.x = xWants(opt.kind, deps) ? await xSend(html, deps, opt) : 'skip';
   /* Dec 24 · the Stories, after the feed posts (opt.story: the narrated reads) */
-  if (opt.story && vid) { if (on(deps, 'fb') && !done.fbStory) out.fbStory = await fbStory(img, deps); if (on(deps, 'ig') && !done.igStory) { const v = out.igVideo !== false && (vurl || file()) ? await igStory(vurl, deps, file(), more) : null;   /* the feed just refused every way: the Story doesn't ask them all again */
+  if (opt.story && vid) { if (on(deps, 'fb') && !done.fbStory) out.fbStory = await fbStory(img, deps); if (on(deps, 'ig') && !done.igStory) { const v = vurl || file() ? await igStory(vurl, deps, file(), { ...more, after: out.igVideo === false }) : null;   /* Dec 26: the Story has taken files the feed had just refused (2 of 4), so it always tries the video itself */
       out.igStory = v === null ? ((await pic()) ? await igStoryPic(picUrl, deps) : false) : v; out.igStoryVideo = !!v; } }
   return out; }
