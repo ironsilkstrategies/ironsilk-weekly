@@ -78,5 +78,15 @@
   "igVideo": true,
   "igStoryVideo": true,
   "at": 1798322715393
+ },
+ "game|2026-12-26|nfl|WSH@MIN": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798326553660
  }
 }
