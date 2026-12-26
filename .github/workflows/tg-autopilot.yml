@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 11   # Dec 25: 8 → 11, so the robot's own step (8) runs out first and the hand-off below still gets to run
+    timeout-minutes: 15   # Dec 25: so the robot's own step (12) runs out first and the hand-off below still gets to run
     steps:
       - uses: actions/checkout@v5
         with:
@@ -56,7 +56,7 @@ jobs:
           if [ -x "$FF" ]; then echo "FFMPEG_PATH=$FF" >> "$GITHUB_ENV"; elif command -v ffmpeg >/dev/null; then echo "ffmpeg from the runner"; else echo "no ffmpeg: photos this run"; fi
       - run: node autopilot/worker.mjs
         id: robot
-        timeout-minutes: 8
+        timeout-minutes: 12   # Dec 26: 8 → 12, room for Instagram's second tries. It still hands off at 6.5 minutes; only a pass that is posting a video runs on
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           AUTOPILOT_KEY: ${{ secrets.AUTOPILOT_KEY }}
