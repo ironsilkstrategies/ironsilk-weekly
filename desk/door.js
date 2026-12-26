@@ -25,7 +25,7 @@ function howHtml() { const F = A.S.feed || {}, nC = nCast();
       <div><i>2</i><b>Follow it live</b><span>Once games start, scores and each pick’s live chance update on their own. A ✓ or ✗ lands the second it’s decided.</span></div>
       <div><i>3</i><b>Go deeper when you want</b><span><b>Slate</b> for every game, <b>Props</b> for players, <b>LongShots</b> for the founder’s big tickets, <b>Cast</b> to meet the characters.</span></div>
       <div><i>4</i><b>Play for free</b><span>Sign up for D$1,000 in play money. Bet the slate, take on challenges, and join the desk’s leagues for D$ prizes.</span></div></div>
-    <div class="in-trust"><span>📊 Every pick graded in public</span><span>🔴 Live tracking, no app needed</span><span>${F.beta ? '🆓 Free during the open beta' : '🆓 The Best 3 free, 30 minutes before each game'}</span></div>
+    <div class="in-trust"><span>📊 Every pick graded in public</span><span>🔴 Live tracking, no app needed</span><span>${F.beta ? '🆓 Free during the open beta' : '🆓 The Best 3 free, at least 30 minutes before each game'}</span></div>
     <div class="row"><button type="button" class="btn foil" data-act="doorok">Got it, show me the picks</button><button type="button" class="btn line" data-go="cast">Meet the characters</button></div>
     <p class="in-fine">For entertainment and information, 21+. TheDesk doesn’t take bets; Desk Dollars are play money and never cash. Bet responsibly · call or text 1-800-MY-RESET · <a href="terms.html">Terms</a></p></section></div>`; }
 export const footHow = () => '<button type="button" class="foot-how" data-act="doorhow">How TheDesk works</button>';

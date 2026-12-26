@@ -107,7 +107,7 @@ const later = async (v, ms = 3200) => { await v.p.clock.runFor(ms); await v.p.wa
     T('after the beta, Free on a first visit: the open pick shows, the other two stay sealed', (await v.p.locator('#v-today .slip.locked').count()) === 2 && !SEALED_WORDS.test(t.replace(/\b\d{1,2}:\d\d( [AP]M)?/g, '')), (t.match(SEALED_WORDS) || [])[0]);
     T('…the strip is there all the same', (await v.p.locator('#v-today .hello').count()) === 1);
     await v.p.click('#v-today [data-act="doorhow"]'); await v.p.waitForTimeout(300); t = await v.p.locator('#howRoot').innerText().catch(() => '');
-    T('…and How it works says the Best 3 is free 30 minutes before each game', /The Best 3 free, 30 minutes before each game/.test(t) && !/open beta/.test(t), t.slice(0, 400));
+    T('…and How it works says the Best 3 is free at least 30 minutes before each game', /The Best 3 free, at least 30 minutes before each game/.test(t) && !/open beta/.test(t), t.slice(0, 400));
     await v.p.keyboard.press('Escape'); await shot(v.p, '4-free-first-visit'); await v.ctx.close();
 
     /* ── the shell ── */
