@@ -120,7 +120,7 @@ export function scriptOf(A, card, F) {
   S.push({ i: -1, lines: intro });
   for (const p of P) {
     const L = [], no = `Number ${ORD[p.i] || words(p.i + 1)}.`;
-    if (p.sealed) { L.push({ t: `${no} ${p.lg}, sealed${p.opens ? ' until ' + p.opens : ''}.`, k: 'say' }, { t: 'It opens thirty minutes before the game. Check back.', k: 'say' }, { t: '(beat)', k: 'cue' }); S.push({ i: p.i, lines: L }); continue; }
+    if (p.sealed) { L.push({ t: `${no} ${p.lg}, sealed${p.opens ? ' until ' + p.opens : ''}.`, k: 'say' }, { t: 'It opens at least thirty minutes before the game. Check back.', k: 'say' }, { t: '(beat)', k: 'cue' }); S.push({ i: p.i, lines: L }); continue; }
     L.push({ t: `${no} ${p.lg}${p.matchup ? ', ' + p.matchup : ''}.`, k: 'say' });
     L.push({ t: `${cap(sayPick(p.label))}${p.price != null ? ', ' + sayOdds(p.price) : ''}.`, k: 'gold' }, { t: '(pause)', k: 'cue' });
     if (p.w || p.a) L.push({ t: `${cap(words(p.w))} character${p.w === 1 ? '' : 's'} with it, ${p.a ? words(p.a) : 'zero'} against.`, k: 'say' }, { t: '(look up)', k: 'cue' });

@@ -32,7 +32,7 @@ export function slot(el, me, A, sub) {
       ${plans(me, A)}<div class="row"><button type="button" class="btn sm" data-go="bank">Back a Character</button>${me.access && me.access.year ? '<button type="button" class="btn sm vl-open" data-go="lounge">👑 The VIP Lounge</button>' : ''}</div></div></div>`;
     return; }
   if (lg) { el.innerHTML = `<div class="paper vipcard on" id="vipClaim"><span class="vc-tag" aria-hidden="true">PASS</span><div class="vc-b"><b>Your League Pass is on</b>
-    <p>Your league’s picks, parlays and props open the minute the card locks, and you can post in the members’ chat. Every other league opens 30 minutes before its games, like the free card.</p>${plans(me, A)}
+    <p>Your league’s picks, parlays and props open the minute the card locks, and you can post in the members’ chat. Every other league opens at least 30 minutes before its games, like the free card.</p>${plans(me, A)}
     ${me.checkout ? `<p class="note">Bought another plan on Whop? Paste its license key to add it.</p>${box(me, A, sub, true)}` : ''}</div></div>`; return; }
   if (!me.checkout) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="paper vipcard" id="vipClaim"><span class="vc-tag" aria-hidden="true">VIP</span><div class="vc-b"><b>Bought VIP on Whop?</b>

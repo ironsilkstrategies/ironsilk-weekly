@@ -10,7 +10,7 @@ import { pbxSection } from './pbox.js?v=2';
 import { gl } from './gl.js?v=1';
 import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=4';
 import { onSheet, slateScores } from './late.js?v=1';
-import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=2';
+import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=3';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -316,7 +316,7 @@ doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () =
 /* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
    owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
 let STM = null, STUDIO_WAIT = false; const stripStudio = () => { try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { } };
-const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=4').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
+const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=5').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
@@ -2586,7 +2586,7 @@ function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (
 async function viewLive() { const el = $('#v-live'), W = await wireLoad(); if (S.tab !== 'live') return; if (!W) { el.innerHTML = '<div class="paper blank"><b>The live feed didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="today">go back</button>.</p></div>'; return; } W.mount(el); }
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
-let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=3').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
+let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=4').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
 /* v116 · the Cast tab's parlays and showcases read their games live with the same reader as every other page (Dec 6, Chris: live scores + Gamecast) */
 const shX = () => import('./shadow.js?v=1').then(m => m.paint({ el: $('#shx'), F: S.feed || {}, esc, odds })).catch(() => { });
 const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, F: S.feed || {}, esc, odds, clock, LEAGUE, withGame, legState, liveLine })).catch(() => { });
