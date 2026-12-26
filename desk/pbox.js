@@ -15,6 +15,8 @@
    top is drawn in true perspective, like the 3D football field: the far sideline smaller and higher, the paint in team colors, each
    team's five most-used players on its half with the points that character gives them. Pure functions, no network: tests in Node. */
 
+import { markOrder, tabMarks, tabClass, markKey, markRows, withLanes, snipersOf } from './marks.js?v=1';
+
 const CFG = { nba: { tot: 240, cap: 40, blow: 13, big: 20 }, ncaab: { tot: 200, cap: 38, blow: 0, big: 0 } };
 const KEYS = ['pts', 'reb', 'ast', 'fg3', 'stl', 'blk', 'to'];
 const COMBO = { pra: ['pts', 'reb', 'ast'], pr: ['pts', 'reb'], pa: ['pts', 'ast'], ra: ['reb', 'ast'], sb: ['stl', 'blk'] };
@@ -215,27 +217,29 @@ export function pbxCourt(box, ta, th, uid) {
     <text class="pc-mid" x="${cl[0].toFixed(1)}" y="${(cl[1] + 3).toFixed(1)}">THEDESK</text>${pinSvg}</svg>`;
 }
 
-/* ── the whole thing: o = {sp, id, a:{ab, nick}, h:{ab, nick}, base, chars:[{v, name, color, sc:[a, h]}], props:{voice: [prop…]}, court} ──
+/* ── the whole thing: o = {sp, id, a:{ab, nick}, h:{ab, nick}, base, chars:[{v, name, color, sc:[a, h], calls}], props:{voice: [prop…]}, court} ──
+   calls: its bets on this game with their lane ranks, for the Sniper and crown marks (marks.js); a character without them carries no mark
    court(pins): another drawing of the floor in place of this file's own (the 3D room's home floor) */
 export function pbxHtml(o) {
   if (!o || !o.base || !(o.chars || []).length) return '';
   const sp = o.sp || o.base.sp, uid = String(o.id || 'x').replace(/\W/g, '').slice(0, 24) || 'x';
   const ta = { ab: o.a.ab, nick: o.a.nick || o.a.ab, color: o.a.color || teamColor(sp, o.a.ab) }, th = { ab: o.h.ab, nick: o.h.nick || o.h.ab, color: o.h.color || teamColor(sp, o.h.ab) };
-  const chars = o.chars.filter(c => Array.isArray(c.sc) && isFinite(+c.sc[0]) && isFinite(+c.sc[1])).slice(0, 24); if (!chars.length) return '';
-  const want = PICK.get('pbx-' + uid), on = want != null && chars[want] && chars[want].v === PICKV.get('pbx-' + uid) ? want : 0;
+  const chars = markOrder(o.chars.filter(c => Array.isArray(c.sc) && isFinite(+c.sc[0]) && isFinite(+c.sc[1])).slice(0, 24)); if (!chars.length) return '';
+  const pick = PICKV.get('pbx-' + uid), on = Math.max(0, chars.findIndex(c => c.v === pick));
   const inputs = chars.map((c, i) => `<input type="radio" class="pbx-i pbx-i${i}" name="pbx-${uid}" id="pbx-${uid}-${i}" data-v="${esc(c.v)}"${i === on ? ' checked' : ''}>`).join('');
-  const tabs = chars.map((c, i) => `<label for="pbx-${uid}-${i}" class="pbx-l pbx-l${i}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${esc(String(c.name || c.v).replace(/^The /, ''))} <b>${+c.sc[0]}–${+c.sc[1]}</b></label>`).join('');
+  const tabs = chars.map((c, i) => `<label for="pbx-${uid}-${i}" class="pbx-l pbx-l${i}${tabClass(c)}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${tabMarks(c)}${esc(String(c.name || c.v).replace(/^The /, ''))} <b>${+c.sc[0]}–${+c.sc[1]}</b></label>`).join('');
   const sim = chars.find(c => c.v === 'Sim'), base = o.base.dog || !sim || +sim.sc[0] === +sim.sc[1] ? o.base : { ...o.base, dog: +sim.sc[0] < +sim.sc[1] ? 'a' : 'h' };
   const panels = chars.map((c, i) => { const box = pbxBuild(base, c.sc, c.v, o.cast); const backs = pbxBacks(box, (o.props || {})[c.v]); return `<div class="pbx-p pbx-p${i}">${panel(sp, box, c, ta, th, backs, uid + i, o.court)}</div>`; }).join('');
-  return `<div class="pbx" style="--ca:${ta.color};--ch:${th.color}">${inputs}<div class="pbx-tabs" role="tablist" aria-label="Whose box score">${tabs}</div><div class="pbx-ps">${panels}</div></div>`;
+  return `<div class="pbx" style="--ca:${ta.color};--ch:${th.color}">${inputs}<div class="pbx-tabs" role="tablist" aria-label="Whose box score">${tabs}</div>${markKey(chars)}<div class="pbx-ps">${panels}</div></div>`;
 }
 /* the public app's section in an open game: every character with a final score on it, the ones with props on this game first.
    cast(v) → {name, color}; propsAll() → the board's props ({sp, player, k, thr, side, by:[{v, p}]}) */
-export function pbxSection(g, b, cast, propsAll) {
+export function pbxSection(g, b, cast, propsAll, feed) {
   try {
     if (!b || !b.pb || !b.sc || !g) return '';
+    const SN = snipersOf(feed), calls = {}; for (const m of ['ml', 'spread', 'total']) for (const c of (b.calls || {})[m] || []) (calls[c.v] = calls[c.v] || []).push({ m, s: c.s, pick: c.pick, price: c.price, hit: c.hit, r: c.r });
     const props = {}; for (const p of (propsAll ? propsAll() : [])) { if (p.sp !== b.sp) continue; for (const c of (p.by || [])) (props[c.v] = props[c.v] || []).push({ player: p.player, k: p.k, thr: p.thr, side: p.side, p: c.p }); }
-    const chars = Object.entries(b.sc).map(([v, x]) => { const k = cast ? cast(v) : { name: v }; return { v, name: k.name, color: k.color, sc: [x[0], x[1]], n: (props[v] || []).length }; })
+    const chars = Object.entries(b.sc).map(([v, x]) => { const k = cast ? cast(v) : { name: v }; return { v, name: k.name, color: k.color, sc: [x[0], x[1]], n: (props[v] || []).length, calls: withLanes(b.sp, v, calls[v], SN) }; })
       .sort((x, y) => (y.n > 0) - (x.n > 0) || (x.v === 'Sim' ? -1 : y.v === 'Sim' ? 1 : 0));
     const h = pbxHtml({ sp: b.sp, id: g.k, a: { ab: g.a.ab, nick: g.a.nick || g.a.ab }, h: { ab: g.h.ab, nick: g.h.nick || g.h.ab }, base: b.pb, chars, props, cast: v => { const k = cast ? cast(v) : null; return (k && k.name) || v; } });
     return h ? `<div class="g-sec"><h4>Every character’s box score</h4><p class="g-note">Tap a character to see the box its final score makes: each player’s minutes and stat line, who’s out, and its props on those players, ✓ when its own box clears the line.</p>${h}</div>` : '';
@@ -257,7 +261,7 @@ function panel(sp, box, c, ta, th, backs, uid, court) {
   const nb = [...backs.values()].reduce((a, L) => a + L.length, 0), ok = [...backs.values()].reduce((a, L) => a + L.filter(x => x.ok).length, 0);
   const who = nmC;
   const sum = nb ? `<div class="pbx-sum${ok === nb ? ' all' : ''}">${ok === nb ? `<b>All ${nb}</b> of ${who}'s props on this game clear` : `<b>${ok} of ${nb}</b> of ${who}'s props on this game clear`} in its own box.</div>` : '';
-  return `${bug}${how}<div class="pbx-court">${court ? court(pbxPins(box, ta, th)) : pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
+  return `${bug}${markRows(c)}${how}<div class="pbx-court">${court ? court(pbxPins(box, ta, th)) : pbxCourt(box, ta, th, uid)}</div>${ns ? `<div class="pbx-ns">${ns}</div>` : ''}${sum}${team(box.a, ta, backs)}${team(box.h, th, backs)}
     <p class="pbx-ft">Each line is the player's numbers a minute, as this character reads them, times the minutes this score gives him, and the points add up to ${a}–${h}. A box score changes no pick.</p>`;
 }
 function team(S, t, backs) {
@@ -316,7 +320,7 @@ ${Array.from({ length: 24 }, (_, i) => `.pbx-i${i}:checked~.pbx-ps .pbx-p${i}{di
 .pbx-r.rest .pbx-nm b{color:rgba(243,238,223,.6);font-weight:600;font-style:italic}.pbx-how{margin:8px 2px 0;font-size:12.5px;line-height:1.35;color:rgba(243,238,223,.78)}.pbx-how.none{color:#ffd28a}.pbx-n.rec{background:linear-gradient(90deg,rgba(242,208,103,.14),rgba(0,0,0,.42))}.pbx-ft{margin:10px 2px 0;font-size:11.5px;line-height:1.35;color:rgba(243,238,223,.55)}
 @media (prefers-reduced-motion:reduce){.pbx-p{animation:none}}`;
 /* the character a reader picked stays picked when the page draws again (live scores redraw the Slate) */
-const PICK = new Map(), PICKV = new Map();
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', e => { const t = e.target; if (t && t.classList && t.classList.contains('pbx-i')) { const m = String(t.className).match(/pbx-i(\d+)/); if (m) { PICK.set(t.name, +m[1]); PICKV.set(t.name, t.dataset.v); } } }, true);
+const PICKV = new Map();
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', e => { const t = e.target; if (t && t.classList && t.classList.contains('pbx-i')) PICKV.set(t.name, t.dataset.v); }, true);
 /* the page gets the styles once */
 if (typeof document !== 'undefined' && document.getElementById && !document.getElementById('pbx-css')) { const st = document.createElement('style'); st.id = 'pbx-css'; st.textContent = PBX_CSS; (document.head || document.documentElement).appendChild(st); }

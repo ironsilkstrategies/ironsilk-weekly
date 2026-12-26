@@ -11,7 +11,8 @@
 import { scene as field3, P as FP } from './field3d.js?v=4';
 import { court as court3, rink as rink3, BB, NH } from './arena3d.js?v=3';
 import { chipSvg } from './insignia.js?v=1';
-import { pbxHtml, pbxPills, pbxW, teamColor } from './pbox.js?v=2';
+import { pbxHtml, pbxPills, pbxW, teamColor } from './pbox.js?v=3';
+import { marked, markOrder, tabMarks, tabClass, markKey, markRows, chipMarks } from './marks.js?v=1';
 
 const W = 400, r1 = n => Math.round(n * 10) / 10;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,10 +83,10 @@ export function stage(d, pd, o = {}) {
   /* the chips */
   const put = stand(S, C, k), sel = put.find(q => q.v === o.sel);
   const chip = (q, i) => { const r = q.r * (q === sel ? 1.22 : 1), cy = q.y - r + 1.2;
-    return `<g class="g3-chip${q === sel ? ' on' : sel ? ' dim' : ''}${o.anim ? ' go' : ''}" style="--i:${i}" data-gc="who" data-v="${esc(q.v)}" role="button" tabindex="0" aria-label="${esc(`${bare(q.c.name)}: ${d.a.ab} ${q.c.sc[0]}, ${d.h.ab} ${q.c.sc[1]}`)}"><ellipse cx="${r1(q.x)}" cy="${r1(q.y + .6)}" rx="${r1(r * .8)}" ry="${r1(r * .22)}" class="g3-sh"/><circle cx="${r1(q.x)}" cy="${r1(cy)}" r="${r1(r + 5)}" fill="transparent"/><g class="g3-c" transform="translate(${r1(q.x - r)} ${r1(cy - r)})">${chipSvg(q.c, r1(r * 2))}</g></g>`; };
+    return `<g class="g3-chip${q === sel ? ' on' : sel ? ' dim' : ''}${o.anim ? ' go' : ''}" style="--i:${i}" data-gc="who" data-v="${esc(q.v)}" role="button" tabindex="0" aria-label="${esc(`${bare(q.c.name)}: ${d.a.ab} ${q.c.sc[0]}, ${d.h.ab} ${q.c.sc[1]}`)}"><ellipse cx="${r1(q.x)}" cy="${r1(q.y + .6)}" rx="${r1(r * .8)}" ry="${r1(r * .22)}" class="g3-sh"/><circle cx="${r1(q.x)}" cy="${r1(cy)}" r="${r1(r + 5)}" fill="transparent"/><g class="g3-c" transform="translate(${r1(q.x - r)} ${r1(cy - r)})">${chipSvg(q.c, r1(r * 2))}</g>${chipMarks(q.c, q.x, cy, r)}</g>`; };
   put.filter(q => q !== sel).forEach((q, i) => out.push(chip(q, i)));
   out.push(walls.map(w => w.top).join(''));
-  if (sel) { out.push(chip(sel, 0)); const t = `${bare(sel.c.name).toUpperCase()} ${sel.c.sc[0]}–${sel.c.sc[1]}`, w = pbxW(t) * 10 + 16, bx = Math.max(3, Math.min(W - w - 3, sel.x - w / 2)), by = Math.max(y0 + 17, sel.y - sel.r * 2.44 - 17);
+  if (sel) { out.push(chip(sel, 0)); const t = `${bare(sel.c.name).toUpperCase()} ${sel.c.sc[0]}–${sel.c.sc[1]}`, w = pbxW(t) * 10 + 16, bx = Math.max(3, Math.min(W - w - 3, sel.x - w / 2)), by = Math.max(y0 + 17, sel.y - sel.r * 2.44 - (marked(sel.c) ? 27 : 17));
     out.push(`<g class="g3-pin"><rect x="${r1(bx)}" y="${r1(by)}" width="${r1(w)}" height="14.5" rx="7.2" style="stroke:${esc(sel.c.color || '#f2d067')}"/><text x="${r1(bx + w / 2)}" y="${r1(by + 10.6)}" text-anchor="middle">${esc(t)}</text></g>`); }
   const foot = ny + 24, [lx] = S.P(-2, S.F), [rx] = S.P(S.L + 2, S.F);
   out.push(`<text x="${r1(Math.max(6, lx))}" y="${r1(foot)}" class="g3-side"><tspan fill="${d.a.color}">■</tspan> ◂ ${esc(d.a.ab)} WINS BY</text><text x="${r1(Math.min(W - 6, rx))}" y="${r1(foot)}" text-anchor="end" class="g3-side">${esc(d.h.ab)} WINS BY ▸ <tspan fill="${d.h.color}">■</tspan></text>`);
@@ -117,8 +118,8 @@ const nowLine = (d, pd) => `<p class="g3-now">${nowTxt(d, pd)}</p>`;
 function callCard(d, pd, c) {
   const m = c.sc[1] - c.sc[0], bk = lineOf(pd), P = (c.calls || []).map(x => `<span class="g3-pk${x.hit === true ? ' w' : x.hit === false ? ' l' : ''}">${x.hit === true ? '✓ ' : x.hit === false ? '✗ ' : ''}<b>${esc(minus(x.pick))}</b>${ok(x.price) ? ` ${esc(minus((+x.price > 0 ? '+' : '') + x.price))}` : ''}${ok(x.p) ? ` <i>${Math.round(+x.p * 100)}%</i>` : ''}</span>`).join(''), q = (c.calls || []).map(x => x.q).find(Boolean);
   const off = d.state === 'post' && !d.thin ? Math.abs(c.sc[0] - d.a.score) + Math.abs(c.sc[1] - d.h.score) : null;
-  return `<article class="g3-card" style="--c:${esc(c.color || '#f2d067')}">${chipSvg(c, 46)}<div><h3>${esc(c.name)}</h3><p class="g3-line"><b>${esc(d.a.ab)} ${c.sc[0]} – ${c.sc[1]} ${esc(d.h.ab)}</b> ${esc(m ? byTxt(pd, m) : 'Dead even')}${bk != null && bk !== 0 ? `, ${Math.abs(m - bk) < 1e-9 ? 'right on the book’s line' : `${half(Math.abs(m - bk))} on the ${esc(m > bk ? d.h.ab : d.a.ab)} side of the book`}` : ''}${off != null ? ` · missed the final by ${off}` : ''}</p>${P ? `<div class="g3-pks">${P}</div>` : ''}${q ? `<q>${esc(q)}</q>` : ''}</div></article>`; }
-const tabs = (pd, sel) => `<div class="g3-tabs" role="group" aria-label="Whose final">${[`<button type="button" data-gc="who" data-v="" aria-pressed="${!sel}">Everyone</button>`, ...pd.chars.map(c => `<button type="button" data-gc="who" data-v="${esc(c.v)}" aria-pressed="${sel === c.v}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${esc(bare(c.name))} <b>${c.sc[0]}–${c.sc[1]}</b></button>`)].join('')}</div>`;
+  return `<article class="g3-card" style="--c:${esc(c.color || '#f2d067')}">${chipSvg(c, 46)}<div><h3>${esc(c.name)}</h3><p class="g3-line"><b>${esc(d.a.ab)} ${c.sc[0]} – ${c.sc[1]} ${esc(d.h.ab)}</b> ${esc(m ? byTxt(pd, m) : 'Dead even')}${bk != null && bk !== 0 ? `, ${Math.abs(m - bk) < 1e-9 ? 'right on the book’s line' : `${half(Math.abs(m - bk))} on the ${esc(m > bk ? d.h.ab : d.a.ab)} side of the book`}` : ''}${off != null ? ` · missed the final by ${off}` : ''}</p>${markRows(c)}${P ? `<div class="g3-pks">${P}</div>` : ''}${q ? `<q>${esc(q)}</q>` : ''}</div></article>`; }
+const tabs = (pd, sel) => `<div class="g3-tabs" role="group" aria-label="Whose final">${[`<button type="button" data-gc="who" data-v="" aria-pressed="${!sel}">Everyone</button>`, ...markOrder(pd.chars).map(c => `<button type="button" class="${tabClass(c).trim()}" data-gc="who" data-v="${esc(c.v)}" aria-pressed="${sel === c.v}" style="--c:${esc(c.color || '#d8c690')}"><i></i>${tabMarks(c)}${esc(bare(c.name))} <b>${c.sc[0]}–${c.sc[1]}</b></button>`)].join('')}</div>${markKey(pd.chars)}`;
 
 /* every total against the book's number, on one line */
 export function totals(d, pd, sel) { const C = pd.chars || [], tot = pd.ln && ok(pd.ln.tot) ? +pd.ln.tot : null; if (C.length < 2) return '';
@@ -137,7 +138,7 @@ const msg = pd => (pd.msg ? `<div class="g3-msg"><b>${esc(pd.msg.h)}</b><p>${esc
 export function allHtml(d, pd, o = {}) {
   const C = pd.chars || [], sel = C.find(c => c.v === o.sel), sc = sel ? sel.sc : middle(pd), st = stage(d, pd, { sel: sel && sel.v, anim: o.anim }), X = sides(d, pd), kind = isHoop(pd.sp) ? 'hard' : pd.sp === 'nhl' ? 'ice' : '';
   const head = bug(d, pd, sc, sel ? sel.name : C.length ? `Middle of ${C.length} calls` : '') + nowLine(d, pd);
-  const key = C.length ? `<p class="gc-key">Each chip is one character, standing at the margin it calls. Tap one for its score and its bets.${lineOf(pd) != null && st ? ' The gold wall is the book’s line' : ''}${d.state !== 'pre' && !d.thin && st ? `, the red one is the ${d.state === 'post' ? 'final' : 'score right now'}` : ''}${lineOf(pd) != null && st ? '.' : ''}</p>` : '';
+  const key = C.length ? `<p class="gc-key">Each chip is one character, standing at the margin it calls. Tap one for its score and its bets.${C.some(marked) ? ' One wearing a crown is #1 in a kind of bet it makes on this game; one in a green scope is a Sniper there.' : ''}${lineOf(pd) != null && st ? ' The gold wall is the book’s line' : ''}${d.state !== 'pre' && !d.thin && st ? `, the red one is the ${d.state === 'post' ? 'final' : 'score right now'}` : ''}${lineOf(pd) != null && st ? '.' : ''}</p>` : '';
   return `<div class="gc3-scene gc-stage a3-scene g3 ${kind}" style="--ca:${d.a.color};--ch:${d.h.color}">${head}${C.length ? tabs(pd, sel ? sel.v : '') : ''}${st ? `<div class="gc3-stage g3-stage">${st}</div>` : ''}${sel ? callCard(d, pd, sel) : closest(d, pd)}${msg(pd)}</div>${C.length ? `<div class="g3-under">${key}${bars('Who wins', X.win)}${bars('Against the spread', X.spr)}${bars('Over or under', X.tot)}${totals(d, pd, sel && sel.v)}</div>` : ''}`;
 }
 /* the home team's floor drawn once and stood under every character's box (each box reuses it), the players' pins on top. It carries the
