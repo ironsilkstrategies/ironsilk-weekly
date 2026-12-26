@@ -79,6 +79,6 @@ T('automated test browsers skip the sheet (the app harnesses click through the c
 
 /* 7 · the build (versions read as numbers: at least this release, and the shell keeps the ones the page loads) */
 const ver = (s, re) => +((s.match(re) || [])[1] || 0);
-T('app v132+ and shell v136+; the shell keeps terms.html and door.js v2; app.js under its 460 KB budget',
-  ver(idx, /app\.js\?v=(\d+)/) >= 132 && ver(idx, /app\.css\?v=(\d+)/) >= 85 && ver(sw, /thedesk-shell-v(\d+)/) >= 136 && ver(sw, /'app\.js\?v=(\d+)'/) === ver(idx, /app\.js\?v=(\d+)/) && ver(sw, /'app\.css\?v=(\d+)'/) === ver(idx, /app\.css\?v=(\d+)/) && /'terms\.html'/.test(sw) && /'door\.js\?v=2'/.test(sw) && /from '\.\/door\.js\?v=2'/.test(app) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
+T('app v132+ and shell v136+; the shell keeps terms.html and the door.js the app loads; app.js under its 460 KB budget',
+  ver(idx, /app\.js\?v=(\d+)/) >= 132 && ver(idx, /app\.css\?v=(\d+)/) >= 85 && ver(sw, /thedesk-shell-v(\d+)/) >= 136 && ver(sw, /'app\.js\?v=(\d+)'/) === ver(idx, /app\.js\?v=(\d+)/) && ver(sw, /'app\.css\?v=(\d+)'/) === ver(idx, /app\.css\?v=(\d+)/) && /'terms\.html'/.test(sw) && ver(app, /from '\.\/door\.js\?v=(\d+)'/) >= 2 && ver(sw, /'door\.js\?v=(\d+)'/) === ver(app, /from '\.\/door\.js\?v=(\d+)'/) && Buffer.byteLength(app) < 460000, Buffer.byteLength(app));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
