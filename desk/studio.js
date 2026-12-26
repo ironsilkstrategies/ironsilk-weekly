@@ -256,7 +256,7 @@ const pctOf = p => (p == null ? '' : Math.round(p * 100) + '%');
 function lowerHtml(P) {
   const legal = '<div class="st-legal">21+ · FOR ENTERTAINMENT · 1-800-MY-RESET</div>';
   if (!P) return `<div class="st-r1"><div class="st-who"><b>TheDesk</b><small>Every pick posted before the games</small></div></div>${legal}`;
-  if (P.sealed) return `<div class="st-r1"><div class="st-who"><b>No. ${P.i + 1} · ${esc(P.lg)}</b><small>Sealed until it opens</small></div></div><div class="st-seal">Opens ${esc(P.opens || '30 min before')}</div>${legal}`;
+  if (P.sealed) return `<div class="st-r1"><div class="st-who"><b>No. ${P.i + 1} · ${esc(P.lg)}</b><small>Sealed until it opens</small></div></div><div class="st-seal">Opens ${esc(P.opens || '30+ min before')}</div>${legal}`;
   const chip = P.lead ? chipSvg(P.lead, 44) : '', n = P.p != null ? Math.round(P.p * 100) : null;
   const stamp = P.res === 'W' ? `<div class="st-stamp">WIN${P.units != null ? ' +' + P.units.toFixed(2) + 'U' : ''}</div>` : P.res === 'L' ? '<div class="st-stamp loss">LOSS</div>' : P.res === 'P' ? '<div class="st-stamp push">PUSH</div>' : '';
   return `<div class="st-r1">${chip}<div class="st-who"><b>${esc(P.leadName || 'The desk')}</b><small>${P.leadName ? 'Lead read' : 'The card'} · ${esc(P.lg)}</small></div>${n != null ? `<div class="st-cf"><b class="${n >= 70 ? '' : 'un'}">${n}%</b><small>CONFIDENCE</small></div>` : ''}</div>
@@ -420,7 +420,7 @@ export function paintLower(c, r, s, P) {
   if (!P || P.sealed) {
     c.font = F(900, 20, BS); c.fillText(P ? `NO. ${P.i + 1} · ${String(P.lg).toUpperCase()}` : 'THEDESK', px, py + 18 * s);
     c.font = F(600, 10, MO); c.fillStyle = 'rgba(243,238,223,.74)'; c.fillText(P ? 'SEALED UNTIL IT OPENS' : 'EVERY PICK POSTED BEFORE THE GAMES', px, py + 34 * s);
-    if (P) { c.font = F(900, 28, BS); c.fillStyle = '#F3EEDF'; c.fillText(`OPENS ${String(P.opens || '30 MIN BEFORE').toUpperCase()}`, px, py + 70 * s); }
+    if (P) { c.font = F(900, 28, BS); c.fillStyle = '#F3EEDF'; c.fillText(`OPENS ${String(P.opens || '30+ MIN BEFORE').toUpperCase()}`, px, py + 70 * s); }
   } else {
     let tx = px; const im = chipFor(P);
     if (im && im.complete && im.naturalWidth) { try { c.drawImage(im, px, py, 44 * s, 44 * s); } catch (e) { } tx = px + 54 * s; }

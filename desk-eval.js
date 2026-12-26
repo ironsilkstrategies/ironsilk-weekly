@@ -91,8 +91,8 @@ function shPosts(F){const P=[];const T=F.today;const page=typeof PUB_URL!=='unde
   const picks=(T&&T.picks)||[];const open=picks.filter(x=>!x.hidden),shut=picks.filter(x=>x.hidden);
   const sports=[...new Set(picks.map(x=>SH_SP[x.sp]||String(x.sp||'').toUpperCase()))].join(' · ');
   if(picks.length){P.push({title:'🔒 The card is locked',
-      text:`🔒 Today's Best ${picks.length} is locked… ${sports}.\nEach play unlocks FREE 30 minutes before its game → ${page}${vip?`\nVIP has every play right now → ${vip}`:''}${rec?`\nBest 3 record: ${rec}`:''}`,
-      x:`🔒 Today's Best ${picks.length} is locked… ${sports}.\nEach play unlocks free 30 min before its game → ${page}${vip?`\nVIP has them now → ${vip}`:''}`});}
+      text:`🔒 Today's Best ${picks.length} is locked… ${sports}.\nEach play unlocks FREE at least 30 minutes before its game → ${page}${vip?`\nVIP has every play right now → ${vip}`:''}${rec?`\nBest 3 record: ${rec}`:''}`,
+      x:`🔒 Today's Best ${picks.length} is locked… ${sports}.\nEach play unlocks free at least 30 min before its game → ${page}${vip?`\nVIP has them now → ${vip}`:''}`});}
   else P.push({title:'📭 No card yet today',text:`Today's card locks after the master evaluation… nothing forced. Some days the answer is pass.\nFree picks → ${page}${vip?`\nVIP → ${vip}`:''}`});
   open.forEach(x=>{const r=x.why&&x.why.read;const take=r&&r.take?String(r.take):'';const who=r&&r.who?String(r.who):'';
     const res=x.hit===true?'✅ CASHED':x.hit===false?'❌ Lost':x.push?'➖ Push':'';
@@ -100,7 +100,7 @@ function shPosts(F){const P=[];const T=F.today;const page=typeof PUB_URL!=='unde
     P.push({title:`${res?res+' · ':'⭐ '}${x.pick} (${tcSgn(x.price)})`,
       text:`${head}\n${line}${res?'\n'+res:''}${take?`\n"${take}" — ${who}`:''}\nThe full free card → ${page}`,
       x:`${head}\n${line}${res?' · '+res:''}${take?`\n"${shClip(take,120)}"`:''}\n→ ${page}`});});
-  shut.forEach(x=>P.push({locked:true,title:`🔒 ${SH_SP[x.sp]||x.sp} pick — unlocks ${shTime(x.unlockAt!=null?x.unlockAt:Date.parse(x.start||'')-30*60e3)||'30 min before its game'}`}));
+  shut.forEach(x=>P.push({locked:true,title:`🔒 ${SH_SP[x.sp]||x.sp} pick — unlocks ${shTime(x.unlockAt!=null?x.unlockAt:Date.parse(x.start||'')-30*60e3)||'at least 30 min before its game'}`}));
   const H=(F.history||[])[0];if(H&&(H.picks||[]).length){const w=H.picks.filter(x=>x.hit===true).length,l=H.picks.filter(x=>x.hit===false).length,pu=H.picks.filter(x=>x.push).length;
     if(w+l+pu){const ln=H.picks.map(x=>`${x.hit===true?'✅':x.hit===false?'❌':x.push?'➖':'·'} ${x.pick}`).join('  ');
       P.push({title:`📊 Results · ${shDay(H.d)}: ${w}-${l}${pu?'-'+pu:''}`,
@@ -135,7 +135,7 @@ function shareHubFill(ov){let F={};try{F=publicFeed()||{};}catch(e){}
     <button class="sh-all" onclick="shCopyAll()">Copy all links — for a bio or a pinned post</button>
     <div class="sh-h">Ready posts</div>${posts.map((p,i)=>p.locked?`<div class="sh-post off">${e(p.title)}</div>`:`<div class="sh-post"><b>${e(p.title)}</b><pre>${e(p.text)}</pre>
       <div class="sh-acts"><button class="primary" onclick="shAct(${i},'share')">Share…</button><button onclick="shAct(${i},'x')">𝕏 Post</button><button onclick="shAct(${i},'fb')">Facebook</button><button onclick="shAct(${i},'copy')">Copy</button></div></div>`).join('')}
-    <div class="sub" style="font-size:10px;margin-top:8px">Built from the free page only — a pick can be shared once it unlocks (30 minutes before its game). Telegram posts itself.</div>
+    <div class="sub" style="font-size:10px;margin-top:8px">Built from the free page only — a pick can be shared once it unlocks (at least 30 minutes before its game). Telegram posts itself.</div>
     <div class="bar" style="margin-top:8px"><button onclick="document.getElementById('shHub').remove()">Close</button></div></div>`;
   }
 const SH_CSS=`.sh-st{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}.sh-chip{font:600 10px/1.2 'IBM Plex Mono',monospace;padding:4px 8px;border-radius:12px;border:1px solid var(--rule);color:var(--mute)}

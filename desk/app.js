@@ -1,8 +1,8 @@
 import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
-import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=9';
-import { pickCard, cardApi } from './card.js?v=11';
+import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=10';
+import { pickCard, cardApi } from './card.js?v=12';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
@@ -316,7 +316,7 @@ doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () =
 /* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
    owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
 let STM = null, STUDIO_WAIT = false; const stripStudio = () => { try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { } };
-const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=6').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
+const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=7').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 

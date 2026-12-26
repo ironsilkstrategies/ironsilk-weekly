@@ -112,7 +112,7 @@ export function free3Caption(D, deps) {
   const out = [head];
   if (D.n < 3) out.push(`<i>${D.n === 2 ? 'Only two' : 'Only one'} cleared the bar today. We don't force a third.</i>`);
   for (const x of D.picks) {
-    if (x.hidden) { out.push('', `🔒 <b>Free pick</b> — unlocks ${esc(ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3)))}, 30 minutes before its game.`); continue; }
+    if (x.hidden) { out.push('', `🔒 <b>Free pick</b> — unlocks by ${esc(ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3)))}, at least 30 minutes before its game.`); continue; }
     const vs = `${nameOf(x.away, x.sp, true)} @ ${nameOf(x.home, x.sp, true)}`;
     const bits = [x.on ? `${x.on} of our ${VOTERS} characters are on it.` : '', x.p != null ? `Our number: ${Math.round(x.p * 100)}%${x.mkt != null ? `. The price says ${Math.round(x.mkt * 100)}%` : ''}.` : ''].filter(Boolean).join(' ');
     out.push('', `${EM[x.sp] || '•'} <b>${esc(pickLine(x))}</b> (${esc(vs)}, ${esc(ctTime(x.start))}) — ${[x.reason, bits].filter(Boolean).map(esc).join(' ')}`.replace(/ — $/, '')); }
@@ -157,7 +157,7 @@ function block(x, i, S, D) {
   if (x.hidden) return h('div', { alignItems: 'center', gap: 34, height: S.blockH },
     h('div', { flexDirection: 'column', flexGrow: 1, flexShrink: 1 },
       h('div', { fontFamily: 'Anton', fontSize: S.name * 0.8, color: C.mute, lineHeight: 1 }, `FREE PICK #${i + 1}`),
-      h('div', { marginTop: 12, fontFamily: 'Archivo', fontWeight: 800, fontSize: S.reason, color: C.soft }, txt(`Unlocks ${ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3))} — 30 minutes before its game.`))),
+      h('div', { marginTop: 12, fontFamily: 'Archivo', fontWeight: 800, fontSize: S.reason, color: C.soft }, txt(`Unlocks by ${ctTime(x.unlockAt || (Date.parse(x.start || '') - 30 * 60e3))}, 30+ minutes before its game.`))),
     tile(x, S));
   const name = x.total ? `${nameOf(x.away, x.sp, true)} @ ${nameOf(x.home, x.sp, true)}` : nameOf(x.side, x.sp, false) || x.pick.split(' ')[0];
   const textW = 1080 - 120 - S.tile - 34; const nameSize = fit(name.toUpperCase(), textW, S.name, S.name * 0.62, W.anton);

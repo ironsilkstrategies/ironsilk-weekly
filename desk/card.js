@@ -83,7 +83,7 @@ export function pickCard(x0, i, key, opt = {}) {
     const u = x0.unlockAt || (A.fin(A.ms(x0.start)) ? A.ms(x0.start) - 30 * 60e3 : null);
     return `<article class="slip locked${opt.mini ? ' mini' : ''}" data-key="${esc(key)}"><div class="slip-back">
       <span class="corner l">${esc(no)}</span><span class="corner r">${esc(lg)}</span>
-      <div class="plate">${LOCK}${u ? 'Opens ' + esc(A.clock(u)) : 'Opens 30 min before'}</div>
+      <div class="plate">${LOCK}${u ? 'Opens ' + esc(A.clock(u)) : 'Opens 30+ min before'}</div>
       ${u ? `<div class="count" data-until="${u}">${esc(A.left(u - Date.now()))}</div>` : ''}
       <p>${A.fin(A.ms(x0.start)) ? `The game starts <b>${esc(A.whenLabel(x0.start).replace(/^(Today|Tonight|Started) /, 'at '))}</b>. ` : ''}${opt.vip || ''}</p>
       ${opt.cta ? `<button type="button" class="btn foil sm getnow" data-go="join">Get it now</button>` : ''}
