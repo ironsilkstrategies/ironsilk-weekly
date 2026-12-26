@@ -1266,7 +1266,7 @@ export async function vaultCourier(state, deps) { const F = deps?.fetch || fetch
   log('vault: copied', day, '·', gens.length, 'day(s) kept'); return 1; }
 /* ── main ── */
 if (import.meta.url === 'file://' + process.argv[1]) {
-  const t0 = Date.now(), BUDGET = +(env.RELAY_BUDGET_MS || 6.5 * 60e3), STEP = +(env.RELAY_STEP_MS || 75e3), MARGIN = +(env.RELAY_MARGIN_MS || 25e3);
+  const t0 = Date.now(), BUDGET = +(env.RELAY_BUDGET_MS || 6.5 * 60e3), STEP = +(env.RELAY_STEP_MS || 75e3), MARGIN = +(env.RELAY_MARGIN_MS || 25e3); Soc.runEnds(t0 + 11.5 * 60e3);   /* the workflow stops this step at 12 minutes */
   log(VERSION, '· repo', REPO, '· card from', SITE === REPO ? 'here' : SITE + ' + here', '· today', chicagoDay(t0), '·', env.GITHUB_EVENT_NAME || 'manual', '· lounge hours', (loungeHours(env.LOUNGE) || ['off']).join('-'), '· facebook page', fbOn() ? 'on' : 'off', '· instagram', Soc.on(undefined, 'ig') ? 'on' : 'off', '· threads', (env.THREADS_TOKEN || '').trim() ? 'on' : 'off');
   await socialBoot();
   /* write one copy: on a collision, re-read that copy, merge, retry */
