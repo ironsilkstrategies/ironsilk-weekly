@@ -227,8 +227,9 @@ const obsRow=(x,p,path)=>({v:x.voice,name:obsName(x.voice),d:obsDay(x.date),p:p=
    value rule, the Sim at 80%, a gut call (75/70 on the capped number), the Underdog Spotter's price edge, the 62% bar, or a counter-punch */
 const OBS_PATH={heir:['Born heirs','their own measured chance, at the same 62% floor'],bar:['The 62% bar','the honest number at 62% or higher'],gut:['Gut calls','75% on a moneyline, 70% on a side or total, after the cap'],
   brain:['The Brain','its own value rule'],sim:['The Sim','80% or higher'],dog:['Underdog Spotter','its price edge'],cp:['Counter-punches','under the bar, 3+ proven characters agree'],
-  lab:['The Lab','an ideology proven on games it never saw, 3 a day at most']};
-function obsPath(x){try{if(x&&x.voice==='Lab')return'lab';if(typeof CHARS!=='undefined'&&CHARS[x.voice]&&CHARS[x.voice].kid)return'heir';const d=obsDay(x.date),hv=typeof HV_FROM!=='undefined'?HV_FROM:'2026-11-08';
+  lab:['The Lab','an ideology proven on games it never saw, 3 a day at most'],
+  spot:['Its own spot','one of the four Best 3 spots, at the rate that spot has hit'],own:['Its own number','its own read, held to its record, at 62% or higher']};   /* v3.5.132 */
+function obsPath(x){try{if(x&&x.voice==='Lab')return'lab';if(typeof ownNow==='function'&&ownNow(x))return x.seat?'spot':'own';if(typeof CHARS!=='undefined'&&CHARS[x.voice]&&CHARS[x.voice].kid)return'heir';const d=obsDay(x.date),hv=typeof HV_FROM!=='undefined'?HV_FROM:'2026-11-08';
     if(d>=hv){if(x.voice==='Brain'&&x.bG!=null)return'brain';if(x.voice==='Sim'&&!(typeof isHeavyML==='function'&&isHeavyML(x)))return'sim';}
     if(x.voice==='Trends'&&x.hG!=null||x.voice==='Coach'&&x.cG!=null||x.voice==='Pred'&&x.oG!=null||x.voice==='Most common'&&x.kG!=null||x.voice==='Dog'&&x.dG!=null)return'gut';
     if(x.voice==='Dog')return'dog';
@@ -237,7 +238,7 @@ function obsPath(x){try{if(x&&x.voice==='Lab')return'lab';if(typeof CHARS!=='und
     if(c!=null&&typeof confFloorFor==='function'&&c>=confFloorFor(x)-1e-9&&(typeof confPays!=='function'||confPays(x,c)))return'bar';return'cp';}catch(e){return'bar';}}
 /* the number that put it on the card: a born heir's is its own chance (wbOffOk: wbLegCap on confOf, no Coach scaling), a counter-punch's
    its raw read, everyone else's the honest number the board shows */
-function obsClaim(x,path){try{if(path==='lab')return confOf(x);if((path==='heir'||path==='bar')&&typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null)return q;}   /* v3.5.71 · the market's number put it on */
+function obsClaim(x,path){try{if(path==='lab'||path==='spot'||path==='own')return confOf(x);if((path==='heir'||path==='bar')&&typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null)return q;}   /* v3.5.71 · the market's number put it on */
     if(path==='heir'){const c0=confOf(x);return typeof wbLegCap==='function'?wbLegCap(x,c0):c0;}if(path==='cp')return confOf(x);
     return typeof pubConf==='function'?pubConf(x):(typeof coachOk==='function'?coachOk(x):x.cf);}catch(e){return null;}}
 async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+d;}catch(e){sig=V.length+'|'+d;}
@@ -256,7 +257,7 @@ async function obsMeasure(force){const d=obsToday(),V=obsVoices();let sig;try{si
           finally{if(had)W.__GUT_FROM__=prev;else{try{delete W.__GUT_FROM__;}catch(e){W.__GUT_FROM__=undefined;}}}}}
       const held=[];gut.forEach(({x,c,u,o,wo})=>{if(wo&&!o)held.push({...obsRow(x,c,'gut'),gut:u,honest:c,bar:obsGutBar({market:x.market==='moneyline'?'ml':x.market,voice:x.voice})});});
       /* the 62 floor governs the bar and the born heirs (wbOffOk reads the same confFloorFor); the other doors have rules of their own */
-      const f=off.filter(r=>r.path==='bar'||r.path==='heir');
+      const f=off.filter(r=>r.path==='bar'||r.path==='heir'||r.path==='own');
       const days=[];for(let dd=f62;dd<=d;dd=obsShift(dd,1)){const R=f.filter(r=>r.d===dd);const B=obsBand(R);days.push({d:dd,n:R.length,b62:R.filter(r=>r.p!=null&&r.p<0.70).length,w:B.w,l:B.l,u:B.u,wait:dd<d?R.filter(r=>!r.g).length:0});if(days.length>60)break;}
       const byV={};held.forEach(r=>{const o=byV[r.v]||(byV[r.v]={v:r.v,name:r.name,rows:[]});o.rows.push(r);});
       const paths=Object.keys(OBS_PATH).map(k=>{const R=off.filter(r=>r.path===k);if(!R.length)return null;const who={};R.forEach(r=>{who[r.name]=(who[r.name]||0)+1;});
@@ -438,7 +439,7 @@ function obsBarHtml2(B,D){const d=D.d;const M=B.M;
   if(!M)return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,'measuring…',D.now)}<p class="obWhat">From the Dec 1 card a pick is official when its number is 62% or higher, in every sport and market.</p><div class="obWait"><i></i> Reading every official pick since Dec 1…</div></section>`;
   const mx=Math.max(1,...M.days.map(x=>x.n)),wt=M.wait.reduce((s,x)=>s+x.n,0);
   return`<section class="obCard" id="ob-bar">${obsCardTop('bar','📏','The 62% Bar',B.light,`${M.off} official picks since ${obsShort(M.from)}`,D.now)}
-  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (${typeof earnOn==='function'&&earnOn(d)?'earned by its own record: no cap since '+obsShort(earnFrom()):'after the honest standard, and for gut calls the cap'}), a born heir's own measured chance. From Dec 12 that number is the market's own no-vig chance for the side (your call, Dec 11), and the card shows it, so what a pick claims is what the price says. This reads whether those picks hit what they claimed, and whether the 62–70 band is paying; the light judges the picks since the switch.</p>
+  <p class="obWhat">From the Dec 1 card a pick goes official when its number is 62% or higher: a founder's honest number (${typeof earnOn==='function'&&earnOn(d)?'earned by its own record: no cap since '+obsShort(earnFrom()):'after the honest standard, and for gut calls the cap'}), a born heir's own measured chance. From Dec 12 that number is the market's own no-vig chance for the side (your call, Dec 11), and the card shows it, so what a pick claims is what the price says.${typeof seatOn==='function'&&seatOn(d)?' From Dec 27 it is the character\'s own number, held to its own record (your call, Dec 27: "we don\'t care what the market feels"), and the four Best 3 spots have a door of their own.':''} This reads whether those picks hit what they claimed, and whether the 62–70 band is paying; the light judges the picks since the switch.</p>
   ${M.mktFrom&&M.mktN?`<p class="obNote">Since ${obsShort(M.mktFrom)}, on the market's number: ${M.mkt.w}–${M.mkt.l}${M.mkt.pu?`–${M.mkt.pu}`:''}, ${obsSgn(M.mkt.u)}u, ${obsPct(M.mkt.say)} claimed → ${obsPct(M.mkt.hit)} hit (${M.mktN} pick${M.mktN===1?'':'s'}).</p>`:''}
   <div class="obStats"><div><b>${M.all.w}–${M.all.l}${M.all.pu?`–${M.all.pu}`:''}</b><small>${M.f62n} picks at the 62% floor since ${obsShort(M.from)}</small></div><div><b class="${M.all.u>=0?'up':'dn'}">${obsSgn(M.all.u)}u</b><small>at their prices</small></div><div><b>${obsPct(M.all.say)} → ${obsPct(M.all.hit)}</b><small>claimed → hit</small></div></div>
   <div class="obDays">${M.days.map(x=>`<div title="${obsShort(x.d)}: ${x.n} at the floor (${x.b62} between 62% and 70%) · ${x.w}–${x.l}, ${obsSgn(x.u)}u${x.wait?` · ${x.wait} still waiting on a result`:''}"><span class="t" style="height:${(x.n-x.b62)/mx*100}%"></span><span class="b" style="height:${x.b62/mx*100}%"></span><em>${obsShort(x.d).replace(/^[A-Za-z]+ /,'')}</em><small${x.wait?' class="wt"':''}>${x.n?x.n:''}${x.wait?'*':''}</small></div>`).join('')}</div>
@@ -451,7 +452,7 @@ function obsBarHtml2(B,D){const d=D.d;const M=B.M;
   ${obsRules('bar','The rule',[`From the Dec 1 card: official at 62% or higher, in every sport and market, with no step-down. Nov 30 and earlier keep the floors they were graded under.`,
     `Under 70% a pick must also be priced ${typeof CONF_PAY_MIN!=='undefined'?CONF_PAY_MIN:-150} or longer and be worth its price.`,
     `A founder's number is its honest number: ${typeof earnOn==='function'&&earnOn(d)?'its confidence moved up or down by its own record in that sport, bet, price and with that team':'its confidence capped at what its record backs and, for gut calls, the gut cap'}. A born heir's number is its own measured chance (it skips the Coach's scaling), held to the same 62% floor.`,
-    `Some doors have rules of their own and aren't counted in the bar's record: gut calls (75% on a moneyline, 70% on a side or total), the Brain's value rule, the Sim at 80%, the Underdog Spotter's price edge, counter-punches. The table shows every door.`,
+    `Some doors have rules of their own and aren't counted in the bar's record: gut calls (75% on a moneyline, 70% on a side or total), the Brain's value rule, the Sim at 80%, the Underdog Spotter's price edge, counter-punches. The table shows every door.`,...(typeof seatOn==='function'&&seatOn(d)?[`From Dec 27 those doors are closed for a character with a number of its own: its own read, turned into a chance by its own record, has to reach 62%. A call the Simulator has 8+ points over the market, a number that has moved against it since it opened, or the other side of a live spot stays off.`]:[]),
     `The light: 🟢 the floor's picks are in profit and hitting within 4 points of what they claim, with the 62–70 band not losing · 🟡 short of that · 🔴 hitting 8+ points under their claim on 40+ graded, or the 62–70 band down 5+ units on 25+ graded · ⚪ under 15 graded.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'bar',d)}</div></section>`;}
 
@@ -465,7 +466,7 @@ function obsGutHtml(Gt,D){const d=D.d;const M=Gt.M;
   ${obsToday2(M.today.held.length?`<p>The cap held ${M.today.held.length} gut call${M.today.held.length>1?'s':''} under the bar today:</p><ul class="obPicks">${M.today.held.slice(0,8).map(r=>`<li><b>${obsEsc(r.name)}</b> · ${obsEsc(r.pick||'')} ${obsEsc(obsPrice(r.price))} <span class="dim">gut ${obsPct(r.gut)} → honest ${obsPct(r.honest)}, needs ${obsPct(r.bar)}</span></li>`).join('')}</ul>`:'<p>No gut call hit the cap today.</p>')}
   ${obsRules('gut','The rule',[`The gut callers: ${['Coach','Trends','Pred','Most common','Dog'].map(obsName).join(', ')}. A gut call goes official at 75% on a moneyline (78% for ${obsName('Dog')}) or 70% on a side or a total.`,
     `From Dec 1 the gut number is held to what that character's record backs, the same honest standard every pick plays to, and never below the call's own read.${typeof earnOn==='function'&&earnOn(d)?` From ${obsShort(earnFrom())} nothing is cut: the gut number is moved by the character's own record like every other, so a held-back call is one its record didn't earn.`:''}`,
-    `Held back = the gut number cleared the bar, the honest number didn't, and nothing else kept it off (price, timing).`,
+    `${typeof seatOn==='function'&&seatOn(d)?'From Dec 27 the gut no longer opens the door: the character\'s own number does, so nothing new is held back here. ':''}Held back = the gut number cleared the bar, the honest number didn't, and nothing else kept it off (price, timing).`,
     `The light reads the held-back calls: 🟢 they lost money (the cap kept it) · 🟡 about even · 🔴 they'd have won 2+ units · ⚪ under 8 graded.`])}
   <div class="obFoot">${obsPulseHtml(D.log,'gut',d)}</div></section>`;}
 
@@ -792,6 +793,7 @@ const RUN_LIST=[
   ['History read','hrdTick',()=>typeof HRD_KEY!=='undefined'?HRD_KEY:'d4.hrd'],
   ['Earned confidence','earnTick',()=>typeof EARN_KEY!=='undefined'?EARN_KEY:'d4.earn'],
   ['Own number','ownTick',()=>typeof OWN_KEY!=='undefined'?OWN_KEY:'d4.own'],
+  ['The four spots','seatTick',()=>typeof SEAT_KEY!=='undefined'?SEAT_KEY:'d4.seats'],
   ['Context check','cchTick',()=>typeof CCH_KEY!=='undefined'?CCH_KEY:'d4.ctx'],
   ['Strategy research','stgTick',()=>typeof STG_KEY!=='undefined'?STG_KEY:'d4.clvb'],
   ['Checkpoints','gtTick',()=>typeof GT_KEY!=='undefined'?GT_KEY:'d4.gate'],

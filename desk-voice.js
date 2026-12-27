@@ -179,8 +179,8 @@ function vxReadOk(c){const L=vxSigLane(c);if(!L)return true;if(L.badge==='trap'|
 function vxProvenRank(c){const L=vxSigLane(c);return L&&L.badge==='sniper'?2:L&&L.badge==='steady'?1:0;}
 function pickReads(x,max){try{const sp=x.sp,m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=String(x.date||x.d||today()).slice(0,10);
     const V=roGet(VOICES_KEY,[],30e3)||[];let on=V.filter(c=>c.sp===sp&&c.game===x.game&&c.market===m&&c.side===sd&&String(c.date).slice(0,10)===d&&CHARS[c.voice]);
-    if(d>=VX_PROVEN_FROM){if(x.v){const own=on.find(c=>c.voice===x.v);if(own&&!vxReadOk(own))return[];}on=on.filter(c=>vxReadOk(c));}   /* v3.5.109 · only a character not losing money in this lane speaks */
-    const rank=c=>(d>=VX_PROVEN_FROM?vxProvenRank(c)*100:0)+(isOfficial(c)?1:0)*10+(confOf(c)||0);on.sort((a,b)=>rank(b)-rank(a));
+    if(d>=VX_PROVEN_FROM){if(x.v){const own=on.find(c=>c.voice===x.v);if(own&&!own.seat&&!vxReadOk(own))return[];}on=on.filter(c=>c.seat||vxReadOk(c));}   /* v3.5.109 · only a character not losing money in this lane speaks */
+    const rank=c=>(c.seat?1000:0)+(d>=VX_PROVEN_FROM?vxProvenRank(c)*100:0)+(isOfficial(c)?1:0)*10+(confOf(c)||0);on.sort((a,b)=>rank(b)-rank(a));
     const lead=x.v&&on.find(c=>c.voice===x.v)?on.find(c=>c.voice===x.v):on[0];if(!lead&&(!x.v||d>=VX_PROVEN_FROM))return[];
     const who=[lead?lead.voice:x.v,...on.filter(c=>!lead||c.voice!==lead.voice).map(c=>c.voice)].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,max||3);
     return who.map(v=>{const c=on.find(c=>c.voice===v);const R=charRead(v,{...x,sp,m,sd,date:d},c);if(R&&c&&d>=VX_PROVEN_FROM){const L=vxSigLane(c);if(L)R.slane={w:L.w,l:L.l,u:L.u,b:L.badge||null,lab:L.lab};}return R;}).filter(Boolean);}catch(e){return[];}}

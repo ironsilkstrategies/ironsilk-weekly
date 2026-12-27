@@ -703,3 +703,35 @@ you feel can improve some feature or functionality make it happen without second
   over the same days.
 - Tests: `runner1224_test.js` (47); obs1207 counts 13 cards. ptier1222's optional replay of the synced history fails with or without
   this change (the history grew since Dec 22).
+
+### Machine 3.5.132 / app v162 (Dec 27): the four spots, no filler, characters held to their record
+
+Chris, 3:35 AM: "I want you to run it not as a test I want it live and yes turn off filler". 3:37 AM: "adjust any characters ideology and
+confidence accordingly to the new system".
+
+- **Why.** 1,000 Best 3 recipes on Oct 30 to Dec 26 all landed inside luck. Four spots held up over years this app never saw, at real
+  prices: windy NFL unders 500–384 since 2006 (closing totals, +7.9% a play), NFL division road dogs 436–339 (closing spreads, +7.3%),
+  rested NHL favorites 830–493 (closing prices 2011–22, +5.3%), NBA/college totals two forecasts have off the opener 967–699 (opening
+  number 2007–22, +10.8%; 53.8% by the close).
+- **`desk-seat.js`** (after desk-own.js on the six pages). Pure part: `SEATS`, `seatSpots` (the rules), `seatRatings`/`seatForecast` (the
+  second hoops forecast), `seatPick`, `seatFitHold`/`seatHeld`, `seatStep` (the record), `seatBenched`. On the phone: `seatOn(d)`,
+  `seatRead`, `seatCalls` (the owner's call, from characterCalls), `seatMark`/`seatGate` (off the official card), `seatHold`, `seatSnap`
+  (each board's spots, saved on today's card: `T.by[sp].seats/seatNear/seatTrial/seatg`; a page that hasn't loaded a game keeps the last
+  read), `seatPool` (best3Pool), `seatNearList`, `seatPub` (the feed), `seatLogHtml` (Engine Room), `seatTick` (runner). Stores: `d4.seats`
+  (every spot the board shows, graded; the locked card is the truth), `d4.seatoff` (switches by day), `d4.feedcache.seatres` (hoops finals
+  the phone never loaded). Test hooks `__SEAT_FROM__`, `__SEAT_OFF__`.
+- **Replay through this code, Oct 30 to Dec 26 (58 days).** Card run the night before at opening numbers: 60–46, +6.4u, no pick on 14 days.
+  Run in the morning at the desk's own numbers (no hoops): 17–11, +2.2u, no pick on 41 days. The published Best 3 over the same days:
+  64–49, −1.8u. Small samples; the long records are the reason, not these.
+- **Hoops only count early.** 93% of the move toward our side was gone by the time the desk logged its morning number (53–39 at the opener,
+  47–45 at the desk's number). The spot needs 14+ hours to the tip and the number within a point of the open. Once such a pick is on the
+  card, a re-run keeps it at the number it was taken at (`d4.b3keep.early`), and the public card says the number may have moved.
+- **The characters.** Nov 26 to Dec 26, calls at 62%+ on their own number: spreads hit 38% (183), close-game moneylines 42% (306), totals 54%
+  (370), clear favorites 77% (2,399, said 73%). Hence the hold. Three a day each: 523–246, +4.9u as they were (said 72%, hit 68%);
+  470–172, +14.0u held and gated (said 71%, hit 73%); each bet once 237–147, −18.7u against 161–66, +1.1u. About even by the closing line.
+  Ideologies: the Commissioner's hockey number feels tired legs (0.27 goals, 13,460 games), the Spotter's home-dog bonus is gone (home dogs
+  cover less than road dogs in every sport), the Coach's NFL wind starts at 12 mph. Panels, bios and the Observatory's doors say so.
+- **Public app v162** (css v96, card.js v13, door.js v4, studio.js v8, shell v165): the ring on a spot pick reads "Hit rate · In this spot"
+  with no 62% notch, the reason and the spot's record sit under the pick, share images say SPOT, and the Proof Vault's fine print has the
+  date of the change.
+- Tests: `seat1227_test.js` (96). `runner1224_test.js` counts 15 trackers.

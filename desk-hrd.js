@@ -48,7 +48,7 @@ const hrdPct=p=>p==null?'—':Math.round(p*100)+'%';
 function hrdChips(c){const H=hrdOf(c);if(!H)return'';const nm=(()=>{try{return charName(c.voice).replace(/^The /,'');}catch(e){return c.voice;}})();
   const up=H.hist-H.mkt;const tone=up>=0.02?'up':up<=-0.02?'dn':'';
   return`<div class="hrd-row"><span class="hrd-c mk" title="the market's no-vig chance: what the official bar tests">MARKET <b>${hrdPct(H.mkt)}</b></span><span class="hrd-c own" title="${txtEsc(nm)}'s own number">${txtEsc(nm.toUpperCase())} <b>${hrdPct(H.own)}</b></span><span class="hrd-c hi ${tone}" title="the market bent by ${txtEsc(nm)}'s record in this lane${H.lane?`: ${H.lane.w}-${H.lane.l}, ${H.lane.u>=0?'+':''}${(+H.lane.u).toFixed(1)}u`:''}${H.team?` and with ${txtEsc(H.team.team)}: ${H.team.w}-${H.team.l}`:''}">HISTORY <b>${hrdPct(H.hist)}</b></span>${H.team&&H.team.n>=3?`<span class="hrd-c tm" title="${txtEsc(nm)}'s own book with ${txtEsc(H.team.team)}">WITH ${txtEsc(String(H.team.team).toUpperCase())} <b>${H.team.w}-${H.team.l}</b></span>`:''}</div>`;}
-function hrdRowHtml(x){const c=hrdRowCall(x);return c?hrdChips(c):'';}
+function hrdRowHtml(x){if(x&&x.seat)return'';const c=hrdRowCall(x);return c?hrdChips(c):'';}
 /* ---------- the shadow ---------- */
 function hrdStep(S0,d,V,started){const S={from:S0&&S0.from||hrdFrom(),d,at:Date.now(),ver:HRD_VER,open:Object.assign({},S0&&S0.open||{}),agg:Object.assign({n:0,w:0,mk:0,own:0,hi:0,bins:{}},S0&&S0.agg||{})};
   if(d>=S.from)(V||[]).forEach(c=>{if(!c||String(c.date).slice(0,10)!==d||!CHARS[c.voice]||c.graded||!confPriced(c)||confPre(c))return;

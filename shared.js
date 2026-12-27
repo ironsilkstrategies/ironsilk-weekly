@@ -2691,16 +2691,16 @@ function voicesLines(sp,g){const gl=g.away.abbr+'@'+g.home.abbr;let L=[];
    the condition under which it stays silent — a silent character is shown as
    "no call" with its reason, never quietly dropped from the count. */
 const CHARS={
-  'Sim':        {chip:'★ SIM',color:'#FFD75E',label:'The Simulator',school:'10,000 Monte Carlo runs of the game — the engine everyone reads; official on the heavy moneylines (-500 or shorter), anything else only at 80%+',quiet:'no sim yet'},
+  'Sim':        {chip:'★ SIM',color:'#FFD75E',label:'The Simulator',school:'10,000 Monte Carlo runs of the game — the engine everyone reads; the heavy moneylines (-500 or shorter) are his alone. His spot: NBA and college totals he and a second forecast both have well off the opening number, taken the night before',quiet:'no sim yet'},
   'Judge':      {chip:'JUDGE',color:'#f5a524',label:'The Judge',school:'weighs every witness by its graded accuracy (forecast combination)',quiet:'no witnesses'},
-  'Coach':      {chip:'COACH',color:'#5FD3E8',label:'The Coach',school:'keeps everyone honest — scales each character\'s confidence to its real hit rate; his own score from season scoring, rest, spots, revenge, weather and the news',quiet:'nothing on the clipboard clears the line'},
+  'Coach':      {chip:'COACH',color:'#5FD3E8',label:'The Coach',school:'keeps everyone honest — scales each character\'s confidence to its real hit rate; his own score from season scoring, rest, spots, revenge, weather and the news. His spot: the NFL under when the wind is 12 mph or more',quiet:'nothing on the clipboard clears the line'},
   'Most common':{chip:'SCORE',color:'#a78bfa',label:'The Scorekeeper',school:'every final built from its parts — touchdowns × what they bring + field goals, possessions × threes / twos / free throws, shots × the goalie — off the season\'s box scores',quiet:'no modal score'},
   'Pred':       {chip:'ORACLE',color:'#e8c15a',label:'The Oracle',school:'the outside world\'s consensus — prediction markets, 50+ computer rating systems, expert picks and your uploads, each weighed by its own record',quiet:'no outside read on this game'},
   'Covers':     {chip:'COVERS',color:'#ff7a1a',label:'Covers',school:'Covers / OddsShark computer predicted score',quiet:'no Covers or OddsShark score for this game'},
   'Trends':     {chip:'TRENDS',color:'#34d399',label:'The Historian',school:'prestige, head-to-head, dynasties and pretenders, units exposed for years, the referee — ten finished seasons (plus your uploaded trends)',quiet:'nothing in the history clears his gut'},
   'Consensus':  {chip:'CROWD',color:'#f472b6',label:'The Crowd',school:'where the public tickets and money are',quiet:'no public split uploaded'},
-  'Power':      {chip:'⚡ POWER',color:'#818cf8',label:'The Commissioner',school:'TheDesk Power Index — who\'s better and by how much, plus prestige and the all-time series',quiet:'no power rating for one of these teams, or no real edge on this number'},
-  'Dog':        {chip:'🐕 DOG',color:'#2dd4bf',label:'The Underdog Spotter',school:'knows the dogs — who wins and covers every time they get points, favorites that drop games to dogs, power, offense vs defense, rest and injuries; official at a gut of 70+',quiet:'no dog clears his gut today'},
+  'Power':      {chip:'⚡ POWER',color:'#818cf8',label:'The Commissioner',school:'TheDesk Power Index — who\'s better and by how much, plus prestige, the all-time series and, in hockey, tired legs. His spot: the rested NHL favorite against a team that played the day before',quiet:'no power rating for one of these teams, or no real edge on this number'},
+  'Dog':        {chip:'🐕 DOG',color:'#2dd4bf',label:'The Underdog Spotter',school:'knows the dogs — who wins and covers every time they get points, favorites that drop games to dogs, power, offense vs defense, rest and injuries. His spot: the NFL road dog in a division game, 6.5 points or less',quiet:'no dog clears his gut today'},
   'Scout':      {chip:'🔭 SCOUT',color:'#fb7185',label:'The Scout',school:'talent: superstars vs busts — QB efficiency, pass rush, ball hawks, shooters, goalies — read as matchups',quiet:'not enough of either team\'s games read yet, or no real talent edge'},
   'Banker':     {chip:'🏦 BANKER',color:'#d4af37',label:'The Banker',school:'the secretary — reads every character\'s books (sport × bet type × favorite/dog/over/under) and backs the side the strongest accounts are on; builds the Master Parlay Sheet',quiet:'no side has two or more characters with strong books agreeing'},
   'Brain':      {chip:'🧠 BRAIN',color:'#60a5fa',label:'The Brain',school:'the tough middle — only -350…+350, only when his chance beats the price: the exchanges and the outside consensus against the book, steam, the longshot bias, the crowd',quiet:'no edge worth taking on this game'},
@@ -2740,7 +2740,7 @@ const CHAR_CACHE={};
    settings…) retires it at once; the call ledger and the logs it writes itself don't count */
 var CHAR_GEN=0;var CHAR_KEEP=new Set(['d4.voices','d4.scorecalls','d4.halfcalls','d4.syslog','d4.perf','d4.autopilot','d4.bootguard','d4.todaycard','d4.feeltune','d4.conf','d4.heirs','d4.__kts','d4.__lastsync','d4.halflines','d4.best5log','d4.evalready','d4.bgeval.nba','d4.bgeval.nhl','d4.bgeval.nfl','d4.bgeval.ncaaf','d4.bgeval.ncaab','d4.bgeval.mlb',
   /* v2.81.5 · bookkeeping that no character reads — writing it mustn't throw away every game's cached calls */
-  'd4.apsteps','d4.heallog','d4.labarc','d4.labdict','d4.labseen','d4.ruletune','d4.ruleoff','d4.bolcache','d4.bolfiled','d4.bollog','d4.bolauto','d4.gradehealth','d4.best5','d4.evalchain','d4.pubstate','d4.intakedrop','d4.cred','d4.pull','d4.usage']);
+  'd4.apsteps','d4.heallog','d4.labarc','d4.labdict','d4.labseen','d4.ruletune','d4.ruleoff','d4.bolcache','d4.bolfiled','d4.bollog','d4.bolauto','d4.gradehealth','d4.best5','d4.evalchain','d4.pubstate','d4.intakedrop','d4.cred','d4.pull','d4.usage','d4.seats']);
 /* v3.1.4 · NO LINE, NO LISTING (Chris, Nov 20: "I don't like picks being made by any character if there's not a real line on
    them… no line no listing on game cards"). A character calls a market only when a real line is behind it: a moneyline needs
    its price, a spread or total needs the book's number (the sim's own number never stands in), and a game card draws only the
@@ -2860,6 +2860,8 @@ function characterCalls(sp,g,s){
   try{scoutCharCalls(sp,g,hl,tl,hlSim,tlSim,add);}catch(e){}
   /* 🐕 the Underdog Spotter — v2.90: knows the dogs (desk-dog.js); the old plus-money value rule only if that module is missing */
   try{if(typeof dogCallsV2==='function')dogCallsV2(sp,g,s,Ln,hl,hlSim,add,tlSim?null:tl);else dogCharCalls(sp,g,s,Ln,hl,hlSim,add);}catch(e){}
+  /* 🪑 v3.5.132 · the four spots: the owner of each live one makes that call, tagged, before the meta voices read the board (desk-seat.js) */
+  try{if(typeof seatCalls==='function')seatCalls(sp,g,s,calls,Ln,d,add);}catch(e){console.warn('spots',e);}
   try{metaCalls(sp,g,calls,Ln,add);}catch(e){}
   /* v3.5.70 · 🔬 the Lab — silent until an ideology proves itself, then only the door's picks (desk-lab.js); a write to d4.lab retires this cache */
   try{if(typeof labVoiceCalls==='function')labVoiceCalls(sp,g,calls).forEach(c=>calls.push(c));}catch(e){}
@@ -3905,7 +3907,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261227d',DESK_VER='3.5.131';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261227e',DESK_VER='3.5.132';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -16982,7 +16984,7 @@ function best5RecheckFix(){const L=best5Recheck();if(!L.length)return 0;const lo
     const id=['best',c.sp,c.game,c.d,c.pick].join('|');const v=V.find(y=>y&&y.id===id);if(v){if(c.now==='P'){v.push=true;v.hit=null;v.units=0;}else{v.push=false;v.hit=c.now==='W';v.units=v.hit?_vProfit(v.price):-1;}}});
   if(n){set('d4.best5log',log);set(VOICES_KEY,V);}return n;}
 function best5Grade(){const S=get(BEST5_KEY,{});const log=get('d4.best5log',{})||{};let n=0;
-  const slim=x=>({sp:x.sp,game:x.game,pick:x.pick,price:x.price,p:x.p,m:x.m,sd:x.sd,line:x.line,gid:x.gid,main:!!x.main,ev:x.ev,color:x.color,unan:!!x.unan,chars:x.chars||[],start:x.start||'',...(x.snp&&x.snp.length?{snp:x.snp.slice()}:{}),...(x.fill?{fill:true}:{})});
+  const slim=x=>({sp:x.sp,game:x.game,pick:x.pick,price:x.price,p:x.p,m:x.m,sd:x.sd,line:x.line,gid:x.gid,main:!!x.main,ev:x.ev,color:x.color,unan:!!x.unan,chars:x.chars||[],start:x.start||'',...(x.seat?{seat:{r:x.seat.r,x:x.seat.x||{}}}:{}),...(x.snp&&x.snp.length?{snp:x.snp.slice()}:{}),...(x.fill?{fill:true}:{})});
   if(S&&S.d&&S.locked&&(!log[S.d]||log[S.d].reopened)){const sides=(S.sides||[]).map(slim),totals=(S.totals||[]).map(slim);
     log[S.d]={sides,totals,picks:sides.length||totals.length?[...sides,...totals]:(S.picks||[]).map(slim),props:(S.props||[]).map(x=>({...x})),standout:S.standout||null,v:S.top3?2:1};n++; // persist the card the moment it locks — not only once a pick grades
     /* v2.80.8 · an empty card keeps WHY it was empty (the rule each candidate missed), so the Recap can answer it the next day */
@@ -17109,14 +17111,17 @@ function best5Build(){
   const T=get(TC_KEY,{})||{};const by0=T.d===today()?T.by||{}:{};
   /* v2.80.8 · a sport hidden for its off-season stays off the card */
   const by={};Object.keys(by0).forEach(sp=>{if(typeof sportOn!=='function'||sportOn(sp))by[sp]=by0[sp];});
-  const T3=best3Pool(by,null);let pick3=T3;try{if(typeof b3SpreadOn==='function'&&b3SpreadOn())pick3=best3Spread(by,T3);}catch(e){}   /* v2.80.5 · the optional 🌐 spread */
+  const T3=best3Pool(by,null);let pick3=T3;const seats=typeof seatOn==='function'&&seatOn();   /* v3.5.132 · the four spots: no near-miss, no fill */
+  try{if(!seats&&typeof b3SpreadOn==='function'&&b3SpreadOn())pick3=best3Spread(by,T3);}catch(e){}   /* v2.80.5 · the optional 🌐 spread */
   const bySport={};Object.keys(by).forEach(sp=>{bySport[sp]=best3Pool(by,sp);});
   /* v2.85.2 · a re-run keeps what still qualifies: a pick from the card before the unfreeze stays on
      the Best 3 while it's still one of its sport's qualifying picks, instead of trading places on noise */
   try{const K=get('d4.b3keep',null);if(K&&K.d===today()&&(K.keys||[]).length){const k=x=>x.sp+'|'+x.game+'|'+x.pick;
     const still=K.keys.map(key=>Object.values(bySport).flat().find(x=>k(x)===key)).filter(x=>x&&!best5Started(x));
-    if(still.length){const keep=new Set(still.map(k));const rest=pick3.filter(x=>!keep.has(k(x)));pick3=[...still,...rest].slice(0,Math.max(3,pick3.length)).slice(0,3);}}}catch(e){}
-  const top3=pick3.map(x=>({...x,main:true}));try{if(typeof snpMark==='function')snpMark(top3);}catch(e){}   /* v3.5.75 · a main pick with no Sniper is a fill */
+    /* v3.5.132 · a hoops total is on the card for its early number, which a later read can't find again: a re-run keeps it, at the number and price it was taken at */
+    if(seats)(K.early||[]).forEach(x=>{if(!best5Started(x)&&seatLive('open',today())&&by[x.sp]&&!still.some(y=>y.sp===x.sp&&y.game===x.game))still.push(x);});
+    if(still.length){const keep=new Set(still.map(k));const rest=pick3.filter(x=>!keep.has(k(x))&&!(seats&&still.some(y=>y.sp===x.sp&&y.game===x.game)));pick3=[...still,...rest].slice(0,Math.max(3,pick3.length)).slice(0,3);}}}catch(e){}
+  const top3=pick3.map(x=>({...x,main:true}));try{if(!seats&&typeof snpMark==='function')snpMark(top3);}catch(e){}   /* v3.5.75 · a main pick with no Sniper is a fill */
   const props=best3Props();
   /* every pick on the card is graded: the main three plus each sport's own three */
   const seen=new Set(),picks=[];[...top3,...Object.values(bySport).flat()].forEach(x=>{const k=x.sp+'|'+x.game+'|'+x.pick;if(seen.has(k))return;seen.add(k);picks.push(x);});
@@ -17145,7 +17150,8 @@ function best5State(){const d=today();let S=get(BEST5_KEY,{});
        qualifies, and only lock empty in the final 30 minutes before the last open game */
     const lastOpen=Math.max(...Object.values((get(TC_KEY,{})||{}).by||{}).flatMap(B=>(B.picks||[]).filter(x=>tcIsToday(x)).map(x=>Date.parse(x.start||''))).filter(isFinite),-Infinity);
     const ready=b.top3.length>0&&(masterRan||first-Date.now()<30*60e3);
-    if(ready||(b.picks.length&&!b.top3.length&&isFinite(lastOpen)&&lastOpen-Date.now()<30*60e3)){S.locked=true;S.lockedAt=Date.now();S.why=b.top3.length?(masterRan?'master evaluation ran':'first game within 30 min'):'nothing qualified before the last game';}
+    const read=b.picks.length||(b.why&&b.why.seat&&b.why.total);   /* v3.5.132 · the four spots: an empty day was still read */
+    if(ready||(read&&!b.top3.length&&isFinite(lastOpen)&&lastOpen-Date.now()<30*60e3)){S.locked=true;S.lockedAt=Date.now();S.why=b.top3.length?(masterRan?'master evaluation ran':'first game within 30 min'):'nothing qualified before the last game';}
     if(S.locked)(S.props||[]).forEach(x=>{try{propCalLog(x.sp,x.player,x.team,x.keys.join('+'),x.thr,x.p,d,x.side,x.price);}catch(e){}});
     set(BEST5_KEY,S);}
   return S;}
@@ -17160,27 +17166,27 @@ function best3Record(){const log=get('d4.best5log',{})||{};let w=0,l=0,pu=0,u=0,
   return{w,l,pu,u,first,be,ap};}
 const BEST_TIER_LAB=x=>x.unan?['★ UNANIMOUS','#ff6fae']:(TC_COL[x.color]||['var(--mute)',''])[1]?[(TC_COL[x.color])[1],(TC_COL[x.color])[0]]:['',''];
 function bestPublicCardHtml(S,opts){opts=opts||{};const em={mlb:'⚾',nfl:'🏈',ncaaf:'🏟',nhl:'🏒',nba:'🏀',ncaab:'🏀'};
-  const view=opts.sp||'all';const list=view==='all'?(S.top3||[]):((S.bySport||{})[view]||[]);
+  const view=opts.sp||'all';const list=view==='all'?(S.top3||[]):((S.bySport||{})[view]||[]);const seats=typeof seatOn==='function'&&seatOn(S.d);   /* v3.5.132 · the four spots */
   const R=best3Record();const recTxt=R.w+R.l?`${R.w}-${R.l}${R.pu?'-'+R.pu:''} · ${R.u>=0?'+':''}${R.u.toFixed(1)}u since ${fmtDate(new Date(R.first+'T12:00:00'))}`:'Record starts with the first graded card';
   const t=x=>{const d=Date.parse(x.start||'');return isFinite(d)?new Date(d).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';};
   const res=opts.res||(()=>'');
-  const rows=list.map((x,i)=>{const [tl,tc]=BEST_TIER_LAB(x);const ch=(x.chars||[]).length;
+  const rows=list.map((x,i)=>{const [tl,tc]=BEST_TIER_LAB(x);const ch=(x.chars||[]).length;const st=x.seat&&typeof seatTag==='function'?seatTag(x):'';
     return`<div class="b3-row"><div class="b3-n">${i+1}</div><div style="flex:1;min-width:0">
       <div class="b3-pick">${txtEsc(pkShow(x,true))} <span class="b3-price">${x.price>0?'+':''}${x.price}</span>${res(x)}</div>
       <div class="b3-meta">${em[x.sp]||''} ${(x.sp||'').toUpperCase()} · ${esc(x.game)}${t(x)?' · '+t(x):''}</div>
-      <div class="b3-meta">${x.spread?`<b style="color:#7dd3fc">${txtEsc(typeof b3SpreadTxt==='function'?b3SpreadTxt({...x,d:S.d}):'🌐 spread pick · below the official bar')}</b> · `:''}${(()=>{try{return typeof b3How==='function'&&b3How({...x,d:S.d})==='cp'?'<b style="color:#f59e0b">🥊 Counter-punch</b> · ':'';}catch(e){return'';}})()}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${x.sns&&typeof snsTag==='function'?`<b style="color:var(--gold)">${txtEsc(snsTag(x))}</b> · `:(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div>${(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>
-      <div class="b3-pct">${Math.round((x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:S.d}):x.p)*100)}%<div class="b3-pl">${x.spread?'market':'to hit'}</div></div></div>`;}).join('');
-  const empty=`<div class="rc-empty-slot">${S.locked?'No play cleared the bar today — we don\'t force picks.':(S.why3&&S.why3.total?'Nothing clears the bar yet — still checking as lines move.':'Builds from today\'s boards — open each sport once.')}</div>`;
+      ${st?`<div class="b3-meta"><b class="b3-seat" style="color:var(--gold)">${txtEsc(st)}</b>${ch?' · '+ch+' of the desk\'s voices agree':''}</div><div class="b3-meta b3-say">${txtEsc(seatSay(x))}</div></div>`:`<div class="b3-meta">${x.spread?`<b style="color:#7dd3fc">${txtEsc(typeof b3SpreadTxt==='function'?b3SpreadTxt({...x,d:S.d}):'🌐 spread pick · below the official bar')}</b> · `:''}${(()=>{try{return typeof b3How==='function'&&b3How({...x,d:S.d})==='cp'?'<b style="color:#f59e0b">🥊 Counter-punch</b> · ':'';}catch(e){return'';}})()}${x.tuned?'<b style="color:#c4b5fd">📏 history-tuned · under 70%, picks like it have paid</b> · ':''}${x.sns&&typeof snsTag==='function'?`<b style="color:var(--gold)">${txtEsc(snsTag(x))}</b> · `:(x.snp||[]).length?`<b style="color:var(--gold)">🎯 Sniper pick · ${txtEsc(x.snp.map(v=>{try{return charName(v);}catch(e){return v;}}).join(' + '))}</b> · `:''}${x.fill?'<b style="color:var(--mute)">fill · no Sniper in this lane</b> · ':''}${tl?`<b style="color:${tc}">${tl}</b> · `:''}${ch?ch+' of the desk\'s voices agree · ':''}EV ${x.ev>=0?'+':''}${(+x.ev).toFixed(1)}%</div>${(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>`}
+      <div class="b3-pct">${Math.round((x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:S.d}):x.p)*100)}%<div class="b3-pl">${st?'in this spot':x.spread?'market':'to hit'}</div></div></div>`;}).join('');
+  const empty=`<div class="rc-empty-slot">${S.locked?(seats?'None of the four spots is on the board today — we don\'t force picks.':'No play cleared the bar today — we don\'t force picks.'):(S.why3&&S.why3.total?(seats?'None of the four spots is on the board yet — still checking as lines and weather move.':'Nothing clears the bar yet — still checking as lines move.'):'Builds from today\'s boards — open each sport once.')}</div>`;
   return`<div class="recapwrap" id="${opts.id||'bestShareTarget'}"><div class="recapcard">
     <style>.b3-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
     .b3-n{font-weight:900;font-size:22px;color:var(--gold);width:22px;text-align:center}.b3-pick{font-weight:900;font-size:17px}
     .b3-price{font-family:'IBM Plex Mono';font-size:13px;color:var(--gold)}.b3-meta{font-family:'IBM Plex Mono';font-size:10px;color:var(--mute);margin-top:2px}
     .b3-pct{text-align:right;font-weight:900;font-size:20px;color:var(--win)}.b3-pl{font-size:9px;font-weight:600;color:var(--mute)}</style>
-    <div class="rc-head"><div><div class="rc-brand">THE<span>DESK</span></div><div class="rc-tag">${opts.title||(view==='all'?"Today's 3 best · every sport":(em[view]||'')+' '+view.toUpperCase()+" · today's 3 best")}</div>
+    <div class="rc-head"><div><div class="rc-brand">THE<span>DESK</span></div><div class="rc-tag">${opts.title||(view==='all'?(list.length&&list.length<3?`Today's best ${list.length} · every sport`:"Today's 3 best · every sport"):(em[view]||'')+' '+view.toUpperCase()+" · today's 3 best")}</div>
       <div class="rc-tag" style="font-size:11px;margin-top:2px;color:var(--win)">Track record: ${recTxt}</div></div>
       <div class="rc-date">${fmtDate(new Date(S.d+'T12:00:00'))}<br>${S.locked?'🔒 locked':'building'}</div></div>
     ${rows||empty}
-    <div class="rc-foot"><div class="cal">Today's games only · lays ${(S.rules&&S.rules.b3lo)||(typeof ruleNow==='function'?ruleNow('b3lo'):-200)} at most · ${S.locked?'locked '+(S.lockedAt?new Date(S.lockedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')+' — never changes, graded at the final':'locks when the master evaluation runs'}</div>
+    <div class="rc-foot"><div class="cal">Today's games only · lays ${seats?SEAT_LO:(S.rules&&S.rules.b3lo)||(typeof ruleNow==='function'?ruleNow('b3lo'):-200)} at most · ${S.locked?'locked '+(S.lockedAt?new Date(S.lockedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')+' — never changes, graded at the final':'locks when the master evaluation runs'}</div>
       <div class="cta">Follow <span>${txtEsc(get(LS.handle,'@YourHandle'))}</span></div></div></div></div>`;}
 function best5Lock(){const S=best5State();if(!(S.picks||[]).length){alert('Nothing to lock yet — open each sport board today first.');return;}
   S.locked=true;S.lockedAt=Date.now();S.why='locked by you';set(BEST5_KEY,S);renderBest();}
@@ -17213,15 +17219,16 @@ function renderBest(){
   const views=['all',...(S.sports||[])];
   if(!views.includes(BEST_VIEW))BEST_VIEW='all';
   const tabs=`<div style="margin-bottom:8px">${views.map(v=>`<button class="msg-chip${BEST_VIEW===v?' on':''}" onclick="bestView('${v}')">${v==='all'?'Whole slate':SP_LAB[v]||v.toUpperCase()}</button>`).join('')}</div>`;
-  const W3=S.why3||null;const diag=(!(S.top3||[]).length&&W3&&W3.total)?`<div class="sub mono" style="font-size:9.5px;margin-top:4px;color:var(--gold)">Why it's empty — ${W3.total} picks on Today's card: ${[['price',`priced shorter than ${(S.rules&&S.rules.b3lo)||(typeof DESK_B3_LO!=='undefined'?DESK_B3_LO:-300)} or longer than +400`],['day','not today'],['started','already started'],['flag','flagged EV-suspect or fighting the market'],['lane','in a blocked lane'],['conf',`under the ${Math.round(((S.rules&&S.rules.floor)||0.70)*100)}% confidence rule`],['tier','below VALUE'],['prob','under 45%'],['ev','priced past what the confidence supports']].filter(([k])=>W3[k]).map(([k,l])=>W3[k]+' '+l).join(' · ')}</div>`
+  const W3=S.why3||null;const seats=typeof seatOn==='function'&&seatOn(S.d);   /* v3.5.132 · the four spots */
+  const diag=seats?(!(S.top3||[]).length?`<div class="sub mono" style="font-size:9.5px;margin-top:4px;color:var(--gold)">${W3&&W3.total?`${W3.total} game${W3.total===1?'':'s'} read for the four spots${W3.started?` · ${W3.started} already started`:''}${W3.held?` · ${W3.held} held back`:''}${W3.off?` · ${W3.off} in a spot that's off or benched`:''}`:'No board read yet: open each sport (or Load all sports on Today) so the four spots can be checked.'}</div>`:''):(!(S.top3||[]).length&&W3&&W3.total)?`<div class="sub mono" style="font-size:9.5px;margin-top:4px;color:var(--gold)">Why it's empty — ${W3.total} picks on Today's card: ${[['price',`priced shorter than ${(S.rules&&S.rules.b3lo)||(typeof DESK_B3_LO!=='undefined'?DESK_B3_LO:-300)} or longer than +400`],['day','not today'],['started','already started'],['flag','flagged EV-suspect or fighting the market'],['lane','in a blocked lane'],['conf',`under the ${Math.round(((S.rules&&S.rules.floor)||0.70)*100)}% confidence rule`],['tier','below VALUE'],['prob','under 45%'],['ev','priced past what the confidence supports']].filter(([k])=>W3[k]).map(([k,l])=>W3[k]+' '+l).join(' · ')}</div>`
     :(!(S.top3||[]).length&&!(W3&&W3.total)?`<div class="sub mono" style="font-size:9.5px;margin-top:4px;color:var(--gold)">Today's card is empty — open each sport's Games board (or Load all sports on Today) so it has picks to choose from.</div>`:'');
   const bar=`<div class="note" style="margin:0 0 10px;border-left:3px solid ${S.locked?'var(--win)':'var(--gold)'};padding-left:10px">
     <b style="color:${S.locked?'var(--win)':'var(--gold)'}">${S.locked?`🔒 Locked ${new Date(S.lockedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} (${esc(S.why||'')}) — frozen until every pick is graded`:(evalRanToday()&&!(S.top3||[]).length&&W3&&W3.total?'Master evaluation ran — no play clears the bar yet. It keeps re-checking as lines and boards update, locks the moment one qualifies, and locks empty 30 min before the last game.':'Building — freezes the moment the master evaluation runs (or 30 min before the first game)')}</b>
-    ${S.locked||(evalRanToday()&&!(S.top3||[]).length)?'':` <button onclick="best5Lock()" style="font-size:10px">Lock now</button>`}${typeof b3SpreadOn==='function'?` <button onclick="b3SpreadToggle()" style="font-size:10px" title="Optional: when a sport has no play that clears the bar, its best near-miss can take a slot (marked 🌐)">🌐 Spread across sports: <b>${b3SpreadOn()?'ON':'off'}</b></button>${S.locked?'<span class="sub" style="font-size:9.5px"> (today\'s card is locked — a change applies to the next one)</span>':''}`:''}${typeof ruleSnap==='function'?(()=>{try{const r=S.rules||ruleSnap();const lo=(k,v,f)=>v!==RULE_DEF[k]?`<b style="color:#c4b5fd">${f(v)} 📏</b>`:f(v);
+    ${S.locked||(evalRanToday()&&!(S.top3||[]).length)?'':` <button onclick="best5Lock()" style="font-size:10px">Lock now</button>`}${!seats&&typeof b3SpreadOn==='function'?` <button onclick="b3SpreadToggle()" style="font-size:10px" title="Optional: when a sport has no play that clears the bar, its best near-miss can take a slot (marked 🌐)">🌐 Spread across sports: <b>${b3SpreadOn()?'ON':'off'}</b></button>${S.locked?'<span class="sub" style="font-size:9.5px"> (today\'s card is locked — a change applies to the next one)</span>':''}`:''}${seats?`<div class="mono" style="font-size:9.5px;margin-top:4px;color:var(--mute)">A seat goes only to one of four spots with years of results behind it, at ${SEAT_LO} or better. No filler: some days it's one pick, some days none.${typeof healthChipHtml==='function'?' · '+healthChipHtml():''}</div><details style="margin-top:4px"><summary class="mono" style="font-size:10px;color:var(--gold);cursor:pointer">🪑 The four spots and their records</summary>${seatTableHtml()}</details>`:typeof ruleSnap==='function'?(()=>{try{const r=S.rules||ruleSnap();const lo=(k,v,f)=>v!==RULE_DEF[k]?`<b style="color:#c4b5fd">${f(v)} 📏</b>`:f(v);
       return`<div class="mono" style="font-size:9.5px;margin-top:4px;color:var(--mute)">Rules in force: model under ${lo('disagree',r.disagree,v=>Math.round(v*100)+' pts')} off the market · lays ${lo('b3lo',r.b3lo,v=>v)} at most · ${lo('floor',r.floor,v=>Math.round(v*100)+'%')} confidence or an official call · <a href="#" onclick="REC_VIEW='rules';tab('grades',document.querySelector('nav button[onclick*=grades]'));return false" style="color:var(--gold)">📏 how history set these</a>${typeof healthChipHtml==='function'?' · '+healthChipHtml():''}</div>`;}catch(e){return'';}})():''}${diag}${(()=>{const sv=BEST_VIEW!=='all'?BEST_VIEW:null;const L0=sv?((S.bySport||{})[sv]||[]):(S.top3||[]);
       /* v2.80.9 · always: a gold SUPREME tile that isn't on the card must say which rule kept it off (it used to show only on an empty card) */
       let N=[];try{N=best3Near(80).filter(x=>(!sv||x.sp===sv)&&!L0.some(y=>y.sp===x.sp&&y.game===x.game&&y.pick===x.pick)).slice(0,8);}catch(e){}if(!N.length)return'';
-      return`<div class="mono" style="font-size:9.5px;margin-top:6px;color:var(--mute)">${L0.length?'Strong calls NOT on the card — the rule each one missed':'Closest '+(sv?(SP_LAB[sv]||sv)+' ':'')+'calls today (not on the card)'}:</div>${N.map(x=>`<div class="mono" style="font-size:10px;padding:2px 0">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(pickG(x))}</b> ${x.price!=null?(x.price>0?'+':'')+x.price:''} · ${x.p!=null?Math.round(x.p*100)+'%':'—'} · <span style="color:var(--rust)">${txtEsc(x.why)}</span></div>`).join('')}`;})()}</div>`;
+      return`<div class="mono" style="font-size:9.5px;margin-top:6px;color:var(--mute)">${seats?'Close to a spot, not on the card':L0.length?'Strong calls NOT on the card — the rule each one missed':'Closest '+(sv?(SP_LAB[sv]||sv)+' ':'')+'calls today (not on the card)'}:</div>${N.map(x=>`<div class="mono" style="font-size:10px;padding:2px 0">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(pickG(x))}</b> ${x.price!=null?(x.price>0?'+':'')+x.price:''} ${x.p!=null?' · '+Math.round(x.p*100)+'%':seats?'':' · —'} · <span style="color:var(--rust)">${txtEsc(x.why)}</span></div>`).join('')}`;})()}</div>`;
   /* yesterday's card stays up until it's fully graded */
   let prev='';try{const P=get('d4.best5prev',null);const L=P&&(get('d4.best5log',{})||{})[P.d];
     if(L){const main=(L.picks||[]).filter(x=>x.main);const open=main.filter(x=>x.hit==null&&!x.push);
@@ -17251,7 +17258,7 @@ const B3_WHY_LAB={price:'priced outside −200…+400',day:'not that day',starte
 function b3EmptyWhyHtml(E){try{const W=E&&E.why;const N=(E&&E.near)||[];if(!W&&!N.length)return'';
   const parts=W?Object.keys(B3_WHY_LAB).filter(k=>W[k]).map(k=>`<b>${W[k]}</b> ${B3_WHY_LAB[k]}`):[];
   return`<div class="tkt" style="margin-top:8px;border-left:3px solid var(--gold)"><h3 style="margin:0 0 4px">Why no Best 3 that day</h3>
-    <div class="sub" style="font-size:10.5px">${W&&W.total?`${W.total} candidate${W.total===1?'':'s'} on the board: `:''}${parts.join(' · ')||'nothing priced and official'}. The card never forces a pick.</div>
+    <div class="sub" style="font-size:10.5px">${W&&W.seat?`${W.total||0} game${W.total===1?'':'s'} read, and none sat in one of the four spots at a price worth taking${W.off?` (${W.off} in a spot that was off or benched)`:''}`:`${W&&W.total?`${W.total} candidate${W.total===1?'':'s'} on the board: `:''}${parts.join(' · ')||'nothing priced and official'}`}. The card never forces a pick.</div>
     ${N.length?`<div class="mono" style="font-size:9.5px;margin-top:4px;color:var(--mute)">${N.map(x=>`${txtEsc(x.pick||'')} ${x.price!=null?sgnP(x.price):''} — ${txtEsc(x.why||'')}`).join('<br>')}</div>`:''}</div>`;}catch(e){return'';}}
 function renderBestRecapNew(day){const el=document.getElementById('bestRecapCard');const E=(get('d4.best5log',{})||{})[day];if(!el||!E)return false;
   try{best5Grade();}catch(e){}
@@ -19091,7 +19098,10 @@ function todaySnapshot(force){
   let standout=B0.standout||null;
   if(!standout){try{standout=pstStandout(sp,sportGames(sp).length?sportGames(sp):(typeof GAMES!=='undefined'?GAMES:[]));}catch(e){}}
   let games=B0.games||[];try{games=tcSched(sp,B0.games);}catch(e){}
-  T.by[sp]={ts:Date.now(),picks:merged,props,standout,games};set(TC_KEY,T);set(TCS_PRE+sp,{d,B:T.by[sp]});TC_SIG[sp]={sig,ts:Date.now()};
+  T.by[sp]={ts:Date.now(),picks:merged,props,standout,games};
+  /* v3.5.132 · the four spots on this board today, what came close, and the trial: the Best 3 is built from these */
+  try{if(typeof seatSnap==='function'&&seatOn(d)){const Z=seatSnap(sp,B0);Object.assign(T.by[sp],{seats:Z.seats,seatNear:Z.near,seatTrial:Z.trial,seatg:Z.g});seatLogSoon();}}catch(e){console.warn('spots snapshot',e);}
+  set(TC_KEY,T);set(TCS_PRE+sp,{d,B:T.by[sp]});TC_SIG[sp]={sig,ts:Date.now()};
   try{cpropLog(cpropToday().filter(c=>c.sp===sp));}catch(e){console.warn('char props log',e);}   /* v2.02: every character's prop calls lock pregame, every refresh */
   const v=document.getElementById('v-today');if(v&&v.classList.contains('on'))renderToday(true);
 }
@@ -23748,13 +23758,17 @@ function pwrHistAdj(sp,A,H){const pa=pwrPrestige(sp,A),ph=pwrPrestige(sp,H);let 
   if(S.n>=3){const share=(S.h-S.a)/S.n;ser=share*(PWR_SER_CAP[sp]||1)*S.n/(S.n+6);}pts+=ser;
   return{pts,pa,ph,S,ser};}
 const pwrPhi=z=>normCdf(z);
+/* v3.5.132 · Dec 27: tired legs in hockey. Over 13,460 NHL games (2011 to 2022) a team that played the day before, against one that didn't, came
+   out 0.27 goals worse than its usual margin at home and on the road alike, and the Commissioner's ratings never saw it. Home side + */
+const PWR_TIRED=0.27;
+function pwrTired(sp,g){try{if(sp!=='nhl'||typeof seatOn!=='function')return 0;const d=g.__date||gameDayOf(g)||today();if(!seatOn(d))return 0;const a=seatRest('nhl',g.away.abbr,d),h=seatRest('nhl',g.home.abbr,d);return a.y===h.y||a.off==null||h.off==null?0:a.y?PWR_TIRED:-PWR_TIRED;}catch(e){return 0;}}
 /* the Commissioner's chance on any side of any market (null when it has no rating) */
-function pwrSideP(sp,g,market,side,line){try{const A=g.away.abbr,H=g.home.abbr;const L=pwrLine(sp,A,H,!!g.neutral);if(!L)return null;const hx=pwrHistAdj(sp,A,H);const m=L.m+hx.pts;const s=PWR_SIG[sp]||13;
+function pwrSideP(sp,g,market,side,line){try{const A=g.away.abbr,H=g.home.abbr;const L=pwrLine(sp,A,H,!!g.neutral);if(!L)return null;const hx=pwrHistAdj(sp,A,H);const m=L.m+hx.pts+pwrTired(sp,g);const s=PWR_SIG[sp]||13;
     if(market==='ml'){const p=pwrPhi(m/s);return side==='home'?p:1-p;}
     if(market==='spread'){if(line==null||!isFinite(+line))return null;const hl=side==='home'?+line:-line;const p=pwrPhi((m+hl)/s);return side==='home'?p:1-p;}
     /* totals: no proven skill (see pwrCharCalls) — no opinion */}catch(e){}return null;}
 function pwrCharCalls(sp,g,hl,tl,hlSim,tlSim,add){const A=g.away.abbr,H=g.home.abbr;const L=pwrLine(sp,A,H,!!g.neutral);if(!L)return;
-  const hx=pwrHistAdj(sp,A,H);const m=L.m+hx.pts;const s=PWR_SIG[sp]||13;const dp=sp==='nhl'||sp==='mlb'?2:1;
+  const hx=pwrHistAdj(sp,A,H);const m=L.m+hx.pts+pwrTired(sp,g);const s=PWR_SIG[sp]||13;const dp=sp==='nhl'||sp==='mlb'?2:1;
   const tags=side=>{const T=[];const team=side==='home'?H:A;const pt=side==='home'?hx.ph:hx.pa,po=side==='home'?hx.pa:hx.ph;
     if(pt!==po)T.push(pt>po?'pres:up':'pres:down');if(hx.S.n>=3&&hx.S.h!==hx.S.a){const lead=hx.S.h>hx.S.a?'home':'away';T.push(lead===side?'ser:with':'ser:against');}
     return T;};
@@ -24055,7 +24069,7 @@ function pickWhyDeep(x,team,opp,A,H){const sp=x.sp;const B=[],S=[];let R=null;tr
     try{const met=pwrGames(sp).filter(q=>(q[1]===A&&q[2]===H)||(q[1]===H&&q[2]===A));if(met.length)B.push(`Met this season: ${met.map(q=>`${q[0].slice(5)} ${q[1]} ${q[3]}–${q[4]} ${q[2]}`).join(' · ')}.`);}catch(e){}}
   /* players */
   try{const tp=team?whyPlayers(sp,team,3):[],op=opp?whyPlayers(sp,opp,2):[];if(tp.length)B.push(`${team} key players: ${tp.map(o=>o.txt).join(' · ')}.`);if(op.length)B.push(`${opp} key players: ${op.map(o=>o.txt).join(' · ')}.`);
-    const hot=tp.find(o=>/🔥/.test(o.txt));if(hot)S.push(hot.txt.replace(/ 🔥 /,', and lately ')+'.');}catch(e){}
+    const hot=tp.find(o=>/🔥/.test(o.txt));if(hot)S.push(hot.txt.replace(/ 🔥 /,', and ')+'.');}catch(e){}
   /* injuries */
   try{const IA=g?injAdj(sp,g):null;const I=g?injFor(sp,g):null;
     if(I)[A,H].forEach(ab=>{const L=(I[ab]||[]).filter(i=>INJ_W(i.st)>=0.25);if(!L.length)return;const side=ab===H?'home':'away';const W=IA&&IA[side];

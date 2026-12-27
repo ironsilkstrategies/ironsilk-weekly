@@ -22,10 +22,15 @@ const pct = p => Math.round((+p || 0) * 100);
 const RC = 2 * Math.PI * 39;   /* the ring's length (r 39 on a 92 grid) */
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
 
-/* the ring: fills to the pick's confidence; the notch marks the desk's bar. Gold over the bar, slate under it. */
-export function ringHtml(p) {
+/* the ring: fills to the pick's confidence; the notch marks the desk's bar. Gold over the bar, slate under it.
+   v162 · Dec 27: a Best 3 pick now comes from one of four spots (feed seat), and its number is how often that spot has hit. The ring says
+   so, and the 62% bar, which tests one character's confidence, stays off it. */
+export function ringHtml(p, spot) {
   if (p == null || p === '' || !Number.isFinite(+p)) return '';
   const v = Math.max(0, Math.min(1, +p)), on = v >= BAR;
+  if (spot) return `<div class="pc-gauge"><div class="pc-ring on spot" role="img" aria-label="Bets in this spot have hit ${pct(v)}% of the time">
+    <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false"><circle class="tr" cx="46" cy="46" r="39"/><circle class="fl" cx="46" cy="46" r="39" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - v)).toFixed(1)}"/></svg>
+    <div class="v"><b>${pct(v)}%</b><small>Hit rate</small></div></div><small class="pc-bar on" aria-hidden="true">In this spot</small></div>`;
   return `<div class="pc-gauge"><div class="pc-ring${on ? ' on' : ''}" role="img" aria-label="${pct(v)}% confidence, ${on ? 'over' : 'under'} the desk’s ${BARP}% bar">
     <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false"><circle class="tr" cx="46" cy="46" r="39"/><circle class="fl" cx="46" cy="46" r="39" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - v)).toFixed(1)}"/><line class="nt" x1="90" y1="46" x2="77" y2="46" transform="rotate(${Math.round(BAR * 360)} 46 46)"/></svg>
     <div class="v"><b>${pct(v)}%</b><small>Confidence</small></div></div><small class="pc-bar${on ? ' on' : ''}" aria-hidden="true">${on ? `✓ Over ${BARP}%` : `Under ${BARP}%`}</small></div>`;
@@ -67,6 +72,11 @@ function stampHtml(x, key) {
   return '';
 }
 
+/* v162 · Dec 27, Chris: "I want it live and yes turn off filler". Why this pick has a seat: the spot it's in and what that spot has done */
+function spotHtml(s) {
+  if (!s || !s.lab) return '';
+  return `<div class="pc-spot"><b>${s.ico ? esc(s.ico) + ' ' : ''}${esc(s.lab)}</b>${s.txt ? `<span>${esc(s.txt)}.</span>` : ''}${s.rec ? `<small>${esc(s.rec)}.</small>` : ''}</div>`;
+}
 /* one card. opt: no, mini, noRead, label, plain, sub, vip, cta */
 /* v135+ · Dec 24: three numbers on a pick: the market's chance (what the bar tests), the lead character's own, and its history read */
 function threeHtml(t) {
@@ -107,7 +117,7 @@ export function pickCard(x0, i, key, opt = {}) {
   return `<article class="slip pc2${stub ? '' : ' nostub'}${opt.mini ? ' mini' : ''}${turn}" data-key="${esc(key)}"><div class="ghost"></div>
     <div class="slip-head"><span>${esc(no)}</span><span class="pc-sp">${esc(lg)}${sub ? `<i> · ${esc(sub)}</i>` : ''}</span></div>
     <div class="slip-main pc-main${graded ? ' stamped' : ''}">${when}
-      <div class="pc-top"><div class="pc-pk"><h3 class="pick" style="--n:${n}">${esc(label)}${priced ? ` <span class="price">${esc(A.odds(x.price))}</span>` : ''}</h3>${plain ? `<p class="plain">${esc(plain)}</p>` : ''}</div>${ringHtml(x.p)}${stampHtml(x, key)}</div>
-      ${score}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${x.sns ? `<span class="tag">🎯🎯 Sniper pair: ${esc((x.snp || []).join(' + '))} in their lane, none against</span>` : x.snp && x.snp.length ? `<span class="tag">Sniper pick: ${esc(x.snp.join(' + '))}</span>` : ''}${threeHtml(x.three)}${x.fill ? '<p class="fine">No Sniper in this lane is behind it today. It fills the card and counts on the record like the rest.</p>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
+      <div class="pc-top"><div class="pc-pk"><h3 class="pick" style="--n:${n}">${esc(label)}${priced ? ` <span class="price">${esc(A.odds(x.price))}</span>` : ''}</h3>${plain ? `<p class="plain">${esc(plain)}</p>` : ''}</div>${ringHtml(x.p, x.seat)}${stampHtml(x, key)}</div>
+      ${score}${spotHtml(x.seat)}${railHtml(x.calls)}${x.tier === 'UNANIMOUS' ? '<span class="tag">Unanimous: every voice agreed</span>' : ''}${x.sns ? `<span class="tag">🎯🎯 Sniper pair: ${esc((x.snp || []).join(' + '))} in their lane, none against</span>` : x.snp && x.snp.length ? `<span class="tag">Sniper pick: ${esc(x.snp.join(' + '))}</span>` : ''}${threeHtml(x.three)}${x.fill ? '<p class="fine">No Sniper in this lane is behind it today. It fills the card and counts on the record like the rest.</p>' : ''}${fine ? `<p class="fine">${fine}</p>` : ''}${foot}
     </div>${stub}</article>`;
 }

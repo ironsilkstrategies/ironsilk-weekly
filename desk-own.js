@@ -79,9 +79,9 @@ function ownStep(S0,d,V,started){const S={from:S0&&S0.from||ownFrom(),d,at:Date.
       const o=S.open[c.id];if(o&&o.f)return;if(started&&started(c.sp,c.game)){if(o)o.f=1;return;}
       const r=ownSig(c);if(!r||!M[r.v])return;const own=ownPredict(M[r.v],r);if(own==null)return;
       let q=null;try{q=typeof confMktOf==='function'?confMktOf(c):null;}catch(e){}const live=c.cfl!=null?c.cfl:typeof confOf==='function'?confOf(c):c.cf;   /* the old number, even while the own number is in charge */
-      S.open[c.id]={o:+own.toFixed(4),c:live!=null&&isFinite(+live)?+(+live).toFixed(4):null,q:q!=null?+q.toFixed(4):null};});}
+      S.open[c.id]={o:+own.toFixed(4),c:live!=null&&isFinite(+live)?+(+live).toFixed(4):null,q:q!=null?+q.toFixed(4):null,...(typeof seatHold==='function'&&seatOn(d)?{h:+seatHold(c,own).toFixed(4)}:{})};});}   /* v3.5.132 · h: the number the card really shows (held to its record) */
   (V||[]).forEach(c=>{if(!c||!c.graded||!S.open[c.id])return;const r=S.open[c.id];delete S.open[c.id];if(c.push||c.hit==null)return;
-    S.rows.push({id:c.id,d:String(c.date).slice(0,10),v:c.voice,sp:c.sp,o:r.o,c:r.c,q:r.q,pr:+c.price,y:c.hit?1:0,u:+(+c.units||0).toFixed(3)});});
+    S.rows.push({id:c.id,d:String(c.date).slice(0,10),v:c.voice,sp:c.sp,o:r.o,c:r.c,q:r.q,...(r.h!=null?{h:r.h}:{}),pr:+c.price,y:c.hit?1:0,u:+(+c.units||0).toFixed(3)});});
   if(S.rows.length>OWN_ROWS)S.rows=S.rows.slice(-OWN_ROWS);
   Object.keys(S.open).forEach(id=>{const dd=String(id).match(/\d{4}-\d{2}-\d{2}/);if(dd&&typeof dayShift==='function'&&dd[0]<dayShift(d,-5))delete S.open[id];});
   return S;}
@@ -91,7 +91,8 @@ function ownCard(rows,key){const g={};(rows||[]).forEach(r=>{const p=r[key];if(p
 function ownSummary(S){const R=(S&&S.rows)||[];const A={n:R.length,w:0,o:0,c:0,q:0,nc:0,nq:0,bins:{}};
   R.forEach(r=>{A.w+=r.y;A.o+=(r.o-r.y)**2;const b=String(Math.min(9,Math.floor(r.o*10)));const B=A.bins[b]=A.bins[b]||{n:0,w:0,s:0};B.n++;B.w+=r.y;B.s+=r.o;});
   const both=R.filter(r=>r.c!=null&&r.q!=null);const s={n:both.length,o:0,c:0,q:0};both.forEach(r=>{s.o+=(r.o-r.y)**2;s.c+=(r.c-r.y)**2;s.q+=(r.q-r.y)**2;});
-  return{A,s,own:ownCard(R,'o'),mkt:ownCard(R,'q')};}
+  const H=R.filter(r=>r.h!=null),hd={n:H.length,h:0,o:0};H.forEach(r=>{hd.h+=(r.h-r.y)**2;hd.o+=(r.o-r.y)**2;});   /* held against not held, on the same calls */
+  return{A,s,own:ownCard(R,'o'),mkt:ownCard(R,'q'),held:hd.n?{...hd,card:ownCard(R,'h')}:null};}
 function ownState(){try{return(typeof roGet==='function'?roGet(OWN_KEY,null,60e3):null)||null;}catch(e){return null;}}
 let OWN_BUSY=false;
 async function ownTick(){if(OWN_BUSY)return null;if(typeof location!=='undefined'&&/[?&]bg=1/.test(location.search||''))return null;if(typeof DESK_EVAL_BUSY!=='undefined'&&DESK_EVAL_BUSY)return null;
@@ -108,7 +109,7 @@ function ownLogHtml(){try{const S=ownState();const esc=typeof txtEsc==='function
     const bins=Object.entries(A.bins).sort().map(([b,B])=>`${b*10}s: said ${(B.s/B.n*100).toFixed(0)}%, hit ${(B.w/B.n*100).toFixed(0)}% (${B.n})`).join(' · ');
     const cd=(nm,C)=>`${nm} ${C.w}-${C.l} <b style="color:${C.u>=0?'#6ee7b7':'#fca5a5'}">${C.u>=0?'+':''}${C.u}u</b>`;
     return`<div class="tkt" id="ownLog" style="border-left:3px solid #a3e635">${head}${intro}<div class="mono" style="font-size:10.5px;margin-top:4px">${A.n} graded${A.n<OWN_JUDGE?` (${A.n}/${OWN_JUDGE})`:''}${open?` · ${open} waiting`:''} · miss score on ${s.n} shared calls: own ${f(s.o,s.n)} · live ${f(s.c,s.n)} · market ${f(s.q,s.n)}</div>`
-      +`<div class="mono" style="font-size:10.5px;margin-top:3px">3 a day at 62%+: ${cd('own number',X.own)} · ${cd("today's bar",X.mkt)}</div><div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${bins}</div>${sw}</div>`;}
+      +`<div class="mono" style="font-size:10.5px;margin-top:3px">3 a day at 62%+: ${cd('own number',X.own)} · ${cd("today's bar",X.mkt)}${X.held?` · ${cd('held to its record',X.held.card)}`:''}</div>${X.held?`<div class="mono" style="font-size:10px;margin-top:2px">Held to its record against not held, ${X.held.n} calls: ${f(X.held.h,X.held.n)} · ${f(X.held.o,X.held.n)} (lower is closer)</div>`:''}<div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${bins}</div>${sw}</div>`;}
   catch(e){return'';}}
 if(typeof window!=='undefined'&&!window.__OWN_WIRED__){window.__OWN_WIRED__=1;
   if(typeof engineRoomHtml==='function'){const ER5=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=ownLogHtml();}catch(e){}return ER5()+h;};}
@@ -128,7 +129,16 @@ function ownLiveSet(on){try{set(OWN_LIVE_KEY,on?'on':'off');try{if(typeof healLo
     try{const el=document.getElementById('ownLog');if(el&&typeof ownLogHtml==='function')el.outerHTML=ownLogHtml();}catch(e){}}catch(e){}}
 if(typeof window!=='undefined'&&!window.__OWN_LIVE_WIRED__){window.__OWN_LIVE_WIRED__=1;
   if(typeof confFor==='function'){const CF0=confFor;confFor=function(x,sim){const r=CF0(x,sim);try{if(!r||!x||!ownLiveOn(x))return r;const o=ownOf(x);if(o==null)return r;
-      let cf=o;if((r.flags||[]).some(f=>/^(lane blocked|blacklisted)/.test(f)))cf=Math.min(cf,0.55);
+      /* v3.5.132 · Dec 27, Chris: "adjust any characters ideology and confidence accordingly to the new system": the number is held to what that
+         kind of bet has really hit (seatHold: spreads, close-game moneylines and totals called 62%+ hit 38%, 42% and 54%), and a blocked lane no longer caps it (blocked lanes
+         did no worse than proven ones after they were blocked: 167-92 against 97-74 on different bets since Dec 3) */
+      const seats=typeof seatOn==='function'&&seatOn(x.date);let cf=seats?seatHold(x,o):o;if((r.flags||[]).some(f=>(seats?/^blacklisted/:/^(lane blocked|blacklisted)/).test(f)))cf=Math.min(cf,0.55);
       return{...r,cf:+cf.toFixed(4),cfl:r.cf,why:[{k:'own|its own read and record',d:0}]};}catch(e){return r;}};}
+  /* v3.5.132 · the heirs too. The header above always said an heir's read becomes its own number, but an heir is stamped by the womb, not by
+     confFor, so all three were still going official on the market's chance. From the four spots' first day their number is their own read held
+     to their own record, like everyone's (an heir with under 80 graded calls keeps the old rule until it has them). Since Dec 3, three a day
+     each at 62%+: 122-51, +4.8u */
+  if(typeof confStamp==='function'){const CS9=confStamp;confStamp=function(calls){const r=CS9(calls);try{(calls||[]).forEach(c=>{if(!c||c.kp==null||!CHARS[c.voice]||!CHARS[c.voice].kid||!ownLiveOn(c)||typeof seatOn!=='function'||!seatOn(c.date))return;
+        const o=ownOf(c);if(o==null){delete c.cfl;delete c.cfown;return;}c.cfl=c.kp;c.cf=+seatHold(c,o).toFixed(4);c.cfown=1;});}catch(e){}return r;};}
   if(typeof coachConf==='function'){const CC0=coachConf;coachConf=function(x){try{if(x&&x.cfown&&ownLiveOn(x))return confOf(x);}catch(e){}return CC0(x);};}}
 if(typeof module!=='undefined'&&module.exports)module.exports={ownLiveOn,ownSig,ownFit,ownPredict,ownTrain,ownStep,ownCard,ownSummary,ownModels};

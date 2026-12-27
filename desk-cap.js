@@ -28,7 +28,8 @@ const capGame=x=>x.sp+'|'+x.game;
    when it has none. Ranked by the market chance, every character took the same three biggest favorites (SEA, HOU, UCLA at
    about -400 on Dec 13), and over Nov 7-Dec 12 picking each character's biggest favorites came out -22.1u against -15.8u
    for its own confidence (312 seats each). */
-function capRank(x){try{const c=typeof coachOk==='function'?coachOk(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
+function capRank(x){if(x&&x.seat)return 2;   /* v3.5.132 · a character's own spot is always one of its three (desk-seat.js) */
+  try{const c=typeof coachOk==='function'?coachOk(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
   try{const c=typeof confOf==='function'?confOf(x):null;if(c!=null&&isFinite(c))return+c;}catch(e){}
   try{if(typeof confMktOn==='function'&&confMktOn(x)){const q=confMktOf(x);if(q!=null&&isFinite(q))return+q;}}catch(e){}return 0;}
 const capStarted=x=>{if(!x)return false;if(x.graded||x.hit!=null||x.push)return true;try{return typeof deskStarted==='function'&&!!deskStarted(x);}catch(e){return false;}};

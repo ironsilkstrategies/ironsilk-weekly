@@ -610,7 +610,7 @@ function wbWeakest(W,IX,d,out){let best=null;(W.kids||[]).forEach(K=>{if(!K||K.s
 
 /* ══ §11 · THE NORTH STAR: 90% on official calls at 80%+ confidence, exact scores more often than not ═══════════════════════ */
 /* the confidence a call carries in public (an heir's is its own calibrated chance) */
-const wbSaidPub=x=>{try{if(CHARS[x.voice]&&CHARS[x.voice].kid)return wbLegCap(x,confOf(x));const v=typeof coachOk==='function'?coachOk(x):confOf(x);return v==null||!isFinite(+v)?null:+v;}catch(e){return null;}};
+const wbSaidPub=x=>{try{if(CHARS[x.voice]&&CHARS[x.voice].kid&&!(typeof ownNow==='function'&&ownNow(x)))return wbLegCap(x,confOf(x));const v=typeof coachOk==='function'?coachOk(x):confOf(x);return v==null||!isFinite(+v)?null:+v;}catch(e){return null;}};
 let WB_NS=null;
 function wbNorth(d,days){d=d||today();days=days||NORTH_DAYS;const V=roGet(VOICES_KEY,[],30e3)||[];const sig=(typeof ledgerSig==='function'?ledgerSig(V):String(V.length))+'|'+d+'|'+days;
   if(WB_NS&&WB_NS.sig===sig&&Date.now()-WB_NS.ts<10*60e3)return WB_NS.v;const from=dayShift(d,-(days-1));

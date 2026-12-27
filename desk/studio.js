@@ -127,7 +127,9 @@ export function scriptOf(A, card, F) {
     if (p.take && p.leadName) L.push({ t: `${p.leadName}’s take: “${p.take}”`, k: 'say' });
     for (const s of p.story) L.push({ t: s, k: 'say' });
     if (p.worry) L.push({ t: `The worry: ${p.worry.replace(/^the worry:\s*/i, '')}`, k: 'say' });
-    if (p.p != null) { const n = Math.round(p.p * 100);
+    const sp = p.x && p.x.seat;   /* v162 · Dec 27: a pick from one of the four spots says what the spot has done, not a confidence */
+    if (sp && sp.lab && p.p != null) { if (sp.txt) L.push({ t: `${sp.txt}.`, k: 'say' }); if (sp.rec) L.push({ t: `${sp.rec}.`, k: 'say' }); L.push({ t: `This spot has hit ${words(Math.round(p.p * 100))} percent of the time.`, k: 'gold' }); }
+    else if (p.p != null) { const n = Math.round(p.p * 100);
       L.push({ t: `${cap(words(n))} percent confidence.`, k: 'gold' }); if (n >= 70) L.push({ t: n >= 72 ? 'Over the desk’s seventy percent bar.' : 'Right on the desk’s seventy percent bar.', k: 'say' }); }
     if (p.res === 'W') L.push({ t: `Final: it cashed, plus ${sayUnits(p.units || 0)}.`, k: 'gold' });
     else if (p.res === 'L') L.push({ t: 'Final: it lost, minus one unit.', k: 'say' });
@@ -259,7 +261,7 @@ function lowerHtml(P) {
   if (P.sealed) return `<div class="st-r1"><div class="st-who"><b>No. ${P.i + 1} · ${esc(P.lg)}</b><small>Sealed until it opens</small></div></div><div class="st-seal">Opens ${esc(P.opens || '30+ min before')}</div>${legal}`;
   const chip = P.lead ? chipSvg(P.lead, 44) : '', n = P.p != null ? Math.round(P.p * 100) : null;
   const stamp = P.res === 'W' ? `<div class="st-stamp">WIN${P.units != null ? ' +' + P.units.toFixed(2) + 'U' : ''}</div>` : P.res === 'L' ? '<div class="st-stamp loss">LOSS</div>' : P.res === 'P' ? '<div class="st-stamp push">PUSH</div>' : '';
-  return `<div class="st-r1">${chip}<div class="st-who"><b>${esc(P.leadName || 'The desk')}</b><small>${P.leadName ? 'Lead read' : 'The card'} · ${esc(P.lg)}</small></div>${n != null ? `<div class="st-cf"><b class="${n >= 70 ? '' : 'un'}">${n}%</b><small>CONFIDENCE</small></div>` : ''}</div>
+  return `<div class="st-r1">${chip}<div class="st-who"><b>${esc(P.leadName || 'The desk')}</b><small>${P.leadName ? 'Lead read' : 'The card'} · ${esc(P.lg)}</small></div>${n != null ? `<div class="st-cf"><b class="${n >= 70 || (P.x && P.x.seat) ? '' : 'un'}">${n}%</b><small>${P.x && P.x.seat ? 'IN THIS SPOT' : 'CONFIDENCE'}</small></div>` : ''}</div>
     <div class="st-pk">${esc(P.label)}${P.oddsTxt ? ` <span>${esc(P.oddsTxt)}</span>` : ''}<small>${esc([P.matchup, `${P.w} with · ${P.a} against`].filter(Boolean).join(' · '))}</small></div>${stamp}${legal}`;
 }
 function rollHtml(sc) {

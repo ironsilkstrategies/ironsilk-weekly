@@ -249,7 +249,7 @@ function memDeltaOf(x,M){try{if(!x||!M||!memIsChar(x.voice))return 0;const m=x.m
 /* adopted: the read carries memory (calls dated after adoption only); a benched lane can't go official while benching pays */
 function memLive(x){const S=memState();const T=S&&S.trial;if(!T||T.st!=='adopted'||!T.adopted)return null;const d=memDay(x&&x.date);if(!d||d<=T.adopted)return null;
   const M=memBeliefsSync();if(!M)return null;const dl=memDeltaOf(x,M);return dl||null;}
-function memBench(x){try{const S=memState();if(!x||!S)return null;const d=memDay(x.date);if(!d||!memBites(S,d))return null;const r=S.by&&S.by[x.voice];if(!r||!r.standing)return null;
+function memBench(x){try{const S=memState();if(!x||x.seat||!S)return null;const d=memDay(x.date);if(!d||!memBites(S,d))return null;const r=S.by&&S.by[x.voice];if(!r||!r.standing)return null;
     const lk=memLane({sp:x.sp,m:x.market==='moneyline'?'ml':x.market,side:x.side,line:x.line,price:x.price});const st=lk&&r.standing[lk];
     if(!st||st.st!=='benched'||d<=st.since)return null;try{const ln=typeof sigLaneOf==='function'?sigLaneOf(x.voice,x):null;if(ln&&ln.badge==='sniper')return null;}catch(e){}
     return `benched on ${memLaneLab(lk)}: it reads them ${Math.round(st.gap*100)} points higher than they hit`;}catch(e){return null;}}

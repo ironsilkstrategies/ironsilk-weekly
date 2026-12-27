@@ -21,7 +21,7 @@ function howHtml() { const F = A.S.feed || {}, nC = nCast();
     <small class="in-k">How TheDesk works</small><h1 id="howT">${nC} sharp minds read every game,<br><span>so you don’t have to.</span></h1>
     <p class="in-l">TheDesk is a betting desk you can carry in your pocket. ${nC} characters study tonight’s NFL, college football, NBA, college hoops, NHL and MLB games, each its own way: one simulates, one follows the money, one watches the players, one remembers history. When they agree, you see it here. Every pick shows its chance of winning, why it was made, and how it’s doing live. Every result stays on the record, wins and losses.</p>
     <div class="in-steps">
-      <div><i>1</i><b>Start with the Best 3</b><span>Top of Today: the desk’s three strongest calls, with the odds and how likely each one is to win.</span></div>
+      <div><i>1</i><b>Start with the Best 3</b><span>Top of Today: up to three picks, each in a spot with years of results behind it, with the odds and how often bets like it have won.</span></div>
       <div><i>2</i><b>Follow it live</b><span>Once games start, scores and each pick’s live chance update on their own. A ✓ or ✗ lands the second it’s decided.</span></div>
       <div><i>3</i><b>Go deeper when you want</b><span><b>Slate</b> for every game, <b>Props</b> for players, <b>LongShots</b> for the founder’s big tickets, <b>Cast</b> to meet the characters.</span></div>
       <div><i>4</i><b>Play for free</b><span>Sign up for D$1,000 in play money. Bet the slate, take on challenges, and join the desk’s leagues for D$ prizes.</span></div></div>

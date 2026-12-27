@@ -262,7 +262,7 @@ async function frTick(force){if(FR_BUSY)return null;if(typeof location!=='undefi
     try{const by=Object.values(S.by);if(typeof healLog==='function')healLog('Film Room',`${by.length} characters studied their film: ${by.reduce((s,x)=>s+((x.film&&x.film.tried)||0),0)} ideas tested, ${by.reduce((s,x)=>s+((x.film&&x.film.held)||0),0)} held; ${by.filter(x=>x.trial).length} best versions on trial, ${by.filter(x=>x.adopted).length} adopted`);}catch(e){}
     return S;}catch(e){console.warn('film room',e);return null;}finally{FR_BUSY=false;}}
 /* the live gate: an adopted fix keeps a call off the official card. Only calls dated after the adoption; Sniper and Steady lanes locked */
-function frGate(c){try{if(!c||FR_WATCH.has(c.voice)||!frIsChar(c.voice))return null;const S=frState();const x=S&&S.by&&S.by[c.voice];if(!x||!x.adopted)return null;
+function frGate(c){try{if(!c||c.seat||FR_WATCH.has(c.voice)||!frIsChar(c.voice))return null;const S=frState();const x=S&&S.by&&S.by[c.voice];if(!x||!x.adopted)return null;
     const d=frDay(c.date);if(!d||d<=frDay(x.adopted.since))return null;const R=frRow(c,null);if(!R)return null;
     const ln=typeof sigLaneOf==='function'?sigLaneOf(c.voice,c):null;if(ln&&(ln.badge==='sniper'||ln.badge==='steady'))return null;
     let sc=null;const fx=x.adopted.fixes||[];if(fx.some(f=>f.kind!=='spot')){try{const SC=roGet(typeof SCORECALL_KEY!=='undefined'?SCORECALL_KEY:'d4.scorecalls',{},30e3)||{};const s=SC[c.sp+'|'+c.game+'|'+d+'|'+c.voice];if(s)sc={a:s.a,h:s.h};}catch(e){}}

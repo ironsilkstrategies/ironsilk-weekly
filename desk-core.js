@@ -172,7 +172,12 @@ function confFloorPath(x){try{if(!x||!CHARS[x.voice])return false;if(CHARS[x.voi
 const HEAVY_ML=-500,HV_FROM='2026-11-08';
 const isHeavyML=x=>!!x&&(x.market==='ml'||x.market==='moneyline')&&x.price!=null&&x.price!==''&&isFinite(+x.price)&&Math.abs(+x.price)>=100&&+x.price<=HEAVY_ML;
 /* v2.93 · the Coach's clipboard decides how much confidence each call may carry (desk-coach.js) */
-const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
+/* v3.5.132 · Dec 27 · ONE NUMBER. From the four spots' first day a call judged on its character's own number (or its own spot's rate) is shown,
+   ranked and put in tickets on that same number. Since 3.5.130 the bar read the own number while every screen, the three-a-day ranking and the
+   public page still went through the older layers on top of it (the market's chance, the earned cap, Memory's nudge), so an official pick at 68%
+   could print as 60% or 78% */
+const ownNow=x=>{try{return!!(x&&x.cf!=null&&typeof seatOn==='function'&&seatOn(x.date)&&(x.seat||(x.cfown&&typeof ownLiveOn==='function'&&ownLiveOn(x))));}catch(e){return false;}};
+const coachOk=x=>ownNow(x)?confOf(x):typeof coachConf==='function'?coachConf(x):confOf(x);
 /* ══ v3.5.109 · Dec 24, Chris: "Why are some characters sitting from making predictions on certain games" / "Why do some characters only
    pick props". The Historian, the Underdog Spotter and the Brain only logged a game call when their gut cleared its bar (since Nov 21:
    the Historian 16 game calls and 2,034 props, the Spotter 141, the Brain 170; the Judge 2,571). From LEAN_FROM each of them also logs
@@ -180,7 +185,8 @@ const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
    never official, never on a headline record. A lean says so (x.lean). */
 const LEAN_FROM='2026-12-25';
 const leanOn=d=>{const f=(typeof window!=='undefined'&&window.__LEAN_FROM__)||LEAN_FROM;d=String(d||(typeof today==='function'?today():'')).slice(0,10);return!!d&&d>=f;};
-function isOfficial(x){if(x&&x.lean)return false;if(x&&x.cfown&&typeof ownLiveOn==='function'&&ownLiveOn(x)){if(isHeavyML(x)&&x.voice!=='Sim')return false;const c=confOf(x);return c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}   /* v3.5.130 · Dec 27, Chris: "Run the card anyway": the character's own number at the floor (desk-own.js) */
+function isOfficial(x){if(x&&x.lean)return false;if(x&&(x.seat||x.sb)&&typeof seatGate==='function'){const z=seatGate(x);if(z!=null)return z;}   /* v3.5.132 · the four spots and their gates (desk-seat.js) */
+  if(x&&x.cfown&&typeof ownLiveOn==='function'&&ownLiveOn(x)){if(isHeavyML(x)&&x.voice!=='Sim')return false;const c=confOf(x);return c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}   /* v3.5.130 · Dec 27, Chris: "Run the card anyway": the character's own number at the floor (desk-own.js) */
   if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
   if(x&&String(x.date||'').slice(0,10)>=HV_FROM){if(isHeavyML(x)&&x.voice!=='Sim')return false;
     if(x.voice==='Brain'&&x.bG!=null)return typeof brainOfficial==='function'?brainOfficial(x):false;
@@ -551,7 +557,8 @@ function b3LaneScore(x,s0){const T=b3LaneTable(),m=mkNorm(x.m||x.market),sd=x.sd
 function best3PoolLegacy(by,sp){const pool=[];Object.entries(by).forEach(([s0,B])=>{if(sp&&s0!==sp)return;(B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||s0};const p=best5Prob(x);const ev=best3Ev(x);
     if(x.price==null||x.price<-200||x.price>BEST3_HI||x.incoherent||x.suspect||best3Tier(x)<1||p==null||p<0.45||ev==null||ev<1)return;pool.push({...x,p,ev});});});
   pool.sort((a,b)=>best3Tier(b)-best3Tier(a)||b.ev-a.ev);const u=new Set(),out=[];for(const x of pool){const k=x.sp+'|'+x.game;if(u.has(k))continue;u.add(k);out.push(x);if(out.length===3)break;}out.why={};return out;}
-function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3PoolLegacy(by,sp);const pool=[],why={total:0,price:0,day:0,started:0,flag:0,ev:0,tier:0,prob:0,conf:0};const R=deskLaneRec();
+function best3Pool(by,sp,opts){opts=opts||{};if(opts.ignoreTime)return best3PoolLegacy(by,sp);if(typeof seatOn==='function'&&seatOn())return seatPool(by,sp);   /* v3.5.132 · from Dec 27 only the four spots take a seat */
+  const pool=[],why={total:0,price:0,day:0,started:0,flag:0,ev:0,tier:0,prob:0,conf:0};const R=deskLaneRec();
   const LO=ruleNow('b3lo');   /* v2.81 · 📏 the price limit the rule audit has in force (default -200) */
   Object.entries(by).forEach(([s0,B])=>{if(sp&&s0!==sp)return;(B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||s0};why.total++;
     if(x.price==null||+x.price<LO||+x.price>BEST3_HI){why.price++;return;}
@@ -767,7 +774,7 @@ function whyLabel(w){w=String(w||'qualifies');let m;
 function syncWarnHtml(){try{if(typeof grdBannerHtml==='function'){const g=grdBannerHtml();if(g!==null)return g;}if(typeof syncOn!=='function'||!syncOn())return'';const last=+localStorage.getItem(SYNC.last)||0;let F=null;try{F=JSON.parse(localStorage.getItem('d4.syncfail')||'null');}catch(e){}
   if(!F||!(F.ts>last)||Date.now()-last<2*36e5)return'';const when=last?deskT(last)+' '+new Date(last).toLocaleDateString([],{month:'short',day:'numeric'}):'—';
   return`<div class="sub" style="color:var(--rust);margin-top:6px">☁️ The cloud backup hasn't saved since ${when} — ${txtEsc(String(F.msg||'unknown error').slice(0,160))} <button onclick="syncNow(true).then(()=>{try{deskRerender();}catch(e){}})">↻ Sync now</button></div>`;}catch(e){return'';}}
-function best3Near(n){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const out=[];
+function best3Near(n){if(typeof seatOn==='function'&&seatOn())return seatNearList(n||5);const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const out=[];
   const LO=ruleNow('b3lo'),DIS=ruleNow('disagree');
   Object.entries(T.by||{}).filter(([s0])=>typeof sportOn!=='function'||sportOn(s0)).forEach(([s0,B])=>(B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||s0};if(!tcIsToday(x)||best5Started(x))return;const o=pickConf(x,s0,true)||ruleFloorAdmit(x,s0);const p=o?o.cf:pickConfAny(x,s0);
     const ev=p!=null&&x.price!=null?(p*americanToDecimal(+x.price)-1)*100:null;let why=null;
@@ -796,13 +803,16 @@ function best3Props(){let props=[];const TT={};const plays=(sp,t)=>{const s=TT[s
       props.push({sp:x.sp,player:x.player,team:x.team,stat:lab[x.k]||x.k,keys:[x.k],thr:x.thr-0.5,side:'over',price:null,p:x.p,ev:null,mu:x.mu,n:x.n,likely:true});}}catch(e){}}
   props.forEach(x=>{if(!x.start)x.start=deskTeamStart(x.sp,x.team);});
   return props;}
+/* v3.5.132 · Dec 27: a blocked lane doesn't keep an official pick off the Top 10 or the Official filter any more. Since Dec 3 the picks in blocked
+   lanes went 167-92 and the ones in proven lanes 97-74, and with the lanes in charge the paid Top 10 had come up empty */
+const laneShut=(x,sp)=>!(typeof seatOn==='function'&&seatOn())&&laneStatus(pickLane(x,sp))==='blocked';
 /* the rest of the Top 10 (the Best 3 aren't repeated) */
 function subTop10(){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];let best=[];try{best=(best5State().top3||[]).map(x=>deskKey({...x,m:mkNorm(x.m||x.market)}));}catch(e){}
   const R=deskLaneRec();const out=[];
   Object.entries(T.by||{}).forEach(([sp,B])=>{if(typeof sportOn==='function'&&!sportOn(sp))return;   /* v2.80.8 · hidden for its off-season */
     (B.picks||[]).forEach(x0=>{const x={...x0,sp:x0.sp||sp};
     if(x.price==null||amerOk(x.price)==null||+x.price<BK_FLOOR||+x.price>400)return;if(!tcIsToday(x)||best5Started(x))return;if(x.incoherent||x.suspect)return;
-    if(laneStatus(pickLane(x,sp))==='blocked'||pickDisagrees(x,sp))return;const o=pickConf(x,sp)||ruleFloorAdmit(x,sp);if(!o)return;const p=o.cf;const ev=(p*americanToDecimal(+amerOk(x.price))-1)*100;if(ev<0)return;
+    if(laneShut(x,sp)||pickDisagrees(x,sp))return;const o=pickConf(x,sp)||ruleFloorAdmit(x,sp);if(!o)return;const p=o.cf;const ev=(p*americanToDecimal(+amerOk(x.price))-1)*100;if(ev<0)return;
     if(best.includes(deskKey({...x,m:mkNorm(x.m)})))return;out.push({...x,p,ev,cf:p,play:true,fit:pickFit(x,sp,o,R),confBy:o.who,...(o.tuned?{tuned:true}:{})});});});
   const seen=new Set();return out.sort((a,b)=>b.fit-a.fit||b.ev-a.ev).filter(x=>{const k=x.sp+'|'+x.game+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,Math.max(0,10-best.length));}
 /* v2.82.1 · when the rest of the Top 10 comes up empty, why — counted, never named (the same tests as subTop10, first one that fails) */
@@ -812,14 +822,14 @@ function subTop10Why(){const T=get(TC_KEY,{})||{};const W={n:0,best:0,started:0,
     P.forEach(x0=>{const x={...x0,sp:x0.sp||sp};W.n++;
       if(best.includes(deskKey({...x,m:mkNorm(x.m)}))){W.best++;return;}if(best5Started(x)){W.started++;return;}
       if(x.price==null||amerOk(x.price)==null||+x.price<BK_FLOOR||+x.price>400){W.price++;return;}if(x.incoherent||x.suspect){W.flag++;return;}
-      let bl=false;try{bl=laneStatus(pickLane(x,sp))==='blocked';}catch(e){}if(bl){W.lane++;return;}
+      let bl=false;try{bl=laneShut(x,sp);}catch(e){}if(bl){W.lane++;return;}
       let dis=false;try{dis=pickDisagrees(x,sp);}catch(e){}if(dis){W.market++;return;}
       let o=null;try{o=pickConf(x,sp)||ruleFloorAdmit(x,sp);}catch(e){}if(!o){W.off++;return;}
       if((o.cf*americanToDecimal(+amerOk(x.price))-1)*100<0){W.ev++;return;}});});
   return W;}
 /* Today's "Official" filter: the 70% rule + the price + the flags. Frozen at the master evaluation. */
 function tfPlayable(x,sp){if(x&&x.fz)return!!x.fz.play;try{if(x.incoherent||x.suspect)return false;if(x.price==null||amerOk(x.price)==null||+x.price<BK_FLOOR)return false;
-    if(laneStatus(pickLane(x,sp))==='blocked')return false;if(pickDisagrees(x,sp))return false;const o=pickConf(x,sp);if(!o)return false;return o.cf*americanToDecimal(+amerOk(x.price))-1>=0;}catch(e){return false;}}
+    if(laneShut(x,sp))return false;if(pickDisagrees(x,sp))return false;const o=pickConf(x,sp);if(!o)return false;return o.cf*americanToDecimal(+amerOk(x.price))-1>=0;}catch(e){return false;}}
 function tcFreeze(){const T=(typeof tcHeal==='function'?tcHeal(false):get(TC_KEY,{}))||{};if(T.d!==today())return 0;let n=0;
   Object.entries(T.by||{}).forEach(([sp,B])=>(B.picks||[]).forEach(x=>{if(x.fz)return;const o=pickConf(x,sp);x.fz={play:tfPlayable(x,sp),cf:o?o.cf:pickConfAny(x,sp),off:!!o,by:o?o.who:[],ts:Date.now()};n++;}));
   T.frozen=T.frozen||Date.now();set(TC_KEY,T);return n;}
@@ -1165,9 +1175,9 @@ function subCard(){let best=null;try{best=best5State();}catch(e){}const R=(()=>{
 function subTelegramText(C,mk){mk=mk||(()=>'');const pm=P=>{if(mk.tpl)return`⟦p:${(P.legs||[]).map(tgLegKey).join('¦')}⟧`;try{return tgParlayMark(P.legs,mk);}catch(err){return'';}};
   const mb=l=>mk.tpl?`⟦b:${tgLegKey(l)}⟧`:(mk(l)||'• ');const e=txtEsc,day=new Date(C.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   const sp=x=>e((SP_LAB[x.sp]||'').split(' ')[0]);const pc=x=>subPct(x.p!=null?x.p:best5Prob(x));
-  const head=`<b>🏆 TheDesk — ${e(day)}</b>${C.record&&(C.record.w+C.record.l)?`\nBest 3 record: <b>${C.record.w}-${C.record.l}${C.record.pu?'-'+C.record.pu:''}</b> (${C.record.u>=0?'+':''}${C.record.u.toFixed(1)}u)`:''}\n<i>The Best 3 and Top 10 are official: a character is 70%+ sure. No pick rides more than ${EXPO_CAP} tickets.</i>`;
+  const head=`<b>🏆 TheDesk — ${e(day)}</b>${C.record&&(C.record.w+C.record.l)?`\nBest 3 record: <b>${C.record.w}-${C.record.l}${C.record.pu?'-'+C.record.pu:''}</b> (${C.record.u>=0?'+':''}${C.record.u.toFixed(1)}u)`:''}\n<i>${C.best.some(x=>x.seat)||(!C.best.length&&typeof seatOn==='function'&&seatOn(C.d))?`The Best 3 come only from spots with years of results behind them: no filler. The Top 10 are official: a character is ${typeof floorPct==='function'?floorPct(C.d):62}%+ sure.`:'The Best 3 and Top 10 are official: a character is 70%+ sure.'} No pick rides more than ${EXPO_CAP} tickets.</i>`;
   const blocks=[head];
-  if(C.best.length)blocks.push(`<b>⭐ TODAY'S BEST ${C.best.length}</b>${C.locked?' 🔒':''}\n`+C.best.map((x,i)=>`${i+1}. ${mk(x)}${x.spread?'🌐 ':''}${x.tuned?'📏 ':''}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${pc(x)}`).join('\n')+(C.best.some(x=>x.spread)?`\n<i>🌐 = spread pick: below the official bar, on the card so every sport gets a play</i>`:'')+(C.best.some(x=>x.tuned)?`\n<i>📏 = history-tuned: under the 70% bar, in because picks like it have made money</i>`:''));
+  if(C.best.length)blocks.push(`<b>⭐ TODAY'S BEST ${C.best.length}</b>${C.locked?' 🔒':''}\n`+C.best.map((x,i)=>`${i+1}. ${mk(x)}${x.spread?'🌐 ':''}${x.tuned?'📏 ':''}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${pc(x)}${x.seat&&typeof seatSay==='function'?`\n   <i>${e(seatTag(x))}: ${e(seatSay(x))}</i>`:''}`).join('\n')+(C.best.some(x=>x.spread)?`\n<i>🌐 = spread pick: below the official bar, on the card so every sport gets a play</i>`:'')+(C.best.some(x=>x.tuned)?`\n<i>📏 = history-tuned: under the 70% bar, in because picks like it have made money</i>`:''));
   if(C.top10.length)blocks.push(`<b>🔟 THE REST OF THE TOP 10</b>\n`+C.top10.map((x,i)=>`${i+1+C.best.length}. ${mk(x)}<b>${e(x.pick)}</b> ${e(tcSgn(x.price))} · ${sp(x)} ${e(gameLabel(x.sp,x.game))} · ${subPct(x.p)}`).join('\n'));
   if(C.banker)blocks.push(`${pm(C.banker)}<b>🏦 THE BANKER'S PARLAY</b> ${e(decimalToAmerican(C.banker.dec))} · ${subPct(C.banker.p)} to cash\n`+C.banker.legs.map(l=>mb(l)+e(subLeg(l))).join('\n'));
   const pl=l=>mb(l)+e(l.player?`${cpropLine(l)}${propWhere(l)}`:subLeg(l))+e(subStrength(l));
@@ -1373,7 +1383,7 @@ const deskT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-
 async function deskFreezeAll(why){const d=today();if(deskFrozen(d))return get(FREEZE_KEY,null);
   try{confBackfill(d);}catch(e){console.warn('conf backfill',e);}PCI_C=null;PCI_B=null;
   set(FREEZE_KEY,{d,ts:Date.now(),why:why||'master evaluation'});
-  try{const S=best5State();if(!S.locked){S.locked=true;S.lockedAt=Date.now();S.why=(S.top3||[]).length?'master evaluation ran':'master evaluation — nothing cleared the 70% rule';set(BEST5_KEY,S);}}catch(e){console.warn('freeze best',e);}
+  try{const S=best5State();if(!S.locked){S.locked=true;S.lockedAt=Date.now();S.why=(S.top3||[]).length?'master evaluation ran':typeof seatOn==='function'&&seatOn(S.d)?'master evaluation — none of the four spots today':'master evaluation — nothing cleared the 70% rule';set(BEST5_KEY,S);}}catch(e){console.warn('freeze best',e);}
   try{DESK_MEM=null;deskPlan();}catch(e){console.warn('freeze plan',e);}
   try{cparState();}catch(e){}try{cpxState();}catch(e){}try{bkDayState();}catch(e){}try{tcFreeze();}catch(e){}
   setTimeout(()=>{deskPublishAll('freeze').catch(e=>console.warn('publish',e));},300);
@@ -1423,16 +1433,16 @@ function deskPropResult(x,d){try{if(x.hit!=null||x.push)return x;const g=(get('d
 /* v3.0 · THE PUBLIC FACE OF EACH CHARACTER (Nov 13). Who they are, where their eye comes from, what they're best at — told like a
    person, never like a machine. How each one actually reads a game stays in this app: no methods, no math, nothing to copy. */
 const PUB_BIOS={
-  Sim:{title:'The Visionary',bio:'He has watched more football, hockey and hoops than anyone alive, and it shows: by the time the anthem ends he has already seen every way the night can go. Quiet, unflappable, allergic to hype. When a favorite is supposed to roll, he is the one who knows whether it actually will.',origin:'Grew up in a film room with the lights off. Learned early that the game tells you what it is going to do if you have watched it enough times.'},
+  Sim:{title:'The Visionary',bio:'He has watched more football, hockey and hoops than anyone alive, and it shows: by the time the anthem ends he has already seen every way the night can go. Quiet, unflappable, allergic to hype. When a favorite is supposed to roll, he is the one who knows whether it actually will. And some nights he wants a basketball total the minute it opens.',origin:'Grew up in a film room with the lights off. Learned early that the game tells you what it is going to do if you have watched it enough times.'},
   Judge:{title:'The Gavel',bio:'Nobody talks over the Judge. She lets every voice in the room make its case, then rules, and her rulings stick. Patient, fair and impossible to rush, she is at her best when the desk is split and somebody has to decide.',origin:'Spent years listening to experts argue and keeping score of who was actually right. Trusts a track record over a loud voice, every time.'},
-  Coach:{title:'The Sideline General',bio:'Twenty seasons of road trips, red-eyes and locker rooms taught the Coach one thing: talent is half the story, the other half is whether a team is ready to play tonight. He keeps everyone on the desk honest and calls out the spots where a good team is due to stumble.',origin:'Came up as a grinder, not a star. Knows what a long week on the road does to legs, and what a team looks like when it has something to prove.'},
+  Coach:{title:'The Sideline General',bio:'Twenty seasons of road trips, red-eyes and locker rooms taught the Coach one thing: talent is half the story, the other half is whether a team is ready to play tonight. He keeps everyone on the desk honest and calls out the spots where a good team is due to stumble. When the wind gets up on a football Sunday, he wants the under.',origin:'Came up as a grinder, not a star. Knows what a long week on the road does to legs, and what a team looks like when it has something to prove.'},
   'Most common':{title:'The Scorekeeper',bio:'Give her a game and she will hand you the final before kickoff. She does not care about stories or streaks, only how points actually get scored, possession by possession. Deadly on totals and on games where everyone else is guessing.',origin:'Kept the official book in a press box for years. Watched every point go up on the board and learned exactly where they come from.'},
   Pred:{title:'The Oracle',bio:'The Oracle has ears everywhere. Markets, insiders, the sharpest minds in the business: she hears it all, sorts the signal from the noise and tells you what the smart world really thinks. When the room is quiet, she is the one who already knows.',origin:'Built a network before she built a following. Believes the crowd of the best is smarter than any one genius, and has the receipts.'},
   Covers:{title:'The Outsider',bio:'A sharp outside voice the desk keeps in the room to hear what the rest of the industry is projecting. Useful as a second opinion, never the final word.',origin:'Comes from outside the building, and that is the point: a fresh set of eyes on every game.'},
   Trends:{title:'The Historian',bio:'He has read every box score back to the leather-helmet days and he remembers all of them. Dynasties, pretenders, the rivalry that always goes the same way: if history has an opinion about tonight, the Historian will tell you. Best when the past keeps repeating itself.',origin:'Raised on old almanacs and grainy tape. Swears history does not repeat, but it rhymes, and he can hear the rhyme.'},
   Consensus:{title:'The Crowd',bio:'The voice of the people. The Crowd knows where the public is leaning and how hard, and sometimes the smartest move is knowing which way everyone else is going.',origin:'Lives in the stands, the group chats and the betting lines at the window. Feels the room before the room knows it.'},
-  Power:{title:'The Commissioner',bio:'The Commissioner runs the pecking order. Who is better, by how much, and whether the number on the board respects it. Cool, decisive, never swayed by a hot week. Strongest when a line does not match who the teams really are.',origin:'Spent a career ranking teams for people who make decisions. Believes every team has a true level, and the scoreboard always finds it eventually.'},
-  Dog:{title:'The Underdog Spotter',bio:'Grew up rooting for the little guy and never stopped. The Spotter finds the dog with teeth: the team nobody believes in that keeps games close and steals a few. When the favorite is too comfortable, the Spotter smells blood.',origin:'Was the undersized kid who kept getting picked last and kept winning anyway. Knows an upset is coming before the favorite does.'},
+  Power:{title:'The Commissioner',bio:'The Commissioner runs the pecking order. Who is better, by how much, and whether the number on the board respects it. Cool, decisive, never swayed by a hot week. Strongest when a line does not match who the teams really are, and never happier than with a rested favorite against a tired team.',origin:'Spent a career ranking teams for people who make decisions. Believes every team has a true level, and the scoreboard always finds it eventually.'},
+  Dog:{title:'The Underdog Spotter',bio:'Grew up rooting for the little guy and never stopped. The Spotter finds the dog with teeth: the team nobody believes in that keeps games close and steals a few. When the favorite is too comfortable, the Spotter smells blood. His favorite place on the board: points on the road in a rivalry game.',origin:'Was the undersized kid who kept getting picked last and kept winning anyway. Knows an upset is coming before the favorite does.'},
   Scout:{title:'The Talent Hunter',bio:'The Scout watches players, not teams. Stars who take over, matchups a defense cannot handle, the one guy who swings a game by himself. When tonight comes down to who has the better players on the floor or the ice, the Scout is the voice to hear.',origin:'Spent years on the road in empty gyms and cold rinks, finding players before anyone knew their names. Trusts his eyes on talent over any headline.'},
   Banker:{title:'The Money Man',bio:'The Banker keeps the books for the whole desk and only backs where the strongest accounts are. Calm, disciplined, never chasing. His parlays are built the way he runs money: carefully, and only with the pieces that have earned it.',origin:'Ran the money before he ever made a pick. Learned that discipline beats brilliance over a long season.'},
   Brain:{title:'The Strategist',bio:'The Brain lives in the gray zone between favorite and underdog, where the prices are fair and most people guess. He only steps in when the number is wrong, and he is patient enough to wait for it.',origin:'Studied the game behind the game. Believes the edge is not in picking winners, it is in knowing when the price is off.'}};
@@ -1490,7 +1500,7 @@ const pubOff=c=>{try{return!!isOfficial(c);}catch(e){return false;}};
 const pubConfRaw=c=>{try{const v=typeof coachOk==='function'?coachOk(c):confOf(c);return v!=null&&isFinite(+v)?+(+v).toFixed(3):null;}catch(e){return null;}};
 /* v3.5.71 · from Dec 12, a pick the floor puts on the card shows the number that put it there: the market's no-vig chance */
 let PUBCONF_IN=false;
-const pubConf=c=>{try{if(c&&!PUBCONF_IN&&confMktOn(c)&&confFloorPath(c)){PUBCONF_IN=true;let off=false;try{off=!!isOfficial(c);}finally{PUBCONF_IN=false;}
+const pubConf=c=>{if(ownNow(c))return pubConfRaw(c);try{if(c&&!PUBCONF_IN&&confMktOn(c)&&confFloorPath(c)){PUBCONF_IN=true;let off=false;try{off=!!isOfficial(c);}finally{PUBCONF_IN=false;}
       if(off){const q=confMktOf(c);if(q!=null)return+(+q).toFixed(3);}}}catch(e){PUBCONF_IN=false;}return pubConfRaw(c);};
 const pubUnits=(price,hit)=>hit?(+price>0?+price/100:100/Math.abs(+price||100)):-1;
 /* every character's call on a pick's game and bet type: with it or against it, how sure, and why */
@@ -1824,8 +1834,8 @@ function ghostSig(V,d){let n=0,g=0;const from=dayShift(d,-60);(V||[]).forEach(c=
    no board meant no Quick Pick and no ticket builder in the app. The hand-off now always builds the members' form (member=true); the
    public page is unchanged (the phone's own publish still passes no member flag, and the worker strips these blocks off the public copy). */
 function publicFeedCore(full,member){const beta=!!member||pubBeta();const S=best5State();try{best5Grade();}catch(e){}const log=get('d4.best5log',{})||{};const R=best3Record();const now=Date.now();const VB=beta?(roGet(VOICES_KEY,[],30e3)||[]):null;
-  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+(x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:x.d0||x.d}):x.p)).toFixed(3),ev:x.ev!=null?+(+x.ev).toFixed(1):null,start:x.start||'',
-    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,sns:x.sns?true:undefined,three:(()=>{try{if(typeof hrdRowCall!=='function'||!x.d0)return undefined;const c=hrdRowCall({...x,d:x.d0||x.d});const H=c&&hrdOf(c);return H?{mkt:H.mkt,own:H.own,hist:H.hist,who:charName(c.voice)}:undefined;}catch(e){return undefined;}})(),tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
+  const slim=x=>({sp:x.sp,game:x.game,gl:gameLabel(x.sp,x.game),pick:x.pick,price:x.price,p:+(+(x.spread&&typeof b3ShowP==='function'?b3ShowP({...x,d:x.d0||x.d}):x.p)).toFixed(3),ev:x.ev!=null&&!x.seat?+(+x.ev).toFixed(1):null,start:x.start||'',
+    tier:x.unan?'UNANIMOUS':((TC_COL[x.color]||[])[1]||''),voices:(x.confBy||x.chars||[]).map(charName),calls:beta&&x.whyOn&&VB?pubVoicesOn({...x,d0:x.d0},VB):undefined,hit:x.hit==null?null:x.hit,push:!!x.push,spread:x.spread?true:undefined,seat:x.seat&&typeof seatPub==='function'?seatPub(x):undefined,sns:x.sns?true:undefined,three:(()=>{try{if(x.seat||typeof hrdRowCall!=='function'||!x.d0)return undefined;const c=hrdRowCall({...x,d:x.d0||x.d});const H=c&&hrdOf(c);return H?{mkt:H.mkt,own:H.own,hist:H.hist,who:charName(c.voice)}:undefined;}catch(e){return undefined;}})(),tuned:x.tuned?true:undefined,snp:x.snp&&x.snp.length?x.snp.map(charName):undefined,fill:x.fill?true:undefined,
     why:(()=>{if(!x.whyOn)return undefined;try{const W=pickWhy({...x,date:x.d0});return pubWhy({bullets:W.bullets.slice(0,6),script:W.script,read:W.read});}catch(e){return undefined;}})()});
   const hist=Object.keys(log).sort().reverse().slice(0,30).map(d=>({d,picks:(log[d].picks||[]).filter(x=>x.main).map(slim)})).filter(x=>x.picks.length);
   const logOf=x=>(log[S.d]&&log[S.d].picks||[]).find(y=>y.main&&y.game===x.game&&y.pick===x.pick);
@@ -2113,7 +2123,7 @@ if(typeof renderRecordsHub==='function'){const REC_HUB0=renderRecordsHub;renderR
 function todayTopHtml(){let h='';try{h+=deskProcessHtml();}catch(e){}
   try{h+=todayBestHero();}catch(e){console.warn('best hero',e);}
   try{h+=b5CheckHtml();}catch(e){}
-  try{const S=best5State();if(!(S.top3||[]).length&&deskFrozen())h+=`<div class="tkt"><b>⭐ No Best 3 today</b><div class="sub" style="font-size:10.5px">Nothing cleared the ${floorPct()}% rule at a fair price. We don't force picks.</div></div>`;}catch(e){}
+  try{const S=best5State();if(!(S.top3||[]).length&&deskFrozen())h+=`<div class="tkt"><b>⭐ No Best 3 today</b><div class="sub" style="font-size:10.5px">${typeof seatOn==='function'&&seatOn(S.d)?'None of the four spots is on the board today. We don\'t force picks.':`Nothing cleared the ${floorPct()}% rule at a fair price. We don't force picks.`}</div></div>`;}catch(e){}
   try{const{plays}=strengthPlays();const G=strengthGroups(plays);if(G.length)h+=`<details class="tkt"${G.length<=4?' open':''}><summary><b>💪 Strength plays</b> <span class="mono" style="font-size:10px;color:var(--mute)">${G.length} pick${G.length===1?'':'s'} — characters inside their proven lanes</span></summary>${G.slice(0,6).map(strengthGroupRow).join('')}
       ${G.length>6||plays.length>G.length?`<div class="bar"><button onclick="REC_VIEW='strengths';tab('grades',document.querySelector('nav button[onclick*=grades]'))">Every character's strength plays + the parlay builder →</button></div>`:''}</details>`;}catch(e){}
   return h;}
@@ -2128,7 +2138,7 @@ function b5CheckHtml(){if(typeof best5Recheck!=='function')return'';if(!B5CHK||D
    a call is official on the market's number at 62%+, or as a 🥊 Counter-punch (56%+ on a total, 64%+ on a side, the price pays, 3+
    proven characters on it and none against), and a 🌐 spread pick is a near-miss under the bar. The header now says which of those
    are on today's card, and each row carries its own tag. Display only: nothing here picks, ranks or locks. */
-function b3How(x){try{if(x.sns)return'sns';if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).length)return'fill';const who=new Set(x.confBy||[]);if(!who.size)return'';
+function b3How(x){try{if(x.seat)return'seat';if(x.sns)return'sns';if(x.spread)return'spread';if(x.fill&&!(x.confBy||[]).length)return'fill';const who=new Set(x.confBy||[]);if(!who.size)return'';
     const V=roGet(VOICES_KEY,[],30e3)||[];const d=String(x.d||today()).slice(0,10);let floor=false,cp=false;
     V.forEach(c=>{if(!who.has(c.voice)||String(c.date).slice(0,10)!==d||c.sp!==x.sp||c.game!==x.game||mkNorm(c.market)!==mkNorm(x.m||x.market)||c.side!==(x.sd||x.side))return;
       const f=confFloorFor(c);let plain=false;try{if(typeof confMktOn==='function'&&confMktOn(c)){const q=confMktOf(c);plain=q!=null&&q>=f-1e-9;}else{const k=coachOk(c);plain=k!=null&&k>=f-1e-9;}}catch(e){}
@@ -2148,9 +2158,9 @@ function b3ShowP(x){if(x&&(x.spread||x.sns)){const q=b3Mkt(x);if(q!=null)return 
 function b3SpreadTxt(x){let fp=62;try{fp=floorPct(x.d);}catch(e){}const q=b3Mkt(x),T=b3TopVoice(x);
   const nm=T?(()=>{try{return charName(T.v).replace(/^The /,'');}catch(e){return T.v;}})():'';
   return`🌐 near-miss · market ${q!=null?Math.round(q*100)+'%':'—'} vs the ${fp}% bar${T?` · ${nm} says ${Math.round(T.cf*100)}%`:''}`;}
-function b3TagHtml(x){const h=b3How(x);if(h==='sns')return` · <span class="b3-sns" style="color:var(--gold)">${txtEsc(typeof snsTag==='function'?snsTag(x):'🎯🎯 Sniper pair')}</span>`;const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?`<span class="b3-nm" style="color:#7dd3fc">${txtEsc(b3SpreadTxt(x))}</span>`:h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
+function b3TagHtml(x){const h=b3How(x);if(h==='seat')return` · <span class="b3-seat" style="color:var(--gold)">${txtEsc(seatTag(x))}</span>`;if(h==='sns')return` · <span class="b3-sns" style="color:var(--gold)">${txtEsc(typeof snsTag==='function'?snsTag(x):'🎯🎯 Sniper pair')}</span>`;const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?`<span class="b3-nm" style="color:#7dd3fc">${txtEsc(b3SpreadTxt(x))}</span>`:h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
   const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
-function b3HeadTxt(S,top){let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
+function b3HeadTxt(S,top){if((top||[]).some(x=>x.seat))return'each one is a spot with years of results behind it, no filler';let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
   const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill'),sn=H.includes('sns');
   const R=(typeof CP_RULE!=='undefined'&&CP_RULE)||{total:0.56,side:0.64};
   let t=cp||sp||fl||sn?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
@@ -2164,7 +2174,7 @@ function todayBestHero(){let S=null;try{S=best5State();}catch(e){return'';}const
     <div class="sub mono" style="font-size:9.5px;margin:2px 0 6px">Straight bets${S.locked?' · 🔒 locked '+deskT(S.lockedAt):' · building'} — ${b3HeadTxt(S,top)}.</div>
     ${top.map((x,i)=>{const p=b3ShowP({...x,d:S.d});return`<div class="tb-row"><div class="tb-n">${i+1}</div>
       <div style="flex:1;min-width:0"><b style="font-size:14px">${txtEsc(pkShow(x))}</b> <span class="mono" style="font-size:11px;color:var(--gold)">${x.price!=null?tcSgn(x.price):''}</span>
-      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div>${(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>
+      <div class="mono" style="font-size:9.5px;color:var(--mute)">${(SP_LAB[x.sp]||'').split(' ')[0]} ${txtEsc(gameLabel(x.sp,x.game))}${gameWhenHtml(x.sp,x.game,x.start)}${(x.confBy||[]).length?' · '+x.confBy.map(v=>txtEsc(charName(v).replace(/^The /,''))).join(', '):x.unan?' · <span style="color:#ff6fae">★ unanimous</span>':''}${b3TagHtml(x)}</div>${x.seat?`<div class="b3-say">${txtEsc(seatSay(x))}</div>`:(()=>{try{return typeof hrdRowHtml==='function'?hrdRowHtml({...x,d:S.d}):'';}catch(e){return'';}})()}</div>
       <div style="text-align:right"><div class="tb-p" style="color:${recColor(p,9)}">${Math.round((p||0)*100)}%</div><div class="mono" style="font-size:10px">${res(x)}</div></div></div>`;}).join('')}</div>`;}
 if(typeof renderToday==='function'){const RT0=renderToday;renderToday=function(noSnap){const r=RT0(noSnap);try{const el=document.getElementById('todayBody');if(el)el.insertAdjacentHTML('afterbegin',`<div id="todayTop">${todayTopHtml()}</div>`);}catch(e){console.warn('today top',e);}return r;};}
 
@@ -2431,7 +2441,7 @@ function deskReopenCheck(){let R=null;try{R=get(REOPEN_KEY,null);}catch(e){}if(!
   try{const F=get(FREEZE_KEY,null);if(F&&F.d===d)set(FREEZE_KEY,{d:null,ts:Date.now(),why:'reopened · '+(R.why||'')});}catch(e){}
   try{const L=get(EVAL_LOCK_KEY,{})||{};if(L.date===d)set(EVAL_LOCK_KEY,{});}catch(e){}
   try{const E=get(LS_EVAL,{})||{};if(E.date===d)set(LS_EVAL,{});}catch(e){}
-  try{const S=get(BEST5_KEY,{})||{};if(S.d===d){if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick)});set(BEST5_KEY,{d,locked:false});}}catch(e){}   /* v2.85.2 · remember the card so a re-run keeps what still qualifies */
+  try{const S=get(BEST5_KEY,{})||{};if(S.d===d){if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&x.seat.r==='open')});set(BEST5_KEY,{d,locked:false});}}catch(e){}   /* v2.85.2 · remember the card so a re-run keeps what still qualifies */
   /* v2.85.3 · each sport's board stays on Today's card until that sport is re-evaluated and replaces it — wiping them meant a sport
      that didn't come back in the re-run lost every pick ("picks that were on the Best 3 just vanished") */
   try{const T=get(TC_KEY,{})||{};if(T.d===d){delete T.frozen;set(TC_KEY,T);}}catch(e){}

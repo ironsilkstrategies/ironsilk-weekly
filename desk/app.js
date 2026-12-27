@@ -2,7 +2,7 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=10';
-import { pickCard, cardApi } from './card.js?v=12';
+import { pickCard, cardApi } from './card.js?v=13';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
@@ -10,7 +10,7 @@ import { pbxSection } from './pbox.js?v=3';
 import { gl } from './gl.js?v=1';
 import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=5';
 import { onSheet, slateScores } from './late.js?v=1';
-import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=3';
+import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=4';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -316,7 +316,7 @@ doorApi({ S, store, standalone: () => isStandalone(), openGuide, go, today: () =
 /* v100 · Nov 30, Chris: "I want the studio feature solely used by me the dev/founder/admin not the subscribers". Studio opens only for the
    owner's account: ?studio=1 waits for the account to answer and does nothing for anyone else. */
 let STM = null, STUDIO_WAIT = false; const stripStudio = () => { try { const u = new URL(location.href); if (u.searchParams.has('studio')) { u.searchParams.delete('studio'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { } };
-const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=7').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
+const studioOpen = () => !isOwner() ? (stripStudio(), Promise.resolve()) : (STM || (STM = import('./studio.js?v=8').catch(e => { STM = null; throw e; }))).then(m => m.open({ ...CARD_API, deskDay }), () => toast('Studio needs a connection: try again in a moment'));
 const slipHtml = pickCard;
 function remember(pairs) { for (const [k, x] of pairs) S.seen[k] = stateOf(liveGrade(x)); }
 
@@ -337,7 +337,7 @@ function viewToday() {
     title = `${weekday(T.d)}’s ${picks.length === 1 ? 'best play' : 'Best ' + picks.length}`;
     if (done) { const t = tally(graded); lede = `Final. The card went <b>${t.w}–${t.l}${t.p ? '–' + t.p : ''}</b> for <b>${signed(t.u)} units</b>.`; }
     else lede = F.beta ? `Locked at <b>${esc(clock(T.lockedAt))}</b>. Open to everyone during the beta, and graded at the final.` : `Locked at <b>${esc(clock(T.lockedAt))}</b>. Each pick opens at least 30 minutes before its game and is graded at the final.`;
-  } else if (T) { title = `${weekday(T.d)}: no play`; lede = 'Nothing cleared the bar today. The desk doesn’t force picks.'; }
+  } else if (T) { title = `${weekday(T.d)}: no play`; lede = 'None of the desk’s four spots came up today. No filler.'; }
   else { title = 'Today’s card isn’t locked yet'; lede = 'The desk locks the card before the first game. Some days the answer is pass.'; }
 
   const n = (R.w || 0) + (R.l || 0);

@@ -206,7 +206,7 @@ function rtTodayMap(){const V=(typeof roGet==='function'?roGet(VOICES_KEY,[],30e
   const from=dayShiftR(typeof today==='function'?today():new Date().toISOString(),-3),M=new Map();for(let i=V.length-1;i>=0;i--){const x=V[i];if(!x)continue;if(rtDay(x.date)<from)continue;
     const m=x.market==='moneyline'?'ml':x.market;const k=x.sp+'|'+x.game+'|'+rtDay(x.date)+'|'+m;let o=M.get(k);if(!o)M.set(k,o=new Map());if(!o.has(x.voice))o.set(x.voice,x.side);}
   RT_GATE_C.sig=sig;RT_GATE_C.m=M;return M;}
-function rtGate(c){try{if(!c||RT_WATCH.has(c.voice))return null;const S=rtState();const o=S&&S.by&&S.by[c.voice];if(!o||!o.adopted)return null;
+function rtGate(c){try{if(!c||c.seat||RT_WATCH.has(c.voice))return null;const S=rtState();const o=S&&S.by&&S.by[c.voice];if(!o||!o.adopted)return null;
     const d=rtDay(c.date);if(!d||d<=rtDay(o.adopted.since))return null;const m=c.market==='moneyline'?'ml':c.market;if(m!=='ml'&&m!=='spread'&&m!=='total')return null;
     const ln=typeof sigLaneOf==='function'?sigLaneOf(c.voice,c):null;const T=o.mirror&&o.mirror.twin;const G=rtTodayMap().get(c.sp+'|'+c.game+'|'+d+'|'+m);
     let mentor=false;if(G&&ln&&(ln.badge==='noise'||ln.badge==='trap')&&typeof sigTable==='function'){const ST=sigTable();G.forEach((sd,w)=>{if(w===c.voice||sd!==c.side)return;const z=(ST[w]||[]).find(y=>y.k===ln.k);if(z&&z.badge==='sniper')mentor=true;});}

@@ -136,7 +136,10 @@ function coachGame(o){const sp=o.sp,sig=COACH_SIG[sp];if(!sig||typeof dogTeam!==
   /* revenge: lost the last meeting */
   try{if(typeof histPair==='function'){const M=histPair(sp,o.a,o.h);if(M.length){const w=M[0][1];const loser=(w===o.h||(typeof mgAb==='function'&&mgAb(sp,w)===mgAb(sp,o.h)))?'a':'h';adj(loser,unit===1?0.8:0.6,`${nm[loser]} revenge: lost the last meeting (${String(M[0][0]).slice(0,4)})`);}}}catch(e){}
   /* the weather at kickoff */
-  let wf=1;if(F&&F.wx&&(sp==='nfl'||sp==='ncaaf')&&!F.indoor){const W=F.wx;if(W.wind>=25){wf*=0.88;twhy.push({v:-12,lab:`wind ${W.wind} mph`});}else if(W.wind>=15){wf*=0.94;twhy.push({v:-6,lab:`wind ${W.wind} mph`});}
+  let wf=1;if(F&&F.wx&&(sp==='nfl'||sp==='ncaaf')&&!F.indoor){const W=F.wx;
+    /* v3.5.132 · Dec 27: the wind bites from 12 mph in the NFL. Points a game since 2006 with 8 mph or less: 45.3; 11 to 14: 42.8; 14 to 17: 41.5; 17 to 20: 41.6 */
+    if(sp==='nfl'&&W.wind>=12&&typeof seatOn==='function'&&seatOn()){const k=W.wind>=25?0.85:W.wind>=15?0.92:0.945;wf*=k;twhy.push({v:Math.round((k-1)*100),lab:`wind ${W.wind} mph`});}
+    else if(W.wind>=25){wf*=0.88;twhy.push({v:-12,lab:`wind ${W.wind} mph`});}else if(W.wind>=15){wf*=0.94;twhy.push({v:-6,lab:`wind ${W.wind} mph`});}
     if(W.pop!=null&&W.pop>=60){wf*=0.96;twhy.push({v:-4,lab:`${W.pop}% chance of ${/snow/i.test(W.cond)?'snow':'rain'}`});}if(W.temp!=null&&W.temp<25){wf*=0.96;twhy.push({v:-4,lab:`${W.temp}°F`});}}
   a*=wf;h*=wf;
   const ps={a:+a.toFixed(1),h:+h.toFixed(1)};
@@ -157,23 +160,24 @@ function coachCallsV2(sp,g,Ln,hl,hlSim,tl,tlSim,add){const o={sp,a:g.away.abbr,h
 function coachPredFor(sp,g){return COACH_PS[sp+'|'+g.away.abbr+'@'+g.home.abbr]||null;}
 
 /* the clipboard card ────────────────────────────────────────────────────────────────────────────────────────────── */
-function coachCardHtml(){try{const B=coachBook();const rl={fav:'favorites',dog:'dogs',over:'overs',under:'unders',heavy:'heavy favorites (-500+)'},ml={ml:'ML',spread:'spread',total:'total'};
+function coachCardHtml(){try{const own=typeof seatOn==='function'&&seatOn();   /* v3.5.132 · from Dec 27 each character's own number, held to its record, is the one that counts: his scaling is the history behind it */
+  const B=coachBook();const rl={fav:'favorites',dog:'dogs',over:'overs',under:'unders',heavy:'heavy favorites (-500+)'},ml={ml:'ML',spread:'spread',total:'total'};
   const lanes=Object.entries(B).filter(([k,o])=>!k.endsWith('|*')&&o.n>=20).map(([k,o])=>{const [v,sp,mk,role]=k.split('|');return{v,sp,mk,role,...o};});
   const rein=lanes.filter(o=>o.k<0.85).sort((a,b)=>a.k-b.k).slice(0,8),free=lanes.filter(o=>o.k>1.05).sort((a,b)=>b.k-a.k).slice(0,5);
-  const ln=o=>`${txtEsc((CHARS[o.v.replace('~','')]||{}).chip||o.v)}${o.v.endsWith('~')?' (new gut)':''} ${(o.sp||'').toUpperCase()} ${ml[o.mk]||o.mk} ${rl[o.role]||o.role}: says ${Math.round(o.say*100)}%, hits ${Math.round(o.hit*100)}% on ${o.n} → <b>×${o.k.toFixed(2)}</b>`;
+  const ln=o=>`${txtEsc((CHARS[o.v.replace('~','')]||{}).chip||o.v)}${o.v.endsWith('~')?' (new gut)':''} ${(o.sp||'').toUpperCase()} ${ml[o.mk]||o.mk} ${rl[o.role]||o.role}: says ${Math.round(o.say*100)}%, hits ${Math.round(o.hit*100)}% on ${o.n}${own?'':` → <b>×${o.k.toFixed(2)}</b>`}`;
   const GT=coachGroupthink();const gt=Object.entries(GT).filter(([sp,S])=>S['5+']&&S['1-2']&&S['5+'].n>=40&&S['1-2'].n>=40).map(([sp,S])=>`${sp.toUpperCase()}: 5+ agree ${S['5+'].edge>=0?'+':''}${(S['5+'].edge*100).toFixed(1)} vs the prices, 1–2 agree ${S['1-2'].edge>=0?'+':''}${(S['1-2'].edge*100).toFixed(1)} → ${coachAgreeW(sp)===1?'the crowd earns it':'<b>a crowd isn\'t more right — no extra for agreeing</b>'}`);
   const me=B['Coach|*'];const V=roGet(VOICES_KEY,[],30e3)||[];const d=today();
   const L=V.filter(x=>x&&x.voice==='Coach'&&String(x.date).slice(0,10)===d&&!x.graded&&x.cG!=null).sort((a,b)=>(+b.cG||0)-(+a.cG||0)).slice(0,6);
   const rows=L.map(x=>{const F=coachGameFile(x.sp,...String(x.game).split('@'));const heads=F?[...((F.a||{}).heads||[]),...((F.h||{}).heads||[])].filter(h=>h.f&&h.f.length).slice(0,2):[];
-    return`<div class="mono" style="font-size:10.5px;padding:5px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(typeof pickG==='function'?pickG(x):x.pick)}</b>${x.price!=null?` <span style="color:var(--gold)">${x.price>0?'+':''}${x.price}</span>`:''} · ${x.cG}%${x.pa!=null?` · his score ${Math.round(x.pa)}–${Math.round(x.ph)}`:''}
+    return`<div class="mono" style="font-size:10.5px;padding:5px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${txtEsc(typeof pickG==='function'?pickG(x):x.pick)}</b>${x.price!=null?` <span style="color:var(--gold)">${x.price>0?'+':''}${x.price}</span>`:''} · ${own?'gut '+x.cG:x.cG+'%'}${typeof seatSaid==='function'?seatSaid(x):''}${x.pa!=null?` · his score ${Math.round(x.pa)}–${Math.round(x.ph)}`:''}
       <br><span style="color:var(--mute);font-size:9.5px">${(x.why||[]).slice(0,3).map(txtEsc).join(' · ')}</span>${F&&F.wx?`<br><span style="font-size:9.5px">🌦 ${F.wx.temp}°F · wind ${F.wx.wind} mph${F.wx.pop!=null?` · ${F.wx.pop}% precip`:''} · ${txtEsc(F.wx.cond||'')}</span>`:''}${heads.map(h=>`<br><span style="font-size:9.5px;color:var(--chalk)">📰 ${txtEsc(h.h)}</span>`).join('')}</div>`;}).join('');
   const D=coachIdx();
   return`<div class="tkt" style="margin-top:8px;border-left:3px solid #5FD3E8"><h3 style="margin:0 0 2px">🧢 The Coach's clipboard</h3>
-    <div class="sub" style="font-size:10px">He keeps everyone honest: each character's confidence is scaled to how often that lane is actually right — that's what makes a pick official. He reads the news on every game he calls.</div>
-    ${rein.length?`<div class="mktlab" style="margin-top:6px">Reined in</div><div class="mono" style="font-size:10px;line-height:1.55">${rein.map(ln).join('<br>')}</div>`:''}
-    ${free.length?`<div class="mktlab" style="margin-top:6px">Given room</div><div class="mono" style="font-size:10px;line-height:1.55">${free.map(ln).join('<br>')}</div>`:''}
+    <div class="sub" style="font-size:10px">${own?(()=>{const H=seatHolds();return`He keeps everyone honest. A character's number is its own read turned into a chance by its own record, then held to how often that kind of bet has really hit: a point spread keeps ${Math.round(H.spread.k*100)}% of its distance from a coin flip, a close-game moneyline ${Math.round(H.close.k*100)}%, a total ${Math.round(H.total.k*100)}%, clear favorites all of it. That number at ${typeof floorPct==='function'?floorPct():62}%+ is what makes a pick official. His spot: ${SEATS.wind.rule}, ${SEATS.wind.rec}. He reads the news on every game he calls.`;})():"He keeps everyone honest: each character's confidence is scaled to how often that lane is actually right — that's what makes a pick official. He reads the news on every game he calls."}</div>
+    ${rein.length?`<div class="mktlab" style="margin-top:6px">${own?'Claimed more than it hit':'Reined in'}</div><div class="mono" style="font-size:10px;line-height:1.55">${rein.map(ln).join('<br>')}</div>`:''}
+    ${free.length?`<div class="mktlab" style="margin-top:6px">${own?'Hit more than it claimed':'Given room'}</div><div class="mono" style="font-size:10px;line-height:1.55">${free.map(ln).join('<br>')}</div>`:''}
     ${gt.length?`<div class="mktlab" style="margin-top:6px">Groupthink check</div><div class="mono" style="font-size:10px;line-height:1.55">${gt.join('<br>')}</div>`:''}
-    <div class="mono" style="font-size:9.5px;color:var(--mute);margin-top:4px">${me?`Himself: says ${Math.round(me.say*100)}%, hits ${Math.round(me.hit*100)}% on ${me.n} → ×${me.k.toFixed(2)}`:''}${D?` · news &amp; weather for ${Object.keys(D.g||{}).length} games`:' · news file not loaded yet'}</div>
+    <div class="mono" style="font-size:9.5px;color:var(--mute);margin-top:4px">${me?`Himself: says ${Math.round(me.say*100)}%, hits ${Math.round(me.hit*100)}% on ${me.n}${own?'':` → ×${me.k.toFixed(2)}`}`:''}${D?` · news &amp; weather for ${Object.keys(D.g||{}).length} games`:' · news file not loaded yet'}</div>
     ${rows?`<div class="mktlab" style="margin-top:6px">His calls today</div>${rows}`:''}</div>`;}catch(e){return'';}}
 if(typeof window!=='undefined'&&!window.__COACH_V2__){window.__COACH_V2__=1;
   if(typeof dogCardHtml==='function'){const D0=dogCardHtml;dogCardHtml=function(){return D0()+coachCardHtml();};}}

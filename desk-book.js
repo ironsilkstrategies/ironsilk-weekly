@@ -159,7 +159,8 @@ function deskVitals(d,opt){d=d||today();opt=opt||{};const now=Date.now();const T
   const minsToFirst=first==null?null:Math.round((first-now)/60e3);
   const anyGames=Object.values(by).some(o=>o.cardOpen>0||o.priced>0)||unread.length>0;
   const heldMins=opt.heldMins!=null?opt.heldMins:(H&&H.d===d&&H.first?Math.round((now-H.first)/60e3):0);
-  return{d,ts:now,live:live.length,anyGames,frozen:(()=>{try{return deskFrozen(d);}catch(e){return false;}})(),by,unread,missing,critical,best3,officialEligible:offElig,minsToFirst,first,
+  return{d,ts:now,live:live.length,anyGames,frozen:(()=>{try{return deskFrozen(d);}catch(e){return false;}})(),by,unread,missing,critical,best3,officialEligible:typeof seatOn==='function'&&seatOn(d)?0:offElig,minsToFirst,first,   /* v3.5.132 · the Best 3 comes from the four spots, so an official pick off the card is no longer a miss */
+   
     quarantine:Object.keys(Q0),override:!!opt.override,qnow:!!opt.qnow,now:!!opt.now,heldMins,retries:+opt.retries||0,gaps:opt.gaps||[]};}
 
 /* ── THE DAY: the freeze, page by page ────────────────────────────────────────── */
@@ -390,7 +391,7 @@ if(typeof window!=='undefined'&&!window.__BOOK_BOOT__){window.__BOOK_BOOT__=1;wi
    card you review is the card the freeze will keep. A Best 3 you locked yourself stays. What still qualifies keeps its seat. */
 function b3RerunUnlock(){try{if(typeof deskFrozen!=='function'||deskFrozen())return false;if(DESK_EVAL_BUSY)return false;const d=today();
     const S=get(BEST5_KEY,{})||{};if(S.d!==d||!S.locked)return false;if(/by you/.test(S.why||''))return false;
-    if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick)});
+    if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&x.seat.r==='open')});
     const ok=typeof bookUnlockEarly==='function'&&bookUnlockEarly(d);if(ok)try{relayLog('b3unlock',{why:'re-run before the freeze'});}catch(e){}return!!ok;}catch(e){console.warn('b3 rerun unlock',e);return false;}}
 if(typeof masterEvalAll==='function'&&typeof window!=='undefined'&&!window.__B3_RERUN__){window.__B3_RERUN__=1;const MEA0=masterEvalAll;
   masterEvalAll=function(){b3RerunUnlock();return MEA0.apply(this,arguments);};}

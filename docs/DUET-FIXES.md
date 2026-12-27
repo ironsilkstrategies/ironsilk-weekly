@@ -34,13 +34,6 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
-- Dec 27 (4 AM) · claude (cloud session): **the four spots are the live Best 3** (Chris, 3:35 AM: "I want you to run it not as a test I
-  want it live and yes turn off filler"; 3:37 AM: "And while you at it adjust any characters ideology and confidence accordingly to the
-  new system"). New `desk-seat.js` on the six pages, small hooks in shared.js (characterCalls, best5Build, best5Grade, todaySnapshot,
-  the Best tab), desk-core.js (isOfficial, best3Pool, best3Near, the hero, the feed), desk-own.js (confFor), desk-cap.js, desk-snp.js,
-  desk-book.js, desk-cmd.js, desk-voice.js, desk-dog.js, desk-coach.js, desk/card.js. Machine 3.5.132. Please leave those functions
-  alone until this line is gone.
-
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
@@ -203,6 +196,26 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
     ahead but short; three had been stuck since Dec 6); the Power tier files each game under its own day (the NFL's week-long board lost
     them); the Start-time tally takes a call's start from the live board. App: the sheet's empty state, "Started" times, the three
     numbers explained, five contrast fixes. Details and the open Best 3 question in BUILD-NEXT.md (3.5.112).
+  - **Dec 27, 3:35 AM, Chris: "I want you to run it not as a test I want it live and yes turn off filler". 3:37 AM: "And while you at it
+    adjust any characters ideology and confidence accordingly to the new system".** Machine 3.5.132 (build `20261227e`, public app v162),
+    `desk-seat.js`. Please don't undo any of this without his word:
+    - **The Best 3 comes only from four spots**, from Dec 27: the Coach's windy NFL under (12+ mph, outdoors), the Underdog Spotter's NFL
+      road dog in a division game (+0.5 to +6.5, not a team that opened as the favorite), the Commissioner's rested NHL favorite against a
+      team that played the day before (−200 or lighter, 1–2 days off), the Simulator's NBA/college total well off the opening number (two
+      forecasts, 14+ hours out). −200 to +400. **No filler, no near-miss, no Sniper seat, no 🌐 spread:** one pick or none is a normal day.
+      Each spot benches itself 8+ units down after 40 graded. One switch in the Engine Room goes back to the old Best 3.
+    - **Each spot's owner makes the call itself** (`x.seat`), official at the rate the spot has hit (not at 62%), always one of its three.
+    - **The characters' own numbers are held to what that kind of bet has really hit** (`seatHold`: point spreads and close-game moneylines
+      keep 10% of their distance from a coin flip, totals 25%, clear favorites and puck lines all of it; refit daily). The born heirs are on
+      their own number too (they were still on the market's). A blocked lane no longer caps a number or empties the Top 10.
+    - **Off the official card** (`x.sb`): the Simulator 8+ points above the market on that side, a number that has moved against it since the
+      open, the other side of a live spot.
+    - **One number per call** (`ownNow`): the number it is judged on is the one every screen, the three-a-day ranking, the tickets and the
+      public page show.
+    - The public page says what spot a pick is in and that spot's record, **never the rule** (its limits live in `SEATS.rule`, on the machine).
+    - Open: baseball has no spot, so from the end of hockey and basketball to the NFL the card would be empty until one is found; the second
+      hoops forecast's starting ratings (`SEAT_SEED`) are for 2026-27 and stop on Aug 1, 2027 (`SEAT_SEED_END`).
+    Details and the replays in BUILD-NEXT.md (3.5.132).
 
 ---
 

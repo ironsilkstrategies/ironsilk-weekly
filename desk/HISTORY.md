@@ -256,3 +256,14 @@ The longer history comments moved here word for word so app.js stays under its 4
    desk/ownshare.js, brought in by member.js only once the server says owner; members and visitors get neither the button nor the files.
    Its ?v is the first 8 of min/desk-socials.js's sha1. Test ownshare1225app_test.mjs. ── */
 ```
+
+## v162 · The spot on the pick card (Dec 27)
+
+```
+/* ── v162 · Dec 27, Chris: "I want it live and yes turn off filler". The Best 3 comes only from four spots with years of results behind
+   them, so a pick's number is how often its spot has hit, not one character's confidence. The ring says "Hit rate · In this spot" and
+   leaves the 62% notch off; under the pick a brass-edged note names the spot, today's fact and the spot's record (feed `seat`, never the
+   rule). A day can be one pick or none: "None of the desk's four spots came up today. No filler." A sealed pick still shows only its league
+   and time. Share images say SPOT, Studio reads the spot's line instead of "percent confidence", the Proof Vault's fine print has the date.
+   Test seat1227_test.js. ── */
+```

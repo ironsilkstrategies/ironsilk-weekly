@@ -63,7 +63,9 @@ function dogGut(o){const sp=o.sp,sig=DOG_SIG2[sp];if(!sig)return null;
   if(Td&&Tf&&ppg){const pfD=(Td.pf*Td.n+ppg*k)/(Td.n+k),paF=(Tf.pa*Tf.n+ppg*k)/(Tf.n+k);const mm=(pfD-ppg)+(paF-ppg);
     pt(12*mm/sig,`${ab(dog)}'s offense (${Td.pf.toFixed(1)} a game) vs ${ab(fav)}'s defense (allows ${Tf.pa.toFixed(1)})`);}
   if(U.conf)pt(3,'conference game — they know each other');
-  if(dog==='home'&&!U.neutral)pt(4,'home dog');
+  /* v3.5.132 · Dec 27: the home dog's bonus is gone. Home dogs have covered less than road dogs in every sport with 15+ years on file (a play's
+     return against the spread, home and road: NFL -2.5% and +1.1%, college football -5.6% and -3.2%, NBA -6.7% and -3.8%, college hoops -5.5% and -3.9%) */
+  if(dog==='home'&&!U.neutral&&!(typeof seatOn==='function'&&seatOn()))pt(4,'home dog');
   const rd=dog==='away'?U.restA:U.restH,rf=dog==='away'?U.restH:U.restA;
   if(sp==='nba'||sp==='nhl'||sp==='ncaab'){if(rd!=null&&rd<=1)pt(-8,`${ab(dog)} on a back-to-back`);if(rf!=null&&rf<=1&&(rd==null||rd>=2))pt(6,`${ab(fav)} on a back-to-back`);}
   else{if(rd!=null&&rd>=13)pt(3,`${ab(dog)} off a bye`);if(rf!=null&&rf>=13)pt(-3,`${ab(fav)} off a bye`);if(rd!=null&&rd<=5&&rf!=null&&rf>=7)pt(-4,`${ab(dog)} on a short week`);}
@@ -90,13 +92,13 @@ function dogPredFor(sp,g){return DOG_PS[sp+'|'+g.away.abbr+'@'+g.home.abbr]||nul
 function dogCardV2(){try{const V=roGet(VOICES_KEY,[],30e3)||[];const d=today();const D=dogTeams();
   const L=V.filter(x=>x&&x.voice==='Dog'&&String(x.date).slice(0,10)===d&&!x.graded&&x.dG!=null).sort((a,b)=>(+b.dG||0)-(+a.dG||0));
   const seen=new Set();const rows=L.filter(x=>{const k=x.sp+'|'+x.game;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,8).map(x=>{const both=L.filter(y=>y.sp===x.sp&&y.game===x.game);
-    return`<div class="mono" style="font-size:10.5px;padding:5px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${both.map(y=>txtEsc(y.pick)+(y.price!=null?` <span style="color:var(--gold)">${y.price>0?'+':''}${y.price}</span>`:'')).join(' · ')}</b><span style="color:var(--mute)"> · ${txtEsc(x.game)}${typeof gameWhenHtml==='function'?gameWhenHtml(x.sp,x.game,x.start):''}</span> · gut <b style="color:${x.dG>=78?'var(--win)':'var(--gold)'}">${x.dG}</b>
+    return`<div class="mono" style="font-size:10.5px;padding:5px 0;border-bottom:1px solid var(--rule)">${(SP_LAB[x.sp]||'').split(' ')[0]} <b style="color:var(--chalk)">${both.map(y=>txtEsc(y.pick)+(y.price!=null?` <span style="color:var(--gold)">${y.price>0?'+':''}${y.price}</span>`:'')).join(' · ')}</b><span style="color:var(--mute)"> · ${txtEsc(x.game)}${typeof gameWhenHtml==='function'?gameWhenHtml(x.sp,x.game,x.start):''}</span> · gut <b style="color:${x.dG>=78?'var(--win)':'var(--gold)'}">${x.dG}</b>${typeof seatSaid==='function'?both.map(y=>seatSaid(y)).filter(Boolean).join(''):''}
       ${x.pa!=null?`<br><span style="color:var(--mute)">his score: ${txtEsc(x.game.split('@')[0])} ${Math.round(x.pa)} – ${Math.round(x.ph)} ${txtEsc(x.game.split('@')[1])}</span>`:''}
       <br><span style="color:var(--mute);font-size:9.5px">${(x.why||[]).slice(0,4).map(txtEsc).join(' · ')}</span></div>`;}).join('');
   let w=0,n=0,u=0;V.forEach(x=>{if(x.voice!=='Dog'||!x.graded||x.push||x.hit==null||x.dG==null)return;n++;if(x.hit)w++;u+=+x.units||0;});
   const age=D&&D.ts?Math.round((Date.now()-Date.parse(D.ts))/36e5):null;
   return`<div class="tkt" style="margin-top:8px;border-left:3px solid #2dd4bf"><h3 style="margin:0 0 2px">🐕 The Underdog Spotter</h3>
-    <div class="sub" style="font-size:10px">Knows the dogs: who wins and covers every time they're getting points, which favorites drop games to dogs, power from the season's margins, offense against defense, rest, and who's back from injury. Official at a gut of ${DOG_CALL}+ (the spread), ${DOG_ML_CALL}+ for the moneyline.</div>
+    <div class="sub" style="font-size:10px">Knows the dogs: who wins and covers every time they're getting points, which favorites drop games to dogs, power from the season's margins, offense against defense, rest, and who's back from injury. ${typeof seatOn==='function'&&seatOn()?`He speaks up at a gut of ${DOG_CALL}+ (${DOG_ML_CALL}+ for the moneyline); ${SEAT_BAR()}. His spot: ${SEATS.road.rule}, ${SEATS.road.rec}.`:`Official at a gut of ${DOG_CALL}+ (the spread), ${DOG_ML_CALL}+ for the moneyline.`}</div>
     <div class="mono" style="font-size:10px;color:var(--mute)">${n?`Since the rebuild: ${w}-${n-w} · ${u>=0?'+':''}${u.toFixed(1)}u`:'No graded calls since the rebuild yet'}${D?` · season data ${Object.keys(D.t||{}).length} teams${age!=null?`, ${age}h old`:''}`:' · season data not loaded yet'}</div>
     ${rows||'<div class="sub" style="font-size:10.5px">No dog clears his gut today yet.</div>'}</div>`;}catch(e){return'';}}
 if(typeof window!=='undefined'&&!window.__DOG_V2__){window.__DOG_V2__=1;

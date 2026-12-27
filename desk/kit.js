@@ -14,7 +14,7 @@
    The kit only makes pictures and words: it posts nothing. Sharing goes through the phone's own share sheet, saving, or copying.
    Pure parts (dayOf, captions, draw) run anywhere a Canvas 2D context exists; open() is the page (kit.html). */
 import { chipSvg } from './insignia.js?v=1';
-import { BAR } from './card.js?v=12';
+import { BAR } from './card.js?v=13';
 
 export { BAR };
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350], square: [1080, 1080] };
@@ -81,7 +81,7 @@ export function pickOf(x, i, F, now) {
   const byV = v => roster.find(r => r.v === v), cast = w.slice().sort((p, q) => (q.p || 0) - (p.p || 0)).map(c => byV(c.v) || { v: c.v, name: c.who, color: '#8A8272' });
   const res = x.push ? 'P' : x.hit === true ? 'W' : x.hit === false ? 'L' : null, priced = Number.isFinite(+x.price) && Math.abs(+x.price) >= 100;
   return { i, sealed: false, sp, lg, label: label(x), price: priced ? +x.price : null, oddsTxt: priced ? odds(x.price) : '', game: matchup(x) || String(x.game || ''),
-    timeTxt: Number.isFinite(start) ? clock(start) : '', p: Number.isFinite(+x.p) ? +x.p : null, w: w.length, a: a.length, cast, res,
+    timeTxt: Number.isFinite(start) ? clock(start) : '', p: Number.isFinite(+x.p) ? +x.p : null, spot: !!(x.seat && x.seat.lab), w: w.length, a: a.length, cast, res,
     units: res === 'W' ? unitsWon(x.price) : res === 'L' ? -1 : res === 'P' ? 0 : null };
 }
 
@@ -184,17 +184,18 @@ function chipAt(ctx, A, c, x, y, d) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = C.gold; ctx.lineWidth = Math.max(1.5, d * 0.05); ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d * 0.36, 0, Math.PI * 2); ctx.stroke();
 }
-/* the confidence ring with its notch at the desk's bar */
-function ring(ctx, cx, cy, r, p, lw, faded) {
+/* the confidence ring with its notch at the desk's bar. v162 · Dec 27: a pick from one of the four spots shows how often that spot has hit,
+   so it's drawn in gold with no notch and says SPOT */
+function ring(ctx, cx, cy, r, p, lw, faded, spot) {
   ctx.save(); ctx.globalAlpha = faded ? 0.35 : 1; ctx.lineCap = 'round';
   ctx.strokeStyle = C.rule; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
   if (p != null) { const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.02, Math.min(1, p)); const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-    if (p >= BAR) { g.addColorStop(0, C.goldHi); g.addColorStop(0.5, C.gold); g.addColorStop(1, C.gold2); } else { g.addColorStop(0, '#B8A46A'); g.addColorStop(1, '#7E6D3E'); }
+    if (spot || p >= BAR) { g.addColorStop(0, C.goldHi); g.addColorStop(0.5, C.gold); g.addColorStop(1, C.gold2); } else { g.addColorStop(0, '#B8A46A'); g.addColorStop(1, '#7E6D3E'); }
     ctx.strokeStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); }
-  const an = -Math.PI / 2 + Math.PI * 2 * BAR; ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, lw * 0.22); ctx.lineCap = 'butt';
-  ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * (r - lw * 0.9), cy + Math.sin(an) * (r - lw * 0.9)); ctx.lineTo(cx + Math.cos(an) * (r + lw * 0.9), cy + Math.sin(an) * (r + lw * 0.9)); ctx.stroke();
+  if (!spot) { const an = -Math.PI / 2 + Math.PI * 2 * BAR; ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, lw * 0.22); ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * (r - lw * 0.9), cy + Math.sin(an) * (r - lw * 0.9)); ctx.lineTo(cx + Math.cos(an) * (r + lw * 0.9), cy + Math.sin(an) * (r + lw * 0.9)); ctx.stroke(); }
   if (!faded) { ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; font(ctx, F_DISPLAY, Math.round(r * 0.56));
-  ctx.fillText(p != null ? Math.round(p * 100) + '%' : '—', cx, cy + r * 0.16); ctx.fillStyle = C.mute; font(ctx, F_MONO, Math.max(11, Math.round(r * 0.2)), 600); ctx.fillText('CONF', cx, cy + r * 0.48); }
+  ctx.fillText(p != null ? Math.round(p * 100) + '%' : '—', cx, cy + r * 0.16); ctx.fillStyle = C.mute; font(ctx, F_MONO, Math.max(11, Math.round(r * 0.2)), 600); ctx.fillText(spot ? 'SPOT' : 'CONF', cx, cy + r * 0.48); }
   ctx.restore();
 }
 /* the outlined stamp (results, and the address) */
@@ -257,7 +258,7 @@ function slip(ctx, A, p, x, y, w, h, k) {
   show.forEach((c, j) => chipAt(ctx, A, c, lx + j * step, cy2, cd));
   ctx.fillStyle = C.soft; font(ctx, F_MONO, Math.round(18 * k), 600);
   spaced(ctx, `${p.w} WITH · ${p.a} AGAINST`, lx + (show.length ? (show.length - 1) * step + cd + 16 * k : 0), cy2 + cd * 0.66, 2.5 * k);
-  ring(ctx, rcx, rcy, ringR, p.p, Math.round(12 * k), !!p.res);
+  ring(ctx, rcx, rcy, ringR, p.p, Math.round(12 * k), !!p.res, p.spot);
   if (p.res) { const t = p.res === 'W' ? `WIN ${signed(p.units)}U` : p.res === 'L' ? 'LOSS' : 'PUSH', col = p.res === 'W' ? C.green : p.res === 'L' ? C.loss : C.push;
     let sp = Math.round(40 * k); while (sp > 16 && measureStamp(ctx, t, sp) > ringR * 3.3) sp -= 2;
     stamp(ctx, t, rcx - ringR * 0.45, rcy, sp, col, -8, 'rgba(10,13,18,0.86)'); }
