@@ -36,5 +36,24 @@ setTimeout(async()=>{try{
   E(`RO_CACHE&&RO_CACHE.clear&&RO_CACHE.clear()`);const H=E('ownLogHtml()');
   T('the Engine Room panel scores own, live and market and runs both cards',/Own number/.test(H)&&/own number 1-0/.test(H)&&/today's bar 1-0/.test(H)&&/miss score/.test(H),H.slice(0,400));
   T('the panel sits in the Engine Room',/ownLog/.test(E('engineRoomHtml()')));
+  /* v3.5.130 · "Run the card anyway": the own number in charge, one switch back */
+  E(`RO_CACHE&&RO_CACHE.clear&&RO_CACHE.clear()`);
+  const L=E(`(()=>{const x={id:'L1',voice:'Covers',sp:'nhl',date:'2026-12-27',game:'A@B',market:'spread',side:'away',line:1.5,price:-180,score:'3.4-2.9'};const r=confFor(x,null);return r?{cf:r.cf,cfl:r.cfl,own:ownOf(x)}:null;})()`);
+  T('from Dec 27 a call\'s number is its own number, the old one kept beside it',L&&L.cfl!=null&&Math.abs(L.cf-L.own)<1e-4,JSON.stringify(L));
+  T('an own number at the floor is official',E(`isOfficial({voice:'Covers',sp:'nhl',date:'2026-12-27',game:'A@B',market:'spread',side:'away',line:1.5,price:-180,cf:0.66,cfown:1})`)===true);
+  T('…and one under it is not, whatever the old number said',E(`isOfficial({voice:'Covers',sp:'nhl',date:'2026-12-27',game:'A@B',market:'spread',side:'away',line:1.5,price:-180,cf:0.58,cfl:0.75,cfown:1,mq:0.7})`)===false);
+  T('a heavy favorite stays the Simulator\'s alone',E(`isOfficial({voice:'Covers',sp:'nhl',date:'2026-12-27',game:'A@B',market:'ml',side:'home',price:-600,cf:0.9,cfown:1})`)===false);
+  E(`ownLiveSet(false)`);const L2=E(`(()=>{const r=confFor({id:'L2',voice:'Covers',sp:'nhl',date:'2026-12-27',game:'A@B',market:'spread',side:'away',line:1.5,price:-180,score:'3.4-2.9'},null);return r&&r.cfl;})()`);
+  T('one switch puts the old rule back',L2==null&&!E(`ownLiveOn({date:'2026-12-27'})`)&&/Put the own number back in charge/.test(E('ownLogHtml()')));E(`ownLiveSet(true)`);
+  T('a day before Dec 27 keeps its old number',E(`(()=>{const r=confFor({id:'L3',voice:'Covers',sp:'nhl',date:'2026-12-26',game:'A@B',market:'spread',side:'away',line:1.5,price:-180,score:'3.4-2.9'},null);return r&&r.cfl==null;})()`));
+  /* the lines file: hockey read on another page waits, with the file's own time */
+  T('the file\'s own time is read from its heading',E(`intakeFileTime('# book lines: board as it stood at 10:48 PM CT, Sat Dec 26. NFL','2026-12-27')`)===Date.parse('2026-12-27T04:48:00Z'));
+  E(`set('d4.intakepending',{});INTAKE_DROP_DAY={day:'2026-12-27',at:Date.parse('2026-12-27T04:48:00Z')};intakeHold('nhl',[{away:'BOS',home:'NJ',game:'BOS@NJ',market:'moneyline',side:'home',line:null,price:-197}]);INTAKE_DROP_DAY=null;`);
+  const Pn=E(`get('d4.intakepending',{}).nhl`);T('hockey lines another page can\'t file wait as rows with the day and the file\'s time',Pn&&Pn[0]&&Pn[0].rows&&Pn[0].rows[0].date==='2026-12-27'&&Pn[0].rows[0].pulledAt===Date.parse('2026-12-27T04:48:00Z'),JSON.stringify(Pn));
+  E(`intakeReplay()`);const Sh=E(`(get('d4.nhlshots',{})['2026-12-27']||[]).filter(x=>x.game==='BOS@NJ'&&x.src==='mine')`);
+  T('…and the NHL board files them under that day, at that time',Sh.length===1&&Sh[0].price===-197&&Sh[0].capturedAt===Date.parse('2026-12-27T04:48:00Z'),JSON.stringify(Sh));
+  E(`saveNHLBookOdds([{away:'BOS',home:'NJ',game:'BOS@NJ',market:'moneyline',side:'home',line:null,price:-210,src:'bol',date:'2026-12-27',pulledAt:Date.now()}],null)`);
+  T('a newer pull of your book wins over the file',E(`(nhlBookLinesFor('BOS@NJ','2026-12-27')||[]).find(x=>x.market==='moneyline'&&x.side==='home').price`)===-210);
+  T('a day that already has your book\'s lines is not opened again',E(`intakeNhlMineOn('2026-12-27')`)===true);
   T('min/desk-own.js is built from this file',fs.existsSync(path.join(WD,'min/desk-own.js'))&&/OWN_FROM/.test(fs.readFileSync(path.join(WD,'min/desk-own.js'),'utf8')));
 }catch(e){T('no crash',false,e.stack);}console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);},6000);

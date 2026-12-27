@@ -17,8 +17,8 @@
    SHADOW. Nothing here changes a pick, a number, a bar or a record. Every priced character call from OWN_FROM is stamped with its own
    number, the live number and the market's chance until its game starts, then graded. The Engine Room panel scores all three (Brier)
    and runs the two cards side by side: three a day each at 62%+ on the own number, and today's official bar. Judged at OWN_JUDGE graded
-   calls; nothing moves into live picks without Chris's yes. */
-const OWN_FROM='2026-12-27',OWN_KEY='d4.own',OWN_VER='3.5.129',OWN_JUDGE=500,OWN_ROWS=6000,OWN_BAR=0.62,OWN_TEAM_K=25;
+   calls. From Dec 27 (his "Run the card anyway") the own number is in charge: see below. */
+const OWN_FROM='2026-12-27',OWN_KEY='d4.own',OWN_VER='3.5.131',OWN_JUDGE=500,OWN_ROWS=6000,OWN_BAR=0.62,OWN_TEAM_K=25;
 const OWN_SKIP=new Set(['Books','Banker','Brain','Best','Blend','Consensus','Lab']);
 const OWN_PROB={Sim:c=>c.simP,Power:c=>c.pP,Scout:c=>c.sP,Dog:c=>c.dP};
 const OWN_GAUGE={Trends:'hG',Coach:'cG',Pred:'oG','Most common':'kG'};
@@ -68,8 +68,8 @@ function ownPredict(M,r){if(!M||!r)return null;let z=0;ownFeats(r,M.sc).forEach(
 /* graded calls before day d, by character */
 function ownTrain(V,d){const by={};(V||[]).forEach(c=>{if(!c||!c.graded||c.push||c.hit==null||String(c.date).slice(0,10)>=d)return;const r=ownSig(c);if(!r)return;r.y=c.hit?1:0;(by[r.v]=by[r.v]||[]).push(r);});return by;}
 let OWN_MODELS=null;
-function ownModels(V,d){const g=(V||[]).reduce((n,c)=>n+(c&&c.graded?1:0),0);const sig=d+'|'+g;if(OWN_MODELS&&OWN_MODELS.sig===sig)return OWN_MODELS.M;
-  const by=ownTrain(V,d);const M={};Object.entries(by).forEach(([v,rows])=>{const f=ownFit(rows);if(f)M[v]=f;});OWN_MODELS={sig,M};return M;}
+function ownModels(V,d){if(OWN_MODELS&&OWN_MODELS.V===V&&OWN_MODELS.d===d)return OWN_MODELS.M;const g=(V||[]).reduce((n,c)=>n+(c&&c.graded?1:0),0);const sig=d+'|'+g;if(OWN_MODELS&&OWN_MODELS.sig===sig){OWN_MODELS.V=V;OWN_MODELS.d=d;return OWN_MODELS.M;}
+  const by=ownTrain(V,d);const M={};Object.entries(by).forEach(([v,rows])=>{const f=ownFit(rows);if(f)M[v]=f;});OWN_MODELS={sig,M,V,d};return M;}
 /* one call's own number (null when its character has no read or not enough record yet) */
 function ownOf(c,V,d){try{const r=ownSig(c);if(!r)return null;V=V||(typeof roGet==='function'?roGet(VOICES_KEY,[],30e3):[])||[];const M=ownModels(V,d||String(c.date).slice(0,10));return ownPredict(M[r.v],r);}catch(e){return null;}}
 /* ---------- the shadow ---------- */
@@ -78,7 +78,7 @@ function ownStep(S0,d,V,started){const S={from:S0&&S0.from||ownFrom(),d,at:Date.
     (V||[]).forEach(c=>{if(!c||String(c.date).slice(0,10)!==d||!CHARS[c.voice]||c.graded)return;if(typeof confPriced==='function'&&!confPriced(c))return;if(typeof confPre==='function'&&confPre(c))return;
       const o=S.open[c.id];if(o&&o.f)return;if(started&&started(c.sp,c.game)){if(o)o.f=1;return;}
       const r=ownSig(c);if(!r||!M[r.v])return;const own=ownPredict(M[r.v],r);if(own==null)return;
-      let q=null;try{q=typeof confMktOf==='function'?confMktOf(c):null;}catch(e){}const live=typeof confOf==='function'?confOf(c):c.cf;
+      let q=null;try{q=typeof confMktOf==='function'?confMktOf(c):null;}catch(e){}const live=c.cfl!=null?c.cfl:typeof confOf==='function'?confOf(c):c.cf;   /* the old number, even while the own number is in charge */
       S.open[c.id]={o:+own.toFixed(4),c:live!=null&&isFinite(+live)?+(+live).toFixed(4):null,q:q!=null?+q.toFixed(4):null};});}
   (V||[]).forEach(c=>{if(!c||!c.graded||!S.open[c.id])return;const r=S.open[c.id];delete S.open[c.id];if(c.push||c.hit==null)return;
     S.rows.push({id:c.id,d:String(c.date).slice(0,10),v:c.voice,sp:c.sp,o:r.o,c:r.c,q:r.q,pr:+c.price,y:c.hit?1:0,u:+(+c.units||0).toFixed(3)});});
@@ -100,16 +100,35 @@ async function ownTick(){if(OWN_BUSY)return null;if(typeof location!=='undefined
   catch(e){console.warn('own number',e);return null;}finally{OWN_BUSY=false;}}
 function ownLogHtml(){try{const S=ownState();const esc=typeof txtEsc==='function'?txtEsc:(x=>String(x));
     const head=`<h3 style="margin:0 0 4px">🧬 Own number <span style="color:var(--mute);font-size:11px">(shadow)</span></h3>`;
-    const intro=`<div class="sub" style="font-size:10.5px">Each character's chance from its own read and its own record only: no Simulator for the others, no price, no market. Graded forward from ${esc((S&&S.from)||ownFrom())} beside the live number and today's official bar; judged at ${OWN_JUDGE} calls. Nothing here changes a pick.</div>`;
+    const intro=`<div class="sub" style="font-size:10.5px">Each character's chance from its own read and its own record only: no Simulator for the others, no price, no market. Graded forward from ${esc((S&&S.from)||ownFrom())} beside the live number and today's official bar; judged at ${OWN_JUDGE} calls. The own number is the live number on every call; the old one is kept beside it.</div>`;
     const open=S&&S.open?Object.keys(S.open).length:0;
-    if(!S||!(S.rows||[]).length)return`<div class="tkt" id="ownLog" style="border-left:3px solid #a3e635">${head}${intro}<div class="mono" style="font-size:10.5px;margin-top:4px">No graded calls yet${open?` · ${open} waiting`:''}.</div></div>`;
+    const on=ownLiveOn({date:today()});const sw=`<div class="mono" style="font-size:10.5px;margin-top:4px">${on?'<b style="color:#a3e635">In charge</b> of official picks and the Best 3 since '+OWN_LIVE_FROM+' · <button class="mini" onclick="ownLiveSet(false)">Switch back to the old rule</button>':'<b>Old rule in charge</b> · <button class="mini" onclick="ownLiveSet(true)">Put the own number back in charge</button>'} (from the next master evaluation)</div>`;
+    if(!S||!(S.rows||[]).length)return`<div class="tkt" id="ownLog" style="border-left:3px solid #a3e635">${head}${intro}<div class="mono" style="font-size:10.5px;margin-top:4px">No graded calls yet${open?` · ${open} waiting`:''}.</div>${sw}</div>`;
     const X=ownSummary(S),A=X.A,s=X.s;const f=(v,n)=>n?(v/n).toFixed(4):'—';
     const bins=Object.entries(A.bins).sort().map(([b,B])=>`${b*10}s: said ${(B.s/B.n*100).toFixed(0)}%, hit ${(B.w/B.n*100).toFixed(0)}% (${B.n})`).join(' · ');
     const cd=(nm,C)=>`${nm} ${C.w}-${C.l} <b style="color:${C.u>=0?'#6ee7b7':'#fca5a5'}">${C.u>=0?'+':''}${C.u}u</b>`;
     return`<div class="tkt" id="ownLog" style="border-left:3px solid #a3e635">${head}${intro}<div class="mono" style="font-size:10.5px;margin-top:4px">${A.n} graded${A.n<OWN_JUDGE?` (${A.n}/${OWN_JUDGE})`:''}${open?` · ${open} waiting`:''} · miss score on ${s.n} shared calls: own ${f(s.o,s.n)} · live ${f(s.c,s.n)} · market ${f(s.q,s.n)}</div>`
-      +`<div class="mono" style="font-size:10.5px;margin-top:3px">3 a day at 62%+: ${cd('own number',X.own)} · ${cd("today's bar",X.mkt)}</div><div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${bins}</div></div>`;}
+      +`<div class="mono" style="font-size:10.5px;margin-top:3px">3 a day at 62%+: ${cd('own number',X.own)} · ${cd("today's bar",X.mkt)}</div><div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${bins}</div>${sw}</div>`;}
   catch(e){return'';}}
 if(typeof window!=='undefined'&&!window.__OWN_WIRED__){window.__OWN_WIRED__=1;
   if(typeof engineRoomHtml==='function'){const ER5=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=ownLogHtml();}catch(e){}return ER5()+h;};}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>setTimeout(()=>{ownTick().catch(()=>{});},210e3));setInterval(()=>{ownTick().catch(()=>{});},30*60e3);}}
-if(typeof module!=='undefined'&&module.exports)module.exports={ownSig,ownFit,ownPredict,ownTrain,ownStep,ownCard,ownSummary,ownModels};
+/* ══ v3.5.130 · THE OWN NUMBER IN CHARGE (Dec 27, 1:58 AM, Chris: "Run the card anyway") ══
+   He read the Best 3 replay (own numbers 26-19, +0.1u against today's rule 22-10, +1.6u since Dec 12) and chose to run the card on them.
+   From OWN_LIVE_FROM, a character call's number IS its own number (confFor below), the old number rides along as x.cfl, and a call is
+   official when its own number reaches the floor (isOfficial, desk-core.js), priced and switched on; the heavy-moneyline rule, the
+   three a day, the retreat and every other gate still stand, and the Best 3 keeps its -200 limit and its value check.
+   ONE SWITCH BACK: the Engine Room's "Switch back to the old rule" (d4.ownlive = 'off') returns every call to the old number from the
+   next master evaluation. Past days keep the number they were graded on. The shadow above keeps scoring the own number, the old
+   number and the market's on every call, so the two rules can be compared on games neither has seen. */
+const OWN_LIVE_FROM='2026-12-27',OWN_LIVE_KEY='d4.ownlive';
+function ownLiveOn(x){try{const d=String((x&&x.date)||'').slice(0,10);if(!d||d<((typeof window!=='undefined'&&window.__OWN_LIVE_FROM__)||OWN_LIVE_FROM))return false;
+    if(typeof window!=='undefined'&&window.__OWN_LIVE_OFF__)return false;return(typeof get==='function'?get(OWN_LIVE_KEY,'on'):'on')!=='off';}catch(e){return false;}}
+function ownLiveSet(on){try{set(OWN_LIVE_KEY,on?'on':'off');try{if(typeof healLog==='function')healLog('Own number',on?'back in charge from the next master evaluation':'switched back to the old rule from the next master evaluation');}catch(e){}
+    try{const el=document.getElementById('ownLog');if(el&&typeof ownLogHtml==='function')el.outerHTML=ownLogHtml();}catch(e){}}catch(e){}}
+if(typeof window!=='undefined'&&!window.__OWN_LIVE_WIRED__){window.__OWN_LIVE_WIRED__=1;
+  if(typeof confFor==='function'){const CF0=confFor;confFor=function(x,sim){const r=CF0(x,sim);try{if(!r||!x||!ownLiveOn(x))return r;const o=ownOf(x);if(o==null)return r;
+      let cf=o;if((r.flags||[]).some(f=>/^(lane blocked|blacklisted)/.test(f)))cf=Math.min(cf,0.55);
+      return{...r,cf:+cf.toFixed(4),cfl:r.cf,why:[{k:'own|its own read and record',d:0}]};}catch(e){return r;}};}
+  if(typeof coachConf==='function'){const CC0=coachConf;coachConf=function(x){try{if(x&&x.cfown&&ownLiveOn(x))return confOf(x);}catch(e){}return CC0(x);};}}
+if(typeof module!=='undefined'&&module.exports)module.exports={ownLiveOn,ownSig,ownFit,ownPredict,ownTrain,ownStep,ownCard,ownSummary,ownModels};

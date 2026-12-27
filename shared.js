@@ -1813,7 +1813,7 @@ function intakePreview(el,st){
 function intakeSave(){try{setTimeout(()=>halfLinesRefresh().catch(()=>{}),500);}catch(e){}
   const r=INTAKE.result;if(!r)return;const el=document.getElementById('bookShotResult')||{set innerHTML(v){}};const done=[];
   Object.entries(r).forEach(([sp,b])=>{
-    if(b.raw.length){const p=get('d4.intakepending',{});p[sp]=(p[sp]||[]).concat(b.raw.map(t=>({t,ts:Date.now()})));set('d4.intakepending',p);done.push(sp==='ncaaf'?'CFB':sp.toUpperCase()+' lines waiting — they file automatically the moment you tap '+(sp==='ncaaf'?'CFB':sp.toUpperCase()));}
+    if(b.raw.length){const p=get('d4.intakepending',{});const D0=INTAKE_DROP_DAY;p[sp]=(p[sp]||[]).concat(b.raw.map(t=>({t,ts:Date.now(),...(D0&&D0.at?{at:D0.at}:{})})));set('d4.intakepending',p);done.push(sp==='ncaaf'?'CFB':sp.toUpperCase()+' lines waiting — they file automatically the moment you tap '+(sp==='ncaaf'?'CFB':sp.toUpperCase()));}
     if(b.picks.length){saveBookOdds(b.picks,null,sp);done.push(b.picks.length+' '+sp.toUpperCase()+' lines');}
     if((b.props||[]).length){propLinesPut(sp,b.props);done.push(b.props.length+' '+sp.toUpperCase()+' prop lines');try{rsLoadPropPlayers().then(n=>{if(n)try{renderBest();}catch(e){}});}catch(e){}}
     if(b.trends.length||b.consensus.length){
@@ -1852,16 +1852,50 @@ const INTAKE_FILE_MEMO=new Map();
 function intakeDayText(day,ext){const k=day+(ext||'.txt');const c=INTAKE_FILE_MEMO.get(k);if(c&&Date.now()-c.ts<30e3)return c.p;
   const p=(async()=>{if(typeof fetch==='undefined')return null;try{const r=await fetch('intake/'+k+'?t='+Date.now(),{cache:'no-store'});if(!r||!r.ok)return null;return await r.text();}catch(e){return null;}})();
   INTAKE_FILE_MEMO.set(k,{ts:Date.now(),p});p.then(t=>{if(t==null&&INTAKE_FILE_MEMO.get(k)&&INTAKE_FILE_MEMO.get(k).p===p)INTAKE_FILE_MEMO.delete(k);});return p;}
+/* ══ v3.5.131 · A LINE A PAGE CAN'T FILE WAITS FOR THE PAGE THAT CAN (Dec 27) ══════════════════════════════════════════════
+   Dec 26, 11:36 PM: Sunday's lines file loaded by itself on a page without the hockey engine. That page read all 60 hockey lines,
+   then threw them away without a word (saveBookOdds had no else for hockey), and the file was marked loaded, so it never came back.
+   Chris, Dec 27: "as far as pasting the lines on read it I want you to auto inject that". Now hockey lines read on another page wait
+   in the queue (as rows, with the file's day and the time it loaded) and file the moment the NHL board opens, its own or the master
+   evaluation's; and a lines file already marked loaded is opened once more for its hockey part when that day has none of your lines. */
+let INTAKE_DROP_DAY=null;
+/* the time a lines file says its board was read ("as it stood at 10:48 PM CT, Sat Dec 26"), as a timestamp; null when it doesn't say */
+function intakeFileTime(text,day){try{const m=String(text||'').match(/as it stood at (\d{1,2}):(\d{2})\s*(AM|PM)\s*CT,?\s*(?:\w{3},?\s*)?(\w{3})\w*\s+(\d{1,2})/i);if(!m)return null;
+    const mo={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12}[m[4].toLowerCase()];if(!mo)return null;let hh=+m[1]%12;if(/pm/i.test(m[3]))hh+=12;
+    let y=+String(day||'').slice(0,4)||new Date().getUTCFullYear();if(mo===12&&String(day||'').slice(5,7)==='01')y--;
+    const iso=`${y}-${String(mo).padStart(2,'0')}-${String(+m[5]).padStart(2,'0')}T${String(hh).padStart(2,'0')}:${m[2]}:00`;
+    for(const off of ['-06:00','-05:00']){const t=Date.parse(iso+off);const h=+new Intl.DateTimeFormat('en-US',{timeZone:APP_TZ,hour:'numeric',hour12:false}).format(new Date(t))%24;if(h===hh)return t;}return Date.parse(iso+'-06:00');}catch(e){return null;}}
+function intakeHold(sp,rows){try{if(!rows||!rows.length)return 0;const D=INTAKE_DROP_DAY;const p=get('d4.intakepending',{})||{};
+    const R=rows.map(r=>({...r,sport:sp,...(D&&D.day&&!r.date?{date:D.day}:{}),...(D&&D.at&&!r.pulledAt?{pulledAt:D.at}:{})}));
+    p[sp]=(p[sp]||[]).concat([{rows:R,ts:Date.now()}]);set('d4.intakepending',p);
+    try{if(typeof healLog==='function')healLog('Lines waiting',`${R.length} ${sp.toUpperCase()} line${R.length===1?'':'s'} read here wait for the ${sp.toUpperCase()} board, and file the moment it opens`);}catch(e){}
+    return R.length;}catch(e){console.warn('intake hold',e);return 0;}}
+/* the hockey part of a lines file, from its NHL heading to the next sport's */
+function intakeNhlPart(text){const L=String(text||'').split('\n');const i=L.findIndex(l=>/^\s*(NHL|HOCKEY)\s*$/i.test(l));if(i<0)return null;
+  let j=L.length;for(let k=i+1;k<L.length;k++)if(/^\s*(NFL|NBA|CBB|NCAAB|CFB|NCAAF|MLB|COLLEGE BASKETBALL|COLLEGE FOOTBALL|BASKETBALL|FOOTBALL|BASEBALL)\s*$/i.test(L[k])){j=k;break;}
+  const t=L.slice(i,j).join('\n');return/^\s*ML:/im.test(t)?t:null;}
+function intakeNhlMineOn(day){try{const S=get('d4.nhlshots',{})||{};const P=(get('d4.intakepending',{})||{}).nhl||[];
+    return(S[day]||[]).some(x=>x&&(x.src==='mine'||x.src==='bol'))||P.some(x=>x&&(x.rows||x.t));   /* your book's lines are already there, from the file or a pull */}catch(e){return false;}}
+async function intakeNhlRepair(day,text,h,seen){try{const k=h+':nhl';if(seen[k])return null;if(intakeNhlMineOn(day))return null;   /* nothing to do: no mark, so the day's record stays one entry */
+    const part=intakeNhlPart(text);if(!part)return null;
+    const res=await intakeText(part,null,'auto','drop');const b=res&&res.r&&res.r.nhl;if(!b||!((b.picks||[]).length||(b.raw||[]).length))return null;
+    const at=intakeFileTime(text,day)||+seen[h]||Date.now();(b.picks||[]).forEach(q=>{if(!q.pulledAt)q.pulledAt=at;});
+    const keep=INTAKE.result,keepSrc=INTAKE.source;INTAKE.result={nhl:b};INTAKE.source='drop';INTAKE_DROP_DAY={day,at};
+    try{intakeSave();}finally{INTAKE.result=keep;INTAKE.source=keepSrc;INTAKE_DROP_DAY=null;}
+    seen[k]=Date.now();set(DROP_KEY,seen);
+    try{if(typeof healLog==='function')healLog('Hockey lines',`your ${day} lines file was opened again for its hockey part (${(b.picks||[]).length||'its'} lines), which an earlier load had dropped`);}catch(e){}
+    try{intakeReplay();}catch(e){}return{nhl:(b.picks||[]).length,raw:(b.raw||[]).length};}catch(e){console.warn('hockey repair',e);return null;}}
 async function intakeAutoDrop(day,ext){day=day||today();if(!ext){const r0=await intakeAutoDrop(day,'.txt');try{await intakeAutoDrop(day,'.cons.txt');}catch(e){}return r0;}if(typeof location==='undefined'||!/^https?:/.test(location.protocol))return null;
   let text=await intakeDayText(day,ext);if(text==null)return null;
   if(!text.trim()||/^\s*</.test(text))return null; // 404 pages come back as HTML on some hosts
-  const h=day+(ext==='.txt'?'':ext)+':'+dropHash(text);const seen=get(DROP_KEY,{})||{};if(seen[h])return{skipped:true,h};
-  const m=text.match(/^\s*SOURCE\s*:\s*(.+)$/im);const src=m?m[1].trim():'drop';
+  const h=day+(ext==='.txt'?'':ext)+':'+dropHash(text);const seen=get(DROP_KEY,{})||{};if(seen[h]){if(ext==='.txt'){const rp=await intakeNhlRepair(day,text,h,seen);if(rp)return{skipped:true,h,repaired:rp};}return{skipped:true,h};}
+  const text0=text;const m=text.match(/^\s*SOURCE\s*:\s*(.+)$/im);const src=m?m[1].trim():'drop';
   text=text.split('\n').filter(l=>!/^\s*(#|SOURCE\s*:)/i.test(l)).join('\n');
   let res;try{res=await intakeText(text,null,'auto',src);}catch(e){console.warn('auto intake',e);return null;}
   if(!intakeCount(res.r)&&!intakeTix(res.r).some(x=>x.ok))return null;
-  const keep=INTAKE.result,keepSrc=INTAKE.source;INTAKE.result=res.r;INTAKE.source=src;
-  try{intakeSave();}finally{INTAKE.result=keep;INTAKE.source=keepSrc;}
+  const at=intakeFileTime(text0,day)||Date.now();Object.values(res.r||{}).forEach(b=>(b.picks||[]).forEach(q=>{if(!q.pulledAt)q.pulledAt=at;}));   /* the board's own time, not the moment it loaded */
+  const keep=INTAKE.result,keepSrc=INTAKE.source;INTAKE.result=res.r;INTAKE.source=src;INTAKE_DROP_DAY={day,at};
+  try{intakeSave();}finally{INTAKE.result=keep;INTAKE.source=keepSrc;INTAKE_DROP_DAY=null;}
   seen[h]=Date.now();Object.keys(seen).sort((a,b)=>seen[a]-seen[b]).slice(0,-30).forEach(k=>delete seen[k]);set(DROP_KEY,seen);
   try{const el=document.querySelector('.lasStatus')||document.getElementById('bookShotResult');if(el&&el.id==='bookShotResult')el.innerHTML=`<div class="tkt hi"><h3>📥 Today's slate auto-loaded</h3><div class="sub">From the site's intake drop (${esc(src)}) — ${intakeCount(res.r)} items.</div></div>`;}catch(e){}
   return{saved:intakeCount(res.r),src,h};}
@@ -1876,7 +1910,7 @@ function intakeReplay(tries){
     if((tries||0)<30)setTimeout(()=>intakeReplay((tries||0)+1),1000);return;}
   /* v2.18 · lines older than 36 hours are stale — never file last week's board under today */
   const fresh=p[sp].filter(x=>!x.ts||Date.now()-x.ts<36*3600e3);
-  const acc={};fresh.forEach(x=>intakeMerge(acc,intakeParseGrammar(x.t,sp)));
+  const acc={};fresh.forEach(x=>{const r=x.rows?{[sp]:{picks:x.rows}}:intakeParseGrammar(x.t,sp);if(x.at)Object.values(r).forEach(b=>(b.picks||[]).forEach(q=>{if(!q.pulledAt)q.pulledAt=x.at;}));intakeMerge(acc,r);});   /* v3.5.131 · a file's lines keep the file's own time, so a newer pull of your book still wins */   /* v3.5.131 · rows another page already read wait as rows */
   delete p[sp];set('d4.intakepending',p);
   if(intakeCount(acc)){INTAKE.result=acc;intakeSave();}
 }
@@ -3871,7 +3905,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261227c',DESK_VER='3.5.130';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261227d',DESK_VER='3.5.131';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -5239,7 +5273,7 @@ function saveBookOdds(picks,el,fileSport){
     const counts=[];
     sports.forEach(sp=>{
       const rows=groups[sp];
-      if(sp==='nhl'){if(typeof saveNHLBookOdds==='function')saveNHLBookOdds(rows,null);}
+      if(sp==='nhl'){if(typeof saveNHLBookOdds==='function')saveNHLBookOdds(rows,null);else intakeHold('nhl',rows);}   /* v3.5.131 · held for the NHL page, never dropped */
       else if(sp==='nba'||sp==='ncaab'){if(typeof bbSaveOdds==='function')bbSaveOdds(sp,rows,null);else{const k='d4.'+sp+'shots';const all=get(k,{})||{};(all[today()]=all[today()]||[]).push(...rows.map(r=>({...r,src:'mine',capturedAt:Date.now()})));set(k,all);}}
       else if(sp==='nfl'){
         if(typeof saveNFLBookOdds==='function')saveNFLBookOdds(rows,null);
@@ -5258,7 +5292,7 @@ function saveBookOdds(picks,el,fileSport){
     return;
   }
   const sport=sports[0]||fileSport||ACTIVE_SPORT;
-  if(sport==='nhl'){if(typeof saveNHLBookOdds==='function')saveNHLBookOdds(picks,el);return;}
+  if(sport==='nhl'){if(typeof saveNHLBookOdds==='function')saveNHLBookOdds(picks,el);else intakeHold('nhl',picks);return;}
   if(sport==='nba'||sport==='ncaab'){if(typeof bbSaveOdds==='function')bbSaveOdds(sport,picks,el);else{const k='d4.'+sport+'shots';const all=get(k,{})||{};(all[today()]=all[today()]||[]).push(...picks.map(r=>({...r,src:'mine',capturedAt:Date.now()})));set(k,all);if(el)el.innerHTML=`<div class="tkt"><h3>${sport==='nba'?'NBA':'College basketball'} lines saved</h3><div class="sub">Open that board to see them.</div></div>`;}return;}
   if(sport==='nfl'){
     if(typeof saveNFLBookOdds==='function')saveNFLBookOdds(picks,el);
