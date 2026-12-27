@@ -1094,7 +1094,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <button class="ambtn" onclick="showSec('comments',this)">Comments</button>
 <button class="ambtn" onclick="showSec('community',this)">Community posts</button>
 <button class="ambtn" id="ambtnTips" onclick="showSec('tips',this)">Tip Desk</button>
-<button class="ambtn" onclick="showSec('subs',this)">Subscribers</button>
+<button class="ambtn" id="ambtnSubs" onclick="showSec('subs',this)">Subscribers</button>
 <button class="ambtn" onclick="showSec('breaking',this)">Breaking news</button>
 <button class="ambtn" onclick="showSec('livestream',this)">Livestream</button>
 <button class="ambtn" onclick="showSec('events',this)">Events</button>
@@ -1104,6 +1104,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <button class="ambtn" onclick="showSec('settings',this)">Settings</button>
 <button class="ambtn" onclick="signOutEditor()" style="color:#c53030;margin-top:.5rem;border-top:1px solid var(--border);border-radius:0;padding-top:.75rem;">Sign out</button>
 </div><div class="acontent">
+<div id="edWarn" style="display:none;border:1px solid #f87171;color:#f87171;border-radius:8px;padding:.7rem .85rem;margin-bottom:.9rem;font-size:.78rem;font-family:sans-serif;line-height:1.5">The database does not recognize this sign-in as the editor, so nothing here will save. Check the editor email in your Firestore rules.</div>
 <div class="asec open" id="sec-dashboard">
 <div class="sgrid"><div class="scard"><div class="snum" id="st-total">0</div><div class="slbl">Total articles</div></div><div class="scard"><div class="snum" id="st-pub">0</div><div class="slbl">Published</div></div><div class="scard"><div class="snum" id="st-draft">0</div><div class="slbl">Drafts</div></div><div class="scard"><div class="snum" id="st-subs">0</div><div class="slbl">Paid subscribers</div></div></div>
 <div class="sgrid s3"><div class="scard"><div class="snum" id="st-free">0</div><div class="slbl">Free readers</div></div><div class="scard"><div class="snum" id="st-pending">0</div><div class="slbl">Pending comments</div></div><div class="scard"><div class="snum" id="st-comm">0</div><div class="slbl">Pending community</div></div></div>
@@ -1131,7 +1132,8 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <p style="font-size:.68rem;color:var(--text-muted);margin-top:.6rem;line-height:1.5">Desk rules: nothing from a tip runs until a document or two independent sources back it. Never publish an accusation from a tip alone. Protect anyone who asked not to be named, including from other sources.</p>
 </div>
 <div class="acard"><h2>You Asked, We Checked <em>(public)</em></h2><p class="tno" id="tipAnsAdmEmpty">Loading...</p><div id="tipAnsAdmList"></div></div></div>
-<div class="asec" id="sec-subs"><div class="acard"><h2>Subscriber database</h2><div style="display:flex;gap:.45rem;margin-bottom:.9rem;flex-wrap:wrap"><button id="sfAll" class="btn-p" onclick="filterSubs('all')">All</button><button id="sfPaid" class="btn-s" onclick="filterSubs('subscriber')">Paid</button><button id="sfFree" class="btn-s" onclick="filterSubs('free')">Free</button></div><p class="tno" id="subs-empty">No registered users yet.</p><div style="overflow-x:auto"><table id="subs-table" style="display:none;min-width:860px"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>City</th><th>State</th><th>Zip</th><th>Age</th><th>Source</th><th>Plan</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="subs-body"></tbody></table></div></div></div>
+<div class="asec" id="sec-subs"><div class="acard"><h2>Reader accounts</h2><div id="acctStatus"></div><div style="display:flex;gap:.45rem;margin-top:.7rem;flex-wrap:wrap"><button class="btn-p" id="acctMoveBtn" onclick="moveOldAccounts()">Move old accounts</button><button class="btn-s" id="acctCheckBtn" onclick="checkListPrivate()">Check the list is private</button></div><div id="acctLog" style="display:none;margin-top:.7rem;font-size:.75rem;font-family:sans-serif;line-height:1.7;color:var(--text)"></div></div>
+<div class="acard"><h2>Subscriber database</h2><div style="display:flex;gap:.45rem;margin-bottom:.9rem;flex-wrap:wrap"><button id="sfAll" class="btn-p" onclick="filterSubs('all')">All</button><button id="sfPaid" class="btn-s" onclick="filterSubs('subscriber')">Paid</button><button id="sfFree" class="btn-s" onclick="filterSubs('free')">Free</button></div><p class="tno" id="subs-empty">No registered users yet.</p><div style="overflow-x:auto"><table id="subs-table" style="display:none;min-width:860px"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>City</th><th>State</th><th>Zip</th><th>Age</th><th>Source</th><th>Plan</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="subs-body"></tbody></table></div></div></div>
 <div class="asec" id="sec-breaking"><div class="acard"><h2>Breaking news ticker</h2><div class="frow"><label>Ticker text</label><textarea class="ftxt" id="breakingEditor" style="min-height:75px" placeholder="Breaking news... Use | to separate multiple items"></textarea></div><p style="font-size:.71rem;color:var(--text-muted);margin-bottom:.75rem">Separate multiple headlines with <strong>|</strong></p><div style="display:flex;gap:.55rem;flex-wrap:wrap"><button class="btn-p" onclick="showBreaking()">Show ticker</button><button class="btn-d" onclick="hideBreaking()">Hide ticker</button></div></div></div>
 <div class="asec" id="sec-livestream"><div class="acard"><h2>Livestream control</h2><div class="live-toggle-row"><label class="toggle-switch"><input type="checkbox" id="liveToggle" onchange="updateLiveNavDot()"><span class="toggle-slider"></span></label><span class="toggle-label" id="liveToggleLabel">Stream is <strong>OFF</strong></span></div><div class="frow"><label>YouTube URL</label><input class="finput" id="ls-url" type="text" placeholder="https://www.youtube.com/watch?v=..."></div><div class="frow"><label>Show title</label><input class="finput" id="ls-title" type="text" placeholder="e.g. Hobart City Council -- Live Coverage"></div><div class="frow"><label>Next broadcast (shown when offline)</label><input class="finput" id="ls-next" type="text" placeholder="e.g. Thursday 7:00 PM -- Town Hall Meeting"></div><div style="display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.25rem"><button class="btn-p" onclick="saveLivestream()">Save livestream settings</button></div></div></div>
 <div class="asec" id="sec-events">
@@ -1185,7 +1187,7 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Editor access</span><button class="xbtn" onclick="closeEditorLogin()">X</button></div><div class="smodal-body"><p style="font-size:.76rem;color:var(--text-muted);margin-bottom:.85rem">Restricted to IronSilk Weekly staff.</p><div class="frow"><label>Editor email</label><input class="finput" id="eUser" type="email" autocomplete="username" placeholder="you@ironsilkweekly.com"></div><div class="frow"><label>Password</label><input class="finput" id="ePass" type="password" onkeydown="if(event.key==='Enter')tryEditorLogin()"></div><div class="errmsg" id="eErr">Incorrect email or password.</div></div><div class="smodal-foot"><button class="btn-p" style="flex:1" onclick="tryEditorLogin()">Sign in</button><button class="btn-s" onclick="closeEditorLogin()">Cancel</button></div></div></div>
 
 <div class="overlay" id="readerOverlay" style="z-index:300" onclick="if(event.target===this)closeReaderLogin()">
-<div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Sign in to IronSilk Weekly</span><button class="xbtn" onclick="closeReaderLogin()">X</button></div><div class="smodal-body"><div class="frow"><label>Username</label><input class="finput" id="rUsername" type="text" placeholder="yourusername" autocapitalize="off" autocomplete="username"></div><div class="frow"><label>Password</label><input class="finput" id="rPass" type="password" onkeydown="if(event.key==='Enter')tryReaderLogin()"></div><p style="text-align:right;margin:.3rem 0 0"><button onclick="openForgotPassword()" style="background:none;border:none;color:var(--text-muted);font-size:.71rem;text-decoration:underline;cursor:pointer">Forgot password?</button></p><div class="errmsg" id="rErr">Username or password not found.</div></div><div class="smodal-foot" style="flex-direction:column;gap:.45rem"><button class="btn-p" onclick="tryReaderLogin()">Sign in</button><p style="font-size:.74rem;color:var(--text-muted);text-align:center">No account? <button onclick="closeReaderLogin();openRegister()" style="background:none;border:none;color:var(--gold);font-size:.74rem;text-decoration:underline;cursor:pointer">Sign up free</button></p></div></div></div>
+<div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Sign in to IronSilk Weekly</span><button class="xbtn" onclick="closeReaderLogin()">X</button></div><div class="smodal-body"><div class="frow"><label>Email or username</label><input class="finput" id="rUsername" type="text" placeholder="you@example.com" autocapitalize="off" autocomplete="username"></div><div class="frow"><label>Password</label><input class="finput" id="rPass" type="password" onkeydown="if(event.key==='Enter')tryReaderLogin()"></div><p style="text-align:right;margin:.3rem 0 0"><button onclick="openForgotPassword()" style="background:none;border:none;color:var(--text-muted);font-size:.71rem;text-decoration:underline;cursor:pointer">Forgot password?</button></p><div class="errmsg" id="rErr">Email, username or password not found.</div></div><div class="smodal-foot" style="flex-direction:column;gap:.45rem"><button class="btn-p" onclick="tryReaderLogin()">Sign in</button><p style="font-size:.74rem;color:var(--text-muted);text-align:center">No account? <button onclick="closeReaderLogin();openRegister()" style="background:none;border:none;color:var(--gold);font-size:.74rem;text-decoration:underline;cursor:pointer">Sign up free</button></p></div></div></div>
 
 <div class="overlay" id="regOverlay" style="z-index:300" onclick="if(event.target===this)closeRegister()">
 <div class="smodal"><div class="smodal-hdr"><span class="smodal-title" id="regTitle">Create account</span><button class="xbtn" onclick="closeRegister()">X</button></div><div class="smodal-body"><input type="hidden" id="regPlan" value="free">
@@ -1201,7 +1203,10 @@ window.setNPFeatured = function(headline, deck, byline, date, body, imgSrc) {
 <div class="smodal-foot"><button class="btn-p" style="flex:1" onclick="doRegister()">Create account</button><button class="btn-s" onclick="closeRegister()">Cancel</button></div></div></div>
 
 <div class="overlay" id="setUsernameOverlay" style="z-index:300" onclick="if(event.target===this)closeSetUsername()">
-<div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Choose a username</span><button class="xbtn" onclick="closeSetUsername()">X</button></div><div class="smodal-body"><p style="font-size:.76rem;color:var(--text-muted);margin-bottom:.85rem">Your account was created before usernames existed. Pick one now to sign in faster next time -- you can still use your email until you do.</p><div class="frow"><label>Username *</label><input class="finput" id="su-username" type="text" placeholder="Choose a username" autocapitalize="off" onkeydown="if(event.key==='Enter')saveUsername()"></div><div class="errmsg" id="su-err"></div></div><div class="smodal-foot"><button class="btn-p" style="flex:1" onclick="saveUsername()">Save username</button><button class="btn-s" onclick="closeSetUsername()">Maybe later</button></div></div></div>
+<div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Choose a username</span><button class="xbtn" onclick="closeSetUsername()">X</button></div><div class="smodal-body"><p style="font-size:.76rem;color:var(--text-muted);margin-bottom:.85rem">Your account was created before usernames existed. Pick one now to sign in faster next time -- your email always works too.</p><div class="frow"><label>Username *</label><input class="finput" id="su-username" type="text" placeholder="Choose a username" autocapitalize="off" onkeydown="if(event.key==='Enter')saveUsername()"></div><div class="errmsg" id="su-err"></div></div><div class="smodal-foot"><button class="btn-p" style="flex:1" onclick="saveUsername()">Save username</button><button class="btn-s" onclick="closeSetUsername()">Maybe later</button></div></div></div>
+
+<div class="overlay" id="newPassOverlay" style="z-index:300" onclick="if(event.target===this)closeNewPass()">
+<div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Choose a new password</span><button class="xbtn" onclick="closeNewPass()">X</button></div><div class="smodal-body"><p style="font-size:.76rem;color:var(--text-muted);margin-bottom:.85rem">Your account just moved to our new sign-in. Pick a new password to finish, one you don't use anywhere else.</p><div class="frow"><label>New password *</label><input class="finput" id="np-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" onkeydown="if(event.key==='Enter')saveNewPass()"></div><div class="errmsg" id="np-err"></div></div><div class="smodal-foot"><button class="btn-p" style="flex:1" onclick="saveNewPass()">Save password</button><button class="btn-s" onclick="closeNewPass()">Later</button></div></div></div>
 
 <div class="overlay" id="editProfileOverlay" style="z-index:300" onclick="if(event.target===this)closeEditProfile()">
 <div class="smodal"><div class="smodal-hdr"><span class="smodal-title">Account settings</span><button class="xbtn" onclick="closeEditProfile()">X</button></div><div class="smodal-body">
@@ -1248,9 +1253,9 @@ fetch(TTS_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},
 window.stopListen=function(){if(_ttsAudio){_ttsAudio.pause();_ttsAudio.currentTime=0;}var b=document.getElementById('listenBtn');if(b)_ttsSetIdle(b);};
 </script>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import{getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,deleteDoc,onSnapshot,orderBy,query,updateDoc,increment,deleteField}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{initializeApp,deleteApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,deleteDoc,onSnapshot,orderBy,query,updateDoc,increment,deleteField,where,limit,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,updatePassword,sendEmailVerification,deleteUser,setPersistence,inMemoryPersistence}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const fbApp=initializeApp({apiKey:"AIzaSyALLxWsZ7VEXGXAZYvrS6uoPObJXqrap98",authDomain:"ironsilk-weekly.firebaseapp.com",projectId:"ironsilk-weekly",storageBucket:"ironsilk-weekly.firebasestorage.app",messagingSenderId:"627827860074",appId:"1:627827860074:web:118c36251452835bc26013"});
 const db=getFirestore(fbApp);
@@ -1258,23 +1263,57 @@ const auth=getAuth(fbApp);
 // Separate named app instance for reader auth so reader sign-in/out never interferes with the editor's own Firebase Auth session in the same tab.
 const fbReaderApp=initializeApp({apiKey:"AIzaSyALLxWsZ7VEXGXAZYvrS6uoPObJXqrap98",authDomain:"ironsilk-weekly.firebaseapp.com",projectId:"ironsilk-weekly",storageBucket:"ironsilk-weekly.firebasestorage.app",messagingSenderId:"627827860074",appId:"1:627827860074:web:118c36251452835bc26013"},'readerAuth');
 const readerAuth=getAuth(fbReaderApp);
+// Readers read and save their own profile as themselves. The editor's list uses the editor's own connection (db).
+const readerDb=getFirestore(fbReaderApp);
 
-let dark=true,adminOpen=false,editorUnlocked=false,pendingStripeEmail=null,pendingCheckoutIntent=false;
+let dark=true,adminOpen=false,editorUnlocked=false,pendingCheckoutIntent=false;
 let readerAuthReady=false;
-// Finds the Firestore subscriber profile doc matching a signed-in Firebase Auth reader user.
-async function loadSubscriberProfileForUser(user){
+// Usernames: a small worker (readers/worker.mjs) keeps the username list. It answers a sign-in only after the
+// right password, so nobody can look an email up by username. Email sign-in never needs it.
+const READERS_URL='https://ironsilk-readers.ironsilkstrategies.workers.dev';
+async function readersCall(op,body){
+const ctl=typeof AbortController==='function'?new AbortController():null;
+const tm=setTimeout(()=>{if(ctl)ctl.abort();},8000);
 try{
-const snap=await getDocs(collection(db,'subscribers'));
-let match=null;
-snap.forEach(d=>{const s=d.data();if(s.uid===user.uid||s.email?.toLowerCase()===user.email?.toLowerCase())match={...s,id:d.id};});
-if(match){currentUser=match;updateUserUI();}
-else{currentUser=null;updateUserUI();}
-}catch(e){currentUser=null;}
+const r=await fetch(READERS_URL+'/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined});
+let j={};try{j=await r.json();}catch(e){}
+return {...j,status:r.status};
+}catch(e){return {status:0};}
+finally{clearTimeout(tm);}
+}
+let authBusy=false,newProfileUser=null;
+const firstRecord=snap=>{let m=null;snap.forEach(d=>{if(!m)m={...d.data(),id:d.id};});return m;};
+// A signed-in reader's own profile and nobody else's: by account id first, then by a confirmed email.
+async function findReaderProfile(user){
+const own=await getDoc(doc(readerDb,'subscribers',user.uid));
+let m=own.exists()?{...own.data(),id:own.id}:firstRecord(await getDocs(query(collection(readerDb,'subscribers'),where('uid','==',user.uid),limit(1))));
+if(!m&&user.email){
+try{m=firstRecord(await getDocs(query(collection(readerDb,'subscribers'),where('email','==',user.email.toLowerCase()),limit(1))));}catch(e){m=null;}
+if(m&&user.emailVerified){await updateDoc(doc(readerDb,'subscribers',m.id),{uid:user.uid,password:deleteField()});m.uid=user.uid;}
+}
+if(m)delete m.password;
+return m;
+}
+async function loadSubscriberProfileForUser(user){
+try{currentUser=await findReaderProfile(user);}catch(e){currentUser=null;}
+// Back from the link in a confirmation email: pick the confirmation up and look once more.
+if(!currentUser&&!user.emailVerified){
+try{await user.reload();if(user.emailVerified){await user.getIdToken(true);currentUser=await findReaderProfile(user);}}catch(e){}
+}
+updateUserUI();
+}
+// New profiles are stored under the reader's own account id, and the public reader count goes up with them.
+async function createReaderProfile(u){
+const ref=doc(readerDb,'subscribers',u.uid);
+try{const b=writeBatch(readerDb);b.set(ref,u);b.update(doc(readerDb,'settings','readerCounts'),{free:increment(1)});await b.commit();}
+catch(e){await setDoc(ref,u);}
+return {...u,id:u.uid};
 }
 function waitForReaderAuthState(){
 return new Promise(resolve=>{
 onAuthStateChanged(readerAuth,async user=>{
-if(user)await loadSubscriberProfileForUser(user);
+if(authBusy)return;
+if(user){await loadSubscriberProfileForUser(user);syncUsername();}
 else{currentUser=null;updateUserUI();}
 if(!readerAuthReady){readerAuthReady=true;resolve();}
 });
@@ -1314,7 +1353,12 @@ const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeri
 const loading=on=>$('loadingBar').classList.toggle('show',on);
 const toast=msg=>{let t=$('toastEl');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);};
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const canRead=a=>a.access==='free'||(!!currentUser&&currentUser.plan==='subscriber');
+// Back from checkout: stories open for 3 days while the payment is checked in Stripe.
+const PAY_CHECK_MS=3*86400000;
+const payToCheck=s=>s.payClaim==='pending'||s.payClaim==='again';
+const payMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():(Number(v)||0);
+const payChecking=u=>!!u&&u.plan!=='subscriber'&&u.payClaim==='pending'&&Date.now()-payMs(u.payClaimAt)<PAY_CHECK_MS;
+const canRead=a=>a.access==='free'||(!!currentUser&&(currentUser.plan==='subscriber'||payChecking(currentUser)));
 const getTags=()=>Array.from(document.querySelectorAll('.tpill.on')).map(p=>p.textContent);
 window.toggleTag=el=>el.classList.toggle('on');
 window.toggleDark=()=>{dark=!dark;document.body.setAttribute('data-theme',dark?'dark':'');$('darkBtn').textContent=dark?'Light':'Dark';};
@@ -1322,7 +1366,16 @@ window.updAnnLbl=c=>{const el=$('ann-active-label');if(el)el.innerHTML='Announce
 
 async function incrementVisit(){try{await setDoc(doc(db,'settings','siteStats'),{totalVisits:increment(1)},{merge:true});}catch(e){}}
 async function loadSiteStats(){try{const snap=await getDoc(doc(db,'settings','siteStats'));if(snap.exists()){$('statVisits').textContent=Number(snap.data().totalVisits||0).toLocaleString();}else{$('statVisits').textContent='1';}}catch(e){$('statVisits').textContent='--';}}
-function updateStatsBar(){const paid=subscribers.filter(s=>s.plan==='subscriber').length;const free=subscribers.filter(s=>s.plan==='free').length;$('statSubs').textContent=paid.toLocaleString();$('statReaders').textContent=free.toLocaleString();}
+// The public bar shows two totals the editor's sign-in keeps up to date (settings/readerCounts).
+let readerCounts=null;
+function updateStatsBar(){if(!readerCounts)return;$('statSubs').textContent=Number(readerCounts.paid||0).toLocaleString();$('statReaders').textContent=Number(readerCounts.free||0).toLocaleString();}
+async function loadReaderCounts(){try{const snap=await getDoc(doc(db,'settings','readerCounts'));if(snap.exists()){readerCounts=snap.data();updateStatsBar();}}catch(e){}}
+async function publishReaderCounts(){
+const c={paid:subscribers.filter(s=>s.plan==='subscriber').length,free:subscribers.filter(s=>s.plan==='free').length};
+if(readerCounts&&readerCounts.paid===c.paid&&readerCounts.free===c.free)return;
+readerCounts=c;updateStatsBar();
+try{await setDoc(doc(db,'settings','readerCounts'),c);}catch(e){}
+}
 async function incrementArticleViews(id){try{await updateDoc(doc(db,'articles',id),{views:increment(1)});const a=articles.find(x=>x.id===id);if(a)a.views=(a.views||0)+1;}catch(e){}}
 
 function hideAllPages(){
@@ -1416,27 +1469,37 @@ if(!currentUser){pendingCheckoutIntent=true;toast('Create a free account first -
 let url=STRIPE_PAYMENT_LINK;if(currentUser&&currentUser.email)url+='?prefilled_email='+encodeURIComponent(currentUser.email);
 window.location.href=url;
 };
-async function activateCurrentUserSubscription(){
-if(!currentUser)return false;
+// Coming back from Stripe opens the stories and asks the editor to check the payment. Only the editor marks a reader paid.
+const PAID_KEY='iswPaidReturn';
+const paidWaiting=()=>{try{return Date.now()-Number(sessionStorage.getItem(PAID_KEY)||0)<3600000;}catch(e){return false;}};
+const setPaidWaiting=on=>{try{if(on)sessionStorage.setItem(PAID_KEY,String(Date.now()));else sessionStorage.removeItem(PAID_KEY);}catch(e){}};
+async function recordPaymentReturn(){
+if(!currentUser)return;
+setPaidWaiting(false);
+if(currentUser.plan==='subscriber'){toast('You are subscribed. Thank you, '+currentUser.firstName+'!');return;}
+// 'again' = back from checkout after an earlier "not paid": the editor is asked to look once more, and the stories wait.
+const next=!currentUser.payClaim?'pending':currentUser.payClaim==='declined'?'again':'';
 try{
-await updateDoc(doc(db,'subscribers',currentUser.id),{plan:'subscriber',stripeActivated:true,activatedAt:new Date().toISOString()});
-currentUser.plan='subscriber';currentUser.stripeActivated=true;
+if(next){
+await updateDoc(doc(readerDb,'subscribers',currentUser.id),{payClaim:next,payClaimAt:serverTimestamp()});
+currentUser.payClaim=next;currentUser.payClaimAt=Date.now();
 updateUserUI();renderReader(currentNavCat);
-toast('Subscription activated -- welcome aboard, '+currentUser.firstName+'!');
-return true;
-}catch(e){toast('Payment received, but activation failed -- contact us and we\'ll fix it.');return false;}
+}
+toast(next==='pending'?'Thank you, '+currentUser.firstName+'! Your stories are open.':'Thanks, '+currentUser.firstName+'. We are checking your payment.');
+}catch(e){toast('Thank you! If your stories are not open yet, contact us and we will fix it.');}
 }
 async function checkStripeReturn(){
 const params=new URLSearchParams(window.location.search);
 if(params.get('subscribed')!=='true')return;
 window.history.replaceState({},'',window.location.pathname);
-loading(true);
-if(currentUser){await activateCurrentUserSubscription();loading(false);return;}
-const email=prompt('Payment successful! Enter the email on your account to activate:');
-if(!email){loading(false);return;}
-try{const snap=await getDocs(collection(db,'subscribers'));let matched=null;snap.forEach(d=>{const s=d.data();if(s.email?.toLowerCase()===email.trim().toLowerCase())matched={...s,id:d.id};});if(matched){await updateDoc(doc(db,'subscribers',matched.id),{plan:'subscriber',stripeActivated:true,activatedAt:new Date().toISOString()});if(currentUser&&currentUser.email?.toLowerCase()===email.trim().toLowerCase()){currentUser.plan='subscriber';updateUserUI();renderReader(currentNavCat);}toast('Subscription activated!');}else{pendingStripeEmail=email.trim().toLowerCase();setTimeout(()=>openRegister(),1000);}}catch(e){toast('Error activating.');}loading(false);}
-window.manualUpgradeSub=async id=>{const s=subscribers.find(x=>x.id===id);if(!s)return;const np=s.plan==='subscriber'?'free':'subscriber';if(!confirm('Change '+s.firstName+' '+s.lastName+' to '+np+'?'))return;loading(true);try{await updateDoc(doc(db,'subscribers',id),{plan:np});s.plan=np;refreshSubsTable();updateStats();updateStatsBar();toast('Plan updated.');}catch(e){toast('Error.');}loading(false);};
-window.confirmCancelSub=async id=>{const s=subscribers.find(x=>x.id===id);if(!s)return;if(!confirm('Confirm '+s.firstName+' '+s.lastName+' cancelled in Stripe and move them to Free?'))return;loading(true);try{await updateDoc(doc(db,'subscribers',id),{plan:'free',cancelRequested:deleteField()});s.plan='free';s.cancelRequested=false;refreshSubsTable();updateStats();updateStatsBar();toast('Subscription cancelled.');}catch(e){toast('Error.');}loading(false);};
+if(currentUser){loading(true);await recordPaymentReturn();loading(false);return;}
+setPaidWaiting(true);
+toast('Thank you! Sign in to open your stories.');
+openReaderLogin();
+}
+window.manualUpgradeSub=async id=>{const s=subscribers.find(x=>x.id===id);if(!s)return;const np=s.plan==='subscriber'?'free':'subscriber';if(!confirm('Change '+s.firstName+' '+s.lastName+' to '+np+'?'))return;loading(true);try{await updateDoc(doc(db,'subscribers',id),{plan:np,payClaim:deleteField(),payClaimAt:deleteField()});s.plan=np;delete s.payClaim;refreshSubsTable();updateStats();toast('Plan updated.');}catch(e){toast('Error.');}loading(false);};
+window.settlePayment=async(id,paid)=>{const s=subscribers.find(x=>x.id===id);if(!s)return;if(!confirm(paid?'Stripe shows the payment from '+s.firstName+' '+s.lastName+'? This marks them Paid.':'No payment from '+s.firstName+' '+s.lastName+' in Stripe? This closes their exclusive stories.'))return;loading(true);try{await updateDoc(doc(db,'subscribers',id),paid?{plan:'subscriber',payClaim:deleteField(),payClaimAt:deleteField()}:{payClaim:'declined'});toast(paid?'Marked paid.':'Marked not paid.');}catch(e){toast('Error.');}loading(false);};
+window.confirmCancelSub=async id=>{const s=subscribers.find(x=>x.id===id);if(!s)return;if(!confirm('Confirm '+s.firstName+' '+s.lastName+' cancelled in Stripe and move them to Free?'))return;loading(true);try{await updateDoc(doc(db,'subscribers',id),{plan:'free',cancelRequested:deleteField(),payClaim:deleteField(),payClaimAt:deleteField()});s.plan='free';s.cancelRequested=false;refreshSubsTable();updateStats();toast('Subscription cancelled.');}catch(e){toast('Error.');}loading(false);};
 
 const DONOR_STRIPE_LINK='https://buy.stripe.com/4gMdR26zFdeT4NH1ugao803';
 window.openDonorCheckout=()=>{let url=DONOR_STRIPE_LINK;if(currentUser&&currentUser.email)url+='?prefilled_email='+encodeURIComponent(currentUser.email);window.open(url,'_blank');};
@@ -1520,7 +1583,24 @@ catch(e){$('eErr').textContent='Incorrect email or password.';$('eErr').style.di
 loading(false);
 };
 window.signOutEditor=async()=>{if(!confirm('Sign out of the editor panel?'))return;try{await signOut(auth);}catch(e){}editorUnlocked=false;adminOpen=false;$('adminPanel').classList.remove('open');$('adminPanel').style.display='none';showReader();toast('Signed out of editor.');};
-onAuthStateChanged(auth,user=>{editorUnlocked=!!user;});
+let subsStop=null;
+function watchSubscribers(on){
+if(subsStop){subsStop();subsStop=null;}
+subscribers=[];refreshSubsTable();updateStats();
+if(!on)return;
+subsStop=onSnapshot(collection(db,'subscribers'),snap=>{
+subscribers=[];snap.forEach(d=>subscribers.push({...d.data(),id:d.id}));
+refreshSubsTable();updateStats();
+if(!snap.metadata.fromCache)publishReaderCounts();
+},()=>{subscribers=[];refreshSubsTable();$('subs-empty').textContent='The list did not open for this sign-in.';});
+}
+// The database rules decide who the editor is. If they don't know this sign-in, say so instead of failing quietly.
+async function checkEditorAccess(user){
+const w=$('edWarn');w.style.display='none';if(!user)return;
+try{await getDoc(doc(db,'tips','editor-check'));}
+catch(e){if(e.code==='permission-denied')w.style.display='block';}
+}
+onAuthStateChanged(auth,user=>{editorUnlocked=!!user;watchSubscribers(!!user);checkEditorAccess(user);});
 
 let _tapCount=0,_tapTimer=null;
 window.secretEditorTap=()=>{_tapCount++;clearTimeout(_tapTimer);_tapTimer=setTimeout(()=>{_tapCount=0;},1800);if(_tapCount>=5){_tapCount=0;window.toggleAdmin();}};
@@ -1543,45 +1623,109 @@ window.addEventListener('popstate',()=>{const id=new URLSearchParams(window.loca
 window.openReaderLogin=()=>$('readerOverlay').classList.add('open');
 window.closeReaderLogin=()=>{$('readerOverlay').classList.remove('open');$('rUsername').value='';$('rPass').value='';$('rErr').style.display='none';};
 window.tryReaderLogin=async()=>{
-const login=$('rUsername').value.trim().toLowerCase(),pass=$('rPass').value;
-if(!login||!pass){$('rErr').textContent='Enter your username and password.';$('rErr').style.display='block';return;}
-loading(true);
+const typed=$('rUsername').value.trim(),login=typed.toLowerCase(),pass=$('rPass').value;
+const fail=m=>{$('rErr').textContent=m;$('rErr').style.display='block';};
+if(!login||!pass){fail('Enter your email or username, and your password.');return;}
+loading(true);authBusy=true;
 try{
-const snap=await getDocs(collection(db,'subscribers'));
-let match=null;
-snap.forEach(d=>{const s=d.data();const matchesUsername=s.username&&s.username.toLowerCase()===login;const matchesEmail=!s.username&&s.email?.toLowerCase()===login;if(matchesUsername||matchesEmail)match={...s,id:d.id};});
-if(!match){$('rErr').textContent='Username or password not found.';$('rErr').style.display='block';loading(false);return;}
-if(match.uid){
-// Already migrated to Firebase Auth -- verify with it directly.
-try{
-const cred=await signInWithEmailAndPassword(readerAuth,match.email,pass);
-await loadSubscriberProfileForUser(cred.user);
-onReaderLoginSuccess();
-}catch(e){$('rErr').textContent='Username or password not found.';$('rErr').style.display='block';}
-}else{
-// Legacy account -- verify against the stored plaintext password one last time, then silently migrate to Firebase Auth.
-if(match.password!==pass){$('rErr').textContent='Username or password not found.';$('rErr').style.display='block';loading(false);return;}
-try{
-const cred=await createUserWithEmailAndPassword(readerAuth,match.email,pass);
-await updateDoc(doc(db,'subscribers',match.id),{uid:cred.user.uid,password:null});
-currentUser={...match,uid:cred.user.uid};delete currentUser.password;
-onReaderLoginSuccess();
-}catch(e){
-if(e.code==='auth/email-already-in-use'){
-// A Firebase Auth account already exists for this email from a partial prior migration -- sign in with it instead.
-try{const cred=await signInWithEmailAndPassword(readerAuth,match.email,pass);await updateDoc(doc(db,'subscribers',match.id),{uid:cred.user.uid,password:deleteField()});await loadSubscriberProfileForUser(cred.user);onReaderLoginSuccess();}
-catch(e2){$('rErr').textContent='Username or password not found.';$('rErr').style.display='block';}
-}else{toast('Sign in error -- please try again.');}
+let email=login,why='';
+if(login.indexOf('@')<0){
+const r=await readersCall('login',{name:login,pass:pass});
+email=r.status===200?(r.email||''):'';
+if(r.status===429)why='slow';else if(r.status!==200&&r.status!==401)why='down';
 }
+let user=null;
+if(email){try{user=(await signInWithEmailAndPassword(readerAuth,email,pass)).user;}catch(e){if(e.code==='auth/too-many-requests')why='slow';else if(e.code==='auth/network-request-failed')why='net';}}
+if(!user&&why!=='slow')user=await moveOldAccount(typed,pass);
+if(user){
+await loadSubscriberProfileForUser(user);
+if(currentUser)onReaderLoginSuccess();
+else await finishAccount(user,fail);
 }
-}catch(e){toast('Sign in error.');}
-loading(false);
+else if(why==='slow')fail('Too many tries. Wait a few minutes, or tap "Forgot password?".');
+else if(why==='net')fail('No connection. Check it and try again.');
+else if(why==='down')fail('Usernames are not answering right now. Use the email you signed up with.');
+else fail('Email, username or password not found.');
+}catch(e){toast('Sign in error -- please try again.');}
+authBusy=false;loading(false);
 };
+// Accounts from before Firebase sign-in move over the first time their reader signs in: one record, found by what
+// they typed. After the switch to the new database rules this finds nothing, and it can be removed.
+async function moveOldAccount(typed,pass){
+const low=typed.toLowerCase(),tries=typed.indexOf('@')<0?[['username',low]]:[['email',low],['email',typed]];
+let m=null;
+for(const t of tries){
+try{m=firstRecord(await getDocs(query(collection(readerDb,'subscribers'),where(t[0],'==',t[1]),limit(1))));}catch(e){return null;}
+if(m)break;
+}
+if(!m||!m.email)return null;
+const email=String(m.email).trim().toLowerCase(),matches=!m.uid&&!!m.password&&m.password===pass;
+let user=null;
+try{user=(await signInWithEmailAndPassword(readerAuth,email,pass)).user;}catch(e){}
+if(!user&&matches){try{user=(await createUserWithEmailAndPassword(readerAuth,email,pass)).user;}catch(e){}}
+if(user&&matches)await updateDoc(doc(readerDb,'subscribers',m.id),{uid:user.uid,email:email,password:deleteField(),newPassDue:true});
+return user;
+}
+// Until the username list is filled, a name on an older record counts as taken too. Finds nothing after the switch.
+async function nameOnOldRecord(name){
+try{const m=firstRecord(await getDocs(query(collection(readerDb,'subscribers'),where('username','==',name),limit(1))));return !!m&&!(currentUser&&m.id===currentUser.id);}catch(e){return false;}
+}
+// Signed in, but no profile is connected yet: confirm the email first, then connect it or start a new one.
+async function finishAccount(user,fail){
+if(!user.emailVerified){
+let sent=true;try{await sendEmailVerification(user);}catch(e){sent=e.code==='auth/too-many-requests';}
+try{await signOut(readerAuth);}catch(e){}
+fail(sent?'One more step. We emailed you a link. Tap it, then sign in here again.':'We could not finish signing you in. Contact us and we will fix it.');
+return;
+}
+window.closeReaderLogin();
+newProfileUser=user;
+['ep-firstName','ep-lastName','ep-phone','ep-city','ep-state','ep-zip'].forEach(id=>$(id).value='');
+$('ep-err').style.display='none';$('editProfileOverlay').classList.add('open');
+toast('Add your name to finish your account.');
+}
 function onReaderLoginSuccess(){
 window.closeReaderLogin();updateUserUI();renderReader(currentNavCat);
 toast('Welcome back, '+(currentUser?.firstName||'')+'!');
-if(pendingCheckoutIntent){pendingCheckoutIntent=false;setTimeout(()=>openStripeCheckout(),300);}
-else if(currentUser&&!currentUser.username){setTimeout(()=>openSetUsername(),500);}
+afterReaderSignIn();
+}
+function afterReaderSignIn(){
+if(!currentUser)return;
+syncUsername();
+if(paidWaiting())recordPaymentReturn();
+else if(pendingCheckoutIntent){pendingCheckoutIntent=false;setTimeout(()=>openStripeCheckout(),300);return;}
+if(currentUser.newPassDue){
+// A password set from the reset email already did this job.
+if(readerAuth.currentUser&&readerAuth.currentUser.emailVerified)clearNewPassDue();
+else{setTimeout(()=>openNewPass(),500);return;}
+}
+if(!currentUser.username)setTimeout(()=>openSetUsername(),500);
+}
+async function clearNewPassDue(){if(!currentUser)return;delete currentUser.newPassDue;try{await updateDoc(doc(readerDb,'subscribers',currentUser.id),{newPassDue:deleteField()});}catch(e){}}
+window.openNewPass=()=>{if(!currentUser)return;$('np-pass').value='';$('np-err').style.display='none';$('newPassOverlay').classList.add('open');};
+window.closeNewPass=()=>$('newPassOverlay').classList.remove('open');
+window.saveNewPass=async()=>{
+const user=readerAuth.currentUser,p=$('np-pass').value;
+const fail=m=>{$('np-err').textContent=m;$('np-err').style.display='block';};
+if(!currentUser||!user)return;
+if(p.length<8){fail('Use at least 8 characters.');return;}
+loading(true);
+try{await updatePassword(user,p);await clearNewPassDue();window.closeNewPass();toast('New password saved.');}
+catch(e){fail(e.code==='auth/requires-recent-login'?'Sign out, sign in again, and then set it.':'That password was not accepted. Try a longer one.');}
+loading(false);
+};
+// Keeps the username list in step with the profile. If someone else already holds the name, ask for another.
+async function syncUsername(){
+const user=readerAuth.currentUser;
+if(!currentUser||!user||!currentUser.username)return;
+const me=currentUser,key='iswName:'+user.uid;
+try{if(localStorage.getItem(key)===me.username)return;}catch(e){}
+let r={status:0};try{r=await readersCall('claim',{token:await user.getIdToken(),name:me.username});}catch(e){}
+if(r.status===200){try{localStorage.setItem(key,me.username);}catch(e){}}
+else if(r.status===409){
+try{await updateDoc(doc(readerDb,'subscribers',me.id),{username:''});}catch(e){return;}
+me.username='';if(currentUser===me){updateUserUI();openSetUsername();$('su-err').textContent='Your username was already in use by another reader. Pick a new one.';$('su-err').style.display='block';}
+}
 }
 window.openSetUsername=()=>{if(!currentUser)return;$('su-username').value='';$('su-err').style.display='none';$('setUsernameOverlay').classList.add('open');};
 window.closeSetUsername=()=>$('setUsernameOverlay').classList.remove('open');
@@ -1591,38 +1735,45 @@ const username=$('su-username').value.trim().toLowerCase();
 if(!/^[a-z0-9_.]{3,20}$/.test(username)){$('su-err').textContent='Username must be 3-20 characters: letters, numbers, underscores, or periods only.';$('su-err').style.display='block';return;}
 loading(true);
 try{
-const snap=await getDocs(collection(db,'subscribers'));let taken=false;snap.forEach(d=>{if(d.id!==currentUser.id&&d.data().username&&d.data().username.toLowerCase()===username)taken=true;});
-if(taken){$('su-err').textContent='That username is already taken.';$('su-err').style.display='block';loading(false);return;}
-await updateDoc(doc(db,'subscribers',currentUser.id),{username});
-currentUser.username=username;
+const old=await nameOnOldRecord(username),r=old?{status:409}:await readersCall('claim',{token:await readerAuth.currentUser.getIdToken(),name:username});
+if(r.status===409){$('su-err').textContent='That username is already taken.';$('su-err').style.display='block';loading(false);return;}
+await updateDoc(doc(readerDb,'subscribers',currentUser.id),{username});
+currentUser.username=username;updateUserUI();
+if(r.status===200){try{localStorage.setItem('iswName:'+readerAuth.currentUser.uid,username);}catch(e){}}
 window.closeSetUsername();toast('Username saved -- use it to sign in next time!');
 }catch(e){$('su-err').textContent='Error saving username -- try again.';$('su-err').style.display='block';}
 loading(false);
 };
 window.openEditProfile=()=>{
 if(!currentUser)return;
+newProfileUser=null;
 $('ep-firstName').value=currentUser.firstName||'';$('ep-lastName').value=currentUser.lastName||'';
 $('ep-phone').value=currentUser.phone||'';$('ep-city').value=currentUser.city||'';$('ep-state').value=currentUser.state||'';$('ep-zip').value=currentUser.zip||'';
 $('ep-err').style.display='none';
 $('editProfileOverlay').classList.add('open');
 };
-window.closeEditProfile=()=>$('editProfileOverlay').classList.remove('open');
+window.closeEditProfile=()=>{newProfileUser=null;$('editProfileOverlay').classList.remove('open');};
 window.saveEditProfile=async()=>{
-if(!currentUser)return;
+const fresh=currentUser?null:newProfileUser;
+if(!currentUser&&!fresh)return;
 const fn=$('ep-firstName').value.trim(),ln=$('ep-lastName').value.trim();
 if(!fn||!ln){$('ep-err').textContent='First and last name are required.';$('ep-err').style.display='block';return;}
 loading(true);
 try{
 const updates={firstName:fn,lastName:ln,name:fn+' '+ln,phone:$('ep-phone').value.trim(),city:$('ep-city').value.trim(),state:$('ep-state').value.trim(),zip:$('ep-zip').value.trim()};
-await updateDoc(doc(db,'subscribers',currentUser.id),updates);
+if(fresh){
+currentUser=await createReaderProfile({...updates,email:fresh.email.toLowerCase(),uid:fresh.uid,plan:'free',joined:today(),ts:Date.now()});
+window.closeEditProfile();onReaderLoginSuccess();
+}else{
+await updateDoc(doc(readerDb,'subscribers',currentUser.id),updates);
 Object.assign(currentUser,updates);
 updateUserUI();window.closeEditProfile();toast('Account updated.');
+}
 }catch(e){$('ep-err').textContent='Error saving changes -- try again.';$('ep-err').style.display='block';}
 loading(false);
 };
 window.requestPasswordReset=async()=>{
 if(!currentUser)return;
-if(!currentUser.uid){toast('Sign out and back in once with your current password first -- that finishes setting up secure login for this account.');return;}
 loading(true);
 try{await sendPasswordResetEmail(readerAuth,currentUser.email);toast('Password reset email sent to '+currentUser.email+'.');}
 catch(e){toast('Could not send reset email -- please try again.');}
@@ -1634,23 +1785,22 @@ loading(false);
 const STRIPE_PORTAL_LINK='https://billing.stripe.com/p/login/REPLACE_ME';
 window.openManageSubscription=async()=>{
 if(!currentUser)return;
-try{await updateDoc(doc(db,'subscribers',currentUser.id),{cancelRequested:true,cancelRequestedAt:new Date().toISOString()});}catch(e){}
+try{await updateDoc(doc(readerDb,'subscribers',currentUser.id),{cancelRequested:true,cancelRequestedAt:new Date().toISOString()});}catch(e){}
 window.open(STRIPE_PORTAL_LINK,'_blank');
 toast('Opening Stripe billing portal -- we have also flagged your account for us to confirm once you cancel.');
 };
 window.openForgotPassword=async()=>{
 const login=$('rUsername').value.trim().toLowerCase();
-if(!login){toast('Enter your username above first, then tap "Forgot password?" again.');return;}
+if(!login){toast('Enter your email or username above first, then tap "Forgot password?" again.');return;}
 loading(true);
-try{
-const snap=await getDocs(collection(db,'subscribers'));
-let match=null;
-snap.forEach(d=>{const s=d.data();const matchesUsername=s.username&&s.username.toLowerCase()===login;const matchesEmail=s.email?.toLowerCase()===login;if(matchesUsername||matchesEmail)match={...s,id:d.id};});
-if(!match){toast('No account found for that username.');loading(false);return;}
-if(!match.uid){toast('This account needs one more sign-in with your current password before password reset is available. Contact us if you\'ve forgotten it.');loading(false);return;}
-await sendPasswordResetEmail(readerAuth,match.email);
-toast('Password reset email sent to your inbox.');
-}catch(e){toast('Could not send reset email -- please try again.');}
+let ok=true;
+if(login.indexOf('@')<0){
+const r=await readersCall('reset',{name:login});
+if(r.status!==200){loading(false);toast(r.status===429?'Give it a few minutes, then try again.':'Use the email you signed up with instead.');return;}
+}else{
+try{await sendPasswordResetEmail(readerAuth,login);}catch(e){ok=['auth/user-not-found','auth/invalid-email'].indexOf(e.code)>-1;}
+}
+toast(ok?'If we have that account, a reset link is on its way to its email.':'Could not send reset email -- please try again.');
 loading(false);
 };
 window.openRegister=()=>{$('regPlan').value='free';$('regTitle').textContent='Create your free account';$('subNote').style.display='none';['rFirstName','rLastName','rRegUsername','rRegEmail','rPhone','rCity','rState','rZip','rAge','rRegPass'].forEach(id=>$(id).value='');$('rSource').value='';$('regErr').style.display='none';$('regOverlay').classList.add('open');};
@@ -1662,27 +1812,25 @@ if(!/^[a-z0-9_.]{3,20}$/.test(username)){$('regErr').textContent='Username must 
 if(pass.length<6){$('regErr').textContent='Password must be at least 6 characters.';$('regErr').style.display='block';return;}
 loading(true);
 try{
-const snap=await getDocs(collection(db,'subscribers'));let exists=false,usernameTaken=false;snap.forEach(d=>{const s=d.data();if(s.email?.toLowerCase()===email)exists=true;if(s.username&&s.username.toLowerCase()===username)usernameTaken=true;});
-if(exists){$('regErr').textContent='An account with this email already exists.';$('regErr').style.display='block';loading(false);return;}
-if(usernameTaken){$('regErr').textContent='That username is already taken.';$('regErr').style.display='block';loading(false);return;}
-let plan='free';if(pendingStripeEmail&&pendingStripeEmail===email){plan='subscriber';}
-let cred;
+const chk=await readersCall('check',{name:username});
+if((chk.status===200&&chk.free===false)||await nameOnOldRecord(username)){$('regErr').textContent='That username is already taken.';$('regErr').style.display='block';loading(false);return;}
+let cred;authBusy=true;
 try{cred=await createUserWithEmailAndPassword(readerAuth,email,pass);}
 catch(e){
 if(e.code==='auth/email-already-in-use')$('regErr').textContent='An account with this email already exists.';
 else if(e.code==='auth/weak-password')$('regErr').textContent='Password must be at least 6 characters.';
 else if(e.code==='auth/invalid-email')$('regErr').textContent='Enter a valid email address.';
 else $('regErr').textContent='Error creating account.';
-$('regErr').style.display='block';loading(false);return;
+$('regErr').style.display='block';authBusy=false;loading(false);return;
 }
-const u={firstName:fn,lastName:ln,name:fn+' '+ln,username,email,uid:cred.user.uid,phone:$('rPhone').value.trim(),city:$('rCity').value.trim(),state:$('rState').value.trim(),zip:$('rZip').value.trim(),age:$('rAge').value.trim(),source:$('rSource').value,plan,joined:today(),ts:Date.now()};
-if(plan==='subscriber'){u.stripeActivated=true;pendingStripeEmail=null;}
-const ref=await addDoc(collection(db,'subscribers'),u);currentUser={...u,id:ref.id};
+const u={firstName:fn,lastName:ln,name:fn+' '+ln,username,email,uid:cred.user.uid,phone:$('rPhone').value.trim(),city:$('rCity').value.trim(),state:$('rState').value.trim(),zip:$('rZip').value.trim(),age:$('rAge').value.trim(),source:$('rSource').value,plan:'free',joined:today(),ts:Date.now()};
+try{currentUser=await createReaderProfile(u);}
+catch(e){try{await deleteUser(cred.user);}catch(e2){}throw e;}
 window.closeRegister();updateUserUI();showReader();renderReader(currentNavCat);
-toast(plan==='subscriber'?'Subscription activated! Welcome.':'Welcome to IronSilk Weekly, '+fn+'!');
-if(plan!=='subscriber'&&pendingCheckoutIntent){pendingCheckoutIntent=false;setTimeout(()=>openStripeCheckout(),300);}
+toast('Welcome to IronSilk Weekly, '+fn+'!');
+afterReaderSignIn();
 }catch(e){toast('Error creating account.');}
-loading(false);
+authBusy=false;loading(false);
 };
 window.doLogout=async()=>{try{await signOut(readerAuth);}catch(e){}currentUser=null;updateUserUI();renderReader(currentNavCat);toast('Signed out.');};
 const updateUserUI=()=>{
@@ -1694,7 +1842,7 @@ const isPaid=currentUser.plan==='subscriber';
 $('userBadge').textContent=isPaid?'* '+currentUser.firstName:currentUser.firstName;
 $('umName').textContent=currentUser.name||(currentUser.firstName+' '+(currentUser.lastName||''));
 $('umEmail').textContent=currentUser.email||'';
-$('umPlan').textContent=isPaid?'Subscriber -- $6/mo':'Free reader';
+$('umPlan').textContent=isPaid?'Subscriber -- $6/mo':(payChecking(currentUser)?'Subscriber -- payment being checked':'Free reader');
 $('umPlan').className='um-plan '+(isPaid?'paid':'free');
 $('umSetUsername').style.display=currentUser.username?'none':'';
 $('umManageSub').style.display=isPaid?'':'none';
@@ -2130,17 +2278,97 @@ updateStats();
 
 window.filterSubs=f=>{subsFilter=f;$('sfAll').className=f==='all'?'btn-p':'btn-s';$('sfPaid').className=f==='subscriber'?'btn-p':'btn-s';$('sfFree').className=f==='free'?'btn-p':'btn-s';refreshSubsTable();};
 function refreshSubsTable(){
+renderAccountCard();
+const toCheck=subscribers.filter(payToCheck).length;
+$('ambtnSubs').textContent='Subscribers'+(toCheck?' ('+toCheck+' to check)':'');
 const se=$('subs-empty'),st=$('subs-table');
 const filtered=subsFilter==='all'?subscribers:subscribers.filter(s=>s.plan===subsFilter);
 if(!filtered.length){se.style.display='';se.textContent='No subscribers found.';st.style.display='none';return;}
 se.style.display='none';st.style.display='';
-$('subs-body').innerHTML=filtered.map(s=>'<tr><td>'+esc(s.firstName||'')+' '+esc(s.lastName||s.name||'')+'</td><td>'+esc(s.username||'-')+'</td><td>'+esc(s.email)+'</td><td>'+esc(s.phone||'-')+'</td><td>'+esc(s.city||'-')+'</td><td>'+esc(s.state||'-')+'</td><td>'+esc(s.zip||'-')+'</td><td>'+esc(s.age||'-')+'</td><td>'+esc(s.source||'-')+'</td><td><span class="sp '+(s.plan==='subscriber'?'exc':'dft')+'">'+(s.plan==='subscriber'?'Paid':'Free')+'</span>'+(s.cancelRequested?'<div style="color:#f87171;font-size:.62rem;font-family:sans-serif;margin-top:.2rem;white-space:nowrap">Cancel requested</div>':'')+'</td><td>'+esc(s.joined)+'</td><td><button class="tbtn" onclick="manualUpgradeSub(\''+s.id+'\')">'+(s.plan==='subscriber'?'-> Free':'-> Paid')+'</button> '+(s.cancelRequested?'<button class="tbtn" onclick="confirmCancelSub(\''+s.id+'\')">Confirm cancel</button> ':'')+'<button class="tbtn reject" onclick="deleteSub(\''+s.id+'\')">X</button></td></tr>').join('');
+$('subs-body').innerHTML=filtered.map(s=>'<tr><td>'+esc(s.firstName||'')+' '+esc(s.lastName||s.name||'')+'</td><td>'+esc(s.username||'-')+'</td><td>'+esc(s.email)+'</td><td>'+esc(s.phone||'-')+'</td><td>'+esc(s.city||'-')+'</td><td>'+esc(s.state||'-')+'</td><td>'+esc(s.zip||'-')+'</td><td>'+esc(s.age||'-')+'</td><td>'+esc(s.source||'-')+'</td><td><span class="sp '+(s.plan==='subscriber'?'exc':'dft')+'">'+(s.plan==='subscriber'?'Paid':'Free')+'</span>'+(s.cancelRequested?'<div style="color:#f87171;font-size:.62rem;font-family:sans-serif;margin-top:.2rem;white-space:nowrap">Cancel requested</div>':'')+(payToCheck(s)?'<div style="color:var(--gold);font-size:.62rem;font-family:sans-serif;margin-top:.2rem;white-space:nowrap">Back from checkout: check Stripe</div>':'')+'</td><td>'+esc(s.joined)+'</td><td><button class="tbtn" onclick="manualUpgradeSub(\''+s.id+'\')">'+(s.plan==='subscriber'?'-> Free':'-> Paid')+'</button> '+(s.cancelRequested?'<button class="tbtn" onclick="confirmCancelSub(\''+s.id+'\')">Confirm cancel</button> ':'')+(payToCheck(s)?'<button class="tbtn approve" onclick="settlePayment(\''+s.id+'\',true)">Paid</button> <button class="tbtn" onclick="settlePayment(\''+s.id+'\',false)">Not paid</button> ':'')+'<button class="tbtn reject" onclick="deleteSub(\''+s.id+'\')">X</button></td></tr>').join('');
 }
-// NOTE: this removes the subscriber's Firestore profile only. Their underlying Firebase Auth
-// login credential (if migrated) still exists -- fully deleting it requires a server-side call
-// with the Firebase Admin SDK, which this static site doesn't have. Not a security hole (they'd
-// just have no profile to log into), but a known gap if you ever build a backend for this.
-window.deleteSub=async id=>{if(!confirm('Remove?'))return;loading(true);try{await deleteDoc(doc(db,'subscribers',id));subscribers=subscribers.filter(s=>s.id!==id);refreshSubsTable();updateStats();updateStatsBar();toast('Removed.');}catch(e){toast('Error.');}loading(false);};
+// ----- Reader accounts: moves accounts from before Firebase sign-in, and checks that the list is private -----
+const hasOldPass=s=>typeof s.password==='string'&&s.password!=='';
+function renderAccountCard(){
+const el=$('acctStatus');if(!el)return;
+const old=subscribers.filter(s=>!s.uid).length,pw=subscribers.filter(hasOldPass).length;
+const row=(ok,t)=>'<div style="font-size:.78rem;font-family:sans-serif;margin-bottom:.3rem;color:'+(ok?'#4ade80':'var(--gold)')+'">'+(ok?'&#10003; ':'&#9675; ')+t+'</div>';
+el.innerHTML=!subscribers.length?row(false,'Waiting for the list...'):row(!pw,pw?pw+' old password'+(pw===1?'':'s')+' still stored':'No old passwords stored')+row(!old,old?old+' of '+subscribers.length+' accounts not on the new sign-in yet':'All '+subscribers.length+' accounts are on the new sign-in');
+}
+function acctSay(t,color){const l=document.createElement('div');l.textContent=t;if(color)l.style.color=color;$('acctLog').style.display='block';$('acctLog').appendChild(l);}
+const randomPass=()=>{const r=new Uint32Array(8);crypto.getRandomValues(r);return Array.from(r).map(x=>x.toString(36)).join('-')+'A9';};
+// Gives every old account the new sign-in with the password it already has, then removes the stored copy.
+// Safe to stop and run again: an account is only changed once its new sign-in exists. Nobody is emailed.
+window.moveOldAccounts=async()=>{
+if(!subscribers.length||!auth.currentUser){toast('Wait for the list to load first.');return;}
+if(!confirm('Move every old account to the new sign-in and delete the stored passwords? Readers are not emailed, and most keep signing in as they do now.'))return;
+const btn=$('acctMoveBtn');btn.disabled=true;$('acctLog').innerHTML='';loading(true);
+const n={moved:0,reset:0,later:0,twice:0,noEmail:0,cleared:0},uids={},clean=v=>String(v||'').trim().toLowerCase();
+const list=subscribers.slice().sort((a,b)=>(a.uid?0:1)-(b.uid?0:1)||(a.plan==='subscriber'?0:1)-(b.plan==='subscriber'?0:1)||(b.ts||0)-(a.ts||0));
+const held={};let stopped='',moverApp=null;
+try{
+moverApp=initializeApp(fbApp.options,'accountMover');
+const mover=getAuth(moverApp);await setPersistence(mover,inMemoryPersistence);
+const wrong=['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials','auth/user-disabled','auth/email-already-in-use'];
+for(const s of list){
+const email=clean(s.email),valid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),had='password' in s,ch={};
+if(had)ch.password=deleteField();
+if(valid&&s.email!==email)ch.email=email;
+if(s.uid){uids[s.id]=s.uid;held[email]=1;}
+else if(!valid)n.noEmail++;
+else if(held[email])n.twice++;
+else{
+held[email]=1;
+let uid='',reset=false;
+if(hasOldPass(s)){
+try{uid=(await createUserWithEmailAndPassword(mover,email,s.password)).user.uid;}
+catch(e){
+if(e.code==='auth/email-already-in-use'){try{uid=(await signInWithEmailAndPassword(mover,email,s.password)).user.uid;}catch(e2){if(wrong.indexOf(e2.code)<0)throw e2;}}
+else if(e.code==='auth/weak-password'||e.code==='auth/password-does-not-meet-requirements'){try{uid=(await createUserWithEmailAndPassword(mover,email,randomPass())).user.uid;reset=true;}catch(e2){if(wrong.indexOf(e2.code)<0)throw e2;}}
+else if(e.code==='auth/invalid-email')n.noEmail++;
+else throw e;
+}
+}
+if(uid){ch.uid=uid;uids[s.id]=uid;if(reset)n.reset++;else{ch.newPassDue=true;n.moved++;}}
+else n.later++;
+}
+if(Object.keys(ch).length){await updateDoc(doc(db,'subscribers',s.id),ch);if(hasOldPass(s))n.cleared++;}
+}
+}catch(e){stopped=e.code==='auth/too-many-requests'?'Firebase asked for a break. Wait an hour, then tap the button again. It picks up where it stopped.':'It stopped partway ('+(e.code||'error')+'). Tap the button again. It picks up where it stopped.';}
+if(moverApp){try{await signOut(getAuth(moverApp));}catch(e){}try{await deleteApp(moverApp);}catch(e){}}
+acctSay('Moved: '+n.moved+'. They sign in the way they do now, then pick a new password.','#4ade80');
+if(n.reset)acctSay('Moved, but the old password was too short to keep: '+n.reset+'. They tap "Forgot password?" once.');
+if(n.later)acctSay('Not moved yet: '+n.later+'. They connect by a link in their email the next time they sign in.');
+if(n.twice)acctSay('Same email on two records: '+n.twice+'. Look for them in the table below.');
+if(n.noEmail)acctSay('No working email: '+n.noEmail+'. They need to sign up again.');
+acctSay('Stored passwords deleted: '+n.cleared+'.','#4ade80');
+const names=subscribers.filter(s=>s.username&&uids[s.id]).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(s=>({name:clean(s.username),email:clean(s.email),uid:uids[s.id]}));
+let added=0,clash=0,ok=true;
+for(let i=0;i<names.length&&ok;i+=400){
+const r=await readersCall('import',{token:await auth.currentUser.getIdToken(),list:names.slice(i,i+400)});
+ok=r.status===200;added+=Number(r.added||0);clash+=Number(r.clash||0);
+}
+if(ok)acctSay('Usernames ready: '+added+'.'+(clash?' Used by two readers: '+clash+'. The newer one picks another at the next sign-in.':''),'#4ade80');
+else{acctSay('Usernames were not saved. Email sign-in works. Tap the button again in a minute.','#f87171');}
+if(stopped)acctSay(stopped,'#f87171');
+btn.disabled=false;loading(false);renderAccountCard();
+};
+// Looks at the list the way a stranger would. Run it after the new database rules are published.
+window.checkListPrivate=async()=>{
+const btn=$('acctCheckBtn');btn.disabled=true;$('acctLog').innerHTML='';loading(true);
+let state='unknown',strangerApp=null;
+try{strangerApp=initializeApp(fbApp.options,'stranger');await getDocs(query(collection(getFirestore(strangerApp),'subscribers'),limit(1)));state='open';}
+catch(e){if(e.code==='permission-denied')state='closed';}
+if(strangerApp){try{await deleteApp(strangerApp);}catch(e){}}
+acctSay(state==='closed'?'The list is private. A stranger is turned away.':state==='open'?'The list is still open. Publish the new database rules, then check again.':'Could not check. Try again in a minute.',state==='closed'?'#4ade80':'#f87171');
+acctSay(subscribers.length?'Your editor sign-in opens the list: '+subscribers.length+' readers.':'Your editor sign-in did not open the list.',subscribers.length?'#4ade80':'#f87171');
+const r=await readersCall('check',{name:'list-check'});
+acctSay(r.status===200?'Username sign-in is answering.':'Username sign-in is not answering. Email sign-in still works.',r.status===200?'#4ade80':'#f87171');
+btn.disabled=false;loading(false);
+};
+// NOTE: this removes the subscriber's Firestore profile and username only. Their underlying Firebase Auth
+// login credential still exists -- fully deleting it is done in the Firebase console (Authentication -> Users).
+window.deleteSub=async id=>{if(!confirm('Remove?'))return;loading(true);try{const gone=subscribers.find(s=>s.id===id)||{};await deleteDoc(doc(db,'subscribers',id));subscribers=subscribers.filter(s=>s.id!==id);refreshSubsTable();updateStats();toast('Removed.');if(gone.uid&&auth.currentUser)readersCall('drop',{token:await auth.currentUser.getIdToken(),uid:gone.uid});}catch(e){toast('Error.');}loading(false);};
 const updateStats=()=>{$('st-total').textContent=articles.length;$('st-pub').textContent=articles.filter(a=>a.status==='published').length;$('st-draft').textContent=articles.filter(a=>a.status==='draft').length;$('st-subs').textContent=subscribers.filter(s=>s.plan==='subscriber').length;$('st-free').textContent=subscribers.filter(s=>s.plan==='free').length;};
 
 async function loadEventsAdmin(){
@@ -2350,7 +2578,7 @@ if(!logoImg.src||logoImg.src==='about:blank'){logoImg.style.display='none';$('lo
 document.querySelectorAll('main, #subPage, #scramblePage, #classifiedsPage, #sheShedPage, #livePage, #eventsPage').forEach(el=>{if(el)el.style.display='none';});
 try{
 await waitForReaderAuthState();
-await incrementVisit();await loadSiteStats();
+await incrementVisit();await loadSiteStats();await loadReaderCounts();
 try{const gs=await getDoc(doc(db,'settings','general'));if(gs.exists()){const gd=gs.data();if(typeof gd.cmtRequireApproval!=='undefined'){cmtRequireApproval=gd.cmtRequireApproval;$('cmtGateDefault').value=cmtRequireApproval?'1':'0';}}}catch(e){}
 try{const bs=await getDoc(doc(db,'settings','breaking'));if(bs.exists()){const bd=bs.data();if(bd.active&&bd.text){$('breakingTxt').innerHTML=bd.text.replace(/\|/g,'&nbsp;&nbsp;|&nbsp;&nbsp;');$('breakingBar').style.display='block';$('breakingBar').dataset.active='1';$('breakingEditor').value=bd.text;}}}catch(e){}
 try{const ls=await getDoc(doc(db,'settings','livestream'));if(ls.exists()&&ls.data().active)updateLiveTabDot(true);}catch(e){}
@@ -2368,7 +2596,6 @@ renderReader(currentNavCat);refreshManage();renderHappeningsReader();renderAnnou
 if(pendingArticleId){const aid=pendingArticleId;pendingArticleId=null;renderArticleModal(aid);}
 updateWelcomeAnimationFeatured();
 });
-onSnapshot(collection(db,'subscribers'),snap=>{subscribers=[];snap.forEach(d=>subscribers.push({...d.data(),id:d.id}));refreshSubsTable();updateStats();updateStatsBar();});
 onSnapshot(query(collection(db,'communityPosts'),orderBy('ts','desc')),snap=>{communityPosts=[];snap.forEach(d=>communityPosts.push({...d.data(),id:d.id}));});
 }catch(e){toast('Database connection error.');}
 loading(false);

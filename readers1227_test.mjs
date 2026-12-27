@@ -1,0 +1,55 @@
+/* The news site's username helper (readers/worker.mjs): a username never gives an email away without the right password,
+   one name per account, only the editor imports or drops, and it slows guessing down. Fake storage, fake Firebase, no network. */
+import worker, { Names } from './readers/worker.mjs';
+let pass = 0, fail = 0; const T = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  — ' + String(x ?? '').slice(0, 300))); };
+const m = new Map(), storage = { get: async k => m.get(k), put: async (k, v) => { m.set(k, structuredClone(v)); }, delete: async k => m.delete(k) };
+let clock = 1e12; const sent = [], ORIGIN = 'https://ironsilkweekly.com';
+const people = { 'ann@test.local': ['annpass1', 'uidAnn0001'], 'bob@test.local': ['bobpass1', 'uidBob0001'] };
+const tokens = { ['tokAnn'.padEnd(24, 'x')]: 'ann@test.local', ['tokBob'.padEnd(24, 'x')]: 'bob@test.local' }, tokAnn = 'tokAnn'.padEnd(24, 'x'), tokBob = 'tokBob'.padEnd(24, 'x'), tokEd = 'tokEd'.padEnd(24, 'x');
+let mood = '';
+const net = async (u, o = {}) => { const J = (j, s = 200) => new Response(JSON.stringify(j), { status: s });
+  if (u.includes('firestore.googleapis.com')) return J({}, o.headers.authorization === 'Bearer ' + tokEd ? 404 : 403);
+  const b = JSON.parse(o.body); sent.push([u.replace(/\?.*/, '').split(':').pop(), b]);
+  if (mood === 'down') return new Response('oops', { status: 502 }); if (mood === 'busy') return J({ error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER : wait' } }, 400);
+  if (u.includes(':signInWithPassword')) return people[b.email] && people[b.email][0] === b.password ? J({ localId: people[b.email][1], email: b.email, idToken: 'SECRET-TOKEN' }) : J({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, 400);
+  if (u.includes(':lookup')) { const e = tokens[b.idToken]; return e ? J({ users: [{ localId: people[e][1], email: e }] }) : J({ error: { message: 'INVALID_ID_TOKEN' } }, 400); }
+  return J({}); };
+const D = new Names({ storage }, { ALLOW_ORIGINS: ORIGIN }, { now: () => clock, fetch: net });
+const env = { ALLOW_ORIGINS: ORIGIN, NAMES: { idFromName: x => x, get: () => D } };
+let ip = '203.0.113.5';
+const raw = (path, o) => worker.fetch(new Request('https://x.test' + path, o), env);
+const call = async (path, body, h = {}) => { const r = await raw(path, { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN, 'cf-connecting-ip': ip, ...h }, body: typeof body === 'string' ? body : JSON.stringify(body) }); return { s: r.status, j: await r.json(), h: r.headers }; };
+let r = await call('/check', { name: 'ann' }); T('a new username is free', r.s === 200 && r.j.free === true);
+T('a bad username is not', (await call('/check', { name: 'a b' })).j.free === false && (await call('/check', { name: 'ab' })).j.free === false);
+r = await call('/claim', { token: tokAnn, name: 'Ann' }); T('a signed-in reader takes a name', r.s === 200, JSON.stringify(r));
+T('it keeps the account and its email, nothing else', JSON.stringify(m.get('n:ann')) === JSON.stringify({ uid: 'uidAnn0001', email: 'ann@test.local' }) && [...m.keys()].length === 2);
+T('no sign-in, no name', (await call('/claim', { token: 'x'.repeat(30), name: 'zed' })).s === 401 && (await call('/claim', { name: 'zed' })).s === 401);
+T('a taken name is refused', (await call('/claim', { token: tokBob, name: 'ANN' })).s === 409 && (await call('/check', { name: 'ann' })).j.free === false);
+r = await call('/login', { name: 'ANN', pass: 'annpass1' }); T('the right password gives the email back', r.s === 200 && r.j.email === 'ann@test.local');
+T('…and nothing more: no token, no account id', Object.keys(r.j).join() === 'email' && r.h.get('cache-control') === 'no-store');
+const w = await call('/login', { name: 'ann', pass: 'nope' }), n = await call('/login', { name: 'nobody', pass: 'nope' });
+T('a wrong password and an unknown name get the same answer', w.s === 401 && n.s === 401 && JSON.stringify(w.j) === JSON.stringify(n.j) && !JSON.stringify(w.j).includes('@'));
+T('no password is ever stored', ![...m.values()].some(v => /annpass1|nope/.test(JSON.stringify(v))));
+for (let i = 0; i < 8; i++) { ip = '198.51.100.' + i; await call('/login', { name: 'ann', pass: 'guess' + i }); }
+T('8 wrong guesses on a name, from any address → wait', (await call('/login', { name: 'ann', pass: 'annpass1' })).s === 429);
+clock += 16 * 60e3; T('…15 minutes later the right password works', (await call('/login', { name: 'ann', pass: 'annpass1' })).s === 200 && !m.has('m:ann'));
+ip = '192.0.2.9'; let last; for (let i = 0; i < 31; i++) last = await call('/login', { name: 'nobody' + i, pass: 'x' }); T('one address cannot run through names', last.s === 429);
+clock += 61 * 60e3; ip = '203.0.113.5'; sent.length = 0;
+r = await call('/reset', { name: 'ann' }); const r2 = await call('/reset', { name: 'nobody' });
+T('reset answers the same for a real and an unknown name', r.s === 200 && r2.s === 200 && JSON.stringify(r.j) === JSON.stringify(r2.j) && !JSON.stringify(r.j).includes('@'));
+T('…but only the real one gets an email', sent.length === 1 && sent[0][0] === 'sendOobCode' && sent[0][1].email === 'ann@test.local' && sent[0][1].requestType === 'PASSWORD_RESET');
+for (let i = 0; i < 5; i++) await call('/reset', { name: 'ann' }); T('at most 3 reset emails an hour for a name', sent.length === 3, sent.length);
+mood = 'down'; T('Firebase down → try again, not "wrong password", and no miss counted', (await call('/login', { name: 'ann', pass: 'annpass1' })).s === 503 && !m.has('m:ann'));
+mood = 'busy'; T('Firebase says slow down → so do we', (await call('/login', { name: 'ann', pass: 'annpass1' })).s === 429); mood = '';
+r = await call('/claim', { token: tokAnn, name: 'annie' }); T('changing a name frees the old one', r.s === 200 && !m.has('n:ann') && m.get('u:uidAnn0001') === 'annie');
+const list = [{ name: 'Bob', email: 'Bob@Test.local', uid: 'uidBob0001' }, { name: 'annie', email: 'x@test.local', uid: 'uidZed0001' }, { name: 'bad name', email: 'x@test.local', uid: 'uidZed0002' }, { name: 'okname', email: 'nope', uid: 'uidZed0003' }, null];
+T('only the editor imports', (await call('/import', { token: tokBob, list })).s === 403 && (await call('/import', { list })).s === 403 && !m.has('n:bob'));
+r = await call('/import', { token: tokEd, list }); T('the editor imports: added, clash and skipped counted', r.s === 200 && r.j.added === 1 && r.j.clash === 1 && r.j.skipped === 3, JSON.stringify(r.j));
+T('…and a clash never takes a name from its owner', m.get('n:annie').uid === 'uidAnn0001' && m.get('n:bob').email === 'bob@test.local');
+T('running the import again changes nothing', (await call('/import', { token: tokEd, list })).j.added === 1 && [...m.keys()].filter(k => k[0] === 'n').length === 2);
+T('only the editor drops a reader', (await call('/drop', { token: tokBob, uid: 'uidBob0001' })).s === 403 && m.has('n:bob'));
+T('…and then the name is free', (await call('/drop', { token: tokEd, uid: 'uidBob0001' })).s === 200 && (await call('/check', { name: 'bob' })).j.free === true);
+T('other sites are turned away', (await call('/check', { name: 'bob' }, { origin: 'https://evil.test' })).s === 403);
+T('no other doors: GET, unknown paths, odd bodies', (await raw('/login', { method: 'GET', headers: { origin: ORIGIN } })).status === 404 && (await call('/constructor', {})).s === 404 && (await call('/take', {})).s === 404 && (await call('/check', 'not json')).s === 400 && (await call('/check', 'null')).s === 400 && (await call('/check', { name: 'x'.repeat(9000) })).s === 413);
+const o = await raw('/login', { method: 'OPTIONS', headers: { origin: ORIGIN } }); T('the browser is allowed to ask', o.status === 204 && o.headers.get('access-control-allow-origin') === ORIGIN);
+console.log(`${pass} pass / ${fail} fail`); process.exit(fail ? 1 : 0);

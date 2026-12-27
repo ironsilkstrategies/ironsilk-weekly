@@ -1,0 +1,19 @@
+# IronSilk Weekly reader usernames · deployed by .github/workflows/readers-deploy.yml. No secrets, and separate from TheDesk's chat server.
+name = "ironsilk-readers"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+ALLOW_ORIGINS = "https://ironsilkweekly.com,https://www.ironsilkweekly.com"
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "NAMES"
+class_name = "Names"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Names"]
