@@ -1058,9 +1058,18 @@ export function publicView(feed, st, now, member) { const F = JSON.parse(JSON.st
   /* v2.51.1 · today's card never rides in the history list (an older app build handed it over in full) */
   F.history = (F.history || []).filter(h => h && h.d && h.d < T0.d);
   F.record = { ...R, u: +(+R.u).toFixed(2) }; F.generated = now; F.by = 'worker'; return F; }
+/* Dec 27 · the record lock, the same as the machine's (shared.js pubHold): the robot never writes a page that would lose the record or its
+   history. '' = fine; live null = there but unreadable */
+export function pubHold(live, next) { const z = F => { const R = (F && F.record) || {}; return { w: +R.w || 0, l: +R.l || 0, n: (+R.w || 0) + (+R.l || 0) + (+R.pu || 0), h: F && Array.isArray(F.history) ? F.history.length : 0 }; };
+  const N = z(next); if (!live) return N.n || N.h ? '' : 'the live page could not be read, and this one has no record'; const L = z(live);
+  if (L.n > 0 && (N.n === 0 || N.n < L.n - 6)) return `the live page shows ${L.w}-${L.l}, this copy has ${N.w}-${N.l}`;
+  if (L.h >= 3 && N.h < L.h / 2) return `the live page has ${L.h} graded cards, this copy has ${N.h}`; return ''; }
 async function sitePut(site, text, deps) { const tok = (site && site.tok) || (site && site.repo === SITE ? SITE_TOK : '') || env.SITE_TOKEN; if (!tok || !site || !site.repo) return { ok: false, reason: 'no site token' };
   const F = deps?.fetch || fetch; const api = `https://api.github.com/repos/${site.repo}/contents/${site.path || 'public/picks.json'}`; const H = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'User-Agent': 'thedesk-autopilot' };
-  let sha = null; try { const g = await F(api, { headers: H }); if (g.status === 200) sha = (await g.json()).sha; } catch (e) { }
+  let sha = null; try { const g = await F(api, { headers: H }); if (g.status === 200) { const j = await g.json(); sha = j.sha; let live = null, next = null;
+      try { live = j.content ? JSON.parse(Buffer.from(j.content, 'base64').toString('utf8')) : null; } catch (e) { }
+      if (!live) try { const q = await F(api, { headers: { ...H, Accept: 'application/vnd.github.raw' } }); if (q.ok) { const L = JSON.parse(await q.text()); if (L && (L.record || L.history)) live = L; } } catch (e) { }
+      try { next = JSON.parse(text); } catch (e) { } const why = pubHold(live, next); if (why) return { ok: false, held: true, reason: 'held: ' + why }; } } catch (e) { }
   const r = await F(api, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Public page — worker update', content: Buffer.from(text, 'utf8').toString('base64'), ...(sha ? { sha } : {}) }) });
   if (site.repo === SITE) siteSeen(r.status); return { ok: r.ok, status: r.status }; }
 /* Dec 25 · the phone publishes the page too, with its own clock, so it can seal a pick again that opened early with its video. Only while

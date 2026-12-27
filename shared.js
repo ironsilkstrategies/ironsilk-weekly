@@ -3871,7 +3871,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261227b',DESK_VER='3.5.129';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261227c',DESK_VER='3.5.130';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -4632,13 +4632,32 @@ const PUB_URL='https://ironsilkweekly.com/picks.html';
 const LEGACY_PUB_REPO='ironsilkstrategies/ironsilk-weekly';
 function pubRepo(){let r=String(get(LS.ghrepo,'')||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
   if(!r||/^ironsilkstrategies\/(ironsilk[\s_-]?weekly(-site)?|thedesk)$/i.test(r))r=SITE_REPO;return r;}
-async function ghPut(path,text,msg,repoOver){const repo=repoOver||pubRepo();
+/* v3.5.130 · THE RECORD LOCK. Dec 26, 11:51 PM: a page whose big store hadn't opened (store.js, "degraded": it runs on the small shelf,
+   without the graded cards) published by itself, and the public page went from 91-68 to 0-0 with no history. Two locks:
+     1 · pubStoreOff: a page without its saved history never publishes the page, the members' card or the robot's copy
+     2 · pubHold: the live page is read before every write to it; one that would lose the record or its history isn't written
+   A few picks fewer is fine (the robot grades ahead of the phone; a grade can be corrected). Replacing on purpose: Publish, then type REPLACE. */
+const PUB_PAGE='public/picks.json',PUB_SLACK=6,PUB_OFF_SAY='this page opened without your saved history, so nothing was published. Close TheDesk and open it again';
+function pubStoreOff(){try{return!!(typeof window!=='undefined'&&window.D4_STORE&&D4_STORE.degraded&&D4_STORE.degraded());}catch(e){return false;}}
+function pubSize(F){const R=(F&&F.record)||{};return{w:+R.w||0,l:+R.l||0,n:(+R.w||0)+(+R.l||0)+(+R.pu||0),h:F&&Array.isArray(F.history)?F.history.length:0};}
+/* '' = fine to write; otherwise why not. live: the page as it stands (null when it's there but can't be read) */
+function pubHold(live,next){const N=pubSize(next);if(!live)return N.n||N.h?'':'the live page couldn\'t be read, and this one has no record';const L=pubSize(live);
+  if(L.n>0&&(N.n===0||N.n<L.n-PUB_SLACK))return`the live page shows ${L.w}-${L.l}, this device has ${N.w}-${N.l}`;
+  if(L.h>=3&&N.h<L.h/2)return`the live page has ${L.h} graded cards, this device has ${N.h}`;return'';}
+async function pubLive(j,api,H){try{if(j&&j.content)return JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\s/g,'')))));}catch(e){}
+  try{const r=await fetch(api+'?raw='+Date.now(),{headers:{...H,'Accept':'application/vnd.github.raw'},cache:'no-store'});if(r.ok){const L=JSON.parse(await r.text());return L&&(L.record||L.history)?L:null;}}catch(e){}return null;}   /* over 1 MB GitHub leaves the content out */
+let PUB_HELD_SAID=0;
+function pubHeldSay(why){try{console.warn('publish held —',why);if(Date.now()-PUB_HELD_SAID<10*60e3)return;PUB_HELD_SAID=Date.now();deskToast('🔒 Public page kept as it is: '+why,6000);}catch(e){}}
+async function ghPut(path,text,msg,repoOver,replace){const repo=repoOver||pubRepo();
+  if(path===PUB_PAGE&&pubStoreOff()){pubHeldSay(PUB_OFF_SAY);return{ok:false,held:true,off:true,reason:PUB_OFF_SAY};}
   const toks=[...new Set([get(LS.ghtoken,''),get(SYNC.token,'')].filter(Boolean))];if(!toks.length)return{ok:false,reason:'no GitHub token on this device'};
   let last=null;
   for(const token of toks){const api=`https://api.github.com/repos/${repo}/contents/${path}`;const H={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'};
     try{for(let att=0;att<3;att++){let sha=null;const g=await fetch(api+'?t='+Date.now(),{headers:H,cache:'no-store'});   /* v2.57.1 · never a cached sha (that was the 409) */
       if(g.status===401||g.status===403||(g.status===404&&!(await ghRepoVisible(repo,H)))){last={ok:false,status:g.status,reason:`this token can't write to ${repo}`};break;}
-      if(g.status===200)sha=(await g.json()).sha;else if(g.status!==404){last={ok:false,reason:'HTTP '+g.status};break;}
+      if(g.status===200){const j=await g.json();sha=j.sha;
+        if(path===PUB_PAGE&&!replace){let N=null;try{N=JSON.parse(text);}catch(e){}const why=pubHold(await pubLive(j,api,H),N);if(why){pubHeldSay(why);return{ok:false,held:true,reason:why};}}}
+      else if(g.status!==404){last={ok:false,reason:'HTTP '+g.status};break;}
       const r=await fetch(api,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:b64u(text),...(sha?{sha}:{})})});
       if(r.ok){if(!repoOver&&get(LS.ghrepo,'')!==repo)set(LS.ghrepo,repo);if(token!==get(LS.ghtoken,''))set(LS.ghtoken,token);return{ok:true};}
       if((r.status===409||r.status===422)&&att<2){await new Promise(z=>setTimeout(z,800));continue;}   /* the file moved under us (the worker publishes too): re-read and retry */
@@ -4657,15 +4676,18 @@ async function publishPicks(manual){const S=best5State();if(!S.locked){if(manual
   if(!get(LS.ghtoken,'')&&!get(SYNC.token,'')){if(manual)alert('Add a GitHub token in Settings → Public picks page first.');return{ok:false,reason:'not configured'};}
   try{if(scoreCallsReconcile()){PUB_BOARD_MEMO=null;}}catch(e){}   /* v3.5.14 · no published score contradicts its character's pick */
   const F=publicFeed();try{if(F.today)F.today.commit=await pickCommit(S,F.today.allStarted);}catch(e){}const txt=JSON.stringify(F);   /* v3.5.35 · compact: the page reads it 40% smaller (2.6 MB → 1.5 MB on a full board), and so does every phone's saved copy */
-  const a=await ghPut('public/picks.json',txt,'Publish picks — '+S.d);const b=a.ok?await ghPut('public/picks-'+S.d+'.json',txt,'Archive picks — '+S.d):a;
+  let a=await ghPut('public/picks.json',txt,'Publish picks — '+S.d);
+  if(manual&&a.held&&!a.off&&prompt(`The public page was kept: ${a.reason}.\n\nTo put this device's version up anyway, type REPLACE.`,'')==='REPLACE')a=await ghPut('public/picks.json',txt,'Publish picks — '+S.d,'',true);
+  const b=a.ok?await ghPut('public/picks-'+S.d+'.json',txt,'Archive picks — '+S.d):a;
   if(a.ok&&pubRepo()!==LEGACY_PUB_REPO){try{const m=await ghPut('public/picks.json',txt,'Publish picks — '+S.d,LEGACY_PUB_REPO);if(m.ok)await ghPut('public/picks-'+S.d+'.json',txt,'Archive picks — '+S.d,LEGACY_PUB_REPO);}catch(e){}}
   set('d4.pubstate',{d:S.d,ts:Date.now(),ok:a.ok&&b.ok,reason:a.reason||b.reason||'',sig:pubSig(F),csig:pubSig(F)});
   /* v3.5.15 · the ghost runs ride along: rebuilt when a call grades or a day turns, at most every 30 minutes, beta only (like the board) */
   if(a.ok)try{await ghostPublish(false);}catch(e){console.warn('ghost publish',e);}
   if(manual)alert(a.ok&&b.ok?'Published. Your public page updates in about a minute: '+PUB_URL
+    :a.held?'Not published: '+a.reason+'.'
     :/can't write/.test(a.reason||b.reason||'')?`Publish failed: ${a.reason||b.reason}.\n\nFix: on github.com → Settings → Developer settings → Fine-grained tokens → "TheDesk sync" → Edit → Repository access → add ironsilk-weekly-site → Save. No new token needed — this device already has it.`
     :'Publish failed: '+(a.reason||b.reason));
-  try{renderBest();}catch(e){}return{ok:a.ok&&b.ok};}
+  try{renderBest();}catch(e){}return{ok:a.ok&&b.ok,...(a.held?{held:true,off:!!a.off,reason:a.reason}:{})};}
 async function ghostPublish(force){if(typeof ghostBuild!=='function'||typeof pubBeta!=='function'||!pubBeta())return{ok:false,reason:'beta off'};
   const V=roGet(VOICES_KEY,[],10e3)||[],d=today(),sig=ghostSig(V,d),st=get('d4.ghoststate',{})||{};
   if(!force&&st.sig===sig)return{ok:true,same:1};if(!force&&st.ts&&Date.now()-st.ts<30*60e3&&st.d===d)return{ok:true,wait:1};
@@ -24674,7 +24696,8 @@ async function tgwEnsureBranch(repo,H){const r=await fetch(`https://api.github.c
   const m=await fetch(`https://api.github.com/repos/${repo}`,{headers:H}).then(x=>x.json()).catch(()=>({}));const def=m.default_branch||'main';
   const base=await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/${def}`,{headers:H}).then(x=>x.json()).catch(()=>null);if(!base||!base.object)return false;
   const c=await fetch(`https://api.github.com/repos/${repo}/git/refs`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+TGW_BRANCH,sha:base.object.sha})});return c.ok||c.status===422;}
-async function tgwHandOff(p){for(let tries=0;tries<3;tries++){const R=await tgwRead();if(!R.ok)return R;
+async function tgwHandOff(p){if(pubStoreOff())return{ok:false,held:true,reason:PUB_OFF_SAY};   /* v3.5.130 */
+  for(let tries=0;tries<3;tries++){const R=await tgwRead();if(!R.ok)return R;
     if(!R.sha&&!(await tgwEnsureBranch(R.repo,R.H)))return{ok:false,reason:'couldn\'t create the autopilot branch'};
     const mine={v:1,posts:{[p.d]:tgwPayload(p)}};const merged=tgwMerge(mine,R.state||{posts:{}});
     const body={message:'autopilot handoff '+p.d,branch:TGW_BRANCH,content:b64u(await tgwEncrypt(merged)),...(R.sha?{sha:R.sha}:{})};

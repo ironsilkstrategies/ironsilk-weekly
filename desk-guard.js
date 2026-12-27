@@ -115,7 +115,7 @@ async function grdTgwPush(mine,msg){for(let tries=0;tries<3;tries++){const R=awa
     if(w.ok){grdPut(GRD_BEAT,String(Date.now()));return{ok:true,state:merged};}
     if(w.status===401||w.status===403)return{ok:false,reason:grdMsg(w.status,'GitHub token',R.repo)};if(w.status!==409&&w.status!==422)return{ok:false,reason:'HTTP '+w.status};}
   return{ok:false,reason:'kept colliding with the worker — try again'};}
-if(typeof tgwHandOff==='function'){tgwHandOff=async function(p){
+if(typeof tgwHandOff==='function'){tgwHandOff=async function(p){if(typeof pubStoreOff==='function'&&pubStoreOff())return{ok:false,held:true,reason:PUB_OFF_SAY};   /* v3.5.130 · a page without its saved history hands the robot nothing */
   /* no key on this phone: a first hand-off (nothing on GitHub yet) may make one; with a card already there, a new key would lock the worker out */
   if(!get('d4.tgautokey','')){const R0=await tgwRead();if(R0&&R0.ok&&!R0.state)tgwKey();else return{ok:false,reason:'the worker key isn\'t on this phone yet — restore your transfer code or connect sync first (a new key would lock the worker out)'};}
   const r=await grdTgwPush({v:1,posts:{[p.d]:tgwPayload(p)},phone:grdPhone()},'autopilot handoff '+p.d);if(r&&r.ok)set('d4.tgwlast',{ts:Date.now(),d:p.d});return r;};}

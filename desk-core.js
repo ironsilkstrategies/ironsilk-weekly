@@ -1940,7 +1940,7 @@ async function bcSend(text,kind,to){const B=bcCfg();const sent=[],fail=[];const 
 async function deskPublishPage(msg){if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return{ok:false,reason:'no GitHub token'};const S=best5State();
   if(S.locked)return publishPicks(false);const F=publicFeed();const a=await ghPut('public/picks.json',JSON.stringify(F),(msg||'Update')+' — '+today());
   if(a.ok&&pubRepo()!==LEGACY_PUB_REPO){try{await ghPut('public/picks.json',JSON.stringify(F),(msg||'Update')+' — '+today(),LEGACY_PUB_REPO);}catch(e){}}
-  if(a.ok){const P=get('d4.pubstate',{})||{};set('d4.pubstate',{...P,csig:pubSig(F),cts:Date.now()});}return a;}
+  if(a.ok){const P=get('d4.pubstate',{})||{};set('d4.pubstate',{...P,csig:pubSig(F),cts:Date.now(),held:''});}else if(a.held){const P=get('d4.pubstate',{})||{};set('d4.pubstate',{...P,held:a.reason,heldAt:Date.now()});}return a;}
 /* the VIP card, posted without any pop-ups (the master evaluation does this by itself) */
 async function deskTgPostCard(force){const tok=String(get('d4.tgbot','')||'').trim(),chat=tgChatNorm(get('d4.tgchat',''));
   const P0=get('d4.tgposted',null);if(!force&&P0&&P0.d===today())return{ok:false,reason:'already posted today'};
@@ -2015,7 +2015,8 @@ function deskCardDue(d){try{if(typeof tgwOn!=='function'||!tgwOn())return;const 
    owner sign-in on this phone) or with the GitHub key that already publishes the site. The GitHub route stays as a second path. */
 const DESK_CHAT='https://thedesk-chat.ironsilkstrategies.workers.dev';
 function deskCardSig(s){let h=5381;for(let i=0;i<s.length;i+=7)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
-async function deskCardPut(force,late){try{const S=best5State();const d0=today();if(!S||!S.locked||(S.d!==d0&&!(late&&S.d===dayShift(d0,-1))))return null;const d=S.d;   /* v3.5.82 · late: last night's card, still the one up before the morning freeze */
+async function deskCardPut(force,late){try{if(typeof pubStoreOff==='function'&&pubStoreOff())return{ok:false,why:PUB_OFF_SAY};   /* v3.5.130 */
+  const S=best5State();const d0=today();if(!S||!S.locked||(S.d!==d0&&!(late&&S.d===dayShift(d0,-1))))return null;const d=S.d;   /* v3.5.82 · late: last night's card, still the one up before the morning freeze */
   const L=get('d4.cardput',null)||{};if(!force&&Date.now()-(+L.at||0)<2*60e3)return null;
   const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines','surgical','draft'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});   /* v3.5.60 · the Surgical Slip and Draft Night ride the members' card too */
   if(!card.today||!card.today.d)return null;const js=JSON.stringify(card),sig=deskCardSig(js);
@@ -2052,7 +2053,8 @@ async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===F
 if(typeof document!=='undefined'&&document.addEventListener&&typeof location!=='undefined'&&!/[?&](bg|eval|chain)=/.test(location.search||''))
   document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&FOUNDER_NUDGE.n>0){clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,1500);}}catch(e){}});
 if(typeof window!=='undefined'&&!/[?&]bg=1/.test(location.search||''))setTimeout(()=>{if(FOUNDER_NUDGE.k===null)FOUNDER_NUDGE.k=founderKey();},0);
-async function publishAuto(){try{try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
+async function publishAuto(){try{if(typeof pubStoreOff==='function'&&pubStoreOff()){pubHeldSay(PUB_OFF_SAY);return;}   /* v3.5.130 · no saved history on this page: publish nothing */
+  try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};
   const F=publicFeed();const sig=pubSig(F);if(S.locked&&S.d===today()){if(P.d===S.d&&P.ok&&P.sig===sig){deskCardDue(S.d);deskCardPut();return;}await publishPicks(false);deskCardPut(true);deskWorkerSync();return;}
   if(P.csig===sig)return;await deskPublishPage('Update');}catch(e){}}
