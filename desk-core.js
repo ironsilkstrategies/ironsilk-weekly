@@ -101,7 +101,7 @@ function confFor(x,sim){const M=confModel();const base=confBase(x,sim);if(base==
   return{cf:+cf.toFixed(4),base:+base.toFixed(4),raw:+R.raw.toFixed(4),why:R.why.slice(0,4),flags};}
 /* stamp every pre-game call as it's logged (frozen with the master evaluation) */
 function confStamp(calls){const sim={};calls.forEach(c=>{if(c.voice==='Sim')sim[c.market]=c;});
-  calls.forEach(c=>{if(!CHARS[c.voice])return;let r=null;try{r=confFor(c,sim[c.market]);}catch(e){}if(!r)return;c.cf=r.cf;c.cfb=r.base;
+  calls.forEach(c=>{if(!CHARS[c.voice])return;let r=null;try{r=confFor(c,sim[c.market]);}catch(e){}if(!r)return;c.cf=r.cf;c.cfb=r.base;if(r.cfl!=null){c.cfl=r.cfl;c.cfown=1;}else{delete c.cfl;delete c.cfown;}
     c.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)c.cff=r.flags;else delete c.cff;if(!confKnobOk(c))c.kof=1;else delete c.kof;});}
 const confOf=x=>x&&x.cf!=null?x.cf:x&&x.cfr!=null?x.cfr:null;
 /* OFFICIAL = at or above the floor for its market, not capped, not switched off —
@@ -180,7 +180,8 @@ const coachOk=x=>typeof coachConf==='function'?coachConf(x):confOf(x);
    never official, never on a headline record. A lean says so (x.lean). */
 const LEAN_FROM='2026-12-25';
 const leanOn=d=>{const f=(typeof window!=='undefined'&&window.__LEAN_FROM__)||LEAN_FROM;d=String(d||(typeof today==='function'?today():'')).slice(0,10);return!!d&&d>=f;};
-function isOfficial(x){if(x&&x.lean)return false;if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
+function isOfficial(x){if(x&&x.lean)return false;if(x&&x.cfown&&typeof ownLiveOn==='function'&&ownLiveOn(x)){if(isHeavyML(x)&&x.voice!=='Sim')return false;const c=confOf(x);return c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}   /* v3.5.130 · Dec 27, Chris: "Run the card anyway": the character's own number at the floor (desk-own.js) */
+  if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
   if(x&&String(x.date||'').slice(0,10)>=HV_FROM){if(isHeavyML(x)&&x.voice!=='Sim')return false;
     if(x.voice==='Brain'&&x.bG!=null)return typeof brainOfficial==='function'?brainOfficial(x):false;
     if(x.voice==='Sim'&&!isHeavyML(x)){const c=coachOk(x);return c!=null&&c>=0.80-1e-9&&!x.kof&&confPriced(x)&&!confPre(x)&&confPays(x,c);}}
@@ -217,7 +218,7 @@ const confPct=c=>c==null?'—':Math.round(c*100)+'%';
 function confBackfill(d){d=d||today();const V=get(VOICES_KEY,[])||[];const sims=confSims(V);let n=0;
   V.forEach(x=>{if(!CHARS[x.voice]||x.graded||x.cf!=null||String(x.date).slice(0,10)<dayShift(d,-1))return;let r=null;
     try{r=confFor(x,sims.get(x.sp+'|'+x.game+'|'+String(x.date).slice(0,10)+'|'+x.market));}catch(e){}if(!r)return;
-    x.cf=r.cf;x.cfb=r.base;x.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)x.cff=r.flags;if(!confKnobOk(x))x.kof=1;n++;});
+    x.cf=r.cf;x.cfb=r.base;if(r.cfl!=null){x.cfl=r.cfl;x.cfown=1;}x.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)x.cff=r.flags;if(!confKnobOk(x))x.kof=1;n++;});
   if(n)set(VOICES_KEY,V);return n;}
 /* every call on a pick today, indexed by sport|game|market|side: the most
    confident OFFICIAL character on it, how many are official, and the best
@@ -759,6 +760,7 @@ function whyLabel(w){w=String(w||'qualifies');let m;
   if(/^no character confidence/.test(w))return'no character has a read on it yet';
   if(/sure, but \S+ needs \d+% — never official/.test(w))return'the price asks for more certainty than the model has';
   if((m=w.match(/^most confident character: \d+% — under the (\d+)% rule/)))return`no character is ${m[1]}%+ sure`;
+  if((m=w.match(/^the market's chance: \d+% — under the (\d+)% bar/)))return`the market under ${m[1]}%`;
   if(/sure, but the price needs \d+% — no value/.test(w))return'no value at this price';
   return w.replace(/-?\d+(\.\d+)?%?/g,'#').replace(/\s*\(.*?\)\s*/g,' ').slice(0,64).trim();}
 /* v2.86.6 · a cloud backup that stopped saving says so on Today, with the reason and a button (Nov 6: the phone's last save was 2:41 PM and nothing showed it) */
@@ -775,7 +777,8 @@ function best3Near(n){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const
       else if(!o){const fl=confFloorFor({sp:s0,market:mkNorm(x.m),date:today()});
         why=p==null?'no character confidence on it yet':p>=fl-1e-9&&!confEvOk(x,p,today())?`${Math.round(p*100)}% sure, but ${x.price} needs ${Math.round(imp(+x.price)*100)}% — never official at a price its own number says loses`
           :p>=fl-1e-9&&p<0.70&&+x.price<CONF_PAY_MIN&&today()>=CONF_PAY_FROM?`${Math.round(p*100)}% sure at ${x.price} — under 70%, a pick has to pay ${CONF_PAY_MIN} or better`
-          :`most confident character: ${Math.round(p*100)}% — under the ${Math.round(fl*100)}% rule`;}
+          :(()=>{const own=typeof ownLiveOn==='function'&&ownLiveOn({date:today(),voice:'Covers'});const q=x.mkt!=null&&isFinite(+x.mkt)?+x.mkt:null;   /* v3.5.130 · the line names the number the bar really reads */
+            return!own&&confMktOn({date:today(),price:x.price,market:mkNorm(x.m)})&&q!=null?`the market's chance: ${Math.round(q*100)}% — under the ${Math.round(fl*100)}% bar (most confident character: ${Math.round(p*100)}%)`:`most confident character: ${Math.round(p*100)}% — under the ${Math.round(fl*100)}% rule`;})();}
       else if(ev<0.5)why=`${Math.round(p*100)}% sure, but the price needs ${Math.round(imp(+x.price)*100)}% — no value`;}catch(e){}
     if(why)out.push({sp:s0,game:x.game,pick:x.pick,price:x.price,p,ev,why,tier:best3Tier(x)});}));
   return out.sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,n||5);}
