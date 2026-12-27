@@ -1,0 +1,184 @@
+SOURCE: sportsbetting
+# Sun Dec 27, 2026 — book lines: sportsbetting.ag board as it stood at 10:48 PM CT, Sat Dec 26. NFL, NHL and NBA games played Dec 27 only (moneyline, spread or puck line, total; 1st half or 1st period where the book had it up). Prices move: check each one on the slip.
+
+NFL
+
+Tampa Bay Buccaneers @ Atlanta Falcons
+ML: Tampa Bay Buccaneers -183 / Atlanta Falcons +160
+SPREAD: Tampa Bay Buccaneers -3.5 (-104) / Atlanta Falcons +3.5 (-116)
+OU: o41 (-110) / u41 (-110)
+H1ML: Tampa Bay Buccaneers -155 / Atlanta Falcons +135
+H1SPREAD: Tampa Bay Buccaneers -2.5 (-108) / Atlanta Falcons +2.5 (-112)
+H1OU: o20 (-113) / u20 (-107)
+
+Carolina Panthers @ Pittsburgh Steelers
+ML: Carolina Panthers -155 / Pittsburgh Steelers +135
+SPREAD: Carolina Panthers -3 (-103) / Pittsburgh Steelers +3 (-117)
+OU: o43 (-110) / u43 (-110)
+H1ML: Carolina Panthers -135 / Pittsburgh Steelers +115
+H1SPREAD: Carolina Panthers -0.5 (-115) / Pittsburgh Steelers +0.5 (-105)
+H1OU: o21.5 (-110) / u21.5 (-110)
+
+Arizona Cardinals @ New Orleans Saints
+ML: Arizona Cardinals +245 / New Orleans Saints -300
+SPREAD: Arizona Cardinals +7 (-105) / New Orleans Saints -7 (-115)
+OU: o45 (-105) / u45 (-115)
+H1ML: Arizona Cardinals +200 / New Orleans Saints -240
+H1SPREAD: Arizona Cardinals +4 (-115) / New Orleans Saints -4 (-105)
+H1OU: o23 (-105) / u23 (-115)
+
+Cleveland Browns @ Baltimore Ravens
+ML: Cleveland Browns +142 / Baltimore Ravens -162
+SPREAD: Cleveland Browns +3 (-114) / Baltimore Ravens -3 (-106)
+OU: o41.5 (-110) / u41.5 (-110)
+H1ML: Cleveland Browns +110 / Baltimore Ravens -130
+H1SPREAD: Cleveland Browns +0.5 (-110) / Baltimore Ravens -0.5 (-110)
+H1OU: o20 (-117) / u20 (-103)
+
+Los Angeles Chargers @ Miami Dolphins
+ML: Los Angeles Chargers -225 / Miami Dolphins +189
+SPREAD: Los Angeles Chargers -4 (-113) / Miami Dolphins +4 (-107)
+OU: o41.5 (-115) / u41.5 (-105)
+H1ML: Los Angeles Chargers -175 / Miami Dolphins +153
+H1SPREAD: Los Angeles Chargers -3 (-108) / Miami Dolphins +3 (-112)
+H1OU: o20.5 (-105) / u20.5 (-115)
+
+New England Patriots @ New York Jets
+ML: New England Patriots +125 / New York Jets -145
+SPREAD: New England Patriots +3 (-117) / New York Jets -3 (-103)
+OU: o41 (-110) / u41 (-110)
+H1ML: New England Patriots +120 / New York Jets -140
+H1SPREAD: New England Patriots +1 (-110) / New York Jets -1 (-110)
+H1OU: o20.5 (+100) / u20.5 (-120)
+
+Tennessee Titans @ Las Vegas Raiders
+ML: Tennessee Titans +137 / Las Vegas Raiders -157
+SPREAD: Tennessee Titans +3 (-115) / Las Vegas Raiders -3 (-105)
+OU: o51.5 (-115) / u51.5 (-105)
+H1ML: Tennessee Titans +117 / Las Vegas Raiders -137
+H1SPREAD: Tennessee Titans +0.5 (-105) / Las Vegas Raiders -0.5 (-115)
+H1OU: o25.5 (-110) / u25.5 (-110)
+
+San Francisco 49ers @ Kansas City Chiefs
+ML: San Francisco 49ers -157 / Kansas City Chiefs +137
+SPREAD: San Francisco 49ers -2.5 (-120) / Kansas City Chiefs +2.5 (+100)
+OU: o47 (-110) / u47 (-110)
+H1ML: San Francisco 49ers -135 / Kansas City Chiefs +115
+H1SPREAD: San Francisco 49ers -1 (-110) / Kansas City Chiefs +1 (-110)
+H1OU: o23.5 (-110) / u23.5 (-110)
+
+Jacksonville Jaguars @ Dallas Cowboys
+ML: Jacksonville Jaguars -185 / Dallas Cowboys +161
+SPREAD: Jacksonville Jaguars -3.5 (-102) / Dallas Cowboys +3.5 (-118)
+OU: o55 (-106) / u55 (-114)
+H1ML: Jacksonville Jaguars -165 / Dallas Cowboys +145
+H1SPREAD: Jacksonville Jaguars -3 (-105) / Dallas Cowboys +3 (-115)
+H1OU: o27.5 (+100) / u27.5 (-120)
+
+NHL
+
+Philadelphia Flyers @ Chicago Blackhawks
+ML: Philadelphia Flyers -150 / Chicago Blackhawks +132
+PL: Philadelphia Flyers -1.5 (+174) / Chicago Blackhawks +1.5 (-200)
+OU: o6 (-101) / u6 (-115)
+P1ML: Philadelphia Flyers -134 / Chicago Blackhawks +114
+P1PL: Philadelphia Flyers -0.5 (+155) / Chicago Blackhawks +0.5 (-177)
+P1OU: o1.5 (-124) / u1.5 (+104)
+
+New York Rangers @ St. Louis Blues
+ML: New York Rangers +115 / St. Louis Blues -130
+PL: New York Rangers +1.5 (-225) / St. Louis Blues -1.5 (+189)
+OU: o6 (-120) / u6 (+104)
+P1ML: New York Rangers +105 / St. Louis Blues -125
+P1PL: New York Rangers +0.5 (-187) / St. Louis Blues -0.5 (+163)
+P1OU: o1.5 (-130) / u1.5 (+110)
+
+Edmonton Oilers @ Columbus Blue Jackets
+ML: Edmonton Oilers -180 / Columbus Blue Jackets +158
+PL: Edmonton Oilers -1.5 (+149) / Columbus Blue Jackets +1.5 (-170)
+OU: o6 (-110) / u6 (-106)
+
+Ottawa Senators @ New York Islanders
+ML: Ottawa Senators -200 / New York Islanders +175
+PL: Ottawa Senators -1.5 (+135) / New York Islanders +1.5 (-155)
+OU: o5.5 (-125) / u5.5 (+109)
+
+Dallas Stars @ Montreal Canadiens
+ML: Dallas Stars -120 / Montreal Canadiens +106
+PL: Dallas Stars -1.5 (+219) / Montreal Canadiens +1.5 (-265)
+OU: o5.5 (+107) / u5.5 (-123)
+
+Boston Bruins @ New Jersey Devils
+ML: Boston Bruins +172 / New Jersey Devils -197
+PL: Boston Bruins +1.5 (-145) / New Jersey Devils -1.5 (+125)
+OU: o6.5 (-119) / u6.5 (+103)
+
+Colorado Avalanche @ Anaheim Ducks
+ML: Colorado Avalanche -176 / Anaheim Ducks +154
+PL: Colorado Avalanche -1.5 (+145) / Anaheim Ducks +1.5 (-165)
+OU: o6.5 (-130) / u6.5 (+113)
+P1ML: Colorado Avalanche -143 / Anaheim Ducks +123
+P1PL: Colorado Avalanche -0.5 (+140) / Anaheim Ducks +0.5 (-160)
+P1OU: o1.5 (-150) / u1.5 (+130)
+
+NBA
+
+Oklahoma City Thunder @ Houston Rockets
+ML: Oklahoma City Thunder +613 / Houston Rockets -900
+SPREAD: Oklahoma City Thunder +15 (-105) / Houston Rockets -15 (-115)
+OU: o217.5 (-110) / u217.5 (-110)
+
+Charlotte Hornets @ Miami Heat
+ML: Charlotte Hornets +303 / Miami Heat -380
+SPREAD: Charlotte Hornets +9.5 (-110) / Miami Heat -9.5 (-110)
+OU: o219 (-110) / u219 (-110)
+
+Milwaukee Bucks @ Orlando Magic
+ML: Milwaukee Bucks +245 / Orlando Magic -300
+SPREAD: Milwaukee Bucks +8 (-110) / Orlando Magic -8 (-110)
+OU: o220.5 (-110) / u220.5 (-110)
+
+Utah Jazz @ Sacramento Kings
+ML: Utah Jazz -140 / Sacramento Kings +120
+SPREAD: Utah Jazz -2.5 (-110) / Sacramento Kings +2.5 (-110)
+OU: o233.5 (-110) / u233.5 (-110)
+
+Washington Wizards @ Cleveland Cavaliers
+ML: Washington Wizards +383 / Cleveland Cavaliers -500
+SPREAD: Washington Wizards +11 (-110) / Cleveland Cavaliers -11 (-110)
+OU: o229 (-110) / u229 (-110)
+
+Brooklyn Nets @ New York Knicks
+ML: Brooklyn Nets +383 / New York Knicks -500
+SPREAD: Brooklyn Nets +11 (-110) / New York Knicks -11 (-110)
+OU: o213 (-110) / u213 (-110)
+
+Atlanta Hawks @ San Antonio Spurs
+ML: Atlanta Hawks +200 / San Antonio Spurs -240
+SPREAD: Atlanta Hawks +6 (-115) / San Antonio Spurs -6 (-105)
+OU: o219.5 (-110) / u219.5 (-110)
+
+Portland Trail Blazers @ Detroit Pistons
+ML: Portland Trail Blazers +130 / Detroit Pistons -150
+SPREAD: Portland Trail Blazers +3 (-110) / Detroit Pistons -3 (-110)
+OU: o217.5 (-110) / u217.5 (-110)
+
+Indiana Pacers @ Denver Nuggets
+ML: Indiana Pacers +316 / Denver Nuggets -400
+SPREAD: Indiana Pacers +10 (-110) / Denver Nuggets -10 (-110)
+OU: o232.5 (-110) / u232.5 (-110)
+
+Minnesota Timberwolves @ Golden State Warriors
+ML: Minnesota Timberwolves -130 / Golden State Warriors +110
+SPREAD: Minnesota Timberwolves -2 (-110) / Golden State Warriors +2 (-110)
+OU: o225.5 (-115) / u225.5 (-105)
+
+Philadelphia 76ers @ Los Angeles Clippers
+ML: Philadelphia 76ers -325 / Los Angeles Clippers +263
+SPREAD: Philadelphia 76ers -8 (-110) / Los Angeles Clippers +8 (-110)
+OU: o221 (-110) / u221 (-110)
+
+Memphis Grizzlies @ Los Angeles Lakers
+ML: Memphis Grizzlies +115 / Los Angeles Lakers -135
+SPREAD: Memphis Grizzlies +2.5 (-110) / Los Angeles Lakers -2.5 (-110)
+OU: o221.5 (-110) / u221.5 (-110)
