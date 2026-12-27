@@ -46,6 +46,12 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
   video1119 / free3_1120 / social1108 (the card renders), dock1201 (crashes in deckPasteShots, like snap1130's Blob gap), and
   store1115 / store1127 / perf1023 (fake-indexeddb and lz-string aren't installed here).
 
+- Heads-up (Dec 27, claude cloud session): the live app is served from this repo (`ironsilkweekly.com/build.json` and `/desk/door.js` answer
+  from it), and the `desk/` copy in `ironsilk-weekly-site` has been at app v126 since Dec 11, without half of today's files. 3.5.132 / v162
+  wasn't copied there: the changed files alone would leave a broken mix. A full copy (never touching `desk/games/`) is fine any time.
+- `labels1223_test.js` fails 1 on the synced data of Dec 27, on main before 3.5.132 too: the Best tab's recap prints "Over 214.5 #12
+  DET@#20 CHI" with no space before the league.
+
 ## Decisions
 
 - Nov 29 · The open beta closes at the start of the Dec 1 card (5 AM Central), by date, on the phone and in the autopilot.
