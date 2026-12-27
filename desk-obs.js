@@ -791,6 +791,7 @@ const RUN_LIST=[
   ['Power tier','ptrTick',()=>typeof PTR_KEY!=='undefined'?PTR_KEY:'d4.ptier'],
   ['History read','hrdTick',()=>typeof HRD_KEY!=='undefined'?HRD_KEY:'d4.hrd'],
   ['Earned confidence','earnTick',()=>typeof EARN_KEY!=='undefined'?EARN_KEY:'d4.earn'],
+  ['Own number','ownTick',()=>typeof OWN_KEY!=='undefined'?OWN_KEY:'d4.own'],
   ['Context check','cchTick',()=>typeof CCH_KEY!=='undefined'?CCH_KEY:'d4.ctx'],
   ['Strategy research','stgTick',()=>typeof STG_KEY!=='undefined'?STG_KEY:'d4.clvb'],
   ['Checkpoints','gtTick',()=>typeof GT_KEY!=='undefined'?GT_KEY:'d4.gate'],
