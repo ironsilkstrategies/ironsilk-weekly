@@ -116,6 +116,12 @@ setTimeout(()=>{try{const E=s=>w.eval(s);
   T('…a spot\'s call shows the spot\'s rate',E(`pubConf(__CP__)`)===0.6);
   T('the Observatory reads both doors',E(`obsPath(__CP__)`)==='spot'&&E(`obsPath(__O__)`)==='own'&&E(`obsClaim(__O__,'own')`)===0.688&&!!E(`OBS_PATH.spot&&OBS_PATH.own`));
   T('a point spread at 70% on its own read is held under the bar',E(`seatHold({sp:'nba',market:'spread',date:'2026-12-27'},0.70)`)<0.55&&E(`seatHold({sp:'nba',market:'ml',price:-200,date:'2026-12-27'},0.70)`)===0.70&&E(`seatHold({sp:'nfl',market:'ml',price:140,date:'2026-12-27'},0.73)`)<0.55&&E(`seatHold({sp:'nba',market:'spread',date:'2026-12-26'},0.70)`)===0.70);
+  /* an evaluation from before the four spots (or a board nobody opened) can't lock or freeze part of a day */
+  const U=JSON.parse(E(`JSON.stringify((()=>{const keep=get(TC_KEY,{}),K=JSON.stringify(keep);const T=JSON.parse(K);T.by.nba={ts:Date.now(),picks:[{sp:'nba',game:'MIA@LAL',m:'total',sd:'over',pick:'Over 221',price:-110,start:'2026-12-28T03:00Z'}]};set(TC_KEY,T);set(LS_EVAL,{date:today()});set('d4.evalready',{d:today(),ts:Date.now(),done:['nhl']});localStorage.removeItem(BEST5_KEY);
+    const a={u:seatUnread(),ran:evalRanToday(),early:deskTooEarly(),locked:!!best5State().locked,picks:best5State().top3.length,ready:deskEvalReady()};T.by.nba.seats=[];set(TC_KEY,T);const b={u:seatUnread(),ready:deskEvalReady(),locked:!!best5State().locked};
+    set(TC_KEY,JSON.parse(K));localStorage.removeItem(BEST5_KEY);localStorage.removeItem('d4.evalready');set(LS_EVAL,{});return{a,b};})())`));
+  T('a board the four spots haven\'t read keeps the card open after an earlier evaluation, and the freeze button waits',J(U.a.u)===J(['nba'])&&U.a.ran&&!U.a.early&&!U.a.locked&&U.a.picks===1&&!U.a.ready,J(U));
+  T('…once it\'s read, the card locks as it always did',!U.b.u.length&&U.b.ready&&U.b.locked,J(U.b));
   /* locked, sealed, published */
   E(`(()=>{const S=best5State();S.locked=true;S.lockedAt=Date.now();S.why='master evaluation ran';set(BEST5_KEY,S);best5Grade();})()`);
   const F=JSON.parse(E(`JSON.stringify(publicFeedCore(false,false).today)`));T('before its unlock the public page has only the league and the time: no pick, no spot',F.picks.length===1&&J(Object.keys(F.picks[0]).sort())===J(['hidden','sp','start','unlockAt'])&&!/DAL|Dallas|rest/i.test(J(F.picks)),J(F.picks));
@@ -140,7 +146,8 @@ setTimeout(()=>{try{const E=s=>w.eval(s);
   const em=E(`b3EmptyWhyHtml({why:{seat:1,total:14,off:0},near:[]})`);T('an empty day says how many games were read',/14 games read, and none sat in one of the four spots/.test(em),em);
   const cap=E(`bestPublicCardHtml({d:today(),top3:[],locked:true,why3:{seat:1,total:14}},{})`);T('…and the card says it plainly',/None of the four spots is on the board today/.test(cap));
   /* the panel and the switches */
-  const pan=E(`engineRoomHtml()`);T('the Engine Room has the four spots, their records and the way back',/id="seatLog"/.test(pan)&&/500-384/.test(pan)&&/436-339/.test(pan)&&/830-493/.test(pan)&&/967-699/.test(pan)&&/Switch back to the old Best 3/.test(pan));
+  const pan=E(`engineRoomHtml()`);T('the health board still opens the Engine Room, the four spots right under it',/^<div class="tkt" id="healthBoard"/.test(pan)&&pan.indexOf('id="seatLog"')>0&&pan.indexOf('id="seatLog"')-pan.indexOf('id="healthBoard"')<pan.length/2&&(pan.match(/id="seatLog"/g)||[]).length===1,pan.slice(0,120));
+  T('the Engine Room has the four spots, their records and the way back',/id="seatLog"/.test(pan)&&/500-384/.test(pan)&&/436-339/.test(pan)&&/830-493/.test(pan)&&/967-699/.test(pan)&&/Switch back to the old Best 3/.test(pan));
   E(`seatSet('rest',false)`);T('one spot switched off: its pick leaves the card and the characters\' calls',E(`best5Build().top3.length`)===0&&E(`seatLive('rest','2026-12-27')`)===false&&E(`seatOn()`)===true);E(`seatSet('rest',true)`);
   T('…and back on',E(`best5Build().top3.length`)===1);
   E(`seatSet('all',false)`);T('one tap goes back to the old Best 3, for today and on',E(`seatOn()`)===false&&E(`best3Pool({},null).why.seat`)===undefined&&E(`ownNow(__O__)`)===false);E(`seatSet('all',true)`);T('…and one tap puts the spots back',E(`seatOn()`)===true);

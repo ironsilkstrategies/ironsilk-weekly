@@ -273,7 +273,11 @@ function seatPool(by,sp){const d=today(),why={seat:1,total:0,off:0,day:0,started
       try{if(typeof bookIsQuarantined==='function'&&bookIsQuarantined(x.sp,d,x.m)){why.held++;return;}}catch(e){}
       const o=I&&I.get(x.sp+'|'+x.game+'|'+x.m+'|'+x.sd),bp=(B.picks||[]).find(y=>y.game===x.game&&mkNorm(y.m)===x.m&&y.sd===x.sd)||{};const by1=[...new Set([SEATS[x.r].v,...((o&&o.who)||[])])];
       L.push({sp:x.sp,gid:x.gid,game:x.game,start:x.start,m:x.m,sd:x.sd,pick:x.pick,price:+x.price,line:x.line,p:x.p,cf:x.p,ev:x.ev,fit:x.ev,seat:{r:x.r,x:x.x||{}},chars:x.chars||[],on:(x.chars||[]).length,confBy:by1,conf:by1.length,color:bp.color||'',unan:!!bp.unan,mp:bp.mp!=null?bp.mp:null,mkt:bp.mkt!=null?bp.mkt:null});});});
-  const out=seatPick(L);out.why=why;out.rank='seat';return out;}
+  if(!sp)why.unread=seatUnread(by);const out=seatPick(L);out.why=why;out.rank='seat';return out;}
+/* boards with games left today that the four spots haven't read yet: a card saved before they existed, or a board that never opened. The
+   Best 3 doesn't lock, and the review button doesn't offer to freeze, on part of the day */
+function seatUnread(by){const d=today(),out=[];if(!seatOn(d))return out;Object.entries(by||((get(TC_KEY,{})||{}).d===d&&(get(TC_KEY,{})||{}).by)||{}).forEach(([sp,B])=>{if(!B||Array.isArray(B.seats)||(sp!=='nfl'&&sp!=='nhl'&&sp!=='nba'&&sp!=='ncaab'))return;try{if(typeof sportOn==='function'&&!sportOn(sp))return;}catch(e){}
+    if([...(B.picks||[]).map(x=>x&&x.start),...(B.games||[]).map(g=>g&&g.s)].some(s=>{const t=Date.parse(s||'');return isFinite(t)&&t>Date.now()&&tdDay(s)===d;}))out.push(sp);});return out;}
 /* what came close, and the word that kept it off (the Best tab, the audit, an empty day's recap) */
 function seatNearList(n){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const d=today(),out=[],key=x=>x.sp+'|'+x.game+'|'+x.pick;let S=null;try{S=best5State();}catch(e){}if(S&&S.d!==d)S=null;
   const card=new Set(((S&&S.top3)||[]).map(key)),pool=new Set(seatPool(T.by||{}).map(key));Object.entries(T.by||{}).forEach(([sp,B])=>{if(typeof sportOn==='function'&&!sportOn(sp))return;
@@ -343,7 +347,8 @@ if(typeof window!=='undefined'&&!window.__SEAT_WIRED__){window.__SEAT_WIRED__=1;
   if(typeof charRead==='function'){const CR9=charRead;charRead=function(v,x,c){const R=CR9(v,x,c);try{if(!R||!x)return R;const m=mkNorm(x.m||x.market),sd=x.sd||x.side,d=String(x.date||x.d||today()).slice(0,10);
         const k=c&&c.seat?c:(roGet(VOICES_KEY,[],30e3)||[]).find(z=>z.seat&&z.voice===v&&z.sp===x.sp&&z.game===x.game&&z.market===m&&z.side===sd&&String(z.date).slice(0,10)===d);if(!k||k.voice!==v||k.side!==sd)return R;
         const y={...x,seat:{r:k.seat,x:k.seatx||{}},p:k.seatp,price:x.price!=null?x.price:k.price},T=seatTakeOf(v,y);return{...R,take:T||R.take,story:[seatSay(y),...(R.story||[]).slice(0,1)],proof:(R.proof||[]).slice(0,1),priceLine:seatNeed(y),cf:k.seatp,under:false};}catch(e){return R;}};}
-  if(typeof engineRoomHtml==='function'){const ER7=engineRoomHtml;engineRoomHtml=function(){let h='';try{h=seatLogHtml();}catch(e){}return h+ER7();};}
+  if(typeof engineRoomHtml==='function'){const ER7=engineRoomHtml;engineRoomHtml=function(){let h='',H=ER7();try{h=seatLogHtml();}catch(e){}if(!h)return H;   /* right under the health board, which always opens the room */
+      let i=-1;if(/^<div class="tkt" id="healthBoard"/.test(H)){let n=0;const re=/<\/?div\b/g;for(let m;(m=re.exec(H));){n+=m[0]==='<div'?1:-1;if(!n){i=H.indexOf('>',m.index)+1;break;}}}return i>0?H.slice(0,i)+h+H.slice(i):h+H;};}
   try{const st=document.createElement('style');st.textContent='.seat-r{padding:7px 0;border-top:1px solid var(--rule)}.seat-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.seat-sw button{font-size:11px;padding:8px 4px;min-height:40px}.seat-sw .wide{grid-column:1/-1}.b3-seat{color:var(--gold)}.b3-say{font-size:11px;line-height:1.4;color:var(--mute);margin-top:3px}';(document.head||document.documentElement).appendChild(st);}catch(e){}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>{setTimeout(()=>{seatFeedTick().catch(()=>{});},20e3);setTimeout(()=>{seatTick().catch(()=>{});},45e3);});setInterval(()=>{seatTick().catch(()=>{});seatFeedTick().catch(()=>{});},30*60e3);}}
 if(typeof module!=='undefined'&&module.exports)module.exports={SEATS,SEAT_SEED,SEAT_RT,seatRatings,seatForecast,seatMoved,seatSpots,seatPick,seatFitHold,seatHeld,seatStep,seatRec,seatBenched,seatCls};

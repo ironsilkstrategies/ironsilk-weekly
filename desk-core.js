@@ -1263,8 +1263,10 @@ async function masterEvalAll(){if(DESK_EVAL_BUSY)return;if(deskFrozen()&&!confir
   try{renderToday(true);}catch(e){}deskRerender();return{done,miss,ms:Date.now()-t0};}
 /* v2.67.8 · review mode: the master evaluation stops short of the freeze so the picks can be checked first */
 const deskReviewOn=()=>get('d4.reviewFreeze',true)!==false;
-function deskEvalReady(){const R=get('d4.evalready',null);return !!(R&&R.d===today()&&!deskFrozen());}
-async function deskReviewFreeze(){const R=get('d4.evalready',null)||{};if(!confirm('Freeze today\'s picks and publish them?'))return;
+function deskEvalReady(){const R=get('d4.evalready',null);return !!(R&&R.d===today()&&!deskFrozen()&&!(typeof seatUnread==='function'&&seatUnread().length));}   /* v3.5.132 · an evaluation the four spots weren't part of isn't ready to freeze: it asks for a new run */
+async function deskReviewFreeze(){const R=get('d4.evalready',null)||{};
+  try{const U=typeof seatUnread==='function'?seatUnread():[];if(U.length){deskToast(`The four spots haven't read ${U.map(s=>SP_LAB[s]||s).join(', ')} yet: running the master evaluation first`,4500);return masterEvalAll();}}catch(e){}
+  if(!confirm('Freeze today\'s picks and publish them?'))return;
   localStorage.removeItem('d4.evalready');DESK_EVAL_BUSY=true;try{await masterEvalFinish(R.done||[],R.miss||[],true);}finally{DESK_EVAL_BUSY=false;}
   try{renderToday(true);}catch(e){}try{deskRerender();}catch(e){}}
 function deskFirstStart(){try{const T=get(TC_KEY,{})||{};return Math.min(...Object.values(T.by||{}).flatMap(B=>(B.picks||[]).map(x=>Date.parse(x.start||''))).filter(v=>isFinite(v)&&v>Date.now()-6*36e5&&v<Date.now()+30*36e5),Infinity);}catch(e){return Infinity;}}
