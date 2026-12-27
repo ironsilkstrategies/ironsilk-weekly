@@ -1254,7 +1254,8 @@ async function deskReviewFreeze(){const R=get('d4.evalready',null)||{};if(!confi
   localStorage.removeItem('d4.evalready');DESK_EVAL_BUSY=true;try{await masterEvalFinish(R.done||[],R.miss||[],true);}finally{DESK_EVAL_BUSY=false;}
   try{renderToday(true);}catch(e){}try{deskRerender();}catch(e){}}
 function deskFirstStart(){try{const T=get(TC_KEY,{})||{};return Math.min(...Object.values(T.by||{}).flatMap(B=>(B.picks||[]).map(x=>Date.parse(x.start||''))).filter(v=>isFinite(v)&&v>Date.now()-6*36e5&&v<Date.now()+30*36e5),Infinity);}catch(e){return Infinity;}}
-function deskTooEarly(){try{if(window.__NO_EARLY_HOLD__)return false;const h=+new Intl.DateTimeFormat('en-US',{timeZone:APP_TZ,hour:'numeric',hourCycle:'h23'}).format(new Date())%24;if(h>=9)return false;const f=deskFirstStart();return!(isFinite(f)&&f-Date.now()<2*36e5);}catch(e){return false;}}
+function deskTooEarly(){try{if(window.__NO_EARLY_HOLD__)return false;const h=+new Intl.DateTimeFormat('en-US',{timeZone:APP_TZ,hour:'numeric',hourCycle:'h23'}).format(new Date())%24;const eve=h>=21&&today()>bolDayOf(new Date().toISOString());   /* v3.5.127 · tomorrow started tonight counts as early: his look first, never a freeze by itself */
+  if(h>=9&&!eve)return false;const f=deskFirstStart();return!(isFinite(f)&&f-Date.now()<2*36e5);}catch(e){return false;}}
 async function masterEvalFinish(done,miss,force){
   try{if(typeof tcHeal==='function')tcHeal();}catch(e){}   /* v2.82.2 · every board the relay read is on the card before anything is reviewed or frozen */
   /* v2.86.6 · YOU decide when to freeze. An early run (before 9 AM CT, 2+ hours before the first game) is never frozen on its own —

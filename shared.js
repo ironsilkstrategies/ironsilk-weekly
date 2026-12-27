@@ -3697,7 +3697,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261226g',DESK_VER='3.5.126';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261226h',DESK_VER='3.5.127';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -3834,9 +3834,15 @@ const today=()=>{const n=Date.now();if(n-TODAY_T<1000&&TODAY_TZ===APP_TZ)return 
   TODAY_V=TODAY_FMT.format(new Date(n-DAY_CUT_H*36e5));
   const cal=TODAY_FMT.format(new Date(n));
   if(cal!==TODAY_V&&slateFlipVal()===cal)TODAY_V=cal;
+  /* v3.5.127 · Dec 26, Chris, 11:01 PM: "I don't want to wait til 12am… I want to start now". From 9 PM Central a tap on Start tomorrow
+     writes tomorrow's date and the desk moves to it at once. At midnight that date is simply the day, so nothing turns twice. */
+  else if(cal===TODAY_V){const nx=slateEve(n);if(nx&&slateFlipVal()===nx)TODAY_V=nx;}
   TODAY_T=n;return TODAY_V;};
 /* v2.39 · read it either way: written raw here, but a turnover that arrives by SYNC is stored JSON-quoted ("\"2026-10-17\"") */
 function slateFlipVal(){let f=null;try{f=localStorage.getItem(SLATE_FLIP_KEY);}catch(e){}return f?String(f).replace(/^"+|"+$/g,''):null;}
+/* 9 PM Central to midnight: the next calendar day, else null */
+const SLATE_EVE_H=21;
+function slateEve(n){const nx=TODAY_FMT.format(new Date(n+(24-SLATE_EVE_H)*36e5));return nx!==TODAY_FMT.format(new Date(n))?nx:null;}
 const SLATE_FLIP_SB={mlb:'baseball/mlb',nfl:'football/nfl',ncaaf:'football/college-football',nhl:'hockey/nhl',nba:'basketball/nba',ncaab:'basketball/mens-college-basketball'};
 /* the night's slate = games that started between 5 AM on the slate day and 5 AM today (CT) */
 function slateFlipWindow(slate){const off=d=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:APP_TZ,timeZoneName:'shortOffset'}).formatToParts(new Date(d+'T12:00:00Z')).find(x=>x.type==='timeZoneName');
@@ -3867,12 +3873,20 @@ async function slateFlipCheck(){try{
   return{flipped:true,day:cal};}catch(e){return{flipped:false,why:String(e&&e.message||e)};}}
 let SLATE_FLIP_TIMER=null,SLATE_BOOT_DAY=null,SLATE_FLIP_LAST=0,SLATE_FLIP_R=null;
 /* v2.46.2 · between midnight and 5 AM you can start the new day yourself (a game still live keeps grading on its own night) */
-function slateOvernight(){try{const n=Date.now();if(!TODAY_FMT)today();const cal=TODAY_FMT.format(new Date(n)),slate=TODAY_FMT.format(new Date(n-DAY_CUT_H*36e5));return cal!==slate&&slateFlipVal()!==cal?{cal,slate}:null;}catch(e){return null;}}
+function slateOvernight(){try{const n=Date.now();if(!TODAY_FMT)today();const cal=TODAY_FMT.format(new Date(n)),slate=TODAY_FMT.format(new Date(n-DAY_CUT_H*36e5));
+  if(cal===slate){const nx=slateEve(n);return nx&&slateFlipVal()!==nx?{cal:nx,slate,eve:true}:null;}   /* v3.5.127 · before midnight, by a tap only */
+  return slateFlipVal()!==cal?{cal,slate}:null;}catch(e){return null;}}
 /* v2.84.6 · the button's confirm text had a raw apostrophe that broke the onclick — the tap did nothing */
 function slateFlipNow(){const o=slateOvernight();if(!o)return false;localStorage.setItem(SLATE_FLIP_KEY,JSON.stringify(o.cal));TODAY_T=0;
   try{deskToast(`🌅 ${fmtDate(o.cal+'T17:00:00Z')} is up`,2500);}catch(e){}if(typeof location!=='undefined'&&!window.__NO_FLIP_RELOAD__)setTimeout(()=>location.reload(),1200);return true;}
-function slateBannerHtml(){const o=slateOvernight();if(!o)return'';const R=SLATE_FLIP_R&&Date.now()-SLATE_FLIP_R.ts<15*60e3?SLATE_FLIP_R:null;
+function slateBannerHtml(){const o=slateOvernight();
+  /* v3.5.127 · on tomorrow before midnight: the public app's own day turns at 12:00, so a card published sooner reads "isn't locked yet" there until then */
+  if(!o){let ahead='';try{const n=Date.now(),t=today();ahead=t>TODAY_FMT.format(new Date(n))?t:'';}catch(e){}if(!ahead)return'';
+    const d=new Date(ahead+'T17:00:00Z').toLocaleDateString('en-US',{weekday:'long'});
+    return`<div class="tkt" style="border-left:3px solid var(--gold)"><b>🌅 You're on ${d} early</b><div class="sub" style="font-size:10.5px">Evaluate and review now. Hold 🔒 freeze &amp; publish until midnight Central, because the public app turns to ${d} then.</div></div>`;}const R=SLATE_FLIP_R&&Date.now()-SLATE_FLIP_R.ts<15*60e3?SLATE_FLIP_R:null;
   const day=s=>new Date(s+'T17:00:00Z').toLocaleDateString('en-US',{weekday:'long'});
+  if(o.eve)return`<div class="tkt" style="border-left:3px solid var(--gold)"><b>🌅 Building ${day(o.cal)} tonight?</b><div class="sub" style="font-size:10.5px">Start it now and the board, the evaluation and the card all move to ${day(o.cal)}. ${day(o.slate)}'s games still grade on their own night. Leave it alone and the day turns by itself after midnight.</div>
+    <div class="bar" style="margin-top:6px"><button class="primary" onclick="if(confirm('Start ${day(o.cal)} now? Tonight’s games still grade on their own night.'))slateFlipNow()">🌅 Start ${day(o.cal)} now</button></div></div>`;
   return`<div class="tkt" style="border-left:3px solid var(--gold)"><b>🌙 ${day(o.slate)}'s slate is still up</b><div class="sub" style="font-size:10.5px">The day turns by itself once every game from last night is final${R&&R.open&&R.open.length?` (still going: ${txtEsc(R.open.slice(0,3).join(', '))})`:''}, or at 5 AM.</div>
     <div class="bar" style="margin-top:6px"><button class="primary" onclick="if(confirm('Start ${day(o.cal)} now? Last night’s games still grade on their own night.'))slateFlipNow()">🌅 Start ${day(o.cal)} now</button></div></div>`;}
 function slateFlipLoop(){if(SLATE_FLIP_TIMER||typeof window==='undefined'||window.__NO_GRADELOOP__)return;
