@@ -225,10 +225,11 @@ function bbLive(C,g){if(g.abstract!=='in'||g.awayScore==null)return null;const p
   const hw=1-bbPhi((0-(cur+s.margin*f))/(C.per.full.sm*Math.sqrt(f)));return{hw,aw:1-hw,f,projA:g.awayScore+s.awayProj*f,projH:g.homeScore+s.homeProj*f};}
 /* ── book lines: yours first, then live odds, then ESPN's ─────────────────── */
 const BB_SRC_RANK={mine:3,bol:3,live:2,espn:1};   /* v2.81.2 · bol = your BetOnline pull: ranks with your own lines, newest wins */
-function bbDateOf(C,game){if(C.games.some(z=>bbKey(z)===game))return today();const u=C.up.find(z=>bbKey(z)===game);return u?u.__date:today();}
+/* v3.5.128 · put = one of your own lines being filed: a game the schedule doesn't know yet goes to the day picked on the upload panel (it went to today) */
+function bbDateOf(C,game,put){if(C.games.some(z=>bbKey(z)===game))return today();const u=C.up.find(z=>bbKey(z)===game);return u?u.__date:(put&&typeof BOOKSHOT_UPLOAD_DATE!=='undefined'&&BOOKSHOT_UPLOAD_DATE)||today();}
 function bbLinesOn(C,d){return(roGet(C.shots,{},3e3)||{})[d||today()]||[];}
 function bbPutLines(C,rows){const all=get(C.shots,{})||{};const key=x=>[x.game,x.market,x.side,x.player||'',x.stat||'',x.src].join('|');let n=0;
-  rows.forEach(r=>{const p=amerOk(r.price);if(p==null)return;r.price=p;const d=r.date||bbDateOf(C,r.game);delete r.date;const day=all[d]||(all[d]=[]);const i=day.findIndex(y=>key(y)===key(r));if(i>=0)day[i]=r;else day.push(r);n++;});
+  rows.forEach(r=>{const p=amerOk(r.price);if(p==null)return;r.price=p;const d=r.date||bbDateOf(C,r.game,r.src==='mine');delete r.date;const day=all[d]||(all[d]=[]);const i=day.findIndex(y=>key(y)===key(r));if(i>=0)day[i]=r;else day.push(r);n++;});
   const td=today();Object.keys(all).filter(k=>k<td).sort().slice(0,-(C.sp==='ncaab'?2:7)).forEach(k=>delete all[k]);set(C.shots,all);delete BB_WORK[C.sp];return n;}
 function bbLinesFor(C,game,date){const L=bbLinesOn(C,date||bbDateOf(C,game)).filter(x=>x.game===game&&amerOk(x.price)!=null);const best={};
   L.forEach(x=>{const k=x.market==='prop'?[x.market,x.player,x.stat,x.side].join('|'):x.market+'|'+x.side;const b=best[k];const r=BB_SRC_RANK[x.src]||0,br=b?(BB_SRC_RANK[b.src]||0):-1;
@@ -243,7 +244,7 @@ function bbStoreEspnLines(C){const rows=[];const last=dayShift(today(),C.lineDay
   /* written only when ESPN's numbers actually moved — not every 45 seconds */
   const sig=rows.map(r=>[r.date,r.game,r.market,r.side,r.line,r.price].join(',')).join(';');if(!rows.length||BB_ESPN_SIG[C.sp]===sig)return 0;BB_ESPN_SIG[C.sp]=sig;return bbPutLines(C,rows);}
 function bbSaveOdds(sp,picks,el){const C=bbC(sp);const rows=(picks||[]).map(x=>({away:x.away,home:x.home,game:x.game||(x.away+'@'+x.home),market:x.market==='ml'?'moneyline':x.market,side:x.side,
-    line:x.line!=null&&x.line!==''?+x.line:null,price:x.price,src:x.src==='bol'?'bol':'mine',...(x.book?{book:x.book}:{}),...(x.date?{date:x.date}:{}),capturedAt:Date.now(),...(x.player?{player:x.player,stat:x.stat}:{})}));const n=bbPutLines(C,rows);
+    line:x.line!=null&&x.line!==''?+x.line:null,price:x.price,src:x.src==='bol'?'bol':'mine',...(x.book?{book:x.book}:{}),...(x.date?{date:x.date}:{}),capturedAt:x.pulledAt||Date.now(),...(x.player?{player:x.player,stat:x.stat}:{})}));const n=bbPutLines(C,rows);
   if(el)el.innerHTML=`<div class="tkt hi"><h3>${C.name} lines saved</h3><div class="sub">${n} line${n===1?'':'s'} filed — they replace ESPN's numbers on those games.</div></div>`;
   Object.keys(C.sims).forEach(k=>delete C.sims[k]);if(typeof ACTIVE_SPORT!=='undefined'&&ACTIVE_SPORT===sp)bbRender(sp);return n;}
 /* the games the characters work: the NBA's whole slate; in college, the games with YOUR lines,

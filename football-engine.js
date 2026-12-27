@@ -187,7 +187,7 @@ function saveNFLBookOdds(picks,el){
     const gm=NFL_GAMES.find(g=>g.away.abbr===awayAb&&g.home.abbr===homeAb);
     const rec={away:awayAb,home:homeAb,game,market:x.market,side:x.side,
       line:x.line!=null?x.line:null,price:x.price,player:x.player||null,
-      stat:x.stat||null,gid:gm?gm.id:null,capturedAt:Date.now(),
+      stat:x.stat||null,gid:gm?gm.id:null,capturedAt:x.pulledAt||Date.now(),
       src:x.src||null,book:x.book||null,underPrice:x.underPrice!=null?x.underPrice:null};
     const k=keyOf(rec),i=all[d].findIndex(y=>keyOf(y)===k);
     if(i>=0)all[d][i]=rec;else all[d].push(rec);
@@ -4263,7 +4263,7 @@ function saveNCAAFBookOdds(picks,el){
     const awAb=String(x.away||'').toUpperCase();
     const hmAb=String(x.home||'').toUpperCase();
     const game=x.game||(awAb&&hmAb?awAb+'@'+hmAb:'');
-    const rec={...x,away:awAb,home:hmAb,game,capturedAt:Date.now()};
+    const rec={...x,away:awAb,home:hmAb,game,capturedAt:x.pulledAt||Date.now()};delete rec.pulledAt;
     if(game)gameSet.add(game);
     const k=keyOf(rec);const i=all[d].findIndex(y=>keyOf(y)===k);
     if(i>=0)all[d][i]=rec;else all[d].push(rec);

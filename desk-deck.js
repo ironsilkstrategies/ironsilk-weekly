@@ -117,20 +117,18 @@ async function deckFile(jobs){if(DECK.busy)return null;DECK.busy=true;deckSay('R
     try{if(typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}return DECK.last;}
   finally{DECK.busy=false;deckRender();}}
 /* ⚡ one pull, every sport filed here */
-function deckBolFileAll(){const C=get(BOL_CACHE,null);const F=get(BOL_FILED,{})||{};const out=[];if(!C||C.d!==today())return out;
-  Object.keys(BOL_HDR).forEach(sp=>{const E=C[sp];if(!E||!E.rows||!E.rows.length||E.d!==today()||F[sp]===E.ts||!intakeCanResolve(sp))return;
-    const byD={};E.rows.forEach(r=>{(byD[r.d]=byD[r.d]||[]).push(r);});const picks=[];
-    Object.keys(byD).forEach(d=>{let res={};try{res=intakeParseGrammar(bolGrammar(sp,byD[d]),sp);}catch(e){console.warn('deck bol',sp,e);}
-      ((res[sp]||{}).picks||[]).forEach(p=>{p.sport=sp;p.src='bol';p.book=BOL_BOOK;p.date=d;picks.push(p);});});
-    F[sp]=E.ts;if(picks.length){saveBookOdds(picks,null,sp);out.push({sp,lines:picks.length,games:new Set(picks.map(p=>p.game)).size});}});
+function deckBolFileAll(){const C=get(BOL_CACHE,null);const F=get(BOL_FILED,{})||{};const out=[];if(!C)return out;
+  Object.keys(BOL_HDR).forEach(sp=>{const E=C[sp];if(!bolFresh(E)||F[sp]===E.ts||!intakeCanResolve(sp))return;
+    const {picks,miss}=bolPicks(sp,E);bolHalves(sp,E);F['h.'+sp]=E.ts+'|'+today();   /* v3.5.128 · the same reader every page uses */
+    F[sp]=E.ts;if(picks.length||miss.length){if(picks.length)saveBookOdds(picks,null,sp);out.push({sp,lines:picks.length,games:new Set(picks.map(p=>p.game)).size,miss});}});
   set(BOL_FILED,F);return out;}
-async function deckBol(){if(DECK.busy)return;DECK.busy=true;deckSay('Pulling BetOnline lines for every sport…','run');let R=null;
+async function deckBol(){if(DECK.busy)return;DECK.busy=true;deckSay(`Pulling ${papiKey()?'your book\'s':'BetOnline'} lines for every sport…`,'run');let R=null;
   try{await deckEnsureEngines();R=await bolPull({why:'deck'});
-    if(R&&R.err&&!R.by){deckSay(R.err,'bad');return;}if(R&&R.busy){deckSay('A pull is already running.','run');return;}
-    const here=R&&R.here&&R.here.n?[{sp:R.here.sp,lines:R.here.n,games:R.here.games}]:[];const rest=deckBolFileAll();const all=here.concat(rest);
-    const errs=Object.entries((R&&R.err)||{}).map(([sp,e])=>DECK_LAB[sp]+': '+e);
-    DECK.last={ts:Date.now(),rc:all.map(x=>({sp:x.sp,lines:x.lines,games:x.games,props:0,intel:0,waiting:0,unread:0})),drained:[],errs,bol:true};
-    deckSay(all.length?'BetOnline lines filed.':'No BetOnline lines came back for today.',all.length?'ok':'bad');
+    if(R&&typeof R.err==='string'){deckSay(R.err,'bad');return;}if(R&&R.busy){deckSay('A pull is already running.','run');return;}
+    const here=R&&R.here&&(R.here.n||(R.here.miss||[]).length)?[{sp:R.here.sp,lines:R.here.n,games:R.here.games||0,miss:R.here.miss}]:[];const rest=deckBolFileAll();const all=here.concat(rest);
+    const errs=Object.entries((R&&R.err)||{}).map(([sp,e])=>DECK_LAB[sp]+': '+e).concat(all.filter(x=>(x.miss||[]).length).map(x=>DECK_LAB[x.sp]+": couldn't match "+x.miss.slice(0,3).join(', ')+(x.miss.length>3?` and ${x.miss.length-3} more`:'')),(R&&R.note)||[]);const got=all.filter(x=>x.lines),bk=R&&R.via&&Object.values(R.via).includes('papi')?bolFrom(get(BOL_CACHE,null),Object.keys(R.via).find(k=>R.via[k]==='papi')):'BetOnline';
+    DECK.last={ts:Date.now(),rc:got.map(x=>({sp:x.sp,lines:x.lines,games:x.games,props:0,intel:0,waiting:0,unread:0})),drained:[],errs,bol:true};
+    deckSay(got.length?`${bk} lines filed.${R&&R.fr&&R.fr.left!=null?` ${R.fr.left} of ${R.fr.limit} free pulls left this month.`:''}`:`No ${bk} lines came back for today.`,got.length?'ok':'bad');
     try{if(typeof todaySnapshot==='function')todaySnapshot(true);}catch(e){}}
   catch(e){deckSay('BetOnline pull failed: '+(e&&e.message||e),'bad');}finally{DECK.busy=false;deckRender();}}
 /* ▶ every sport with lines runs its board (sims, characters, Today's card) */
