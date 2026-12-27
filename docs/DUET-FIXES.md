@@ -34,6 +34,13 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
+- Dec 27 (4 AM) · claude (cloud session): **the four spots are the live Best 3** (Chris, 3:35 AM: "I want you to run it not as a test I
+  want it live and yes turn off filler"; 3:37 AM: "And while you at it adjust any characters ideology and confidence accordingly to the
+  new system"). New `desk-seat.js` on the six pages, small hooks in shared.js (characterCalls, best5Build, best5Grade, todaySnapshot,
+  the Best tab), desk-core.js (isOfficial, best3Pool, best3Near, the hero, the feed), desk-own.js (confFor), desk-cap.js, desk-snp.js,
+  desk-book.js, desk-cmd.js, desk-voice.js, desk-dog.js, desk-coach.js, desk/card.js. Machine 3.5.132. Please leave those functions
+  alone until this line is gone.
+
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.
