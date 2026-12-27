@@ -252,9 +252,9 @@ const NHL_SRC_RANK={mine:3,bol:3,live:2,espn:1};   /* v2.81.2 · bol = your BetO
 /* Lines are filed under the GAME's date, not the day they were entered, so
    lines for Tuesday's games entered on Monday are waiting on Tuesday's cards. */
 const nhlLocalDate=iso=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso))}catch(e){return today()}};
-function nhlDateOf(game){
+function nhlDateOf(game,put){
   if(NHL_GAMES.some(z=>z.away.abbr+'@'+z.home.abbr===game))return today();
-  const u=NHL_UPCOMING.find(z=>z.away.abbr+'@'+z.home.abbr===game);return u?u.__date:today();
+  const u=NHL_UPCOMING.find(z=>z.away.abbr+'@'+z.home.abbr===game);return u?u.__date:(put&&typeof BOOKSHOT_UPLOAD_DATE!=='undefined'&&BOOKSHOT_UPLOAD_DATE)||today();
 }
 (function(){try{const all=get('d4.nhlshots',{})||{};let bad=0;
   Object.keys(all).forEach(d=>{const before=(all[d]||[]).length;all[d]=(all[d]||[]).filter(x=>amerOk(x.price)!=null);bad+=before-all[d].length;});
@@ -264,7 +264,7 @@ function nhlPutLines(rows){
   rows=(rows||[]).map(r=>({...r,price:r.price==null?null:amerOk(r.price)})).filter(r=>r.price!=null);
   const all=get(NHL_LS.shots,{});
   const key=x=>[x.game,x.market,x.side,x.line,x.player||'',x.stat||'',x.src].join('|');
-  rows.forEach(r=>{const d=r.date||nhlDateOf(r.game);all[d]=all[d]||[];
+  rows.forEach(r=>{const d=r.date||nhlDateOf(r.game,r.src==='mine');all[d]=all[d]||[];
     const i=all[d].findIndex(y=>key(y)===key(r));if(i>=0)all[d][i]=r;else all[d].push(r);});
   const keep=Object.keys(all).sort();const td=today();
   keep.filter(k=>k<td).slice(0,-7).forEach(k=>delete all[k]);set(NHL_LS.shots,all);

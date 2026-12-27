@@ -131,7 +131,11 @@ let NCAAF_WEEK=null,NCAAF_SEASON=null;
    LS.oddspapi — the oddspapi.io field, a different company — and sending that
    to the-odds-api.com. Everything that calls the-odds-api.com resolves here.
    Falls back to the oddspapi field in case the key was pasted there. */
-function theOddsApiKey(){return get(LS.key,'')||get(LS.oddspapi,'')}
+/* v3.5.128 · the two services are told apart by the key itself: The Odds API's is 32 plain characters, OddsPapi's is a long one with dashes.
+   Neither key is ever sent to the other company, whichever box it was pasted in. */
+const oddsKeyPlain=k=>/^[0-9a-f]{32}$/i.test(String(k||'').trim()),papiKeyShape=k=>/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(k||'').trim());
+function papiKey(){const b=String(get(LS.oddspapi,'')||'').trim();if(b&&!oddsKeyPlain(b))return b;const a=String(get(LS.key,'')||'').trim();return papiKeyShape(a)?a:'';}
+function theOddsApiKey(){const a=get(LS.key,'');if(a&&!papiKeyShape(a))return a;const b=get(LS.oddspapi,'');return b&&oddsKeyPlain(b)?b:'';}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    INTAKE — one door for book odds, trends, predicted scores and consensus.
@@ -485,6 +489,8 @@ function intakeBoardToGrammar(text,sport){
      TREND: any sentence            (TREND TEAM: sentence also works)
      XPICK SOURCE: TEAM ML | TEAM +3.5 | Over 6.5   (v2.28 · an outside pick, graded by source) */
 const INTAKE_EXTRA=/^(PRED|PROJ|CONS\$?|CONSTOT|TREND|XPICK)\b/i;
+/* v3.5.128 · "Thunder @ Rockets (2:40 PM)": the colon in the time made the readers take the matchup for a line and drop the whole game */
+const matchupNoTime=l=>{if(!/\d:\d\d/.test(l)||INTAKE_EXTRA.test(l))return l;const x=l.replace(/[\s,(\[–-]*\b\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?\s*(?:[ecmp][sd]?t)?\s*[)\]]?\s*$/i,'');return!x.includes(':')&&/\S\s+(?:@|at|vs\.?)\s+\S/i.test(x)&&!/^\s*(?:[HPQ]\d\s*)?(?:ML|SPREAD|PL|RL|OU|TOTAL|PROP|PICK)/i.test(x)?x:l;};
 function intakeParseGrammar(text,fallbackSport){
   const res={};const bucket=sp=>res[sp]||(res[sp]={picks:[],trends:[],consensus:[],preds:[],raw:[],xpicks:[],unread:[],props:[]});
   const sections=[];let cur=null;
@@ -493,7 +499,7 @@ function intakeParseGrammar(text,fallbackSport){
     const hs=l.match(/^(NFL|NCAAF|CFB|COLLEGE FOOTBALL|MLB|NHL|HOCKEY|NBA|BASKETBALL|NCAAB|NCAAM|CBB|COLLEGE BASKETBALL)(?:\s+(?:ODDS|LINES|BOARD|SLATE))?\s*$/i);
     if(hs){cur={sport:/^(NCAAB|NCAAM|CBB|COLLEGE BASKETBALL)/i.test(hs[1])?'ncaab':/^(NCAAF|CFB|COLLEGE)/i.test(hs[1])?'ncaaf':/^(NHL|HOCKEY)/i.test(hs[1])?'nhl':/^(NBA|BASKETBALL)/i.test(hs[1])?'nba':hs[1].toLowerCase(),lines:[]};sections.push(cur);return;}
     if(!cur){cur={sport:null,lines:[]};sections.push(cur);}
-    cur.lines.push(l);
+    cur.lines.push(matchupNoTime(l));
   });
   sections.forEach(sec=>{
     const body=sec.lines.join('\n');if(!body.trim())return;
@@ -3091,7 +3097,7 @@ const halfTag=sp=>sp==='nhl'?'P1':'1H';
 async function halfLinesRefresh(){if(typeof fetch==='undefined'||typeof location==='undefined'||!/^https?:/.test(location.protocol))return;const d=today();
   const t=await intakeDayText(d,'.txt');if(t==null)return;
   const SPH={NFL:'nfl',NCAAF:'ncaaf',CFB:'ncaaf',NHL:'nhl',NBA:'nba',NCAAB:'ncaab'};const out={d,g:{}};let sp=null,G=null;
-  t.split('\n').forEach(l=>{l=l.trim();if(SPH[l]){sp=SPH[l];G=null;return;}if(/^MLB$/.test(l)){sp=null;return;}if(!sp||!l||l[0]==='#')return;
+  t.split('\n').forEach(l=>{l=matchupNoTime(l.trim());if(SPH[l]){sp=SPH[l];G=null;return;}if(/^MLB$/.test(l)){sp=null;return;}if(!sp||!l||l[0]==='#')return;
     const g=l.match(/^(.+?)\s+@\s+(.+)$/);if(g&&!/:/.test(l)){const a=intakeAbbr(sp,g[1]),h=intakeAbbr(sp,g[2]);G=a&&h?(out.g[sp+'|'+a+'@'+h]={}):null;return;}
     if(!G)return;let m;
     if((m=l.match(/^(H1SPREAD|P1PL):\s*.+?\s+([+\-]?[\d.]+)\s*\(([+\-]\d+)\)\s*\/\s*.+?\s+([+\-]?[\d.]+)\s*\(([+\-]\d+)\)/i)))G.sp={a:{line:+m[2],price:+m[3]},h:{line:+m[4],price:+m[5]}};
@@ -3099,7 +3105,9 @@ async function halfLinesRefresh(){if(typeof fetch==='undefined'||typeof location
     else if((m=l.match(/^(H1OU|P1OU):\s*o([\d.]+)\s*\(([+\-]\d+)\)\s*\/\s*u([\d.]+)\s*\(([+\-]\d+)\)/i)))G.ou={line:+m[2],o:+m[3],u:+m[5]};});
   /* v3.5.23 · merged, not written over: this ran at every page open and wiped the day's feed lines (the feed itself is read at
      most every 30 minutes, so they didn't come back) — the paste wins a market it has, the feed keeps the rest */
-  try{const LN=get(HALFLN_KEY,null);if(LN&&LN.d===d&&LN.g)Object.entries(LN.g).forEach(([k,o])=>{const p=out.g[k];if(!p){out.g[k]=o;return;}['ml','sp','ou'].forEach(mk=>{if(!p[mk]&&o[mk])p[mk]=o[mk];});});}catch(e){}
+  /* v3.5.128 · the file against a ⚡ pull of your own book: whichever came later wins, the same rule the game lines go by */
+  const fh=t.length+'.'+[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);out.fh=fh;out.ft=Date.now();Object.values(out.g).forEach(p=>{p.f=1;});
+  try{const LN=get(HALFLN_KEY,null);if(LN&&LN.d===d&&LN.g){if(LN.fh===fh&&LN.ft)out.ft=LN.ft;Object.entries(LN.g).forEach(([k,o])=>{const p=out.g[k];if(!p){out.g[k]=o;return;}const late=(+o.pt||0)>out.ft;if(late)p.pt=o.pt;['ml','sp','ou'].forEach(mk=>{if(o[mk]&&(late||!p[mk]))p[mk]=o[mk];});});}}catch(e){}
   set(HALFLN_KEY,out);}
 /* ═══ v3.5.23 · THE HALF MODEL ══════════════════════════════════════════════════════════════════════════════════════════════
    Nov 25, Chris: "All of it… X1000." The old half call was each character's final score cut in half (49% of the total, half the
@@ -3572,6 +3580,126 @@ const BOL_BOOK='betonlineag',BOL_CACHE='d4.bolcache',BOL_FILED='d4.bolfiled',BOL
 const BOL_HDR={nfl:'NFL',ncaaf:'NCAAF',nba:'NBA',ncaab:'NCAAB',nhl:'NHL',mlb:'MLB'};
 const BOL_DAYS={nfl:7,ncaaf:7,nba:2,ncaab:1,nhl:2,mlb:1};   /* how far ahead each board is kept (football is weekly) */
 let BOL_BUSY=false;
+/* ══ v3.5.128 · YOUR BOOK'S OWN BOARD, FREE — SportsBetting.ag through OddsPapi ══════════════════════════════════
+   Dec 26, Chris: "It's saying I ran out of credits for betonline pulls" … "Build the free pull". The Odds API's free plan is 500
+   credits a month at 3 a sport; OddsPapi's free plan is 250 requests a month, carries SportsBetting.ag itself (not only its sister
+   book), and answers up to five leagues in ONE request. So with that key saved a tap costs 1 of the 250, and brings the 1st half,
+   1st quarter and 1st period too. The Odds API stays as the backup for any sport this one can't answer.
+   Two lists are asked for once and kept on this device: the teams behind each number (1 request a league, when a new team shows up)
+   and what each market number means (1 request a sport). Nothing here reads the sportsbook's own site.
+   How a board is read: participant 1 is the home side and a handicap is the home side's; every line has its own market number; a price
+   counts only when the book, the market and the price are all marked live. Hockey's regulation-only result is a different market
+   (sport number × 10 + 3) and is never filed as the game line. */
+const PAPI_B='https://api.oddspapi.io/v4',PAPI_NM='d4.papicache.names',PAPI_MK='d4.papicache.markets',PAPI_BOOKS=['sportsbetting.ag','betonline.ag'];
+const PAPI_SP={nfl:14,ncaaf:14,nba:11,ncaab:11,nhl:15,mlb:13},PAPI_DAYS={nfl:7,ncaaf:7,nba:2,ncaab:2,nhl:2,mlb:1};
+const PAPI_BOOK_LAB={'sportsbetting.ag':'SportsBetting.ag','betonline.ag':'BetOnline'};
+/* league numbers. College football's bowls and playoff are their own league, December 10 on */
+const PAPI_LG={nfl:()=>[31],ncaaf:d=>{const m=d.slice(5);return m>='12-10'||m<'02-01'?(m>='12-10'&&m<'12-16'?[27625,27653]:[27625]):[27653];},nba:()=>[132],ncaab:()=>[648],nhl:()=>[234],mlb:()=>[109]};
+/* the part of the game a market covers, in this machine's words (null = not one we file) */
+function papiPer(sid,per){per=String(per||'');if(per==='result')return'g';if(sid===15)return per==='p1'?'p1':null;if(sid===13)return null;return per==='p1+p2'?'h1':per==='p1'?'q1':null;}
+const papiAm=o=>{if(!o||o.active===false)return null;let v=parseInt(o.priceAmerican,10);if(!isFinite(v)||Math.abs(v)<100){const p=+o.price;if(!isFinite(p)||p<=1.0001)return null;v=p>=2?Math.round((p-1)*100):-Math.round(100/(p-1));}return Math.abs(v)>=100?v:null;};
+const papiImp=v=>v>0?100/(v+100):-v/(-v+100);
+let PAPI_LAST={};
+/* one request. {j} or {err, code}: a slow-down answer waits as told and asks once more; nothing else is retried but a timeout */
+async function papiGet(ep,q,key,S,again){const gap=Date.now()-(PAPI_LAST[ep]||0);if(gap<650&&!window.__PAPI_NOWAIT__)await new Promise(z=>setTimeout(z,650-gap));PAPI_LAST[ep]=Date.now();
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;const tm=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},ep==='account'?12000:45000);
+  try{if(ep!=='account'){S.used++;try{trackCall('oddspapi');}catch(e){}}
+    const u=PAPI_B+'/'+ep+'?apiKey='+encodeURIComponent(key)+Object.entries(q||{}).map(([k,v])=>'&'+k+'='+encodeURIComponent(v)).join('');
+    const r=await fetch(u,ctl?{signal:ctl.signal}:{});let j=null;try{j=await r.json();}catch(e){}
+    const E=(j&&j.error)||{},code=String(E.code||'');
+    if(r.status===429){if(/REQUEST_LIMIT/i.test(code))return{err:'this month\'s free requests are used up; they reset on the 1st',code:'spent'};
+      if(!again){const ms=Math.min(6000,Math.max(700,+E.retryMs||+(j&&j.retryMs)||1500));if(!window.__PAPI_NOWAIT__)await new Promise(z=>setTimeout(z,ms));PAPI_LAST[ep]=0;return papiGet(ep,q,key,S,true);}return{err:'too many requests at once, try again in a minute (429)',code:'rate'};}
+    if(r.status===401){if(ep!=='account')S.used--;return{err:'OddsPapi refused the key (401). Check it in Settings',code:'key'};}
+    if(r.status===403)return{err:'your OddsPapi plan doesn\'t include this (403)',code:'plan'};
+    if(!r.ok)return{err:'OddsPapi '+r.status+(E.message?': '+String(E.message).slice(0,80):''),code:'http'};
+    if(j==null)return{err:'OddsPapi sent something unreadable',code:'bad'};return{j};}
+  catch(e){const ab=/abort/i.test(String(e&&e.name||e));if(ab&&!again&&ep!=='account'){clearTimeout(tm);return papiGet(ep,q,key,S,true);}return{err:ab?'OddsPapi timed out':'OddsPapi didn\'t answer ('+String(e&&e.message||e).slice(0,60)+')',code:'net'};}
+  finally{clearTimeout(tm);}}
+/* the plan: what's left this month and which of your books it carries. Free, and it works with nothing left. */
+async function papiAcct(key,S){const x=await papiGet('account',{},key,S);if(x.err)return x;const L=(x.j&&x.j.subscriptions)||[];const now=Date.now();
+  const s=L.find(y=>y&&y.subscription_id===x.j.current_subscription_id)||L.find(y=>y&&y.is_active)||L[0]||{};const lim=s.request_limit!=null?+s.request_limit:null,n=s.request_count!=null?+s.request_count:null;
+  const bk=Object.keys(s.bookmakers||{});return{limit:lim,left:lim!=null&&n!=null?Math.max(0,lim-n):null,books:bk,book:PAPI_BOOKS.map(b=>bk.find(k=>k===b||k.startsWith(b+'+'))).find(Boolean)||null,at:now};}
+/* the market list → {number: "part|kind|handicap"} per sport, with the outcome numbers added only when they aren't the market's own and the next
+   ones (they nearly always are), so the whole list stays small on the phone */
+function papiMkPack(j,sid){const M={};(Array.isArray(j)?j:(j&&j.markets)||[]).forEach(m=>{if(!m||m.playerProp||(m.sportId!=null&&+m.sportId!==sid))return;const per=papiPer(sid,m.period);if(!per)return;
+    const t=String(m.marketType||''),O=(m.outcomes||[]).slice().sort((a,b)=>a.outcomeId-b.outcomeId);const nm=o=>String(o&&o.outcomeName||'').trim().toLowerCase();
+    const put=(kind,hc,o1,o2,d)=>{const id=+m.marketId,std=d?o1.outcomeId===id&&d.outcomeId===id+1&&o2.outcomeId===id+2:o1.outcomeId===id&&o2.outcomeId===id+1;
+      M[id]=[per,kind,hc].join('|')+(std?'':'|'+[o1.outcomeId,o2.outcomeId].concat(d?[d.outcomeId]:[]).join('|'));};
+    if(t==='1x2'){if(!(sid===15&&per==='p1')||O.length!==3)return;const d=O.find(o=>/^(x|draw|tie)$/.test(nm(o)))||O[1],R=O.filter(o=>o!==d);const h=R.find(o=>/^(1|home)$/.test(nm(o)))||R[0];put('x3',0,h,R.find(o=>o!==h),d);return;}
+    if(O.length!==2)return;const first=re=>O.find(o=>re.test(nm(o)))||O[0];
+    if(t==='moneyline'){const h=first(/^(1|home)$/);put('ml',0,h,O.find(o=>o!==h));}
+    else if(t==='spreads'&&isFinite(+m.handicap)){const h=first(/^(1|home)\b/);put('sp',+m.handicap,h,O.find(o=>o!==h));}
+    else if(t==='totals'&&+m.handicap>0){const v=first(/over/);put('ou',+m.handicap,v,O.find(o=>o!==v));}});return M;}
+function papiMk(M,id,sid){const v=M[id];if(!v)return+id===sid*10+1?['g','ml',0,+id,+id+1]:null;const x=String(v).split('|'),n=+id;return[x[0],x[1],+x[2],x[3]?+x[3]:n,x[4]?+x[4]:n+(x[1]==='x3'?2:1),x[1]==='x3'?(x[5]?+x[5]:n+1):null];}
+/* one game → a compact row. sid = sport number, M = its market list, rev = this board's handicaps are the away side's (papiSigns) */
+function papiRow(f,slug,sid,M,X,rev){const BO=f.bookmakerOdds||{},B=BO[slug]||Object.values(BO)[0];if(!B)return null;if(B.bookmakerIsActive===false){X.stale++;return null;}if(B.suspended)return null;
+  const G={};let up=null;const px=(m,o)=>{const q=((((m.outcomes||{})[o]||{}).players)||{})['0'];const v=papiAm(q);if(v!=null&&q.changedAt&&(!up||q.changedAt>up))up=q.changedAt;return v==null?null:{v,main:q.mainLine===true};};
+  Object.entries(B.markets||{}).forEach(([id,m])=>{if(!m||m.marketActive===false)return;const D=papiMk(M,id,sid);if(!D)return;const [per,kind,hc0,o1,o2,od]=D,a=px(m,o1),b=px(m,o2);if(!a||!b)return;const g=G[per]||(G[per]={}),hc=kind==='sp'&&rev?-hc0||0:hc0,pa=papiImp(a.v),pb=papiImp(b.v);
+    (g[kind]||(g[kind]=[])).push({hc,a:a.v,b:b.v,main:a.main||b.main,d:od!=null?(px(m,od)||{}).v:null,bal:Math.abs(pa-pb),hold:pa+pb});});
+  /* a book hangs a ladder: the line on its board is the one priced closest to even at the book's usual cut (it takes more on the others).
+     The feed's own "main" mark only breaks near ties, about half a point's worth, because on its own it can sit on the wrong number. When the
+     whole pull shows the mark sitting where it should (papiTrust), it decides the odd ones too, like a quarter's 7.5 at +115 */
+  const pick=(L,only)=>{if(!L||!L.length)return null;let C=L;if(only){const k=L.filter(only);if(k.length)C=k;}const h0=Math.min(...C.map(x=>x.hold)),sc=x=>x.bal+Math.min(.1,x.hold-h0)-(x.main?(X.trust?0.15:0.025):0);return C.slice().sort((x,y)=>sc(x)-sc(y)||Math.abs(x.hc)-Math.abs(y.hc))[0];};
+  const part=per=>{const g=G[per];if(!g)return null;const o={};const ml=(g.ml||[])[0];if(ml)o.ml=[ml.b,ml.a];else if(g.x3&&g.x3[0]){o.ml=[g.x3[0].b,g.x3[0].a];if(g.x3[0].d!=null)o.dr=g.x3[0].d;}
+    const m3=ml||(g.x3||[])[0],edge=m3?papiImp(m3.a)-papiImp(m3.b):0,ice=sid===15||sid===13;
+    /* hockey and baseball boards hang 1.5 (half a goal in the 1st period), the favorite laying it; a half or a quarter is never hung at even */
+    const size=per==='g'?1.5:0.5,lay=x=>Math.abs(x.hc)===size&&(Math.abs(edge)<0.005||(x.hc<0)===(edge>0));
+    const s=pick(g.sp,ice?(g.sp||[]).some(lay)?lay:x=>Math.abs(x.hc)===size:per==='g'?null:x=>x.hc!==0),t=pick(g.ou,sid===15&&per==='p1'?x=>x.hc===1.5&&x.bal<0.2:null);
+    if(s&&isFinite(s.hc))o.sp=[(-s.hc)||0,s.b,s.hc||0,s.a];if(t&&isFinite(t.hc)&&t.hc>0)o.ou=[t.hc,t.a,t.b];return o.ml||o.sp||o.ou?o:null;};
+  const g=part('g');const r={t:f.startTime,d:bolDayOf(f.startTime),up,...(g||{})};delete r.dr;['h1','q1'].forEach(k=>{const x=part(k);if(x)r[k]=x;});if(sid===15){const x=part('p1');if(x)r.p1=x;}
+  return g||r.h1||r.q1||r.p1?r:null;}
+/* is this feed's "main" mark worth following? On full-game football and basketball spreads and totals the main line is plain to see: count how
+   often the mark is on it. Three in four or better, over eight lines or more = yes */
+function papiTrust(FX,slug,MK){let n=0,ok=0;FX.forEach(f=>{const M=(MK[f.sportId]&&MK[f.sportId].m)||{},B=(f.bookmakerOdds||{})[slug];if(!B||(f.sportId!==14&&f.sportId!==11))return;const G={sp:[],ou:[]};
+    Object.entries(B.markets||{}).forEach(([id,m])=>{const D=papiMk(M,id,f.sportId);if(!D||D[0]!=='g'||!G[D[1]]||m.marketActive===false)return;const q=o=>((((m.outcomes||{})[o]||{}).players)||{})['0'],a=q(D[3]),b=q(D[4]),x=papiAm(a),y=papiAm(b);if(x!=null&&y!=null)G[D[1]].push({m:a.mainLine===true||b.mainLine===true,s:Math.abs(papiImp(x)-papiImp(y))+papiImp(x)+papiImp(y)});});
+    Object.values(G).forEach(L=>{const k=L.filter(x=>x.m);if(L.length<3||k.length!==1)return;n++;if(k[0].s<=Math.min(...L.map(x=>x.s))+0.001)ok++;});});return n>=8?ok/n>=0.75:null;}
+/* is a handicap the home side's, as their lists say? Checked against the moneylines, on the whole board: a clear favorite laying points (in
+   hockey and baseball: laying 1.5 must pay more than just winning). true = this row disagrees */
+function papiOdd(r,sid){if(!r.ml||!r.sp)return null;const h=papiImp(r.ml[1]),a=papiImp(r.ml[0]);if(sid===15||sid===13){const p=papiImp(r.sp[3]);return Math.abs(p-h)<0.03?null:r.sp[2]<0?p>h:p<h;}
+  return Math.abs(r.sp[2])<1.5||Math.abs(h-a)<0.12?null:(h>a)!==(r.sp[2]<0);}
+/* fixtures → rows with the handicaps the right way round; one game alone that disagrees keeps its moneyline and loses its spread */
+function papiRows(L,slug,sid,M,X){const mk=rev=>L.map(f=>[f,papiRow(f,slug,sid,M,rev?{...X}:X,rev)]).filter(x=>x[1]);const n=(R,v)=>R.filter(x=>papiOdd(x[1],sid)===v).length;let R=mk(false);const bad=n(R,true);
+  if(bad>=3&&bad>n(R,false)){const Q=mk(true);if(n(Q,true)<bad)R=Q;}R.forEach(x=>{if(papiOdd(x[1],sid)===true)delete x[1].sp;});return R;}
+/* the pull: {by:{sport:{rows,all}}, errs:{sport:why}, err, fr:{left,limit,used,book}} */
+async function papiPull(key,want,td){const S={used:0},R={by:{},errs:{},fr:{},note:[]};const A=await papiAcct(key,S);if(A.err&&A.code==='key'){R.err=A.err;return R;}
+  let left=A.left!=null?A.left:null;const done=()=>{R.fr={left:left!=null?Math.max(0,left-S.used):null,limit:A.limit!=null?A.limit:null,used:S.used,book:R.book||null,ts:Date.now()};return R;};
+  if(left===0){R.err='this month\'s free requests are used up; they reset on the 1st';return done();}
+  const bySport=want.filter(sp=>PAPI_LG[sp]);const lg={};bySport.forEach(sp=>PAPI_LG[sp](td).forEach(id=>{lg[id]=sp;}));const ids=Object.keys(lg);let slug=A.book||PAPI_BOOKS[0];const FX=[];const bad={};
+  for(let i=0;i<ids.length;i+=5){const part=ids.slice(i,i+5);let x=await papiGet('odds-by-tournaments',{tournamentIds:part.join(','),bookmaker:slug},key,S);
+    if(x.err&&(x.code==='plan'||x.code==='http')&&slug===PAPI_BOOKS[0]&&!FX.length){const y=await papiGet('odds-by-tournaments',{tournamentIds:part.join(','),bookmaker:PAPI_BOOKS[1]},key,S);if(!y.err){x=y;slug=PAPI_BOOKS[1];}}
+    if(x.err){part.forEach(id=>{bad[lg[id]]=x.err;});if(x.code==='key'||x.code==='spent'){R.err=x.err;break;}continue;}
+    (Array.isArray(x.j)?x.j:Array.isArray(x.j.fixtures)?x.j.fixtures:x.j.fixtureId?[x.j]:Object.values(x.j).filter(y=>y&&y.fixtureId)).forEach(f=>FX.push(f));}
+  R.book=slug;
+  /* what each market number means: one request, kept 45 days. The service sends one list for every sport, so one answer fills them all */
+  const sids=[...new Set(bySport.filter(sp=>!bad[sp]&&FX.some(f=>lg[f.tournamentId]===sp)).map(sp=>PAPI_SP[sp]))];const MK=get(PAPI_MK,{})||{};let mkNew=false,mkErr='';
+  const mkOk=(sid,old)=>{const c=MK[sid];return c&&c.m&&Object.keys(c.m).length>20&&(old||Date.now()-c.ts<45*864e5);};
+  for(const sid of sids){if(mkOk(sid)||mkErr)continue;const x=await papiGet('markets',{sportId:sid},key,S);if(x.err){mkErr=x.err;continue;}
+    [...new Set(Object.values(PAPI_SP))].forEach(z=>{const m=papiMkPack(x.j,z);if(Object.keys(m).length>20){MK[z]={ts:Date.now(),m};mkNew=true;}});}
+  const half=sids.filter(z=>!mkOk(z,true));if(half.length)R.note.push(`the list of what each line means didn't load${mkErr?' ('+mkErr+')':''}, so only moneylines came in for ${want.filter(sp=>half.includes(PAPI_SP[sp])).map(sp=>BOL_HDR[sp]).join(' and ')}. Pull again in a few minutes`);
+  if(mkNew)try{set(PAPI_MK,MK);}catch(e){}
+  /* names: from the answer itself when it carries them, else asked once a league and kept */
+  const N=get(PAPI_NM,{})||{};let nmNew=false;const learn=f=>{[[f.participant1Id,f.participant1Name,f.participant1ShortName,f.participant1Abbr],[f.participant2Id,f.participant2Name,f.participant2ShortName,f.participant2Abbr]].forEach(([id,n,s2,a])=>{if(id==null||!n)return;const v=[n,s2||'',a||''];if(String(N[id])!==String(v)){N[id]=v;nmNew=true;}});};FX.forEach(learn);
+  const X={};bySport.forEach(sp=>{X[sp]={stale:0};});const now=Date.now();
+  const live=FX.filter(f=>{const sp=lg[f.tournamentId];if(!sp||!f.startTime)return false;if(f.statusId!=null&&+f.statusId!==0)return false;const t=Date.parse(f.startTime);if(!isFinite(t)||t<now)return false;const d=bolDayOf(f.startTime);return d>=td&&d<=dayShift(td,(PAPI_DAYS[sp]||1)-1);});
+  const askd=N._ask&&N._ask.d===td?N._ask.ids:{};const lost=f=>[f.participant1Id,f.participant2Id].filter(i=>!N[i]);
+  const need=[...new Set(live.filter(f=>lost(f).some(i=>!askd[i])).map(f=>f.tournamentId))];   /* a team the service has no name for is asked about once a day, not every tap */
+  for(const id of need){const x=await papiGet('fixtures',{tournamentId:id,from:new Date(now-36e5).toISOString().slice(0,19)+'Z',to:new Date(now+15*864e5).toISOString().slice(0,19)+'Z'},key,S);
+    if(x.err){R.note.push('team names for '+BOL_HDR[lg[id]]+' didn\'t load ('+x.err+')');continue;}(Array.isArray(x.j)?x.j:(x.j&&x.j.fixtures)||[]).forEach(learn);live.filter(f=>f.tournamentId===id).forEach(f=>lost(f).forEach(i=>{askd[i]=1;N._ask={d:td,ids:askd};nmNew=true;}));}
+  if(nmNew)try{set(PAPI_NM,N);}catch(e){}
+  let tr=papiTrust(live,slug,MK);if(tr==null)tr=!!(MK.trust&&MK.trust.ok&&MK.trust.bk===slug);else if(!MK.trust||MK.trust.ok!==tr||MK.trust.bk!==slug){MK.trust={ok:tr,bk:slug,ts:Date.now()};try{set(PAPI_MK,MK);}catch(e){}}bySport.forEach(sp=>{X[sp].trust=tr;});
+  bySport.forEach(sp=>{if(bad[sp]&&!FX.some(f=>lg[f.tournamentId]===sp)){R.errs[sp]=bad[sp];return;}if(R.err&&!FX.length)return;const sid=PAPI_SP[sp],M=(MK[sid]&&MK[sid].m)||{};const seen=new Set();let noName=0;
+    const rows=papiRows(live.filter(f=>lg[f.tournamentId]===sp).sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime))),slug,sid,M,X[sp]).map(([f,r])=>{const h=N[f.participant1Id],a=N[f.participant2Id];if(!h||!a){noName++;return null;}
+      r.a=a[0];r.h=h[0];r.an=a.filter(Boolean);r.hn=h.filter(Boolean);const k=r.a+'@'+r.h;if(seen.has(k))return null;seen.add(k);return r;}).filter(Boolean);
+    const all=FX.filter(f=>lg[f.tournamentId]===sp).length;
+    if(!rows.length&&noName){R.errs[sp]='its team names didn\'t load';return;}if(!rows.length&&X[sp].stale){R.errs[sp]='the feed isn\'t reading your book right now';return;}
+    R.by[sp]={rows,all,stale:X[sp].stale};});
+  return done();}
+/* Settings: is the key good, what's left, is your book in it. Costs nothing. */
+async function papiCheck(){const el=document.getElementById('oddspapiDiag');const k=papiKey();const say=(h,t,hi)=>{if(el)el.innerHTML=`<div class="tkt${hi?' hi':''}"><h3>${h}</h3><div class="sub">${t}</div></div>`;};
+  if(!k){say('No OddsPapi key saved','Paste the key from your OddsPapi account in the box above and tap Save keys.');return{err:'no key'};}say('Checking the key…','This check is free.');
+  const A=await papiAcct(k,{used:0});if(A.err){say('The key didn\'t work',txtEsc(A.err));return A;}
+  const bk=A.book?`${papiLab(A.book)} is in it.`:A.books.length?'Your plan doesn\'t list SportsBetting.ag or BetOnline. Pick one of them in your OddsPapi account, then check again.':'';
+  say(A.book||!A.books.length?'✓ Key works':'Key works, but your book isn\'t in it',`${A.left!=null?`<b>${A.left}</b> of ${A.limit} free pulls left this month. `:''}${bk} ⚡ on the Games tab now reads your book for 1 pull a tap.`,true);return A;}
 const bolDayOf=iso=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso));}catch(e){return String(iso||'').slice(0,10);}};
 const bolAutoOn=()=>{try{return get(BOL_AUTO,false)===true;}catch(e){return false;}};
 /* one event → a compact row: names, start, and BetOnline's three markets (null when the book has none) */
@@ -3588,10 +3716,35 @@ function bolCompact(sp,ev){const bk=(ev.bookmakers||[]).find(b=>b.key===BOL_BOOK
 /* compact rows → the intake grammar every screenshot is read with */
 function bolGrammar(sp,rows){const sg=v=>(v>0?'+':'')+v,pt=v=>v>0?'+'+v:v===0?'+0':String(v);const key=sp==='nhl'?'PL':sp==='mlb'?'RL':'SPREAD';
   const out=[BOL_HDR[sp]||sp.toUpperCase(),''];
-  rows.forEach(r=>{out.push(`${r.a} @ ${r.h}`);if(r.ml)out.push(`ML: ${r.a} ${sg(r.ml[0])} / ${r.h} ${sg(r.ml[1])}`);
-    if(r.sp)out.push(`${key}: ${r.a} ${pt(r.sp[0])} (${sg(r.sp[1])}) / ${r.h} ${pt(r.sp[2])} (${sg(r.sp[3])})`);
-    if(r.ou)out.push(`OU: o${r.ou[0]} (${sg(r.ou[1])}) / u${r.ou[0]} (${sg(r.ou[2])})`);out.push('');});
+  rows.forEach(r=>{out.push(`${r.a} @ ${r.h}`);
+    /* v3.5.128 · the game, then the 1st half and 1st quarter (1st period in hockey) when the pull has them */
+    const put=(o,pre,k)=>{if(!o)return;if(o.ml)out.push(`${pre}ML: ${r.a} ${sg(o.ml[0])} / ${r.h} ${sg(o.ml[1])}`);
+      if(o.sp)out.push(`${pre}${k}: ${r.a} ${pt(o.sp[0])} (${sg(o.sp[1])}) / ${r.h} ${pt(o.sp[2])} (${sg(o.sp[3])})`);
+      if(o.ou)out.push(`${pre}OU: o${o.ou[0]} (${sg(o.ou[1])}) / u${o.ou[0]} (${sg(o.ou[2])})`);};
+    put(r,'',key);if(sp==='nhl')put(r.p1,'P1','PL');else if(sp!=='mlb'){put(r.h1,'H1','SPREAD');if(sp!=='ncaab')put(r.q1,'Q1','SPREAD');}out.push('');});
   return out.join('\n');}
+/* v3.5.128 · a row turned round (a neutral-site game the schedule lists the other way) */
+function bolSwap(r){const sw=o=>o?{...o,...(o.ml?{ml:[o.ml[1],o.ml[0]]}:{}),...(o.sp?{sp:[o.sp[2],o.sp[3],o.sp[0],o.sp[1]]}:{})}:o;return{...sw(r),a:r.h,h:r.a,an:r.hn,hn:r.an,h1:sw(r.h1),q1:sw(r.q1),p1:sw(r.p1)};}
+/* the free feed's names → names this machine reads: full, then short, then letters, first the pair that's on the schedule. null = nobody we know */
+function bolFit(sp,r){if(!r.an||!r.hn)return r;const ab=n=>{try{return intakeAbbr(sp,n)||null;}catch(e){return null;}};const V=L=>[...new Set(L)].map(n=>[n,ab(n)]).filter(x=>x[1]);const A=V(r.an),H=V(r.hn);if(!A.length||!H.length)return null;
+  const K=new Set();try{[sportGames(sp),sp==='nhl'&&typeof NHL_UPCOMING!=='undefined'?NHL_UPCOMING:null,(sp==='nba'||sp==='ncaab')&&typeof BB_CFG!=='undefined'&&BB_CFG[sp]?BB_CFG[sp].up:null].forEach(L=>(L||[]).forEach(g=>{if(g&&g.away&&g.home)K.add(g.away.abbr+'@'+g.home.abbr);}));}catch(e){}
+  for(const a of A)for(const h of H)if(K.has(a[1]+'@'+h[1]))return{...r,a:a[0],h:h[0],k:a[1]+'@'+h[1]};
+  for(const a of A)for(const h of H)if(K.has(h[1]+'@'+a[1]))return{...bolSwap(r),a:h[0],h:a[0],k:h[1]+'@'+a[1]};
+  return A[0][1]===H[0][1]?null:{...r,a:A[0][0],h:H[0][0],k:A[0][1]+'@'+H[0][1]};}
+/* a sport's part of the last pull still good to file: today's pull, or tonight's when the day has since turned (12 hours at most) */
+function bolFresh(E){const td=today();if(!E||!E.rows||!E.rows.length)return null;if(E.d!==td&&!(E.d===dayShift(td,-1)&&Date.now()-E.ts<12*36e5))return null;const rows=E.rows.filter(r=>r.d>=td);return rows.length?rows:null;}
+/* its rows → picks, each under its own game's day */
+function bolPicks(sp,E){const byD={},miss=[];(bolFresh(E)||[]).forEach(r0=>{const r=bolFit(sp,r0);if(!r){miss.push(r0.a+' at '+r0.h);return;}(byD[r.d]=byD[r.d]||[]).push(r);});const picks=[];
+  Object.keys(byD).forEach(d=>{let res={};try{res=intakeParseGrammar(bolGrammar(sp,byD[d]),sp);}catch(e){console.warn('bol parse',sp,e);}
+    ((res[sp]||{}).picks||[]).forEach(p=>{p.sport=sp;p.src='bol';p.book=E.via==='papi'?E.bk:BOL_BOOK;p.date=d;picks.push(p);});});
+  return{picks,miss};}
+/* today's 1st halves (1st periods in hockey) for the characters' half calls. Once a pull a day: a pull made the night before hands over
+   the new day's when the day turns. Against the day's file, whichever came later wins */
+function bolHalves(sp,E){try{const d=today(),F=get(BOL_FILED,{})||{},mark=E.ts+'|'+d;if(F['h.'+sp]===mark)return 0;
+    const HL=(bolFresh(E)||[]).filter(r=>r.d===d).map(r0=>{const r=bolFit(sp,r0);return[r,r&&(sp==='nhl'?r.p1:r.h1)];}).filter(x=>x[1]&&x[0].k);F['h.'+sp]=mark;set(BOL_FILED,F);if(!HL.length)return 0;
+    const LN=get(HALFLN_KEY,null),cur=LN&&LN.d===d&&LN.g?LN:{d,g:{}};
+    HL.forEach(([r,o])=>{const g=cur.g[sp+'|'+r.k]||(cur.g[sp+'|'+r.k]={});if((+cur.ft||0)>E.ts&&g.f)return;g.pt=E.ts;delete g.src;if(o.ml)g.ml={a:{price:o.ml[0]},h:{price:o.ml[1]},...(o.dr!=null?{d:{price:o.dr}}:{})};
+      if(o.sp)g.sp={a:{line:o.sp[0],price:o.sp[1]},h:{line:o.sp[2],price:o.sp[3]}};if(o.ou)g.ou={line:o.ou[0],o:o.ou[1],u:o.ou[2]};});set(HALFLN_KEY,cur);return HL.length;}catch(e){console.warn('bolHalves',e);return 0;}}
 /* v2.98.4 · 40 s and one retry on a timeout (Nov 13: NFL's board timed out at 20 s on a weak signal) */
 async function bolFetch(sp,key,again){const R=await bolFetch1(sp,key);if(!again&&R&&/timed out/.test(R.err||''))return bolFetch(sp,key,true);return R;}
 async function bolFetch1(sp,key){const ctl=typeof AbortController!=='undefined'?new AbortController():null;const tm=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},40000);
@@ -3602,54 +3755,74 @@ async function bolFetch1(sp,key){const ctl=typeof AbortController!=='undefined'?
     if(r.status===401)return{err:'key rejected or out of credits (401)',cr};if(r.status===429)return{err:'too many requests — try again in a minute (429)',cr};
     if(!r.ok)return{err:'Odds API '+r.status,cr};const j=await r.json();if(!Array.isArray(j))return{err:(j&&j.message)||'unexpected Odds API response',cr};return{events:j,cr};}
   catch(e){return{err:/abort/i.test(String(e&&e.name||e))?'timed out after 40 s (tried twice)':String(e&&e.message||e)};}finally{clearTimeout(tm);}}
-/* the one tap: every shown, in-season sport (or the ones asked for) */
-async function bolPull(opts){opts=opts||{};if(BOL_BUSY)return{busy:true};const key=theOddsApiKey();if(!key)return{err:'Add your Odds API key in Settings → The Odds API.'};
+/* the one tap: every shown, in-season sport (or the ones asked for). v3.5.128 · your book's own board first (free), the paid feed for
+   whatever that couldn't answer. opts.paid = the paid feed only */
+async function bolPull(opts){opts=opts||{};if(BOL_BUSY)return{busy:true};const fk=opts.paid?'':papiKey(),key=theOddsApiKey();
+  if(!fk&&!key)return{err:'Add a free OddsPapi key in Settings → OddsPapi.io, or your Odds API key in Settings → The Odds API.'};
   const want=(opts.sports&&opts.sports.length?opts.sports:(typeof liveSports==='function'?liveSports():Object.keys(ODDS_SPORT))).filter(sp=>ODDS_SPORT[sp]&&(typeof sportOn!=='function'||sportOn(sp)));
   if(!want.length)return{err:'No sport is in season and shown.'};BOL_BUSY=true;
-  const C=get(BOL_CACHE,null)||{};const td=today();const R={ts:Date.now(),by:{},err:{},why:opts.why||'tap'};let cr=null;
-  try{for(const sp of want){const x=await bolFetch(sp,key);if(x.cr&&x.cr.left!=null)cr=x.cr;if(x.err){R.err[sp]=x.err;continue;}
+  const C=get(BOL_CACHE,null)||{};const td=today();const R={ts:Date.now(),by:{},err:{},via:{},why:opts.why||'tap'};let cr=null,todo=want;
+  try{
+    if(fk){let P=null;try{P=await papiPull(fk,want,td);}catch(e){P={by:{},errs:{},err:'the free pull stopped ('+String(e&&e.message||e).slice(0,80)+')'};console.warn('papiPull',e);}
+      R.fr=P.fr&&P.fr.ts?P.fr:null;R.note=P.note||[];want.forEach(sp=>{const x=P.by[sp];if(x){R.by[sp]={n:x.rows.length,all:x.all};R.via[sp]='papi';C[sp]={ts:R.ts,d:td,rows:x.rows,via:'papi',bk:P.book};}else R.err[sp]=P.errs[sp]||P.err||'no answer';});
+      todo=key?want.filter(sp=>!P.by[sp]):[];}
+    for(const sp of todo){const x=await bolFetch(sp,key);if(x.cr&&x.cr.left!=null)cr=x.cr;if(x.err){R.err[sp]=R.err[sp]?`free pull: ${R.err[sp]}; paid feed: ${x.err}`:x.err;continue;}
+      if(R.err[sp]){(R.fell=R.fell||{})[sp]=R.err[sp];delete R.err[sp];}
       const last=dayShift(td,(BOL_DAYS[sp]||1)-1);const seen=new Set();
       const rows=x.events.slice().sort((a,b)=>String(a.commence_time).localeCompare(String(b.commence_time))).map(ev=>bolCompact(sp,ev)).filter(r=>{if(!r||r.d<td||r.d>last)return false;
         const k=r.a+'@'+r.h;if(seen.has(k))return false;seen.add(k);return true;});   /* the same matchup twice (a series): the first game only */
-      R.by[sp]={n:rows.length,all:x.events.length};C[sp]={ts:R.ts,d:td,rows};}}
+      R.by[sp]={n:rows.length,all:x.events.length};R.via[sp]='odds';C[sp]={ts:R.ts,d:td,rows};}}
   finally{BOL_BUSY=false;}
-  C.ts=R.ts;C.d=td;if(cr)C.cr={...cr,ts:R.ts};try{set(BOL_CACHE,C);}catch(e){}try{burn();}catch(e){}try{set(LS.pull,R.ts);paintMeter();}catch(e){}
-  R.cr=cr;R.here=bolFileHere(0,true);try{const L=get('d4.bollog',[])||[];L.unshift({ts:R.ts,why:R.why,by:R.by,err:R.err,left:cr&&cr.left});set('d4.bollog',L.slice(0,20));}catch(e){}
+  C.ts=R.ts;C.d=td;if(cr)C.cr={...cr,ts:R.ts};if(R.fr)C.fr=R.fr;try{set(BOL_CACHE,C);}catch(e){}if(Object.values(R.via).includes('odds')||!fk)try{burn();}catch(e){}try{set(LS.pull,R.ts);paintMeter();}catch(e){}
+  R.cr=cr;R.here=bolFileHere(0,true);try{const L=get('d4.bollog',[])||[];L.unshift({ts:R.ts,why:R.why,by:R.by,err:R.err,via:R.via,left:cr&&cr.left,free:R.fr&&R.fr.left});set('d4.bollog',L.slice(0,20));}catch(e){}
   return R;}
+const papiLab=b=>PAPI_BOOK_LAB[String(b||'').split('+')[0]]||'your book',bolFrom=(C,sp)=>C&&C[sp]&&C[sp].via==='papi'?papiLab(C[sp].bk):'BetOnline';
 /* file this page's sport from the last pull (once per pull per device), as soon as its schedule is loaded */
 function bolFileHere(tries,now){try{const sp=window.__PAGE_SPORT__||(typeof ACTIVE_SPORT!=='undefined'?ACTIVE_SPORT:null);if(!sp||!BOL_HDR[sp])return null;
-    const C=get(BOL_CACHE,null);const E=C&&C[sp];if(!E||!E.rows||!E.rows.length||E.d!==today())return null;
-    const F=get(BOL_FILED,{})||{};if(F[sp]===E.ts)return null;
-    if(!intakeCanResolve(sp)||!(sportGames(sp)||[]).length){if((tries||0)<30)setTimeout(()=>bolFileHere((tries||0)+1),1000);return null;}
-    const byD={};E.rows.forEach(r=>{(byD[r.d]=byD[r.d]||[]).push(r);});const picks=[];
-    Object.keys(byD).forEach(d=>{let res={};try{res=intakeParseGrammar(bolGrammar(sp,byD[d]),sp);}catch(e){console.warn('bol parse',sp,e);}
-      ((res[sp]||{}).picks||[]).forEach(p=>{p.sport=sp;p.src='bol';p.book=BOL_BOOK;p.date=d;picks.push(p);});});
-    F[sp]=E.ts;set(BOL_FILED,F);if(!picks.length)return{sp,n:0};
+    const C=get(BOL_CACHE,null);const E=C&&C[sp];if(!bolFresh(E))return null;
+    const F0=get(BOL_FILED,{})||{},half=E.rows.some(r=>r.h1||r.p1)&&F0['h.'+sp]!==E.ts+'|'+today();if(F0[sp]===E.ts&&!half)return null;
+    /* a sport idle today with games tomorrow (Sunday, college basketball) files too, once today's empty schedule has had time to load */
+    const up=()=>((sp==='nba'||sp==='ncaab')&&typeof BB_CFG!=='undefined'&&BB_CFG[sp]?BB_CFG[sp].up:sp==='nhl'&&typeof NHL_UPCOMING!=='undefined'?NHL_UPCOMING:[])||[];
+    if(!intakeCanResolve(sp)||!(sportGames(sp)||[]).length&&!(up().length&&(now||(tries||0)>=5))){if((tries||0)<30)setTimeout(()=>bolFileHere((tries||0)+1),1000);return null;}
+    if(half)bolHalves(sp,E);if(F0[sp]===E.ts)return null;const F=get(BOL_FILED,{})||{};
+    const {picks,miss}=bolPicks(sp,E);
+    F[sp]=E.ts;set(BOL_FILED,F);if(!picks.length)return{sp,n:0,miss};
     saveBookOdds(picks,null,sp);const games=new Set(picks.map(p=>p.game)).size;
-    try{if(!now){const el=document.getElementById('bookShotResult');if(el)el.innerHTML=`<div class="tkt hi"><h3>⚡ BetOnline lines filed</h3><div class="sub">${games} ${BOL_HDR[sp]} game${games===1?'':'s'} from the last pull (${new Date(E.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}).</div></div>`;}}catch(e){}
-    return{sp,n:picks.length,games};}catch(e){console.warn('bolFileHere',e);return null;}}
+    try{if(!now){const el=document.getElementById('bookShotResult');if(el)el.innerHTML=`<div class="tkt hi"><h3>⚡ ${bolFrom(C,sp)} lines filed</h3><div class="sub">${games} ${BOL_HDR[sp]} game${games===1?'':'s'} from the last pull (${new Date(E.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}).${miss.length?` Couldn't match: ${txtEsc(miss.slice(0,4).join(', '))}${miss.length>4?` and ${miss.length-4} more`:''}.`:''}</div></div>`;}}catch(e){}
+    return{sp,n:picks.length,games,miss};}catch(e){console.warn('bolFileHere',e);return null;}}
 function bolAutoToggle(){try{set(BOL_AUTO,!bolAutoOn());}catch(e){}try{if(typeof deskToast==='function')deskToast(bolAutoOn()?'⚡ Auto BetOnline ON — lines refresh before the master evaluation (and once each morning)':'Auto BetOnline OFF — tap ⚡ when you want lines');}catch(e){}
   try{const b=document.getElementById('bolAutoBtn');if(b)b.innerHTML='Auto: <b>'+(bolAutoOn()?'ON':'off')+'</b>';}catch(e){}}
 /* auto mode: before the master evaluation when the last pull is 2+ hours old, and once on the first open after 8 AM */
-async function bolAutoMaybe(why,maxAgeH){if(!bolAutoOn()||!theOddsApiKey()||BOL_BUSY)return null;if(typeof location!=='undefined'&&/[?&]bg=1/.test(location.search||''))return null;
+async function bolAutoMaybe(why,maxAgeH){if(!bolAutoOn()||!(papiKey()||theOddsApiKey())||BOL_BUSY)return null;if(typeof location!=='undefined'&&/[?&]bg=1/.test(location.search||''))return null;
   const C=get(BOL_CACHE,null);const age=C&&C.ts?(Date.now()-C.ts)/36e5:1e9;if(C&&C.d===today()&&age<(maxAgeH||2))return null;return bolPull({why:why||'auto'});}
 function bolStatusHtml(){const C=get(BOL_CACHE,null);const L=(get('d4.bollog',[])||[])[0];
-  if(!C||!C.ts)return'<span style="color:var(--mute)">No BetOnline pull yet.</span>';
-  const sp=Object.keys(BOL_HDR).filter(k=>C[k]&&C[k].ts===C.ts).map(k=>`${BOL_HDR[k]} ${C[k].rows.length}`).join(' · ');
-  const errs=L&&L.ts===C.ts?Object.entries(L.err||{}).map(([k,v])=>`${BOL_HDR[k]||k}: ${txtEsc(v)}`).join(' · '):'';
-  return`Last BetOnline pull ${new Date(C.ts).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${sp?' — '+sp+' games':''}${C.cr&&C.cr.left!=null?` · <b>${txtEsc(String(C.cr.left))}</b> credits left`:''}${errs?` · <span style="color:var(--rust)">${errs}</span>`:''}`;}
-async function pullLiveOdds(){const btn=document.getElementById('pullOddsBtn');const el=document.getElementById('bookShotResult')||{set innerHTML(v){}};
-  if(!theOddsApiKey()){el.innerHTML='<div class="tkt"><h3>Odds API key needed</h3><div class="sub">Add your The Odds API key in Settings → “The Odds API”. One tap then pulls BetOnline — SportsBetting.ag\'s sister book, same board — for every sport you show. 3 credits a sport.</div></div>';return;}
-  if(btn){btn.textContent='⏳ Pulling…';btn.disabled=true;}el.innerHTML='<div class="empty">Pulling BetOnline lines for every sport you show…</div>';
-  let R=null;try{R=await bolPull({why:'tap'});}catch(e){R={err:String(e&&e.message||e)};}
+  if(!C||!C.ts)return papiKey()?'<span style="color:var(--mute)">Your book\'s board is one tap away, free. No pull yet.</span>':'<span style="color:var(--mute)">No BetOnline pull yet.</span>';
+  const K=Object.keys(BOL_HDR).filter(k=>C[k]&&C[k].ts===C.ts);const at=new Date(C.ts).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const errs=L&&L.ts===C.ts?Object.entries(L.err||{}).map(([k,v])=>`${BOL_HDR[k]||k}: ${txtEsc(v)}`).join(' · '):'';const er=errs?` · <span style="color:var(--rust)">${errs}</span>`:'';
+  const list=ks=>ks.map(k=>`${BOL_HDR[k]} ${C[k].rows.length}`).join(' · ');const paid=K.filter(k=>C[k].via!=='papi'),free=K.filter(k=>C[k].via==='papi');
+  const cr=C.cr&&C.cr.left!=null?` · <b>${txtEsc(String(C.cr.left))}</b> credits left`:'';
+  if(!free.length&&!(C.fr&&C.fr.ts>=C.ts))return`Last BetOnline pull ${at}${paid.length?' — '+list(paid)+' games':''}${cr}${er}`;
+  return`Last pull ${at}${free.length?`: ${bolFrom(C,free[0])}, free — ${list(free)} games`:''}${paid.length?` · BetOnline, paid feed — ${list(paid)} games${cr}`:''}${C.fr&&C.fr.left!=null?` · <b>${C.fr.left}</b> of ${C.fr.limit} free pulls left this month`:''}${er}`;}
+async function pullLiveOdds(opts){const btn=document.getElementById('pullOddsBtn');const el=document.getElementById('bookShotResult')||{set innerHTML(v){}};const fk=papiKey();
+  if(!fk&&!theOddsApiKey()){el.innerHTML='<div class="tkt"><h3>A lines key is needed</h3><div class="sub">Free: add an OddsPapi key in Settings → “OddsPapi.io”. One tap then reads SportsBetting.ag itself, halves and quarters too, for every sport you show (250 free pulls a month). Or add The Odds API key: BetOnline, the sister book, at 3 credits a sport.</div></div>';return;}
+  if(btn){btn.textContent='⏳ Pulling…';btn.disabled=true;}el.innerHTML=`<div class="empty">Pulling ${fk&&!(opts&&opts.paid)?'your book\'s':'BetOnline'} lines for every sport you show…</div>`;
+  let R=null;try{R=await bolPull({why:'tap',...(opts||{})});}catch(e){R={err:String(e&&e.message||e)};}
   if(btn){btn.textContent='⚡ BetOnline lines';btn.disabled=false;}
-  if(!R||R.busy)return;if(R.err&&!R.by){el.innerHTML=`<div class="tkt"><h3>Pull failed</h3><div class="sub">${txtEsc(R.err)}</div></div>`;return;}
-  const rows=Object.entries(R.by).map(([sp,x])=>`${BOL_HDR[sp]}: <b>${x.n}</b> game${x.n===1?'':'s'}${x.n<x.all?` <span style="color:var(--mute)">(of ${x.all} listed — later days wait for their own pull)</span>`:''}`);
-  const errs=Object.entries(R.err).map(([sp,e])=>`${BOL_HDR[sp]}: <span style="color:var(--rust)">${txtEsc(e)}</span>`);
-  const here=R.here&&R.here.n?`${R.here.games} ${BOL_HDR[R.here.sp]} game${R.here.games===1?'':'s'} filed on this page now`:'';
-  el.innerHTML=`<div class="tkt hi"><h3>⚡ BetOnline lines pulled</h3><div class="sub">${rows.concat(errs).join(' · ')||'BetOnline has no lines up yet.'}</div>
-    <div class="sub" style="margin-top:4px">${here?here+' · ':''}every other sport files the moment its page opens (the master evaluation's relay opens them all). Filed as your book's lines — they outrank ESPN; games BetOnline doesn't list keep ESPN's numbers.${R.cr&&R.cr.left!=null?` · <b>${txtEsc(String(R.cr.left))}</b> credits left`:''}</div></div>`;
+  if(!R||R.busy)return;if(typeof R.err==='string'){el.innerHTML=`<div class="tkt"><h3>Pull failed</h3><div class="sub">${txtEsc(R.err)}</div></div>`;return;}
+  el.innerHTML=bolReceipt(R);
   try{if(typeof renderBookStatus==='function')renderBookStatus();}catch(e){}}
+/* what a pull brought, where each sport came from, what failed, and what it cost */
+function bolReceipt(R){const free=Object.keys(R.by).filter(sp=>R.via&&R.via[sp]==='papi'),paid=Object.keys(R.by).filter(sp=>!free.includes(sp));const C=get(BOL_CACHE,null);
+  const row=sp=>{const x=R.by[sp];return`${BOL_HDR[sp]}: <b>${x.n}</b> game${x.n===1?'':'s'}${x.n<x.all?` <span style="color:var(--mute)">(of ${x.all} listed — later days wait for their own pull)</span>`:''}`;};
+  const errs=Object.entries(R.err).map(([sp,e])=>`${BOL_HDR[sp]}: <span style="color:var(--rust)">${txtEsc(e)}</span>`);
+  const here=R.here&&R.here.n?`${R.here.games} ${BOL_HDR[R.here.sp]} game${R.here.games===1?'':'s'} filed on this page now`:'';const miss=R.here&&R.here.miss||[];
+  const L=[];if(free.length)L.push(`<b>${bolFrom(C,free[0])}</b>, free: ${free.map(row).join(' · ')}`);if(paid.length)L.push((free.length||R.fell?'<b>BetOnline</b>, paid feed: ':'')+paid.map(row).join(' · '));
+  if(errs.length)L.push(errs.join(' · '));if(!L.length)L.push('BetOnline has no lines up yet.');
+  const none=free.filter(sp=>!R.by[sp].n);const again=none.length&&theOddsApiKey()?`<div class="bar" style="margin-top:6px"><button onclick='pullLiveOdds({paid:true,sports:${JSON.stringify(none)}})'>Try ${none.map(sp=>BOL_HDR[sp]).join(' and ')} on the paid feed (${3*none.length} credits)</button></div>`:'';
+  const cost=[];if(R.fr)cost.push(`${R.fr.used} free pull${R.fr.used===1?'':'s'} used${R.fr.left!=null?`, <b>${R.fr.left}</b> of ${R.fr.limit} left this month`:''}`);if(R.cr&&R.cr.left!=null)cost.push(`<b>${txtEsc(String(R.cr.left))}</b> credits left`);
+  return`<div class="tkt hi"><h3>⚡ ${free.length?'Your book\'s lines pulled':'BetOnline lines pulled'}</h3>${L.map(x=>`<div class="sub">${x}</div>`).join('')}
+    <div class="sub" style="margin-top:4px">${here?here+' · ':''}every other sport files the moment its page opens (the master evaluation's relay opens them all). Filed as your book's lines — they outrank ESPN; games ${free.length?'your book':'BetOnline'} doesn't list keep ESPN's numbers.${cost.length?' · '+cost.join(' · '):''}</div>
+    ${miss.length?`<div class="sub" style="margin-top:4px;color:var(--gold)">Couldn't match to the schedule: ${txtEsc(miss.slice(0,6).join(', '))}${miss.length>6?` and ${miss.length-6} more`:''}</div>`:''}${(R.note||[]).map(x=>`<div class="sub" style="margin-top:4px;color:var(--gold)">${txtEsc(x)}</div>`).join('')}${again}</div>`;}
 
 /* Which HTML page owns each sport's engine, for the cross-page nav below. */
 /* One place that answers "which slate / which sims belong to sport X".
@@ -3697,7 +3870,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261226h',DESK_VER='3.5.127';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261227a',DESK_VER='3.5.128';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -5220,6 +5393,7 @@ function saveSettingsTab(){
   localStorage.setItem('d4.setupDone','1');
   const el=document.getElementById('oddspapiDiag');
   if(el)el.innerHTML='<div class="tkt hi"><h3>Saved</h3><div class="sub">Keys stored locally. Hit Refresh everything on the Games tab to pull with them.</div></div>';
+  if(v('oddspapiIn')&&papiKey())papiCheck().catch(()=>{});   /* v3.5.128 · the free feed's key is checked on the spot (the check costs nothing) */
 }
 function saveKeys(){
   const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
@@ -5455,7 +5629,7 @@ function renderUsage(){
     usageBar('Odds API',c.n,24,'Resets midnight CT — confirmed 25/day free tier')+
     usageBar('SharpAPI',u.sharp_d||0,null,'12 req/min cap confirmed, no daily cap stated — watch for 429s')+
     usageBar('TheRundown',u.rundown_d||0,null,'Hit a 20,000/day data-point wall before — cost per call varies by slate size, not 1:1 with request count')+
-    usageBar('OddsPapi',u.oddspapi_m||0,250,'Monthly limit, not daily — resets on the 1st');
+    usageBar('OddsPapi (your book, free)',u.oddspapi_m||0,250,'Monthly limit, not daily — resets on the 1st. This phone\'s own count');
 }
 function amer(p){if(!p||p<=0||p>=1)return '—';return p>=.5?'-'+Math.round(100*p/(1-p)):'+'+Math.round(100*(1-p)/p)}
 // display-only: real books never mirror -133/+133. This applies a standard ~4.5% overround
@@ -7920,7 +8094,8 @@ async function refreshEverythingRaw(){
     else steps[steps.length-1]=`❌ TheRundown — ${rdResult.reason}${rdResult.body?': '+rdResult.body:''}`;
   }else{steps.push('⏭️ TheRundown — no key saved')}
   paint();
-  if(get(LS.oddspapi,'')){
+  if(papiKey()){steps.push('⏭️ OddsPapi — its free pulls are kept for ⚡, your book\'s lines');}   /* v3.5.128 · this step only ever counted games and cost 2 of the 250 */
+  else if(get(LS.oddspapi,'')){
     steps.push('⏳ OddsPapi…');paint();
     const opResult=await loadOddsPapi(true);
     if(opResult.ok)steps[steps.length-1]=`✅ OddsPapi — ${opResult.count} games, informational only (no line values available)`;

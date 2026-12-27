@@ -712,9 +712,10 @@ function healthChecks(deep){const C=[];const add=(k,lab,st,note,fix,last)=>C.pus
   try{const M2=roGet(CONF_KEY,null,60e3);const a=M2&&M2.ts?(Date.now()-M2.ts)/36e5:1e9;add('conf','Confidence meter (is 70% really 70%?)',a<24?'ok':a<72?'warn':'bad',M2&&M2.ts?`re-learned ${hAgo(M2.ts)} from ${(M2.n||0).toLocaleString()} graded calls`:'not built yet',a>=24?"genSlice(confRebuildG(true)).then(()=>healthRepaint())":null,M2&&M2.ts);}catch(e){}
   try{const R=roGet(RULE_KEY,null,30e3);add('rules','📏 Rule audit',R&&R.d===today()?'ok':'warn',R&&R.d===today()?`judged today from ${R.n} graded picks${ruleOn()?'':' (audit switched off)'}`:'not judged today',R&&R.d===today()?null:"ruleTune(true);healthRepaint()",R&&R.ts);}catch(e){}
   /* lines in */
-  try{const B=roGet('d4.bolcache',null,30e3);const k=typeof theOddsApiKey==='function'&&!!theOddsApiKey();
-    add('bol','⚡ BetOnline lines',!k?'info':B&&B.d===today()?'ok':'info',!k?'no Odds API key — screenshots and the intake file still work':B&&B.ts?`last pull ${hAgo(B.ts)}${B.cr&&B.cr.left!=null?` · ${B.cr.left} credits left`:''}${typeof bolAutoOn==='function'&&bolAutoOn()?' · auto ON':''}`:'not pulled yet — tap ⚡ BetOnline lines on Games',null,B&&B.ts);
-    if(B&&B.cr&&B.cr.left!=null&&+B.cr.left<30)add('credits','Odds API credits','warn',`only ${B.cr.left} credits left — each pull costs 3 a sport`,null);}catch(e){}
+  try{const B=roGet('d4.bolcache',null,30e3);const f=typeof papiKey==='function'&&!!papiKey(),k=f||(typeof theOddsApiKey==='function'&&!!theOddsApiKey());const fr=B&&B.fr,cl=B&&B.cr&&B.cr.left!=null?+B.cr.left:null;
+    add('bol',f?'⚡ Your book\'s lines (free pull)':'⚡ BetOnline lines',!k?'info':B&&B.d===today()?'ok':'info',!k?'no lines key — a free OddsPapi key in Settings reads your book; screenshots and the intake file still work':B&&B.ts?`last pull ${hAgo(B.ts)}${f&&fr&&fr.left!=null?` · ${fr.left} of ${fr.limit} free pulls left`:''}${cl!=null?` · ${cl} ${f?'paid-feed ':''}credits left`:''}${typeof bolAutoOn==='function'&&bolAutoOn()?' · auto ON':''}`:`not pulled yet — tap ⚡ BetOnline lines on Games`,null,B&&B.ts);
+    if(f&&fr&&fr.left!=null&&fr.left<25)add('freepulls','Free pulls','warn',`only ${fr.left} left this month, about one a tap; they reset on the 1st`,null);
+    if(cl!=null&&cl<30&&!f)add('credits','Odds API credits','warn',`only ${cl} credits left — each pull costs 3 a sport`,null);}catch(e){}
   try{const D=get(DROP_KEY,{})||{};const n=Object.keys(D).filter(h=>h.startsWith(today())).length;if(n)add('drop','Intake file (site drop)','ok',`today's file filed (${n} version${n===1?'':'s'})`,null);}catch(e){}
   try{if(typeof feedHealth==='function'){const F=feedHealth();add('feeds','📡 Closing-line feed (robot)',F.st==='ok'?'ok':F.st==='stale'?'warn':F.st==='down'?'bad':'info',F.lab,F.st==='ok'?null:"feedsTick(true).then(()=>healthRepaint())");}}catch(e){}
   /* sync, publish, freezes */
@@ -1221,7 +1222,7 @@ if(DESK_BG_EVAL&&typeof window!=='undefined')deskOnReady(()=>{const sp=window.__
 function deskSay(h){try{document.querySelectorAll('.deskStatus').forEach(e=>e.innerHTML=h);}catch(e){}}
 async function masterEvalAll(){if(DESK_EVAL_BUSY)return;if(deskFrozen()&&!confirm('Today is already frozen. Run the evaluations again? (Nothing frozen will change — only the eval reports refresh.)'))return;
   DESK_EVAL_BUSY=true;const t0=Date.now();const here=window.__PAGE_SPORT__||ACTIVE_SPORT;const done=[],miss=[];
-  try{if(typeof bolAutoMaybe==='function'&&bolAutoOn()){deskSay('⓪ Pulling BetOnline lines…');try{await bolAutoMaybe('master evaluation',2);}catch(e){}}   /* v2.81.2 · fresh book lines first (auto mode) */
+  try{if(typeof bolAutoMaybe==='function'&&bolAutoOn()){deskSay(`⓪ Pulling ${typeof papiKey==='function'&&papiKey()?'your book\'s':'BetOnline'} lines…`);try{await bolAutoMaybe('master evaluation',2);}catch(e){}}   /* v2.81.2 · fresh book lines first (auto mode) */
     deskSay('① Grading yesterday and calibrating…');await new Promise(r=>setTimeout(r,30));
     try{await apRunAsync(true,'master evaluation');}catch(e){}try{await genSlice(confRebuildG(true));}catch(e){}
     const others=liveSports().filter(sp=>sp!==here&&SPORT_PAGE[sp]);const hereLive=liveSports().includes(here);const N=others.length+(hereLive?1:0);

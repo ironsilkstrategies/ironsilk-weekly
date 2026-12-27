@@ -225,10 +225,11 @@ function bbLive(C,g){if(g.abstract!=='in'||g.awayScore==null)return null;const p
   const hw=1-bbPhi((0-(cur+s.margin*f))/(C.per.full.sm*Math.sqrt(f)));return{hw,aw:1-hw,f,projA:g.awayScore+s.awayProj*f,projH:g.homeScore+s.homeProj*f};}
 /* ── book lines: yours first, then live odds, then ESPN's ─────────────────── */
 const BB_SRC_RANK={mine:3,bol:3,live:2,espn:1};   /* v2.81.2 · bol = your BetOnline pull: ranks with your own lines, newest wins */
-function bbDateOf(C,game){if(C.games.some(z=>bbKey(z)===game))return today();const u=C.up.find(z=>bbKey(z)===game);return u?u.__date:today();}
+/* v3.5.128 · put = one of your own lines being filed: a game the schedule doesn't know yet goes to the day picked on the upload panel (it went to today) */
+function bbDateOf(C,game,put){if(C.games.some(z=>bbKey(z)===game))return today();const u=C.up.find(z=>bbKey(z)===game);return u?u.__date:(put&&typeof BOOKSHOT_UPLOAD_DATE!=='undefined'&&BOOKSHOT_UPLOAD_DATE)||today();}
 function bbLinesOn(C,d){return(roGet(C.shots,{},3e3)||{})[d||today()]||[];}
 function bbPutLines(C,rows){const all=get(C.shots,{})||{};const key=x=>[x.game,x.market,x.side,x.player||'',x.stat||'',x.src].join('|');let n=0;
-  rows.forEach(r=>{const p=amerOk(r.price);if(p==null)return;r.price=p;const d=r.date||bbDateOf(C,r.game);delete r.date;const day=all[d]||(all[d]=[]);const i=day.findIndex(y=>key(y)===key(r));if(i>=0)day[i]=r;else day.push(r);n++;});
+  rows.forEach(r=>{const p=amerOk(r.price);if(p==null)return;r.price=p;const d=r.date||bbDateOf(C,r.game,r.src==='mine');delete r.date;const day=all[d]||(all[d]=[]);const i=day.findIndex(y=>key(y)===key(r));if(i>=0)day[i]=r;else day.push(r);n++;});
   const td=today();Object.keys(all).filter(k=>k<td).sort().slice(0,-(C.sp==='ncaab'?2:7)).forEach(k=>delete all[k]);set(C.shots,all);delete BB_WORK[C.sp];return n;}
 function bbLinesFor(C,game,date){const L=bbLinesOn(C,date||bbDateOf(C,game)).filter(x=>x.game===game&&amerOk(x.price)!=null);const best={};
   L.forEach(x=>{const k=x.market==='prop'?[x.market,x.player,x.stat,x.side].join('|'):x.market+'|'+x.side;const b=best[k];const r=BB_SRC_RANK[x.src]||0,br=b?(BB_SRC_RANK[b.src]||0):-1;
