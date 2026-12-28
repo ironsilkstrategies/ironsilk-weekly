@@ -78,7 +78,9 @@ const earnFrom=()=>{try{return(typeof window!=='undefined'&&window.__EARN_FROM__
 const earnOn=d=>!!d&&!(typeof window!=='undefined'&&window.__NO_STANDARD__)&&String(d).slice(0,10)>=earnFrom();   /* (a test of something else sets __NO_STANDARD__) */
 const earnMk=x=>x.market==='moneyline'?'ml':x.market;
 /* its own number: a founder's after the Coach, the chemistry, the weather and memory; an heir's its own measured chance */
-function earnOwn(x){try{const kid=CHARS[x.voice]&&CHARS[x.voice].kid;const c=kid?confOf(x):typeof WB_CC0==='function'?WB_CC0(x):confOf(x);return c==null||c===''||!isFinite(+c)?null:+c;}catch(e){return null;}}
+/* v3.5.135 · from the accord's first card it learns and speaks on the old number on every day, own numbers in charge or not (numOld) */
+function earnOwn(x){try{if(x&&(x.cfown||x.seat)&&typeof accordPast==='function'&&accordPast()){x={...x,cf:numOld(x)};delete x.cfown;delete x.seat;}
+  const kid=CHARS[x.voice]&&CHARS[x.voice].kid;const c=kid?confOf(x):typeof WB_CC0==='function'?WB_CC0(x):confOf(x);return c==null||c===''||!isFinite(+c)?null:+c;}catch(e){return null;}}
 function earnRowOf(x,c){if(!x||!CHARS[x.voice]||x.voice==='Lab'||x.voice==='Blend')return null;const m=earnMk(x);if(m!=='ml'&&m!=='spread'&&m!=='total'||!x.side)return null;if(c==null||!isFinite(+c))return null;
   const g=String(x.game||'').split('@'),pr=x.price!=null&&x.price!==''&&isFinite(+x.price)?+x.price:null,ln=x.line!=null&&x.line!==''&&isFinite(+x.line)?+x.line:null;
   return{v:x.voice,sp:x.sp,m,sd:x.side,role:wbRole(m,x.side,ln,pr),band:pr==null?'na':pr<=-500?'heavy':wbBand(pr),heavy:m==='ml'&&pr!=null&&pr<=-500,tm:m==='total'?null:(x.side==='home'?g[1]:g[0])||null,a:g[0]||null,h:g[1]||null,d:String(x.date||'').slice(0,10),x:earnLg(c)};}
@@ -91,7 +93,7 @@ function earnKey(){const V=roGet(VOICES_KEY,[],30e3)||[],t=today(),lg=typeof WB_
   const evo=earnEvo();return EARN_K={V,t,lg,evo,k:[EARN_VER,t,n,w,JSON.stringify(evo)].join('|')};}
 /* the graded calls before today as rows (its own number on a graded call never changes, so it's read once) */
 function earnTable(){const K=earnKey();if(EARN_P&&EARN_P.k===K.k)return EARN_P;if(typeof wbLegHook==='function')wbLegHook();if(EARN_OWN.size>6e4)EARN_OWN.clear();const rows=[];
-  K.V.forEach(x=>{if(!earnUse(x)||String(x.date||'').slice(0,10)>=K.t)return;const id=x.id+'|'+x.price;let c=EARN_OWN.get(id);if(c===undefined){c=earnOwn(x);EARN_OWN.set(id,c);}
+  K.V.forEach(x=>{if(!earnUse(x)||String(x.date||'').slice(0,10)>=K.t)return;const id=x.id+'|'+x.price+(typeof accordPast==='function'&&accordPast()?'|a':'');let c=EARN_OWN.get(id);if(c===undefined){c=earnOwn(x);EARN_OWN.set(id,c);}
     const r=earnRowOf(x,c);if(!r)return;r.y=x.hit?1:0;rows.push(r);});
   const P=earnPrep(rows);P.k=K.k;P.evo=K.evo;P.mm=new Map();EARN_P=P;EARN_D.clear();return P;}
 /* the days each character's book starts fresh: the day after it evolved */
@@ -176,7 +178,7 @@ function earnBookHtml(v){try{if(!earnOn(dayShift(today(),1)))return'';const B=ea
       <div class="er-g">${box('Sports',B.sport,o=>sp(o.k[0]),6)}${box('Kinds of bet',B.lane,ln,4)}${B.dial>=0.05?box('Teams',B.team,tm,5):''}</div></div>`;}catch(e){return'';}}
 /* the running tally in the Engine Room: is it still telling the truth better than the cap would have? */
 function earnLogHtml(){try{const S=earnState(),T=S&&S.tally;const head='<h3 style="margin:0 0 4px">🎚 Earned confidence</h3>';
-    const intro=`<div class="sub" style="font-size:10.5px">From ${txtEsc(earnFrom())} a character's number is its own, moved up or down by its own record in that sport, bet, price and with that team. No cap. The tally scores it on every graded call against what the old cap would have said and against the price: lower miss = closer to the truth.</div>`;
+    const intro=`<div class="sub" style="font-size:10.5px">From ${txtEsc(earnFrom())} a character's number is its own, moved up or down by its own record in that sport, bet, price and with that team. No cap. The tally scores it on every graded call against what the old cap would have said and against the price: lower miss = closer to the truth.${typeof ownLiveOn==='function'&&ownLiveOn({date:today()})?' Since Dec 27 a pick carries its character\'s own number instead: this one runs beside it, and stands in only for a call with no own number yet.':''}</div>`;
     const wrap=b=>`<div class="tkt" id="earnLog" style="border-left:3px solid #f5c542">${head}${intro}${b}</div>`;
     if(!T||!T.n)return wrap(`<div class="mono" style="font-size:10.5px;margin-top:4px">${earnOn(today())?'No graded calls yet.':'Starts with the '+txtEsc(earnFrom())+' card.'}</div>`);
     const pc=x=>(x/T.n*100).toFixed(1)+'%',ms=x=>(x/T.n).toFixed(4);const who=Object.entries(T.by).sort((a,b)=>b[1].n-a[1].n).map(([v,b])=>{const g=(b.c-b.e)/b.n*1e4;return`<tr><td>${txtEsc(charName(v))}</td><td>${b.n}</td><td>${(b.w/b.n*100).toFixed(0)}%</td><td>${(b.se/b.n*100).toFixed(0)}%</td><td>${(b.sc/b.n*100).toFixed(0)}%</td><td style="color:${g>=0?'#6ee7b7':'#fca5a5'}">${g>=0?'closer':'further'}</td></tr>`;}).join('');

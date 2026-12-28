@@ -72,7 +72,8 @@ function frRow(x,r){if(!x||!x.side)return null;const m=x.market==='moneyline'?'m
   const venue=m==='total'?null:x.side==='home'?'home':x.side==='away'?'road':null;
   const tags=[...new Set((Array.isArray(x.f)?x.f:[]).filter(t=>t&&!FR_BASIC.has(t)&&FR_TAG[t]&&(m!=='total'||FR_GAME_TAGS.has(t))))].sort();
   const g=!!x.graded,push=!!(x.push||(g&&x.hit==null));const cf=x.cf!=null&&isFinite(+x.cf)?+x.cf:null;
-  return{id:x.id,v:x.voice,d:frDay(x.date),sp:x.sp,game:x.game,m,side:x.side,price,line,role,venue,pb:m==='ml'&&price!=null?frPB(price):null,cb:cf!=null?frCB(cf):null,
+  let cb0=cf;try{if(cf!=null&&typeof numOld==='function'){const o=numOld(x);cb0=o!=null&&isFinite(+o)?+o:null;}}catch(e){}   /* v3.5.135 · a fix by how sure it was reads one scale on every day: the old number, kept beside the own one */
+  return{id:x.id,v:x.voice,d:frDay(x.date),sp:x.sp,game:x.game,m,side:x.side,price,line,role,venue,pb:m==='ml'&&price!=null?frPB(price):null,cb:cb0!=null?frCB(cb0):null,
     eb:x.simP!=null&&x.mktP!=null&&isFinite(+x.simP)&&isFinite(+x.mktP)?frEB(+x.simP-(+x.mktP)):null,tags,cf,
     u:g?(push?0:(+x.units||0)):null,hit:g&&!push?(x.hit?1:0):null,push,clv:x.clv!=null&&isFinite(+x.clv)&&x.clvs!=='mkt'?+x.clv:null,clvs:x.clvs||null,
     badge:r?r.badge||null:null,lane:r?r.lane||null:null,tsh:!!(r&&r.tsh),tsame:!!(r&&r.tsame)};}

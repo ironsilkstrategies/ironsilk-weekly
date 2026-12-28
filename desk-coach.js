@@ -30,7 +30,7 @@ function coachGameFile(sp,a,h){const D=coachIdx();if(!D)return null;return D.g[s
 
 /* §1 · the clipboard ─────────────────────────────────────────────────────────────────────────────────────────────── */
 /* a call's confidence as its character made it: the gut (Dog, Historian, Coach) or the confidence */
-function coachBase(x){if(!x)return null;if(x.dG!=null)return x.dG/100;if(x.hG!=null)return x.hG/100;if(x.cG!=null)return x.cG/100;if(x.oG!=null)return x.oG/100;if(x.bG!=null)return x.bG/100;if(x.kG!=null)return x.kG/100;return x.cf!=null?+x.cf:x.cfr!=null?+x.cfr:null;}
+function coachBase(x){if(!x)return null;if(x.dG!=null)return x.dG/100;if(x.hG!=null)return x.hG/100;if(x.cG!=null)return x.cG/100;if(x.oG!=null)return x.oG/100;if(x.bG!=null)return x.bG/100;if(x.kG!=null)return x.kG/100;const c=typeof numOld==='function'?numOld(x):x.cf!=null?x.cf:x.cfr;return c!=null?+c:null;}   /* v3.5.135 · numOld: the clipboard learns every day on one scale */
 function coachRoleOf(x){return typeof bkRole==='function'?bkRole(x.market,x.side,x.line,x.price):(x.market==='total'?(/under/i.test(x.side)?'under':'over'):(+x.price<0?'fav':'dog'));}
 let COACH_B=null;
 /* a gut-based call (the rebuilt Dog, Historian, Coach) is judged only against that gut's own graded calls — the old

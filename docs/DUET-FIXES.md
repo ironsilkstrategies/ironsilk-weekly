@@ -34,6 +34,10 @@ order to do it. Each item stands on its own: what, why, where, how to know it's 
 
 ## In flight
 
+- Dec 28 · Duet: `fix/one-accord-1228` (machine 3.5.135 / 20261229a), staged, waiting on Chris: every part that learns reads the new numbers or keeps to
+  the old one beside them. Touches desk-own, -heir, -womb, -core (isOfficial, confBackfill, confStamp), -seat (seatHolds), -earn, -coach, -film, -mem,
+  -retreat, -mcal, -sgp, -bank, -hrd, -mkc. Starts with the Dec 29 card (ACCORD_FROM, desk-own.js: move it to the next day's card if it goes live later).
+
 - Heads-up for Duet: `snap1130_test.js` fails 38/48 in claude-bd's container, on clean main too. Its jsdom (24.1.3) has no
   `Blob.prototype.text` / `arrayBuffer`, so the mocked clipboard read and the share-inbox reads throw ("kept the clipboard closed",
   "couldn't be read"). A small polyfill in the test (or reading Blobs with FileReader) would make it pass everywhere.

@@ -101,7 +101,7 @@ function confFor(x,sim){const M=confModel();const base=confBase(x,sim);if(base==
   return{cf:+cf.toFixed(4),base:+base.toFixed(4),raw:+R.raw.toFixed(4),why:R.why.slice(0,4),flags};}
 /* stamp every pre-game call as it's logged (frozen with the master evaluation) */
 function confStamp(calls){const sim={};calls.forEach(c=>{if(c.voice==='Sim')sim[c.market]=c;});
-  calls.forEach(c=>{if(!CHARS[c.voice])return;let r=null;try{r=confFor(c,sim[c.market]);}catch(e){}if(!r)return;c.cf=r.cf;c.cfb=r.base;if(r.cfl!=null){c.cfl=r.cfl;c.cfown=1;}else{delete c.cfl;delete c.cfown;}
+  calls.forEach(c=>{if(!CHARS[c.voice])return;let r=null;try{r=confFor(c,sim[c.market]);}catch(e){}if(!r)return;c.cf=r.cf;c.cfb=r.base;if(r.cfl!=null){c.cfl=r.cfl;c.cfown=1;}else{delete c.cfl;delete c.cfown;}if(r.cfu!=null)c.cfu=r.cfu;else delete c.cfu;
     c.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)c.cff=r.flags;else delete c.cff;if(!confKnobOk(c))c.kof=1;else delete c.kof;});}
 const confOf=x=>x&&x.cf!=null?x.cf:x&&x.cfr!=null?x.cfr:null;
 /* OFFICIAL = at or above the floor for its market, not capped, not switched off —
@@ -187,6 +187,7 @@ const LEAN_FROM='2026-12-25';
 const leanOn=d=>{const f=(typeof window!=='undefined'&&window.__LEAN_FROM__)||LEAN_FROM;d=String(d||(typeof today==='function'?today():'')).slice(0,10);return!!d&&d>=f;};
 function isOfficial(x){if(x&&x.lean)return false;if(x&&(x.seat||x.sb)&&typeof seatGate==='function'){const z=seatGate(x);if(z!=null)return z;}   /* v3.5.132 · the four spots and their gates (desk-seat.js) */
   if(x&&x.cfown&&typeof ownLiveOn==='function'&&ownLiveOn(x)){if(isHeavyML(x)&&x.voice!=='Sim')return false;const c=confOf(x);return c!=null&&c>=confFloorFor(x)-1e-9&&!x.kof&&confPriced(x)&&!confPre(x);}   /* v3.5.130 · Dec 27, Chris: "Run the card anyway": the character's own number at the floor (desk-own.js) */
+  if(x&&typeof accordOn==='function'&&(x.voice==='Banker'&&accordOut(x.date)||CHARS[x.voice]&&CHARS[x.voice].kid&&accordOn(x.date)))return false;   /* v3.5.135 · got this far = no number of its own on this bet: the market's chance no longer opens the door for the Banker, or for a born character its parents gave no read (desk-own.js) */
   if(x&&CHARS[x.voice]&&CHARS[x.voice].kid)return typeof wbOffOk==='function'&&wbOffOk(x);   /* v3.3.0 · a born heir: its own chance at the floor (desk-womb.js) */
   if(x&&String(x.date||'').slice(0,10)>=HV_FROM){if(isHeavyML(x)&&x.voice!=='Sim')return false;
     if(x.voice==='Brain'&&x.bG!=null)return typeof brainOfficial==='function'?brainOfficial(x):false;
@@ -221,10 +222,13 @@ function cpRecordHtml(){const M=get(CP_KEY,{})||{};const V=get(VOICES_KEY,[])||[
 const confPct=c=>c==null?'—':Math.round(c*100)+'%';
 /* calls logged before the meter existed (or locked before it loaded) get their
    confidence once, from what's known now — the pick itself never changes */
-function confBackfill(d){d=d||today();const V=get(VOICES_KEY,[])||[];const sims=confSims(V);let n=0;
-  V.forEach(x=>{if(!CHARS[x.voice]||x.graded||x.cf!=null||String(x.date).slice(0,10)<dayShift(d,-1))return;let r=null;
+function confBackfill(d){d=d||today();const V=get(VOICES_KEY,[])||[];const sims=confSims(V);let n=0;const LT=new Set();
+  V.forEach(x=>{if(!CHARS[x.voice]||x.graded||String(x.date).slice(0,10)<dayShift(d,-1))return;let r=null;
+    /* v3.5.135 · a call logged before its book posted a price kept the old number for good: once the price is in, it gets its own (never one that's locked or under way) */
+    const late=x.cf!=null;if(late){if(x.cfown||x.seat||x.lk||x.kp!=null||typeof accordOn!=='function'||!accordOn(x.date)||!confPriced(x)||typeof ownOf!=='function'||(typeof deskStarted==='function'&&deskStarted(x))||ownOf(x)==null)return;}
     try{r=confFor(x,sims.get(x.sp+'|'+x.game+'|'+String(x.date).slice(0,10)+'|'+x.market));}catch(e){}if(!r)return;
-    x.cf=r.cf;x.cfb=r.base;if(r.cfl!=null){x.cfl=r.cfl;x.cfown=1;}x.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)x.cff=r.flags;if(!confKnobOk(x))x.kof=1;n++;});
+    x.cf=r.cf;x.cfb=r.base;if(r.cfl!=null){x.cfl=r.cfl;x.cfown=1;if(r.cfu!=null)x.cfu=r.cfu;}x.cfw=r.why.map(w=>w.k.split('|').slice(1).join(' ')+' '+(w.d>0?'+':'')+Math.round(w.d*100)/100);if(r.flags.length)x.cff=r.flags;if(!confKnobOk(x))x.kof=1;n++;if(late)LT.add(x.sp+'|'+x.game+'|'+x.date);});
+  if(LT.size&&typeof seatMark==='function')try{seatMark(V.filter(x=>x&&!x.graded&&!x.lk&&LT.has(x.sp+'|'+x.game+'|'+x.date)));}catch(e){}   /* (and the gates every own number goes through) */
   if(n)set(VOICES_KEY,V);return n;}
 /* every call on a pick today, indexed by sport|game|market|side: the most
    confident OFFICIAL character on it, how many are official, and the best

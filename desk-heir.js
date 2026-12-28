@@ -212,7 +212,7 @@ function heirsRun(force){const d=today();if(SAFE_MODE&&!force)return HEIR_MEMO||
   const P={},runs={};Object.values(H.cells).forEach(C=>(C.heirs||[]).forEach(h=>{if(h.st==='retired')return;const sig=JSON.stringify(h.p);if(!runs[sig])runs[sig]=wvRunMemo(h.p,force);P[C.v+'|'+C.m+'|'+h.id]=runs[sig];}));
   if(!runs[JSON.stringify(WV_DEF)])runs[JSON.stringify(WV_DEF)]=wvRunMemo(WV_DEF,force);
   const graded=V.filter(x=>x&&x.graded&&x.hit!=null&&!x.push&&x.price!=null&&CHARS[x.voice]&&!CHARS[x.voice].kid);const out={d,ts:Date.now(),cells:{},runs};let changed=false;
-  Object.values(H.cells).forEach(C=>{const calls=graded.filter(x=>x.voice===C.v&&x.market===C.m);const champP=x=>confOf(x);const res={heirs:[]};
+  Object.values(H.cells).forEach(C=>{const calls=graded.filter(x=>x.voice===C.v&&x.market===C.m);const champP=x=>typeof numOld==='function'?numOld(x):confOf(x);   /* v3.5.135 · like for like: both sides of the race on the old number */const res={heirs:[]};
     (C.heirs||[]).filter(h=>h.st==='shadow'||h.st==='champion').forEach(h=>{const R=P[C.v+'|'+C.m+'|'+h.id];if(!R)return;const hp=x=>heirCap(R.pred.get(x.id),x);
       const post=calls.filter(x=>String(x.date).slice(0,10)>=h.born),pre=calls.filter(x=>String(x.date).slice(0,10)<h.born);
       const pz=wvPaired(post,hp,champP),hz=wvPaired(pre,hp,champP);const sH=wvScore(post,hp),sC=wvScore(post,champP);
@@ -240,7 +240,9 @@ if(typeof confStamp==='function'&&typeof window!=='undefined'&&!window.__HEIR_CS
   confStamp=function(calls){CS0(calls);try{const H=heirsRO();if(!H||!Object.values(H.cells).some(C=>C.champ&&C.champ.id!=='base'))return;
       (calls||[]).forEach(c=>{if(!CHARS[c.voice]||CHARS[c.voice].kid||c.cf==null)return;const C=H.cells[c.voice+'|'+c.market];if(!C||C.champ.id==='base'||String(c.date).slice(0,10)<C.champ.since)return;
         const run=wvRunMemo(C.champ.p||heirParams(C.champ.id,C)||WV_DEF);let p=run.pred.get(c.id);if(p==null)p=wvPredictOne(c,run);p=heirCap(p,c);
-        if(p!=null&&isFinite(p)){c.cfo=c.cf;c.cf=+(+p).toFixed(4);c.cfg=C.gen;}});}catch(e){console.warn('heir stamp',e);}};}
+        if(p!=null&&isFinite(p)){p=+(+p).toFixed(4);
+          /* v3.5.135 · a champion rebuilds the OLD number (its read, the market, its beliefs): from the accord's first card it never writes over a character's own number or a spot's rate */
+          if((c.cfown||c.seat)&&typeof accordOn==='function'&&accordOn(c.date)){c.cfo=c.cfl!=null?c.cfl:null;c.cfl=p;c.cfg=C.gen;}else{c.cfo=c.cf;c.cf=p;c.cfg=C.gen;}}});}catch(e){console.warn('heir stamp',e);}};}
 try{if(typeof AP_STEPS!=='undefined'&&!AP_STEPS.some(s=>s[0]==='heirs')){const i=AP_STEPS.findIndex(s=>s[0]==='status');
   AP_STEPS.splice(i>=0?i+1:AP_STEPS.length,0,['heirs','Generations','Every heir re-reads every game walk-forward; the Generation Book decides who holds each chair.',()=>heirsRunAsync().then(R=>Object.keys(R.cells||{}).length)]);}}catch(e){}   /* memoized (30 min): never slows the master evaluation */
 
@@ -257,7 +259,7 @@ if(typeof syncMergeVal==='function'&&typeof window!=='undefined'&&!window.__HEIR
 /* one pass over the ledger for every character's beliefs and recent calls (the family tree renders 13 cards) */
 let HB_MEMO=null;
 function heirLedgerMap(){if(HB_MEMO&&Date.now()-HB_MEMO.ts<60e3&&HB_MEMO.d===today())return HB_MEMO;const V=roGet(VOICES_KEY,[],30e3)||[];const B={},Rc={};const from=dayShift(today(),-21);
-  V.forEach(x=>{if(!x||!CHARS[x.voice]||CHARS[x.voice].kid||!x.graded||x.hit==null||x.push)return;if(String(x.date).slice(0,10)>=from)(Rc[x.voice]=Rc[x.voice]||[]).push(x);const p=confOf(x);if(p==null)return;
+  V.forEach(x=>{if(!x||!CHARS[x.voice]||CHARS[x.voice].kid||!x.graded||x.hit==null||x.push)return;if(String(x.date).slice(0,10)>=from)(Rc[x.voice]=Rc[x.voice]||[]).push(x);const p=typeof numOld==='function'?numOld(x):confOf(x);if(p==null)return;
     const by=B[x.voice]||(B[x.voice]={});wvTags(x).forEach(t=>{const k=x.sp+'|'+t;const o=by[k]||(by[k]={n:0,w:0,e:0,var:0});o.n++;if(x.hit)o.w++;o.e+=p;o.var+=p*(1-p);});});
   HB_MEMO={ts:Date.now(),d:today(),B,Rc};return HB_MEMO;}
 function heirBeliefs(v,R){const out=[];try{const by=heirLedgerMap().B[v]||{};

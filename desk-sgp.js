@@ -36,10 +36,10 @@ function sgpLegs(f){f=f||sgpF();const d=today();const games=sgpGames();const byG
   /* sides & totals */
   try{const V=(roGet(VOICES_KEY,[],30e3)||[]).filter(x=>x.date===d&&!x.graded&&['ml','spread','total'].includes(x.market)&&byG[x.sp+'|'+x.game]);
     const L={};V.forEach(x=>{const k=[x.sp,x.game,x.market,x.side,x.line==null?'':x.line].join('|');const o=L[k]||(L[k]={sp:x.sp,game:x.game,mk:x.market,side:x.side,line:x.line,price:x.price,pick:x.pick,v:{}});
-      o.v[x.voice]=x.cf!=null?+x.cf:x.pUsed!=null?+x.pUsed:x.simP!=null?+x.simP:null;if(o.price==null)o.price=x.price;if(!o.pick)o.pick=x.pick;});
+      const c0=x.cf!=null&&typeof numOld==='function'?numOld(x):x.cf;o.v[x.voice]=c0!=null?+c0:x.pUsed!=null?+x.pUsed:x.simP!=null?+x.simP:null;if(o.price==null)o.price=x.price;if(!o.pick)o.pick=x.pick;});
     const byM={};Object.values(L).forEach(o=>{(byM[o.sp+'|'+o.game+'|'+o.mk]=byM[o.sp+'|'+o.game+'|'+o.mk]||[]).push(o);});
     Object.values(byM).forEach(list=>{list.forEach(o=>{const opp=new Set();list.forEach(z=>{if(z!==o&&z.side!==o.side)Object.keys(z.v).forEach(v=>opp.add(v));});
-      const p=mcalTeam({sp:o.sp,mk:o.mk,price:o.price,v:o.v,opp:[...opp]});if(p==null)return;const n=Object.keys(o.v).length;
+      const p=mcalTeam({sp:o.sp,mk:o.mk,price:o.price,v:o.v,opp:[...opp],game:o.game,side:o.side,date:d});if(p==null)return;const n=Object.keys(o.v).length;
       const G0=byG[o.sp+'|'+o.game];Object.keys(o.v).forEach(v=>{G0.chars.add(v);if(SGP_SYS.has(v))G0.sys.add(v);});
       const coh=n/(n+opp.size||1);
       if(p<f.th||n<2||coh<0.6)return;   /* a side needs the characters with it, not split down the middle */

@@ -97,7 +97,8 @@ function memWalk(rows,o){o=o||{};const B={...MEM_B,...(o.b||{})},K={...MEM_K,...
   return{rows:out,lane,team,tot};}
 /* is memory's read beating the plain one? Brier of each on graded calls in a window, by sport, with its z (on: which calls count their
    nudge; the rest count as no change) */
-function memScore(rows,from,to,on){const by={},all={n:0,s:0,s2:0};(rows||[]).forEach(R=>{if(R.hit==null||R.push||(from&&R.d<from)||(to&&R.d>to))return;const y=R.hit?1:0;
+/* (v3.5.135 · R.own: a call on its character's own number, which memory's nudge can't reach: it's no evidence for or against the nudge) */
+function memScore(rows,from,to,on){const by={},all={n:0,s:0,s2:0};(rows||[]).forEach(R=>{if(R.own||R.hit==null||R.push||(from&&R.d<from)||(to&&R.d>to))return;const y=R.hit?1:0;
     const g=on&&!on(R)?0:(+R.p0-y)**2-(+R.pm-y)**2;const o=by[R.sp]||(by[R.sp]={n:0,s:0,s2:0});o.n++;o.s+=g;o.s2+=g*g;all.n++;all.s+=g;all.s2+=g*g;});
   const fin=o=>{if(!o.n)return{n:0,gain:0,z:0};const m=o.s/o.n,se=Math.sqrt(Math.max(0,o.s2/o.n-m*m)/o.n);return{n:o.n,gain:+m.toFixed(6),z:se>0?+(m/se).toFixed(2):0};};
   const S={};Object.entries(by).forEach(([k,o])=>{S[k]=fin(o);});return{all:fin(all),sp:S};}
@@ -221,7 +222,7 @@ function memP0(x){try{memHook();const f=MEM_RAW||(typeof coachConf==='function'?
 function memRowOf(x,fin){if(!x||!memIsChar(x.voice))return null;const m=x.market==='moneyline'?'ml':x.market;if(m!=='ml'&&m!=='spread'&&m!=='total'||!x.side)return null;
   const d=memDay(x.date),F=fin&&fin[x.sp+'|'+x.game+'|'+d];const p0=memP0(x);if(p0==null)return null;
   return{id:x.id,v:x.voice,kid:CHARS[x.voice].kid?1:0,sp:x.sp,d,m,side:x.side,line:x.line!=null&&isFinite(+x.line)?+x.line:null,price:x.price!=null&&isFinite(+x.price)?+x.price:null,
-    p0,hit:x.graded?(x.hit==null?null:!!x.hit):null,push:!!(x.graded&&x.hit==null),u:x.graded?(+x.units||0):null,game:x.game,pick:x.pick,fa:F?F.a:null,fh:F?F.h:null};}
+    p0,...(x.cfown&&typeof accordOn==='function'&&accordOn()?{own:1}:{}),hit:x.graded?(x.hit==null?null:!!x.hit):null,push:!!(x.graded&&x.hit==null),u:x.graded?(+x.units||0):null,game:x.game,pick:x.pick,fa:F?F.a:null,fh:F?F.h:null};}
 const memLedger=()=>(typeof roGet==='function'?roGet(VOICES_KEY,[],30e3):get(VOICES_KEY,[]))||[];
 async function memRows(idle,V){memHook();V=V||memLedger();let fin={};try{fin=typeof frScoreBook==='function'?frScoreBook().fin:{};}catch(e){}
   const out=[];for(let i=0;i<V.length;i+=400){if(idle)await idle();V.slice(i,i+400).forEach(x=>{try{const R=memRowOf(x,fin);if(R)out.push(R);}catch(e){}});}return out;}

@@ -165,8 +165,9 @@ function rtStep(S0,I,L,d,opt){opt=opt||{};const name=opt.name||(v=>v);const S=JS
       if(M.snipers.length)seen.push(`my best lane is ${M.snipers[0].k.replace(/\|/g,' ')} (${M.snipers[0].w}-${M.snipers[0].l}), and that one stays locked`);
       if(cand){o.trial={ver:cand.ver,since:d,league:cand};seen.push(`I'm trying ${rtLabel(cand.ver)} for ${RT_TRIAL_DAYS} days, quietly`);}
       if(seen.length)ch(o,'look',seen.join('. ')+'.');}
-    /* the Confidence Protocol */
-    const cp=o.cp||(o.cp={});
+    /* the Confidence Protocol · v3.5.135: a recipe of Simulator and price. While each character's own number is the one on its picks there's
+       nothing for it to set, so nothing new goes on trial or takes over (what's there stands, on the old number only) */
+    const cp=o.cp||(o.cp={});if(opt&&opt.cpOff)return;
     if(cp.trial){const E=cpEval(cpRows(R,dayShiftR(cp.trial.since,1),d),cp.trial.m);cp.trial.fw=E;const days=rtDays(cp.trial.since,d);
       if(E&&E.n>=RT_CP_MIN&&E.gain<=RT_CP_DROP){cp.trial=null;cp.last=d;ch(o,'cpdrop',`My new way of setting my confidence was off by more than the old one, so I kept the old one.`);}
       else if(E&&days>=RT_TRIAL_DAYS&&E.n>=RT_CP_MIN&&E.gain>=RT_CP_GAIN){cp.adopted={...cp.trial.m,since:d,proof:E};cp.trial=null;
@@ -184,7 +185,7 @@ function rtState(){try{return(typeof roGet==='function'?roGet(RT_KEY,null,60e3):
 function rtIsChar(v){return!!(typeof CHARS!=='undefined'&&CHARS[v]&&!CHARS[v].kid&&v!=='Blend');}
 function rtBuildIndex(){const V=(typeof roGet==='function'?roGet(VOICES_KEY,[],30e3):get(VOICES_KEY,[]))||[];let sims=null;try{if(typeof confSims==='function')sims=confSims(V);}catch(e){}
   const simOf=x=>sims?sims.get(x.sp+'|'+x.game+'|'+rtDay(x.date)+'|'+x.market):null;
-  const I=rtIndex(V,{isChar:rtIsChar,conf:x=>{try{return typeof confOf==='function'?confOf(x):null;}catch(e){return null;}},
+  const I=rtIndex(V,{isChar:rtIsChar,conf:x=>{try{return typeof numOld==='function'?numOld(x):typeof confOf==='function'?confOf(x):null;}catch(e){return null;}},
     base:x=>{try{return x.cfb!=null?+x.cfb:typeof confBase==='function'?confBase(x,simOf(x)):null;}catch(e){return null;}}});
   /* the protocol's two ingredients for every call: the Sim's chance for its side and the price's */
   const byId=new Map(V.map(x=>[x.id,x]));I.C.forEach(r=>{const x=byId.get(r.id);if(!x)return;try{r.simS=typeof confSideP==='function'?confSideP(x,simOf(x)):null;}catch(e){r.simS=null;}
@@ -196,7 +197,7 @@ async function rtTick(force){if(RT_BUSY)return null;if(typeof location!=='undefi
   const S0=get(RT_KEY,null);if(!force&&S0&&S0.d===d)return S0;RT_BUSY=true;
   try{const idle=async()=>{try{if(typeof deskIdle==='function')await deskIdle(600);}catch(e){}};await idle();const I=rtBuildIndex();await idle();
     const vers=rtVersions(),L={n:0,by:{}};for(const v of Object.keys(I.byV)){await idle();const one=rtLeague({byV:{[v]:I.byV[v]}},{versions:vers,to:dayBefore(d)});L.n+=one.n;if(one.by[v])L.by[v]=one.by[v];}
-    await idle();const S=rtStep(S0,I,L,d,{name:v=>{try{return charName(v);}catch(e){return v;}}});set(RT_KEY,S);
+    await idle();const S=rtStep(S0,I,L,d,{name:v=>{try{return charName(v);}catch(e){return v;}},cpOff:typeof accordOn==='function'&&accordOn()});set(RT_KEY,S);
     try{if(typeof healLog==='function')healLog('Retreat',`${L.n.toLocaleString()} versions tested; ${Object.values(S.by).filter(o=>o.trial).length} on trial, ${Object.values(S.by).filter(o=>o.adopted).length} adopted`);}catch(e){}
     return S;}catch(e){console.warn('retreat',e);return null;}finally{RT_BUSY=false;}}
 /* the live gate: an adopted outlook keeps a call off the official card, the parlays and Draft Night. Only calls dated after the day it was
@@ -221,7 +222,12 @@ function cpAdjust(x,sim,base,cf){try{if(!x||RT_WATCH.has(x.voice)||base==null||c
     const p=cpApply(A.bins&&A.bins[m],cpRaw(r,A.w));return p==null?null:+p.toFixed(4);}catch(e){return null;}}
 /* "why this %": the shared start and the two biggest nudges from its own record, in plain words */
 const RT_MK={ml:'moneyline',spread:'spread',total:'total'},RT_ROLE={fav:'favorites',dog:'dogs',over:'overs',under:'unders',home:'at home',road:'on the road',tot:''};
-function cpWhy(c){try{const out=[];if(c.cfb!=null)out.push(`starts at ${Math.round(c.cfb*100)}% from the Sim and the price`);
+function cpWhy(c){try{
+    /* v3.5.135 · says what the number is really made of: a spot's rate, the character's own read and record, or (no own number yet) the old start */
+    if(c&&c.seat&&typeof SEATS!=='undefined'&&SEATS[c.seat])return[`its spot: ${SEATS[c.seat].long}`];
+    if(c&&c.cfown&&typeof ownNow==='function'&&ownNow(c)){if(c.voice==='Banker')return[`the average of ${c.cast||'the'} characters' own numbers on this bet`];const o=['its own read, and how often reads like it have won for it'];
+      if(typeof seatCls==='function'&&seatCls(c.sp,c.market,c.price))o.push('held close to a coin flip until this kind of bet earns more');if(Array.isArray(c.cff)&&c.cff.some(f=>/^blacklisted/.test(f)))o.push('capped: blacklisted');return o;}
+    const out=[];if(c.cfb!=null)out.push(`starts at ${Math.round(c.cfb*100)}% from the Sim and the price`);
     (Array.isArray(c.cfw)?c.cfw:[]).slice(0,2).forEach(w=>{const m=String(w).match(/^(.*?)\s*([+-]?\d*\.?\d+)$/);if(!m)return;const p=m[1].trim().split(/\s+/),d=+m[2];if(!isFinite(d)||!d)return;
       const sp=(p[0]||'').toUpperCase(),mk=RT_MK[p[1]]||'',rl=p[2]&&p[2].startsWith('t:')?'on '+p[2].slice(2):p[2]&&p[2].startsWith('f:')?'('+p[2].slice(2)+')':RT_ROLE[p[2]]||'';
       const what=[sp,mk,rl].filter(Boolean).join(' ')||'overall';out.push(`its ${what} record ${d>0?'adds':'takes off'} a little`);});
@@ -230,7 +236,7 @@ function cpWhy(c){try{const out=[];if(c.cfb!=null)out.push(`starts at ${Math.rou
 function retreatPub(v){try{const S=rtState();const o=S&&S.by&&S.by[v];if(!o)return null;const M=o.mirror||{};const tw=M.twin&&M.twin.pct>=0.6?M.twin:null;const cp=o.cp||{};
     return{twin:tw?{with:tw.name,pct:tw.pct}:null,trying:o.trial?{lab:rtLabel(o.trial.ver),day:Math.min(RT_TRIAL_MAX,rtDays(o.trial.since,S.d)),of:rtDays(o.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX:RT_TRIAL_DAYS}:null,
       walk:o.adopted?{lab:rtLabel(o.adopted.ver),since:o.adopted.since,me:rtMe(o.adopted.ver,tw?tw.name:null)}:null,watch:RT_WATCH.has(v)||undefined,
-      conf:cp.adopted?{own:true,w:cp.adopted.w,since:cp.adopted.since}:cp.trial?{own:false,w:cp.trial.m.w,day:Math.min(RT_TRIAL_MAX,rtDays(cp.trial.since,S.d)),of:rtDays(cp.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX:RT_TRIAL_DAYS}:null,
+      conf:typeof accordOn==='function'&&accordOn()?null:cp.adopted?{own:true,w:cp.adopted.w,since:cp.adopted.since}:cp.trial?{own:false,w:cp.trial.m.w,day:Math.min(RT_TRIAL_MAX,rtDays(cp.trial.since,S.d)),of:rtDays(cp.trial.since,S.d)>RT_TRIAL_DAYS?RT_TRIAL_MAX:RT_TRIAL_DAYS}:null,
       story:(o.story||[]).slice(-3).reverse().map(x=>({d:x.d,t:x.t}))};}catch(e){return null;}}
 /* the Command Deck's Retreat log and a character's own page */
 function retreatLogHtml(){try{const S=rtState();const e=typeof txtEsc==='function'?txtEsc:String;const nm=v=>{try{return charName(v);}catch(x){return v;}};

@@ -31,7 +31,7 @@ function mkcMove(c,CL){try{const d=String(c.date).slice(0,10);const g=((CL||{})[
 /* one day's shadow card from the ledger V and the captured lines CL. o.isChar(voice) decides who counts. */
 function mkcDay(V,CL,d,o){o=o||{};const isChar=o.isChar||(()=>true);const M=new Map();
   (V||[]).forEach(c=>{if(!c||String(c.date).slice(0,10)!==d||!isChar(c.voice))return;const m=mkcMk(c.market);if(!['ml','spread','total'].includes(m))return;
-    const pr=+c.price,cf=+c.cf;if(!isFinite(pr)||Math.abs(pr)<100||pr<MKC_LO||pr>MKC_HI||!isFinite(cf)||cf<MKC_FLOOR)return;
+    const pr=+c.price,cf=+(typeof numOld==='function'?numOld(c):c.cf);if(!isFinite(pr)||Math.abs(pr)<100||pr<MKC_LO||pr>MKC_HI||!isFinite(cf)||cf<MKC_FLOOR)return;
     const k=c.sp+'|'+c.game+'|'+m+'|'+c.side+'|'+(c.line==null?'':+c.line);let e=M.get(k);
     if(!e){e={sp:c.sp,game:c.game,m,side:c.side,line:c.line==null?null:+c.line,price:pr,pick:c.pick||null,who:[],cfs:[],mv:null};M.set(k,e);}
     if(e.who.includes(c.voice))return;e.who.push(c.voice);e.cfs.push(cf);const mv=mkcMove(c,CL);if(mv!=null&&(e.mv==null||e.who.length===1))e.mv=mv;});

@@ -130,7 +130,7 @@ function wbIndex(force){try{wbLegHook();}catch(e){}const V=roGet(VOICES_KEY,[],3
     if(x.graded){if(x.push)b.push=true;else if(x.hit!=null)b.hit=!!x.hit;}
     if(!CHARS[x.voice]||(typeof confPre==='function'&&confPre(x)))return;
     const graded=!!x.graded&&(!!x.push||x.hit!=null);
-    const c={x,id:x.id,v:x.voice,sp:x.sp,game:x.game,d,m,gk,side:x.side,line:x.line!=null&&isFinite(+x.line)?+x.line:null,price:pr,p:confOf(x),graded,hit:x.hit==null?null:!!x.hit,push:!!x.push,f:Array.isArray(x.f)?x.f:[]};
+    const c={x,id:x.id,v:x.voice,sp:x.sp,game:x.game,d,m,gk,side:x.side,line:x.line!=null&&isFinite(+x.line)?+x.line:null,price:pr,p:typeof numOld==='function'?numOld(x):confOf(x),graded,hit:x.hit==null?null:!!x.hit,push:!!x.push,f:Array.isArray(x.f)?x.f:[]};
     c.lane=x.sp+'|'+m+'|'+wbRole(m,x.side,c.line,pr);c.u=graded?wbUnits(c):0;
     (byV[x.voice]=byV[x.voice]||[]).push(c);
     let g=groups.get(gk);if(!g){g={k:gk,sp:x.sp,game:x.game,d,m,c:{}};groups.set(gk,g);}g.c[x.voice]=c;});
@@ -138,7 +138,7 @@ function wbIndex(force){try{wbLegHook();}catch(e){}const V=roGet(VOICES_KEY,[],3
   const G=[...groups.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   WB_IX={sig,byV,book,G,SS:{},OFF:new Map()};return WB_IX;}
 /* a parent's call is official exactly as the desk counts it (its own gates, the Coach's clipboard, the heavy lane) */
-function wbIsOff(IX,c){let v=IX.OFF.get(c.id);if(v===undefined){try{v=!!(c.x&&isOfficial(c.x));}catch(e){v=false;}IX.OFF.set(c.id,v);}return v;}
+function wbIsOff(IX,c){let v=IX.OFF.get(c.id);if(v===undefined){try{v=!!(c.x&&(typeof accordOn==='function'&&accordOn()&&(c.x.cfown||c.x.seat)?wbOffOk(c.x):isOfficial(c.x)));}catch(e){v=false;}IX.OFF.set(c.id,v);}return v;}   /* v3.5.135 · from the own numbers' first day a parent's pick goes on the card on its own number, a shadow's can't yet: in the race both go through the same door */
 /* an heir's (or an embryo's) official call: its own calibrated chance at the floor, a real price, the price worth it, never the
    heavy lane. The same gates as everyone's, minus the Coach's scaling: its confidence is already its own measured chance. */
 function wbOffOk(x){try{
@@ -517,7 +517,7 @@ if(typeof scoreCallsFor==='function'&&typeof window!=='undefined'&&!window.__WB_
    at 80%+ hit 78% instead of 72%, and the official card went 224-98, −2.4u, instead of 428-261, −30.3u; Oct 22–Nov 7 70-15
    +1.0u against 162-77 −4.3u, Nov 8–22 154-83 −3.4u against 266-180 −22.1u.) */
 /* what it said: its own number or its gut (an heir: its calibrated chance) */
-const wbSaid0=x=>{try{const v=CHARS[x.voice]&&CHARS[x.voice].kid?confOf(x):typeof coachBase==='function'?coachBase(x):confOf(x);return v==null||v===''||!isFinite(+v)?null:+v;}catch(e){return null;}};
+const wbSaid0=x=>{try{const v=CHARS[x.voice]&&CHARS[x.voice].kid?(typeof numOld==='function'?numOld(x):confOf(x)):typeof coachBase==='function'?coachBase(x):confOf(x);return v==null||v===''||!isFinite(+v)?null:+v;}catch(e){return null;}};
 /* the kind of bet: a moneyline by its price (−600 is its own lane, and a −300 favorite isn't a −130 one), the others by side */
 const wbLegLane=x=>{const m=x.market==='moneyline'?'ml':x.market,pr=x.price!=null&&x.price!==''&&isFinite(+x.price)?+x.price:null;
   if(m==='ml')return'ml|'+(pr==null?'na':pr<=-500?'heavy':wbBand(pr));const ln=x.line!=null&&x.line!==''&&isFinite(+x.line)?+x.line:null;return m+'|'+wbRole(m,x.side,ln,pr);};
@@ -668,10 +668,13 @@ function wbKidCalls(sp,g,calls,Ln,add){if(!WB_KIDS_LIVE.length||!Ln||!calls||!ca
     const pc=calls.filter(c=>c.voice===K.a||c.voice===K.b||c.voice==='Sim').map(c=>({...c}));try{confStamp(pc);}catch(e){}
     const cal=wbCalFn(K.cal);
     for(const m of ['ml','spread','total']){const A=pc.find(c=>c.voice===K.a&&c.market===m),B=pc.find(c=>c.voice===K.b&&c.market===m);if(!A&&!B)continue;
-      const G={sp,m,c:{}};if(A)G.c[K.a]={side:A.side,p:confOf(A)};if(B)G.c[K.b]={side:B.side,p:confOf(B)};
+      const G={sp,m,c:{}};const nO=typeof numOld==='function'?numOld:confOf;if(A)G.c[K.a]={side:A.side,p:nO(A)};if(B)G.c[K.b]={side:B.side,p:nO(B)};
       const R=wbKidRecipe(K);const P=wbProbs({recipe:R},K.a,K.b,G,null,s=>wbLiveSide(sp,m,s,Ln));if(!P)continue;
       const pick=P[P.sides[0]]>=P[P.sides[1]]?P.sides[0]:P.sides[1],raw=P[pick];let p=cal(raw);if(R.vacc.includes(P.info[pick].lane))p=Math.min(p,0.55);
-      const before=calls.length;add(K.key,m,pick,{kp:+p.toFixed(4),kr:+raw.toFixed(4),kid:1});if(calls.length>before)n++;}}
+      const before=calls.length,ex={kp:+p.toFixed(4),kr:+raw.toFixed(4),kid:1};
+      /* v3.5.135 · its parents' own reads on this bet go on the call (its own number is built from them, with no price: ownKidSig, desk-own.js) */
+      if(typeof accordOn==='function'&&accordOn(d))[[A,'ka'],[B,'kb']].forEach(([c,f])=>{try{const r=c&&!CHARS[c.voice].kid&&ownSig(c);if(r)ex[f]=+(c.side===pick?r.x:-r.x).toFixed(4);}catch(e){}});
+      add(K.key,m,pick,ex);if(calls.length>before)n++;}}
   return n;}
 /* the heirs speak last, after the Brain and the Banker (they never feed either) */
 if(typeof metaCalls==='function'&&typeof window!=='undefined'&&!window.__WB_META__){window.__WB_META__=1;const MC0=metaCalls;
@@ -1106,7 +1109,7 @@ function evoHtml(){const W=wombAll();if(!WOMB_MEMO||WOMB_MEMO.d!==today())wombRu
       const raw=x=>{try{return CHARS[x.voice]&&CHARS[x.voice].kid?confOf(x):WB_CC0?WB_CC0(x):confOf(x);}catch(e){return null;}},cut=mine.filter(x=>{const c=raw(x);return c!=null&&wbLegCap(x,c)<c-0.0005;}).length,rose=mine.filter(x=>{const c=raw(x);return c!=null&&wbLegCap(x,c)>c+0.0005;}).length,ernd=typeof earnOn==='function'&&earnOn(today());
       const gr=mine.filter(x=>x.graded&&!x.push&&x.hit!=null),of=gr.filter(x=>{try{return isOfficial(x);}catch(e){return false;}}),ow=of.filter(x=>x.hit).length;
       return`<div class="card" style="border-left:4px solid ${wbCol(v)}"><div style="font:900 17px system-ui;color:${wbCol(v)}">${txtEsc(wbNm(v))} <span style="color:#f5c542">· Legacy ${o.n}</span></div>
-        <div class="muted" style="margin-top:3px">Since ${txtEsc(wbMd(o.from))}: ${ernd?`a fresh book: its calls from before count ${o.n>2?`1/${2**(o.n-1)}`:'half'} as much, so its confidence follows what it does now`:`it claims only what its own record proves (the low end, ${o.n} standard errors down, less ${+(LEG_STEP*o.n*100).toFixed(1)} points)`}</div>
+        <div class="muted" style="margin-top:3px">Since ${txtEsc(wbMd(o.from))}: ${ernd?`a fresh book: its calls from before count ${o.n>2?`1/${2**(o.n-1)}`:'half'} as much, so its earned number follows what it does now${typeof ownLiveOn==='function'&&ownLiveOn({date:today()})?' (its picks carry its own number, which reads its whole record)':''}`:`it claims only what its own record proves (the low end, ${o.n} standard errors down, less ${+(LEG_STEP*o.n*100).toFixed(1)} points)`}</div>
         ${(o.hist||[]).slice().reverse().map(x=>`<div style="font-size:12.5px;margin-top:4px">⚡ Legacy ${x.n} on ${txtEsc(wbMd(x.at))}: ${txtEsc(x.byName||wbNm(x.by))} outdid it by ${(+x.z).toFixed(1)}σ on ${x.calls} of its calls over ${x.days} days (official ${wbU(x.off)} vs ${wbU(x.offP)})</div>`).join('')}
         <div class="mono muted" style="font-size:11px;margin-top:6px">Since then: ${mine.length} call${mine.length===1?'':'s'}, ${ernd?`its record moved ${rose} up and ${cut} down`:`${cut} held to a lower number than it said`} · official ${ow}-${of.length-ow}</div></div>`;}).join('')
     :`<div class="card"><div class="muted">No character has evolved yet. The first can't until an heir graduates and then keeps outdoing a parent.</div></div>`;

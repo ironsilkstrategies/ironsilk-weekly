@@ -248,7 +248,9 @@ const SEAT_SB={gap:'the Simulator is 8+ points above the market on it (that gap 
 function seatGate(x){if(!x.seat)return x.sb&&seatOn(x.date)?false:null;if(!seatOn(x.date))return null;const p=+x.price;return confPriced(x)&&!confPre(x)&&p>=SEAT_LO&&p<=SEAT_HI;}
 /* the hold: today's own number, held to what that bet type has really hit */
 let SEAT_HC=null;
-function seatHolds(){const S=typeof ownState==='function'?ownState():null,R=(S&&S.rows)||[],k=today()+'|'+R.length;if(SEAT_HC&&SEAT_HC.k===k)return SEAT_HC.v;const v=seatFitHold(R);SEAT_HC={k,v};return v;}
+/* v3.5.135 · from the accord's first card it learns from the days before today only, like the own numbers it holds: a game that ends at noon
+   can't move a number on tonight's card */
+function seatHolds(){const S=typeof ownState==='function'?ownState():null,t=today(),A=typeof accordOn==='function'&&accordOn(),R=((S&&S.rows)||[]).filter(r=>!A||r.d<t),k=t+'|'+R.length+(A?'|a':'');if(SEAT_HC&&SEAT_HC.k===k)return SEAT_HC.v;const v=seatFitHold(R);SEAT_HC={k,v};return v;}
 /* the characters' own panels show a gut gauge (how strong the read is); from the first day they also say the number the call is judged on */
 function seatSaid(x){try{if(typeof ownNow!=='function'||!ownNow(x))return'';let off=false;try{off=isOfficial(x);}catch(e){}return` · ${x.seat?'his spot':'says'} <b>${Math.round(confOf(x)*100)}%</b>${off?' <b style="color:var(--win)">✓ official</b>':''}`;}catch(e){return'';}}
 const SEAT_BAR=()=>`official at ${typeof floorPct==='function'?floorPct():62}%+ on his own number: what his reads like it have really hit`;
