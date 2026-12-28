@@ -1470,7 +1470,12 @@ function evalBackHtml(){if(EVAL_CHAIN_HOP||DESK_BG_EVAL||DESK_EVAL_BUSY)return''
   return`<div class="eval-back" role="status" style="border:1px solid rgba(245,197,66,.45);border-radius:10px;padding:10px 12px;margin-bottom:10px"><div class="sub" style="color:var(--gold)">↩ ${t}</div><div class="bar" style="margin-top:6px">${b}<button onclick="evalBackClear();deskRerender()">OK</button></div></div>`;}
 /* sent back here by a leftover relay page: open on Today */
 if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP&&!DESK_BG_EVAL&&/[?&]evalback=1/.test(location.search||'')){try{history.replaceState(null,'',location.pathname);}catch(e){}
-  window.addEventListener('load',()=>setTimeout(()=>{try{const g=document.getElementById('v-games');if(g&&g.classList.contains('on')&&document.getElementById('v-today'))tab('today',[...document.querySelectorAll('nav button')].find(x=>/tab\('today'/.test(x.getAttribute('onclick')||''))||null);}catch(e){}},1100));}
+  window.addEventListener('load',()=>setTimeout(()=>{try{const g=document.getElementById('v-games');if(g&&g.classList.contains('on')&&document.getElementById('v-today'))tab('today',[...document.querySelectorAll('nav button')].find(x=>/tab\('today'/.test(x.getAttribute('onclick')||''))||null);}catch(e){}},1100));
+  /* v3.5.136 · The Forecast sits above the day's steps and fills the screen, so the line (or Resume) was a scroll away: bring it into view, twice while
+     the page settles, and never once he has touched the screen */
+  let mine=true;['touchstart','wheel','keydown','pointerdown'].forEach(t=>window.addEventListener(t,()=>{mine=false;},{once:true,passive:true}));
+  const see=()=>{try{if(!mine)return;const v=document.getElementById('v-today'),c=v&&v.classList.contains('on')&&v.querySelector('.ps-card');if(c)window.scrollTo(0,Math.max(0,c.getBoundingClientRect().top+window.scrollY-12));}catch(e){}};
+  window.addEventListener('load',()=>[1300,2600,4500].forEach(ms=>setTimeout(see,ms)));}
 if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP)setTimeout(()=>{try{const C=evalChainStalled();if(C&&(evalChainNext()||!C.told)){relayLog('stalled-seen',{todo:C.todo.join(',')});if(!evalChainNext()){C.told=1;set(EVAL_CHAIN_KEY,C);}if(typeof deskToast==='function')deskToast(C.todo.length?'⏸ The master evaluation stopped at '+(SP_LAB[C.todo[0]]||C.todo[0])+' — Today has Resume':'⏸ The master evaluation has one step left — Today has Finish',5000);try{deskRerender();}catch(e){}}}catch(e){}},4000);
 const deskT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
 async function deskFreezeAll(why){const d=today();if(deskFrozen(d))return get(FREEZE_KEY,null);

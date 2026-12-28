@@ -114,19 +114,42 @@ function revMissionsHtml(){const B=revBoss();const all=revTicketsDone();const wi
     <div class="mktlab" style="margin-top:8px">Trophies</div><div>${tro}</div></div>`;}
 
 
-/* ── v2.85.4 · evaluation audit: every sport, every pick on today's card, and the rule that kept it off ── */
-function evalAuditHtml(){let N=[];try{N=best3Near(600)||[];}catch(e){}let B=null;try{B=best5State();}catch(e){}const on=new Set(((B&&B.top3)||[]).map(x=>x.sp+'|'+x.game+'|'+x.pick));
+/* ── v2.85.4 · evaluation audit: every sport, every pick on today's card, and the rule that kept it off ──
+   v3.5.136 · Dec 28, Chris: "It says it ran the master eval but there are certainly games on today and it says no picks today?" The count was
+   the list of what kept each pick off the Best 3, and since the four spots took the Best 3 over (3.5.132) that list holds only the plays that
+   just missed a spot: 71 priced picks read as "0 picks today" in every sport. The count is the card's own picks for today now, and the near
+   misses are called near misses, on a line of their own. Display only: nothing here picks, seats or freezes anything. */
+const SEAT_COVERS={nfl:1,nhl:1,nba:1,ncaab:1};
+function evalAuditRow(sp,sl,near,top3){const d=today(),P=((sl&&sl.picks)||[]).filter(x=>x&&x.pick),td=P.filter(x=>typeof tcIsToday!=='function'||tcIsToday(x)),later=P.length-td.length;
+  const games=new Set([...((sl&&sl.games)||[]).filter(g=>g&&g.g&&g.s&&tdDay(g.s)===d).map(g=>g.g),...td.map(x=>x.game)].filter(Boolean)).size,read=((sl&&sl.seatg)||[]).length;
+  const n3=(top3||[]).filter(x=>x.sp===sp),pn=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+  return{n:td.length,later,games,read,n3,near:near.filter(x=>x.sp===sp),
+    head:`${pn(td.length,'pick')} today${games?` · ${pn(games,'game')}`:''} · ${n3.length} on the Best 3${later?` · ${later} more for later days`:''}`,
+    top:td.map(x=>{let p=null;try{const o=pickConf(x,sp);p=o?o.cf:pickConfAny(x,sp);}catch(e){}return{...x,p};}).filter(x=>x.price!=null).sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,4)};}
+function evalAuditHtml(){let N=[];try{N=best3Near(600)||[];}catch(e){}let B=null;try{B=best5State();}catch(e){}const top3=(B&&B.top3)||[];const seats=(()=>{try{return typeof seatOn==='function'&&seatOn();}catch(e){return false;}})();
   const T=get(TC_KEY,{})||{};const tt=x=>{try{return new Date(x).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}catch(e){return'';}};
+  const when=(sp,x)=>`<span class="mono" style="font-size:9.5px;color:var(--mute)">${E(x.game||'')}${typeof gameWhenHtml==='function'?gameWhenHtml(sp,x.game,x.start):''}</span>`;
+  const line=(sp,x,why)=>`<div style="font-size:11px;margin-top:2px">${E(x.pick)} ${x.price!=null?(x.price>0?'+':'')+x.price:''}${x.p!=null?' · '+Math.round(x.p*100)+'%':''} ${when(sp,x)}${why?` — <span style="color:var(--gold)">${E(why)}</span>`:''}</div>`;
+  const small=t=>`<div class="mono" style="font-size:10px;color:var(--mute);margin-top:3px">${t}</div>`;
   const rows=SPS.map(sp=>{let ev=null;try{ev=get('d4.bgeval.'+sp,null);}catch(e){}
     /* v2.86.6 · every evaluation stamps the eval lock — the page you start from included — so it backs up the relay's own record */
-    try{if(!(ev&&ev.d===today())){const L=get(EVAL_LOCK_KEY,{})||{};const t=L.date===today()&&L.by&&L.by[sp];const ts=t&&(typeof t==='object'?(t.ts||t.t):t);if(ts)ev={d:today(),ok:true,ts};}}catch(e){}const sl=(T.d===today()&&T.by&&T.by[sp])||null;const mine=N.filter(x=>x.sp===sp);
-    if(!sl&&!mine.length)return'';const r={};mine.forEach(x=>{const k=typeof whyLabel==='function'?whyLabel(x.why):String(x.why||'qualifies');r[k]=(r[k]||0)+1;});
-    const top=mine.filter(x=>x.price!=null).sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,4);const n3=((B&&B.top3)||[]).filter(x=>x.sp===sp).length;
-    return`<div style="padding:6px 0;border-bottom:1px solid var(--rule)"><div style="display:flex;justify-content:space-between"><b>${SPL(sp)}</b><span class="mono" style="font-size:10px;color:${ev&&ev.d===today()&&ev.ok?'var(--win)':'var(--rust)'}">${ev&&ev.d===today()?(ev.ok?'✓ evaluated '+tt(ev.ts):'✗ evaluation failed'):'not evaluated today'} · board ${sl?tt(sl.ts):'—'}</span></div>
-      <div class="mono" style="font-size:10px;color:var(--mute)">${mine.length} picks today · ${n3} on the Best 3</div>
-      ${Object.entries(r).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="mono" style="font-size:9.5px">${n} × ${E(k)}</div>`).join('')}
-      ${top.map(x=>`<div style="font-size:11px;margin-top:2px">${E(x.pick)} ${x.price>0?'+':''}${x.price} · ${x.p!=null?Math.round(x.p*100)+'%':''} <span class="mono" style="font-size:9.5px;color:var(--mute)">${E(x.game||'')}${typeof gameWhenHtml==='function'?gameWhenHtml(sp,x.game,x.start):''}</span> — <span style="color:var(--gold)">${E(x.why||'qualifies')}</span></div>`).join('')}</div>`;}).join('');
-  return`<div class="tkt"><h3>🔎 Evaluation audit</h3><div class="sub" style="font-size:10px">Proof every sport was evaluated: each pick on today's card and the rule that kept it off the Best 3.</div>${rows||'<div class="sub">No boards on today\'s card yet.</div>'}</div>`;}
+    try{if(!(ev&&ev.d===today())){const L=get(EVAL_LOCK_KEY,{})||{};const t=L.date===today()&&L.by&&L.by[sp];const ts=t&&(typeof t==='object'?(t.ts||t.t):t);if(ts)ev={d:today(),ok:true,ts};}}catch(e){}const sl=(T.d===today()&&T.by&&T.by[sp])||null;
+    if(!sl&&!N.some(x=>x.sp===sp))return'';const A=evalAuditRow(sp,sl,N,top3);let body='';
+    if(seats){
+      const nm=A.near.length;
+      body=A.top.map(x=>line(sp,x)).join('')+(A.n>A.top.length&&A.top.length?small(`+ ${A.n-A.top.length} more on the card`):'')
+        +(!A.n&&!A.n3.length&&!nm?'':small(!SEAT_COVERS[sp]?'The four spots don\'t cover this sport, so its picks never take a Best 3 seat.'
+          :A.n3.length?`On the Best 3: ${A.n3.map(x=>E(x.pick)).join(', ')}${nm?` · ${nm} near miss${nm===1?'':'es'} for the Best 3`:''}`
+          :nm?`${nm} near miss${nm===1?'':'es'} for the Best 3`
+          :!Array.isArray(sl&&sl.seats)?'Not checked against the four spots yet: the next master evaluation does it.'
+          :`${A.n===1?'This pick doesn\'t fit':'None of these picks fits'} the four spots today${A.read?` (${A.read} game${A.read===1?'':'s'} checked)`:''}, so ${A.n===1?'it didn\'t take':'none took'} a Best 3 seat.`))
+        +A.near.slice(0,4).map(x=>line(sp,x,x.why)).join('');}
+    else{const r={};A.near.forEach(x=>{const k=typeof whyLabel==='function'?whyLabel(x.why):String(x.why||'qualifies');r[k]=(r[k]||0)+1;});
+      body=Object.entries(r).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="mono" style="font-size:9.5px">${n} × ${E(k)}</div>`).join('')
+        +A.near.filter(x=>x.price!=null).sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,4).map(x=>line(sp,x,x.why||'qualifies')).join('');}
+    return`<div class="ea-r" style="padding:6px 0;border-bottom:1px solid var(--rule)"><div style="display:flex;justify-content:space-between"><b>${SPL(sp)}</b><span class="mono" style="font-size:10px;color:${ev&&ev.d===today()&&ev.ok?'var(--win)':'var(--rust)'}">${ev&&ev.d===today()?(ev.ok?'✓ evaluated '+tt(ev.ts):'✗ evaluation failed'):'not evaluated today'} · board ${sl?tt(sl.ts):'—'}</span></div>
+      <div class="mono" style="font-size:10px;color:var(--mute)">${A.head}</div>${body}</div>`;}).join('');
+  return`<div class="tkt"><h3>🔎 Evaluation audit</h3><div class="sub" style="font-size:10px">${seats?'Proof every sport was evaluated: its picks on today\'s card, strongest first, and how they stand with the four spots that fill the Best 3.':'Proof every sport was evaluated: each pick on today\'s card and the rule that kept it off the Best 3.'}</div>${rows||'<div class="sub">No boards on today\'s card yet.</div>'}</div>`;}
 
 /* ── the Edge Desk view ─────────────────────────────────────────────── */
 function edgeDeskHtml(){const safe=f=>{try{return f();}catch(e){console.warn('edge desk',e);return'';}};
