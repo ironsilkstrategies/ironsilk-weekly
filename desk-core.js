@@ -1224,17 +1224,17 @@ function tcKickBoard(sp,t0){try{const g=(sportGames(sp)||[]).length;if(!g||Date.
    so a relay page could sit for over a minute before it even started evaluating ("stuck on 4 of 5"). Start when the page's code is in. */
 function deskOnReady(fn){if(typeof window==='undefined')return;let done=false;const go=()=>{if(done)return;done=true;try{fn();}catch(e){console.warn('ready',e);}};
   window.addEventListener('load',go);const dcl=()=>setTimeout(go,2500);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dcl);else dcl();}
-if(DESK_BG_EVAL&&typeof window!=='undefined')deskOnReady(()=>{const sp=window.__PAGE_SPORT__||ACTIVE_SPORT;const t0=Date.now();
+if(DESK_BG_EVAL&&typeof window!=='undefined')deskOnReady(()=>{const sp=window.__PAGE_SPORT__||ACTIVE_SPORT;const t0=Date.now(),r0=relayNow();
   const iv=setInterval(()=>{if(window.__CHAIN_SKIP||(typeof CHAIN_LEAVING!=='undefined'&&CHAIN_LEAVING)){clearInterval(iv);return;}   /* v2.86.5 · skipped, or already handing off: don't start an evaluation now */
     let ready=false;try{const W=window.__FB_WEEK_LOADING;if(W&&Date.now()-W<30000&&Date.now()-t0<40000)return;   /* v2.81.5 · the football week is still loading */
-    const T=get(TC_KEY,{})||{};const B=T.d===today()&&T.by&&T.by[sp];ready=!!(B&&B.ts>=Math.max(t0-1000,window.__FB_WEEK_DONE||0))||(sportGames(sp)||[]).length===0&&Date.now()-t0>8000;
+    const T=get(TC_KEY,{})||{};const B=T.d===today()&&T.by&&T.by[sp];ready=!!(B&&B.ts>=Math.max(t0-1000,window.__FB_WEEK_DONE||0))||(sportGames(sp)||[]).length===0&&relayNow()-r0>8000;
     if(!ready&&tcKickBoard(sp,t0))return;}catch(e){}
-    if(!ready&&Date.now()-t0<40000)return;clearInterval(iv);const g=(()=>{try{return(sportGames(sp)||[]).length;}catch(e){return-1;}})();try{relayLog('board',{sp,games:g,ready:ready?1:0,ms:Date.now()-t0});}catch(e){}
+    if(!ready&&relayNow()-r0<40000)return;clearInterval(iv);const g=(()=>{try{return(sportGames(sp)||[]).length;}catch(e){return-1;}})();try{relayLog('board',{sp,games:g,ready:ready?1:0,ms:Date.now()-t0});}catch(e){}
     let ok=false,err='';const te=Date.now();try{if(g>0)todaySnapshot(true);}catch(e){}try{ok=deskRunSportEval(sp);}catch(e){err=String(e&&e.message||e);}
     set('d4.bgeval.'+sp,{ts:Date.now(),ok,err,d:today(),ms:Date.now()-te,games:g});},700);});
 function deskSay(h){try{document.querySelectorAll('.deskStatus').forEach(e=>e.innerHTML=h);}catch(e){}}
 async function masterEvalAll(){if(DESK_EVAL_BUSY)return;if(deskFrozen()&&!confirm('Today is already frozen. Run the evaluations again? (Nothing frozen will change — only the eval reports refresh.)'))return;
-  DESK_EVAL_BUSY=true;const t0=Date.now();const here=window.__PAGE_SPORT__||ACTIVE_SPORT;const done=[],miss=[];
+  DESK_EVAL_BUSY=true;evalBackClear();const t0=Date.now();const here=window.__PAGE_SPORT__||ACTIVE_SPORT;const done=[],miss=[];
   try{if(typeof bolAutoMaybe==='function'&&bolAutoOn()){deskSay(`⓪ Pulling ${typeof papiKey==='function'&&papiKey()?'your book\'s':'BetOnline'} lines…`);try{await bolAutoMaybe('master evaluation',2);}catch(e){}}   /* v2.81.2 · fresh book lines first (auto mode) */
     deskSay('① Grading yesterday and calibrating…');await new Promise(r=>setTimeout(r,30));
     try{await apRunAsync(true,'master evaluation');}catch(e){}try{await genSlice(confRebuildG(true));}catch(e){}
@@ -1252,7 +1252,9 @@ async function masterEvalAll(){if(DESK_EVAL_BUSY)return;if(deskFrozen()&&!confir
       DESK_EVAL_BUSY=false;deskSay(`${done.includes(here)?'✓ '+(SP_LAB[here]||here)+' done · ':''}② Next: ${SP_LAB[others[0]]||others[0]} — sport ${N-others.length+1} of ${N} (the app hops through each sport, then comes back here)`);relayLog('evaluated',{sp:here,ok:done.includes(here)?1:0});
       setTimeout(()=>evalChainGo(),400);
       /* v2.86.5 · still on this page 12 s later: the hop didn't start — say so, with a button that goes straight there */
-      setTimeout(()=>{try{if(document.visibilityState==='visible'&&evalChainNext()){relayLog('hop-stuck');deskSay(`⏸ The hop to the next sport didn't start. <button class="primary" onclick="evalChainResume()">▶ Continue</button>`);}}catch(e){}},12000);
+      setTimeout(()=>{try{if(document.visibilityState==='visible'&&evalChainNext()){relayLog('hop-stuck');deskSay(`⏸ The hop to the next sport didn't start. <button class="primary" onclick="evalChainResume()">▶ Continue</button>`);}
+        /* v3.5.133 · the phone refused to save the run's place, so there is nowhere to hop from: it used to sit on "Next: …" for good */
+        else if(document.visibilityState==='visible'&&!CHAIN_LEAVING){relayLog('no-place');deskSay(`⏸ Your phone couldn't save the run's place, so it stopped after ${SP_LAB[here]||here}. <button class="primary" onclick="masterEvalAll()">↻ Run it again</button>`);}}catch(e){}},12000);
       return{done,miss,relay:true};}
     for(const sp of others){deskSay(`② Evaluating ${SP_LAB[sp]||sp} in the background… (${done.length+1} of ${others.length+1})`);
       wbBeforeFrame();const ts=Date.now();const f=document.createElement('iframe');f.src=SPORT_PAGE[sp]+'?bg=1&eval=1&v='+Date.now();f.setAttribute('aria-hidden','true');f.style.cssText='position:absolute;width:1px;height:1px;left:-9999px;border:0;opacity:0';
@@ -1293,6 +1295,23 @@ const EVAL_CHAIN_KEY='d4.evalchain';
    every page after that found no relay and sat on its overlay for good. */
 function evalChainNext(){const C=get(EVAL_CHAIN_KEY,null);if(!C||C.d!==today()||Date.now()-(C.at||C.ts)>15*60e3)return null;return C;}
 function evalChainSave(C){C.at=Date.now();set(EVAL_CHAIN_KEY,C);}
+/* v3.5.133 · A RUN THAT STOPPED ISN'T A RUN THAT'S GONE. Dec 28, 2:58 PM, Chris: "Why is master eval glitching?" The screen read
+   "Evaluating NFL — sport 0 of 0". His phone's relay log: the 2:50 run had finished at 2:55:29 with all five sports; three minutes later
+   the iPhone brought back an old NFL page of that run. The run was over, so the page found no place, and it drew "0 of 0", evaluated NFL
+   again for nobody, and after up to 55 seconds left him on the plain NFL page. Same dead end for a run the phone slept through: past
+   15 minutes its place read as lost, though every finished sport was still on file. Now a relay page knows which of these it is:
+     · its run is still going                      → it does its sport (or, an old page of the run, moves on to the next one)
+     · the run stopped under an hour ago           → it carries on from where it stopped
+     · the run is over, or older, or another day's → no evaluation: straight back to Today, with a plain line and a button
+   …and Today keeps a stopped run (Resume / Finish) for six hours, not 15 minutes. evalChainNext() keeps its 15 minutes:
+   the Best 3, the reopen and the sync still stop waiting on a stopped run then, exactly as before. */
+const EVAL_CHAIN_CARRY=60*60e3,EVAL_CHAIN_KEEP=6*3600e3;
+function evalChainRaw(){const C=get(EVAL_CHAIN_KEY,null);return C&&typeof C==='object'&&[C.todo,C.done,C.miss].every(Array.isArray)?C:null;}
+/* a run of today's that went quiet more than 15 minutes ago. A frozen day has nothing left to evaluate. */
+function evalChainPaused(){const C=evalChainRaw();if(!C||evalChainNext()||C.d!==today()||Date.now()-(C.at||C.ts)>EVAL_CHAIN_KEEP||deskFrozen())return null;return C;}
+/* a relay page (or the page the run comes home to) picks a recent one up again */
+function evalChainCarry(){const C=evalChainPaused();if(!C)return null;const q=Date.now()-(C.at||C.ts);if(q>EVAL_CHAIN_CARRY)return null;
+  relayLog('carry-on',{quiet:Math.round(q/60e3),todo:C.todo.join(',')});evalChainSave(C);return C;}
 /* v2.86.5 · FLIGHT RECORDER — every step of the relay leaves one line in d4.relaylog. It syncs with the cloud copy (the stall log
    stays on the phone), so a relay that stops can be read afterwards: which page, how long it took, whether a page died. */
 const RELAY_LOG='d4.relaylog';
@@ -1312,54 +1331,104 @@ function evalChainGo(now){const C=evalChainNext();if(!C||CHAIN_LEAVING)return;CH
   let went=false;const go=()=>{if(went)return;went=true;try{location.replace(url);}catch(e){location.href=url;}};
   try{if(typeof wbFlushNow==='function')wbFlushNow();}catch(e){}
   setTimeout(()=>{CHAIN_LEAVING=false;},15000);   /* still here 15 s later (a navigation that didn't take): a later step can try again */
+  /* v3.5.133 · …and a relay page still here at 30 s (no signal, or the phone slept on the hop) tries the hop again by itself, three times at most */
+  if(EVAL_CHAIN_HOP&&(window.__CHAIN_REHOP=(window.__CHAIN_REHOP||0)+1)<=3)setTimeout(()=>{if(CHAIN_LEAVING||window.__CHAIN_GONE||document.hidden)return;relayLog('hop-again',{to:sp||'home'});evalChainGo();},30000);
   if(now===true){go();return;}
   setTimeout(()=>{if(!went){relayLog('flush-slow');go();}},4000);
   (window.D4_FLUSH?window.D4_FLUSH():Promise.resolve()).then(go,go);}
 /* one relay step: this page's sport is done (ok), or not — a first miss gets one more try at the end of the relay */
-function evalChainStep(ok,why){if(CHAIN_LEAVING)return;const C=evalChainNext();const me=window.__PAGE_SPORT__;
-  if(!C){relayLog('lost',{sp:me,why:why||''});evalChainLost();return;}
-  const ld=C.mode==='load';const i=(C.todo||[]).indexOf(me);const sp=i>=0?C.todo.splice(i,1)[0]:(C.todo.shift()||me);
+function evalChainStep(ok,why){if(CHAIN_LEAVING||window.__CHAIN_GONE)return;const C=evalChainNext()||evalChainCarry();const me=window.__PAGE_SPORT__;
+  if(!C){relayLog('lost',{sp:me,why:why||''});evalChainGone();return;}
+  /* v3.5.133 · this page's sport isn't on the list: an old page of the run came back. It used to take the NEXT sport off the list and mark
+     that one missed; now it just moves on to it. */
+  const ld=C.mode==='load';const i=(C.todo||[]).indexOf(me);if(i<0){relayLog('old-page',{sp:me,why:why||''});evalChainSave(C);evalChainGo();return;}
+  const sp=C.todo.splice(i,1)[0];
   if(ok)C.done.push(sp);
   else if(!ld&&why!=='skipped'&&!(C.retried||[]).includes(sp)){(C.retried=C.retried||[]).push(sp);C.todo.push(sp);}
   else{C.miss.push(sp);(C.why=C.why||{})[sp]=why||'no result';}
   relayLog(ok?'done':'miss',{sp,why:why||'',ms:Date.now()-(window.__CHAIN_T0||Date.now())});evalChainSave(C);evalChainGo();}
-/* a relay page that can't find its relay (cleared, or from another day): back to the plain page, say so */
-function evalChainLost(){try{const ov=document.getElementById('chainOv');if(ov)ov.innerHTML='<div style="font-size:30px">⏸</div><div style="margin-top:10px">The master evaluation lost its place.</div><div style="color:#cbd5e1;margin-top:6px;font-weight:400">Open Today and tap Run the master evaluation again.</div>';}catch(e){}
-  setTimeout(()=>{try{location.replace(location.pathname);}catch(e){}},2500);}
+/* the page a run goes home to: where it started (its own note, or the last run in the relay log), else this one */
+function evalChainHome(){const own=(location.pathname.split('/').pop()||'nfl.html');const ok=f=>Object.values(SPORT_PAGE).includes(f)&&!(typeof sportOn==='function'&&!sportOn(Object.keys(SPORT_PAGE).find(k=>SPORT_PAGE[k]===f)));
+  try{const C=evalChainRaw();if(C&&ok(C.back))return C.back;const L=(get(RELAY_LOG,[])||[]).filter(x=>x&&(x.ev==='finish'||x.ev==='back'||x.ev==='start'));const x=L[L.length-1];if(x&&ok(x.pg+'.html'))return x.pg+'.html';}catch(e){}return own;}
+/* v3.5.133 · a relay page with no run behind it (finished, cleared, frozen, another day's, or stopped too long ago): nothing is evaluated,
+   and it goes straight to Today, which says what happened (evalBackHtml) and has the button. It used to print "0 of 0", evaluate the
+   sport anyway, and land on the plain sport page. `from` is when this page was opened (the hop's own time, in its address). */
+const EVAL_BACK_K='td.evalback';
+function evalChainGone(stop){if(window.__CHAIN_GONE)return;window.__CHAIN_GONE=true;window.__CHAIN_SKIP=1;CHAIN_LEAVING=true;try{window.__RELAY_LEAVING=Date.now();}catch(e){}
+  const from=+((location.search.match(/[?&]v=(\d+)/)||[])[1]||0)||0,ld=!/[?&]eval=1/.test(location.search||''),home=typeof stop==='string'?stop:evalChainHome();
+  const C=evalChainRaw();const why=stop?'stop':deskFrozen()?'frozen':C&&C.d!==today()?'day':C?'old':'none';
+  let nav='';try{nav=(performance.getEntriesByType('navigation')[0]||{}).type||'';}catch(e){}
+  relayLog(stop?'stopped':'gone',{sp:window.__PAGE_SPORT__,why,from:from||undefined,nav,hl:history.length,home:home.replace(/\.html$/,'')});
+  evalBackSet({why,from,ld:ld?1:0});
+  try{localStorage.setItem(LASTTAB_KEY,JSON.stringify({n:'today',p:location.pathname.replace(/[^/]*$/,'')+home,ts:Date.now(),y:0}));}catch(e){}   /* the tab the page reopens on */
+  const url=home+'?b='+PAGE_BUILD+'&evalback=1';let went=false;const go=()=>{if(went)return;went=true;try{location.replace(url);}catch(e){location.href=url;}};
+  evalChainGoneScreen(url);
+  setTimeout(go,1500);(window.D4_FLUSH?window.D4_FLUSH():Promise.resolve()).then(go,go);
+  /* still here (no signal, or the phone ignored it): say so, with the way out in his hands */
+  setTimeout(()=>evalChainGoneScreen(url,true),8000);}
+function evalChainGoneScreen(url,stuck){try{const ov=document.getElementById('chainOv');if(!ov)return;
+  ov.innerHTML=`<div style="font-size:34px">↩</div><div style="margin-top:10px">Taking you back to Today</div><div style="color:#cbd5e1;margin-top:6px;font-weight:400">${stuck?'The page didn\'t open. Check your signal, then tap below.':'Nothing is running on this screen.'}</div>`+(stuck?`<button id="chainHome" style="margin-top:18px;padding:12px 20px;border-radius:10px;border:0;background:#f5c542;color:#000;font:700 15px system-ui">Open Today</button>`:'');
+  const b=document.getElementById('chainHome');if(b)b.onclick=()=>{location.href=url;};}catch(e){}}
 /* a page opened by the relay: show where we are, evaluate when the board is ready, then hop on */
 const EVAL_CHAIN_HOP=typeof location!=='undefined'&&/[?&]chain=1/.test(location.search||'');
+/* v3.5.133 · a relay page's own clock leaves out the time the phone was asleep: a page that slept used to wake up "out of time" and count
+   its sport as missed. Only a gap that began with the page hidden counts as sleep, so a page that is stuck still runs out of time. */
+let RELAY_SLEPT=0,RELAY_TICK=Date.now(),RELAY_HID=0;
+function relayNow(){const n=Date.now(),g=n-RELAY_TICK;if(RELAY_HID&&g>5000)RELAY_SLEPT+=g;RELAY_TICK=n;if(!(typeof document!=='undefined'&&document.hidden))RELAY_HID=0;return n-RELAY_SLEPT;}
 if(EVAL_CHAIN_HOP&&typeof window!=='undefined'){window.__CHAIN_T0=Date.now();
   /* v2.86.5 · a page that died and came back: iOS reloads the same address (same v=), so seeing this address a second time means the
-     last attempt never finished. It isn't run a third time — it takes its one retry at the end of the relay, or is skipped. */
-  try{const C=evalChainNext();const me=window.__PAGE_SPORT__;const v=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'';
-    if(C){C.seen=C.seen||[];const again=!!v&&C.seen.includes(v);if(v&&!again)C.seen=C.seen.concat(v).slice(-20);C.tries=C.tries||{};if(!again)C.tries[me]=(C.tries[me]||0)+1;   /* a reload isn't a new try: the retry at the end still gets its real run */
-      relayLog('arrive',{sp:me,try:C.tries[me],again:again?1:0,store:window.D4_STORE&&window.D4_STORE.on()?1:0});evalChainSave(C);
-      if(C.mode!=='load'&&(again||C.tries[me]>=3))setTimeout(()=>evalChainStep(false,again?'page died and reloaded':'third try'),300);}}catch(e){}}
-if(EVAL_CHAIN_HOP&&typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{const C=evalChainNext();const me=window.__PAGE_SPORT__;
+     last attempt never finished. It isn't run a third time — it takes its one retry at the end of the relay, or is skipped.
+     v3.5.133 · …unless the phone was asleep when it closed the page (C.nap): that isn't a crash, so the sport gets its real run right here. */
+  try{const C=evalChainNext()||evalChainCarry();const me=window.__PAGE_SPORT__;const v=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'';
+    if(!C)evalChainGone();
+    else{C.seen=C.seen||[];const again=!!v&&C.seen.includes(v);if(v&&!again)C.seen=C.seen.concat(v).slice(-20);const old=!C.todo.includes(me);
+      C.naps=C.naps||{};const nap=!old&&again&&C.nap===v&&(C.naps[v]||0)<3;if(nap)C.naps[v]=(C.naps[v]||0)+1;delete C.nap;
+      C.tries=C.tries||{};if(!again&&!old)C.tries[me]=(C.tries[me]||0)+1;   /* a reload isn't a new try: the retry at the end still gets its real run */
+      let nav='';try{nav=(performance.getEntriesByType('navigation')[0]||{}).type||'';}catch(e){}
+      relayLog('arrive',{sp:me,try:C.tries[me],again:again?1:0,store:window.D4_STORE&&window.D4_STORE.on()?1:0,nap:nap?1:undefined,old:old?1:undefined,nav:nav&&nav!=='navigate'?nav:undefined});evalChainSave(C);
+      if(old)setTimeout(()=>evalChainGo(),300);   /* an old page of this run came back: its sport is done, so on to the next one */
+      else if(C.mode!=='load'&&((again&&!nap)||C.tries[me]>=3))setTimeout(()=>evalChainStep(false,again?'page died and reloaded':'third try'),300);}}catch(e){console.warn('relay arrive',e);}
+  /* the phone locks or the app goes to the back mid-sport: the run's place says so, and on waking the page carries on, or goes to Today */
+  document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(!RELAY_HID)RELAY_HID=Date.now();if(CHAIN_LEAVING||window.__CHAIN_GONE)return;
+        const C=evalChainNext(),v=(location.search.match(/[?&]v=(\d+)/)||[])[1]||'';if(C&&v){C.nap=v;evalChainSave(C);}return;}
+      const q=RELAY_HID?Date.now()-RELAY_HID:0;if(CHAIN_LEAVING||window.__CHAIN_GONE)return;
+      const C=evalChainNext()||evalChainCarry();if(!C){evalChainGone();return;}if(q>15000)relayLog('awake',{sp:window.__PAGE_SPORT__,slept:Math.round(q/1000)});delete C.nap;evalChainSave(C);}catch(e){}});
+  /* brought back whole by the back gesture: what it holds is from when it was left, so it opens again and reads where the run is now */
+  window.addEventListener('pageshow',e=>{if(e&&e.persisted)try{location.reload();}catch(_){}});}
+if(EVAL_CHAIN_HOP&&typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{const C=window.__CHAIN_GONE?null:evalChainNext();const me=window.__PAGE_SPORT__;
   const N=C?new Set([...(C.order||[]),...C.done,...C.miss,...C.todo]).size:0,n=C?C.done.length+C.miss.filter(s=>!C.todo.includes(s)).length+1:0;
   const d=document.createElement('div');d.id='chainOv';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1220;color:#f5c542;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 16px system-ui;text-align:center;padding:24px';
-  const ld=C&&C.mode==='load';
-  d.innerHTML=`<div style="font-size:34px">${ld?'⟳':'🔒'}</div><div style="margin-top:10px">${ld?'Loading every board':'Master evaluation'}</div><div style="color:#cbd5e1;margin-top:6px;font-weight:400">${ld?'Loading':'Evaluating'} ${SP_LAB[me]||''} — sport ${n} of ${N}${C&&(C.retried||[]).includes(me)?' (second try)':''}</div><div style="color:#94a3b8;margin-top:10px;font-weight:400;font-size:13px;line-height:1.6">${evalChainLine(C,me)}</div><div style="color:#64748b;margin-top:14px;font-size:12px;font-weight:400">Hang tight — the app comes back on its own.</div><button id="chainSkip" style="margin-top:18px;padding:10px 18px;border-radius:10px;border:1px solid #f5c542;background:transparent;color:#f5c542;font:600 14px system-ui">Skip this sport →</button>`;document.body.appendChild(d);
+  /* v3.5.133 · no run behind this page: never a count ("0 of 0") — it is already on its way to Today */
+  if(!C){document.body.appendChild(d);evalChainGoneScreen('');if(!window.__CHAIN_GONE)evalChainGone();return;}
+  const ld=C.mode==='load',old=!C.todo.includes(me),nx=C.todo[0];
+  d.innerHTML=`<div style="font-size:34px">${ld?'⟳':'🔒'}</div><div style="margin-top:10px">${ld?'Loading every board':'Master evaluation'}</div><div id="chainAt" style="color:#cbd5e1;margin-top:6px;font-weight:400">${old?(nx?`Moving on to ${SP_LAB[nx]||nx}…`:'Every sport is done. Heading back…'):`${ld?'Loading':'Evaluating'} ${SP_LAB[me]||''} — sport ${n} of ${N}${(C.retried||[]).includes(me)?' (second try)':''}`}</div><div style="color:#94a3b8;margin-top:10px;font-weight:400;font-size:13px;line-height:1.6">${evalChainLine(C,me)}</div><div style="color:#64748b;margin-top:14px;font-size:12px;font-weight:400">Hang tight — the app comes back on its own.</div><button id="chainSkip" style="margin-top:18px;padding:10px 18px;border-radius:10px;border:1px solid #f5c542;background:transparent;color:#f5c542;font:600 14px system-ui">Skip this sport →</button><button id="chainStop" style="margin-top:12px;padding:10px 14px;border:0;background:transparent;color:#94a3b8;font:600 13px system-ui;text-decoration:underline">Stop and go to Today</button>`;document.body.appendChild(d);
   /* v2.86.5 · Skip goes now — it used to set a flag for a timer that might never look again */
-  try{const b=document.getElementById('chainSkip');if(b)b.onclick=()=>{window.__CHAIN_SKIP=1;b.textContent='Skipping…';relayLog('skip',{sp:me});evalChainStep(false,'skipped');};}catch(e){}});
-if(EVAL_CHAIN_HOP&&typeof window!=='undefined'){const sp0=window.__PAGE_SPORT__;const t0=Date.now();
-  /* v2.86.5 · WATCHDOG — whatever happens on this page, it hands off within 3 minutes */
-  setTimeout(()=>{if(CHAIN_LEAVING)return;relayLog('watchdog',{sp:window.__PAGE_SPORT__||sp0});evalChainStep(false,'page took over 3 minutes');},180e3);
-  const iv=setInterval(()=>{if(CHAIN_LEAVING){clearInterval(iv);return;}const C0=evalChainNext();const ld=C0&&C0.mode==='load';const me=window.__PAGE_SPORT__||sp0;
+  try{const b=document.getElementById('chainSkip');if(b)b.onclick=()=>{window.__CHAIN_SKIP=1;b.textContent='Skipping…';relayLog('skip',{sp:me});evalChainStep(false,'skipped');};}catch(e){}
+  /* v3.5.133 · the way out: an evaluation keeps its place, so Today offers Resume; a board load has nothing to keep */
+  try{const b=document.getElementById('chainStop');if(b)b.onclick=()=>{b.textContent='Going to Today…';const R=evalChainRaw(),home=evalChainHome();if(R&&R.mode==='load')localStorage.removeItem(EVAL_CHAIN_KEY);else if(R)evalChainSave(R);evalChainGone(home);};}catch(e){}});
+if(EVAL_CHAIN_HOP&&typeof window!=='undefined'){const sp0=window.__PAGE_SPORT__;const t0=Date.now(),r0=relayNow();
+  /* v2.86.5 · WATCHDOG — whatever happens on this page, it hands off within 3 minutes (of awake time) */
+  setTimeout(function wd(){if(CHAIN_LEAVING||window.__CHAIN_GONE)return;const left=180e3-(relayNow()-r0);if(left>1000){setTimeout(wd,left);return;}relayLog('watchdog',{sp:window.__PAGE_SPORT__||sp0});evalChainStep(false,'page took over 3 minutes');},180e3);
+  const iv=setInterval(()=>{if(window.__CHAIN_GONE){clearInterval(iv);return;}const rn=relayNow()-r0;if(CHAIN_LEAVING){clearInterval(iv);return;}const C0=evalChainNext()||evalChainPaused();const ld=C0&&C0.mode==='load';const me=window.__PAGE_SPORT__||sp0;
   let ok=false,ready=false;
-  if(ld){const W=window.__FB_WEEK_LOADING;if(W&&Date.now()-W<30000&&Date.now()-t0<45000)return;   /* v2.81.5 · wait for the football week */
-    const T=get(TC_KEY,{})||{};const B=T.d===today()&&T.by&&T.by[me];ready=!!(B&&B.ts>=Math.max(t0,window.__FB_WEEK_DONE||0));ok=ready;if(!ready&&tcKickBoard(me,t0))return;if(!ready&&Date.now()-t0<45000)return;}   /* the board is on Today's card */
-  else{const R=get('d4.bgeval.'+me,null);ready=!!(R&&R.ts>=t0);ok=ready&&!!R.ok;if(!ready&&Date.now()-t0<((C0&&(C0.retried||[]).includes(me))?40000:55000))return;
+  if(ld){const W=window.__FB_WEEK_LOADING;if(W&&Date.now()-W<30000&&rn<45000)return;   /* v2.81.5 · wait for the football week */
+    const T=get(TC_KEY,{})||{};const B=T.d===today()&&T.by&&T.by[me];ready=!!(B&&B.ts>=Math.max(t0,window.__FB_WEEK_DONE||0));ok=ready;if(!ready&&tcKickBoard(me,t0))return;if(!ready&&rn<45000)return;}   /* the board is on Today's card */
+  else{const R=get('d4.bgeval.'+me,null);ready=!!(R&&R.ts>=t0);ok=ready&&!!R.ok;if(!ready&&rn<((C0&&(C0.retried||[]).includes(me))?40000:55000))return;
     if(ready)relayLog('evaluated',{sp:me,ok:ok?1:0,err:R&&R.err?String(R.err).slice(0,80):'',ms:Date.now()-t0});}
   clearInterval(iv);evalChainStep(ok,ready?(ok?'':((get('d4.bgeval.'+me,null)||{}).err||'no games or lines')):'no result in time');},700);}
 /* back home after "Load all sports" */
-if(typeof location!=='undefined'&&/[?&]loaddone=1/.test(location.search||'')&&!DESK_BG_EVAL)setTimeout(()=>{const C=evalChainNext();localStorage.removeItem(EVAL_CHAIN_KEY);
+if(typeof location!=='undefined'&&/[?&]loaddone=1/.test(location.search||'')&&!DESK_BG_EVAL)setTimeout(()=>{const R=evalChainRaw();const C=R&&R.mode!=='load'?null:evalChainNext();if(!R||R.mode==='load')localStorage.removeItem(EVAL_CHAIN_KEY);   /* v3.5.133 · an old "loaded" page brought back mid-evaluation used to throw the evaluation's place away */
   try{history.replaceState(null,'',location.pathname);}catch(e){}
   try{const have=tcSportsLoaded();const msg=`✓ Today's card: ${have.length?have.map(x=>SP_LAB[x]).join(' · '):'no picks yet (upload today\'s lines first)'}${C&&C.miss.length?` · couldn't load ${C.miss.map(x=>SP_LAB[x]||x).join(', ')}`:''}`;
     document.querySelectorAll('.lasStatus').forEach(e=>e.innerHTML=`<span style="color:var(--win)">${msg}</span>`);if(typeof deskToast==='function')deskToast(msg);}catch(e){}
   try{renderToday(true);}catch(e){}},1500);
 /* back home: freeze with what the relay gathered */
-if(typeof location!=='undefined'&&/[?&]evaldone=1/.test(location.search||'')&&!DESK_BG_EVAL)setTimeout(async()=>{const C=evalChainNext();if(!C)return;localStorage.removeItem(EVAL_CHAIN_KEY);
+if(typeof location!=='undefined'&&/[?&]evaldone=1/.test(location.search||'')&&!DESK_BG_EVAL)setTimeout(async()=>{
+  /* v3.5.133 · the phone slept on the last hop: the run still finishes. With the review step switched off, finishing is a freeze, so a late one waits for a tap on Today. */
+  let C=evalChainNext()||(deskReviewOn()?evalChainCarry():null);if(C&&C.mode==='load')C=null;
+  if(!C){const from=+((location.search.match(/[?&]v=(\d+)/)||[])[1]||0)||0;try{history.replaceState(null,'',location.pathname);}catch(e){}
+    if(!evalChainStalled())evalBackSet({why:'none',from});try{deskRerender();}catch(e){}return;}
+  localStorage.removeItem(EVAL_CHAIN_KEY);
   try{history.replaceState(null,'',location.pathname);}catch(e){}relayLog('back',{done:C.done.join(','),miss:C.miss.join(',')});window.__RELAY_WHY=C.why||{};
   DESK_EVAL_BUSY=true;try{await masterEvalFinish(...evalChainMerge(C));}catch(e){console.warn('eval finish',e);}finally{DESK_EVAL_BUSY=false;}
   try{renderToday(true);}catch(e){}try{deskRerender();}catch(e){}},2500);
@@ -1368,19 +1437,37 @@ function evalChainMerge(C){let done=C.done.slice(),miss=C.miss.slice();
   if(C.only){const P=get('d4.evalready',null);if(P&&P.d===today()){done=[...new Set([...(P.done||[]),...done])];miss=[...new Set([...(P.miss||[]).filter(s=>!done.includes(s)),...miss])];}}
   return[done,miss];}
 function masterEvalOnly(list){list=(Array.isArray(list)?list:[list]).filter(sp=>SPORT_PAGE[sp]);if(!list.length||DESK_EVAL_BUSY)return;
-  window.__CHAIN_MINE=1;set(EVAL_CHAIN_KEY,{ts:Date.now(),d:today(),todo:list.slice(),order:list.slice(),done:[],miss:[],only:1,back:location.pathname.split('/').pop()||'TheDesk.html'});
+  evalBackClear();window.__CHAIN_MINE=1;set(EVAL_CHAIN_KEY,{ts:Date.now(),d:today(),todo:list.slice(),order:list.slice(),done:[],miss:[],only:1,back:location.pathname.split('/').pop()||'TheDesk.html'});
   relayLog('start',{only:list.join(',')});deskSay(`Evaluating ${list.map(s=>SP_LAB[s]||s).join(', ')} again…`);setTimeout(()=>evalChainGo(),300);}
 /* v2.86.5 · a relay that stopped (the phone closed a page, the app was shut mid-run) says so on Today, with the two ways out */
 function evalChainStalled(){try{if(EVAL_CHAIN_HOP||DESK_BG_EVAL||DESK_EVAL_BUSY||CHAIN_LEAVING)return null;if(/[?&](evaldone|loaddone)=1/.test(location.search||''))return null;
   if(window.__CHAIN_MINE)return null;   /* this page started the relay and is handing it off */
-  const C=evalChainNext();if(!C||C.mode==='load'||!(C.todo||[]).length)return null;return C;}catch(e){return null;}}
-function evalChainResume(){const C=evalChainNext();if(!C)return;window.__CHAIN_MINE=1;CHAIN_LEAVING=false;relayLog('resume',{todo:C.todo.join(',')});evalChainSave(C);evalChainGo(true);}
-async function evalChainFinishNow(){const C=evalChainNext();if(!C)return;localStorage.removeItem(EVAL_CHAIN_KEY);relayLog('finish-now',{done:C.done.join(','),left:C.todo.join(',')});
+  const C=evalChainNext()||evalChainPaused();if(!C||C.mode==='load')return null;return C;}catch(e){return null;}}   /* v3.5.133 · up to six hours, and a run whose last hop home never landed */
+function evalChainResume(){const C=evalChainNext()||evalChainPaused();if(!C)return;evalBackClear();window.__CHAIN_MINE=1;CHAIN_LEAVING=false;relayLog('resume',{todo:C.todo.join(',')});evalChainSave(C);evalChainGo(true);}
+async function evalChainFinishNow(){const C=evalChainNext()||evalChainPaused();if(!C)return;evalBackClear();localStorage.removeItem(EVAL_CHAIN_KEY);relayLog('finish-now',{done:C.done.join(','),left:C.todo.join(',')});
   const [done,miss]=evalChainMerge({...C,miss:[...C.miss,...C.todo.filter(s=>!C.miss.includes(s))]});
   DESK_EVAL_BUSY=true;try{await masterEvalFinish(done,miss);}catch(e){console.warn('eval finish',e);}finally{DESK_EVAL_BUSY=false;}try{renderToday(true);}catch(e){}try{deskRerender();}catch(e){}}
-function evalChainStalledHtml(){const C=evalChainStalled();if(!C)return'';const at=C.todo[0];
-  return`<div class="sub" style="color:var(--gold);margin-top:6px">⏸ The master evaluation stopped at ${SP_LAB[at]||at} — ${C.done.length} of ${new Set([...(C.order||[]),...C.done,...C.miss,...C.todo]).size} sports done.<div class="mono" style="margin-top:3px">${evalChainLine(C,'')}</div></div><div class="bar" style="margin-top:6px"><button class="primary" onclick="evalChainResume()">▶ Resume from ${SP_LAB[at]||at}</button><button onclick="evalChainFinishNow()">Finish with what's done</button></div>`;}
-if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP)setTimeout(()=>{try{const C=evalChainStalled();if(C){relayLog('stalled-seen',{todo:C.todo.join(',')});if(typeof deskToast==='function')deskToast('⏸ The master evaluation stopped at '+(SP_LAB[C.todo[0]]||C.todo[0])+' — Today has Resume',5000);try{deskRerender();}catch(e){}}}catch(e){}},4000);
+function evalChainStalledHtml(){const C=evalChainStalled();if(!C)return'';const at=(C.todo||[])[0];const last=C.at||C.ts,q=Date.now()-last;const N=new Set([...(C.order||[]),...C.done,...C.miss,...C.todo]).size;
+  if(!at)return`<div class="sub" style="color:var(--gold);margin-top:6px">⏸ The master evaluation read ${C.done.length} of ${N} sports, but the last step back here didn't run · last step ${deskT(last)}<div class="mono" style="margin-top:3px">${evalChainLine(C,'')}</div></div><div class="bar" style="margin-top:6px"><button class="primary" onclick="evalChainFinishNow()">✓ Finish it</button></div>`;
+  return`<div class="sub" style="color:var(--gold);margin-top:6px">⏸ The master evaluation stopped at ${SP_LAB[at]||at} — ${C.done.length} of ${N} sports done · last step ${deskT(last)}.<div class="mono" style="margin-top:3px">${evalChainLine(C,'')}</div>${q>EVAL_CHAIN_CARRY?'<div style="margin-top:3px">The finished sports were read over an hour ago. If the lines have moved, run it again from the top instead.</div>':''}</div><div class="bar" style="margin-top:6px"><button class="primary" onclick="evalChainResume()">▶ Resume from ${SP_LAB[at]||at}</button><button onclick="evalChainFinishNow()">Finish with what's done</button></div>`;}
+/* v3.5.133 · the plain line on Today after a leftover relay page sent him back: what that screen was, what happened to its run, one button.
+   Kept for this tab only, ten minutes, until he taps OK or starts a run. */
+function evalBackGet(){try{const N=JSON.parse(sessionStorage.getItem(EVAL_BACK_K)||'null');return N&&Date.now()-N.ts<10*60e3?N:null;}catch(e){return null;}}
+function evalBackSet(o){try{sessionStorage.setItem(EVAL_BACK_K,JSON.stringify({ts:Date.now(),...o}));}catch(e){}}
+function evalBackClear(){try{sessionStorage.removeItem(EVAL_BACK_K);}catch(e){}}
+function evalBackHtml(){if(EVAL_CHAIN_HOP||DESK_BG_EVAL||DESK_EVAL_BUSY)return'';const N=evalBackGet();if(!N||N.why==='stop')return'';if(!N.ld&&evalChainStalled())return'';   /* a stopped run has its own box, with Resume */
+  const at=N.from?' from '+deskT(N.from):'';const R=get('d4.evalready',null);const fin=R&&R.d===today()&&(R.done||[]).length?R:null;const fz=deskFrozen();
+  const names=L=>{const a=L.map(s=>txtEsc(String(SP_LAB[s]||s).split(' ').pop()));return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');};
+  let t,b='';
+  if(N.ld){t=`That was a leftover screen${at}, from loading the boards. Nothing was lost.`;b=`<button onclick="evalBackClear();loadAllSports()">⟳ Load every board</button>`;}
+  else if(fz)t=`That was a leftover evaluation screen${at}. Today is already frozen, so there is nothing to redo.`;
+  else if(fin){t=`That was a leftover evaluation screen${at}. ${fin.ts>=(N.from||0)?'The run itself finished':'Nothing was running behind it, and your last evaluation finished'} at ${deskT(fin.ts)} with ${names(fin.done)}, so nothing was lost.`;b=`<button onclick="masterEvalAll()">↻ Run it again</button>`;}
+  else{t=N.why==='day'?'That evaluation screen was from an earlier day, so there was nothing left to finish.':`That was a leftover evaluation screen${at}. Nothing was running behind it.`;b=`<button class="primary" onclick="masterEvalAll()">▶ Run the master evaluation</button>`;}
+  return`<div class="eval-back" role="status" style="border:1px solid rgba(245,197,66,.45);border-radius:10px;padding:10px 12px;margin-bottom:10px"><div class="sub" style="color:var(--gold)">↩ ${t}</div><div class="bar" style="margin-top:6px">${b}<button onclick="evalBackClear();deskRerender()">OK</button></div></div>`;}
+/* sent back here by a leftover relay page: open on Today */
+if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP&&!DESK_BG_EVAL&&/[?&]evalback=1/.test(location.search||'')){try{history.replaceState(null,'',location.pathname);}catch(e){}
+  window.addEventListener('load',()=>setTimeout(()=>{try{const g=document.getElementById('v-games');if(g&&g.classList.contains('on')&&document.getElementById('v-today'))tab('today',[...document.querySelectorAll('nav button')].find(x=>/tab\('today'/.test(x.getAttribute('onclick')||''))||null);}catch(e){}},1100));}
+if(typeof window!=='undefined'&&!EVAL_CHAIN_HOP)setTimeout(()=>{try{const C=evalChainStalled();if(C&&(evalChainNext()||!C.told)){relayLog('stalled-seen',{todo:C.todo.join(',')});if(!evalChainNext()){C.told=1;set(EVAL_CHAIN_KEY,C);}if(typeof deskToast==='function')deskToast(C.todo.length?'⏸ The master evaluation stopped at '+(SP_LAB[C.todo[0]]||C.todo[0])+' — Today has Resume':'⏸ The master evaluation has one step left — Today has Finish',5000);try{deskRerender();}catch(e){}}}catch(e){}},4000);
 const deskT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
 async function deskFreezeAll(why){const d=today();if(deskFrozen(d))return get(FREEZE_KEY,null);
   try{confBackfill(d);}catch(e){console.warn('conf backfill',e);}PCI_C=null;PCI_B=null;
@@ -1405,10 +1492,11 @@ function deskProcessHtml(){const d=today();let graded=0,cal=null;try{const A=get
      after a finished evaluation read as a failure — the light only comes on at the freeze, which waits for you) */
   let held=null;try{held=!fz&&typeof bookHold==='function'?bookHold(d):null;}catch(e){}const ER=(()=>{try{return deskEvalReady()?get('d4.evalready',null):null;}catch(e){return null;}})();
   let night='';try{night=typeof slateBannerHtml==='function'?slateBannerHtml():'';}catch(e){}
-  return`${night}<div class="tkt ps-card"><div class="ps-row">
+  let back='';try{back=evalBackHtml();}catch(e){}
+  return`${night}<div class="tkt ps-card">${back}<div class="ps-row">
     ${step(1,cal&&Date.now()-cal<18*36e5,'Grade & calibrate',cal?'last '+deskT(cal):'runs when the app opens')}
     ${step(2,intake>0||odds>0,'Intake',`${odds} priced pick${odds===1?'':'s'}${intake?' · '+intake+' outside reads':''}`)}
-    ${step(3,fz,'Master evaluation',fz?'🔒 frozen '+deskT(F.ts):evalChainStalled()?'⏸ stopped mid-run — Resume below':held?'⏳ held by the Book — see below':ER?('✓ evaluated '+deskT(ER.ts)+(ER.early?' — early run · freeze whenever you\'re ready':' — waiting for your OK')):'not yet — freezes everything',!fz&&(held||ER))}
+    ${step(3,fz,'Master evaluation',fz?'🔒 frozen '+deskT(F.ts):evalChainStalled()?(evalChainStalled().todo.length?'⏸ stopped mid-run — Resume below':'⏸ one step left — Finish below'):held?'⏳ held by the Book — see below':ER?('✓ evaluated '+deskT(ER.ts)+(ER.early?' — early run · freeze whenever you\'re ready':' — waiting for your OK')):'not yet — freezes everything',!fz&&(held||ER))}
     ${step(4,fz&&pub&&pub.d===d&&pub.ok,'Published',fz?((pub&&pub.d===d&&pub.ok?'page ✓':'page …')+' · '+(posted&&posted.d===d?'VIP ✓':'VIP …')):'after the freeze')}</div>
     ${!fz&&ER&&(ER.miss||[]).length?`<div class="sub" style="margin-top:6px">✗ Not evaluated: ${ER.miss.map(x=>(SP_LAB[x]||x)+((ER.why||{})[x]?' ('+txtEsc(ER.why[x])+')':'')).join(', ')} <button onclick="masterEvalOnly(${jsArg(ER.miss)})">↻ Try ${ER.miss.length===1?SP_LAB[ER.miss[0]]||ER.miss[0]:'them'} again</button></div>`:''}
     ${fz?'':`<label class="sub" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ${deskReviewOn()?'checked':''} onchange="set('d4.reviewFreeze',this.checked);deskRerender()"> Let me review the picks before freezing</label>${deskEvalReady()?`<div class="sub" style="color:var(--gold);margin-top:4px">${ER&&(ER.miss||[]).length?`✓ ${(ER.done||[]).length} of ${(ER.done||[]).length+ER.miss.length} sports evaluated`:'✓ Every sport evaluated'} — check the Best card below, then freeze whenever you're ready. Nothing posts until you do.</div>`:''}`}
