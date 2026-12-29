@@ -2262,7 +2262,7 @@ function b3SpreadTxt(x){let fp=62;try{fp=floorPct(x.d);}catch(e){}const q=b3Mkt(
   return`🌐 near-miss · market ${q!=null?Math.round(q*100)+'%':'—'} vs the ${fp}% bar${T?` · ${nm} says ${Math.round(T.cf*100)}%`:''}`;}
 function b3TagHtml(x){const h=b3How(x);if(h==='seat')return` · <span class="b3-seat" style="color:var(--gold)">${txtEsc(seatTag(x))}</span>`;if(h==='sns')return` · <span class="b3-sns" style="color:var(--gold)">${txtEsc(typeof snsTag==='function'?snsTag(x):'🎯🎯 Sniper pair')}</span>`;const t=h==='cp'?'<span style="color:#f59e0b">🥊 Counter-punch</span>':h==='spread'?`<span class="b3-nm" style="color:#7dd3fc">${txtEsc(b3SpreadTxt(x))}</span>`:h==='fill'?'<span style="color:var(--mute)">fill · no Sniper in its lane</span>':'';
   const sn=(x.snp||[]).length?'<span style="color:var(--gold)">🎯 Sniper</span>':'';return[sn,t].filter(Boolean).map(z=>' · '+z).join('');}
-function b3HeadTxt(S,top){if((top||[]).some(x=>x.seat))return'each one is a spot with years of results behind it, no filler';let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
+function b3HeadTxt(S,top){if((top||[]).some(x=>x.seat))return(top||[]).some(x=>x.seat&&x.seat.r==='first')?'each one is a spot tested on years of games, no filler':'each one is a spot with years of results behind it, no filler';let fp=62;try{fp=floorPct(S.d);}catch(e){}let cap='';try{cap=S.d>=conf62From()?', after the gut-call cap':'';}catch(e){}
   const H=(top||[]).map(b3How);const cp=H.includes('cp'),sp=H.includes('spread'),fl=H.includes('fill'),sn=H.includes('sns');
   const R=(typeof CP_RULE!=='undefined'&&CP_RULE)||{total:0.56,side:0.64};
   let t=cp||sp||fl||sn?`official means a character ${fp}%+ sure${cap}`:`every one official (a character ${fp}%+ sure${cap})`;
@@ -2543,7 +2543,7 @@ function deskReopenCheck(){let R=null;try{R=get(REOPEN_KEY,null);}catch(e){}if(!
   try{const F=get(FREEZE_KEY,null);if(F&&F.d===d)set(FREEZE_KEY,{d:null,ts:Date.now(),why:'reopened · '+(R.why||'')});}catch(e){}
   try{const L=get(EVAL_LOCK_KEY,{})||{};if(L.date===d)set(EVAL_LOCK_KEY,{});}catch(e){}
   try{const E=get(LS_EVAL,{})||{};if(E.date===d)set(LS_EVAL,{});}catch(e){}
-  try{const S=get(BEST5_KEY,{})||{};if(S.d===d){if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&x.seat.r==='open')});set(BEST5_KEY,{d,locked:false});}}catch(e){}   /* v2.85.2 · remember the card so a re-run keeps what still qualifies */
+  try{const S=get(BEST5_KEY,{})||{};if(S.d===d){if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&(x.seat.r==='open'||x.seat.r==='first'))});set(BEST5_KEY,{d,locked:false});}}catch(e){}   /* v2.85.2 · remember the card so a re-run keeps what still qualifies */
   /* v2.85.3 · each sport's board stays on Today's card until that sport is re-evaluated and replaces it — wiping them meant a sport
      that didn't come back in the re-run lost every pick ("picks that were on the Best 3 just vanished") */
   try{const T=get(TC_KEY,{})||{};if(T.d===d){delete T.frozen;set(TC_KEY,T);}}catch(e){}

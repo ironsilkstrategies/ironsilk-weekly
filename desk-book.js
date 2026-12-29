@@ -391,7 +391,7 @@ if(typeof window!=='undefined'&&!window.__BOOK_BOOT__){window.__BOOK_BOOT__=1;wi
    card you review is the card the freeze will keep. A Best 3 you locked yourself stays. What still qualifies keeps its seat. */
 function b3RerunUnlock(){try{if(typeof deskFrozen!=='function'||deskFrozen())return false;if(DESK_EVAL_BUSY)return false;const d=today();
     const S=get(BEST5_KEY,{})||{};if(S.d!==d||!S.locked)return false;if(/by you/.test(S.why||''))return false;
-    if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&x.seat.r==='open')});
+    if((S.top3||[]).length)set('d4.b3keep',{d,keys:S.top3.map(x=>x.sp+'|'+x.game+'|'+x.pick),early:S.top3.filter(x=>x.seat&&(x.seat.r==='open'||x.seat.r==='first'))});
     const ok=typeof bookUnlockEarly==='function'&&bookUnlockEarly(d);if(ok)try{relayLog('b3unlock',{why:'re-run before the freeze'});}catch(e){}return!!ok;}catch(e){console.warn('b3 rerun unlock',e);return false;}}
 if(typeof masterEvalAll==='function'&&typeof window!=='undefined'&&!window.__B3_RERUN__){window.__B3_RERUN__=1;const MEA0=masterEvalAll;
   masterEvalAll=function(){b3RerunUnlock();return MEA0.apply(this,arguments);};}

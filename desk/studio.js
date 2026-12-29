@@ -128,7 +128,7 @@ export function scriptOf(A, card, F) {
     for (const s of p.story) L.push({ t: s, k: 'say' });
     if (p.worry) L.push({ t: `The worry: ${p.worry.replace(/^the worry:\s*/i, '')}`, k: 'say' });
     const sp = p.x && p.x.seat;   /* v162 · Dec 27: a pick from one of the four spots says what the spot has done, not a confidence */
-    if (sp && sp.lab && p.p != null) { if (sp.txt) L.push({ t: `${sp.txt}.`, k: 'say' }); if (sp.rec) L.push({ t: `${sp.rec}.`, k: 'say' }); L.push({ t: `This spot has hit ${words(Math.round(p.p * 100))} percent of the time.`, k: 'gold' }); }
+    if (sp && sp.lab && p.p != null) { if (sp.txt) L.push({ t: `${sp.txt}.`, k: 'say' }); if (sp.rec) L.push({ t: `${sp.rec}.`, k: 'say' }); L.push({ t: sp.est ? `The estimate for this spot is ${words(Math.round(p.p * 100))} percent.` : `This spot has hit ${words(Math.round(p.p * 100))} percent of the time.`, k: 'gold' }); }
     else if (p.p != null) { const n = Math.round(p.p * 100);
       L.push({ t: `${cap(words(n))} percent confidence.`, k: 'gold' }); if (n >= 70) L.push({ t: n >= 72 ? 'Over the desk’s seventy percent bar.' : 'Right on the desk’s seventy percent bar.', k: 'say' }); }
     if (p.res === 'W') L.push({ t: `Final: it cashed, plus ${sayUnits(p.units || 0)}.`, k: 'gold' });

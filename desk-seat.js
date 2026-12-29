@@ -10,6 +10,13 @@
             (1 or 2 days off, or the whole league just had a break: longer layoffs went 64-64)
      open · the NBA or college total that the Simulator AND a second ratings      the Simulator's      967-699 at the opening number,
             forecast both have 15+ points of chance off the OPENING number                              2007 to 2022
+     first · the same total when NO OPENING LINE is on file (v3.5.138, Dec 29, Chris: "modify it in some way that it's not taken off just because
+            we don't have the opening lines"): both forecasts have 15+ points of chance off the FIRST number any of his books showed, 14+
+            hours out. It isn't a fifth spot, it's the fourth one's stand-in, with its own record, switch and bench.
+            What it goes by was tested four ways on the same old games: the number on the board now went 1,004-932 at the close (51.9%, under
+            what -110 needs) and 53-66 this season at the desk's number, so that one is out. 74 numbers seen 14+ hours out this season had done
+            38% of the open-to-close move; the old games aged by that much went 750-646 (53.7%, ahead of the price, inside luck). So its number is
+            an ESTIMATE (est) and every line about it says so. Its rate is 54%, it ranks last, and the opener takes over when it's on file.
    WHEN MATTERS. The football and hockey spots are graded at closing numbers, so they hold whenever the card is run. The hoops spot is only
    worth it at the opening number: 58.0% there, 53.8% by the close, and this season the desk's own morning numbers had lost 93% of the
    move (53-39 at the opening number, 47-45 at the desk's). So it seats only 14+ hours before the tip with the number within a point of
@@ -38,8 +45,10 @@ const SEATS={
   wind:{v:'Coach',ico:'💨',lab:'Windy under',rule:'NFL under, outdoors, wind 12+ mph at kickoff',rec:'500-384 since 2006',long:'Unders in this spot are 500-384 since 2006'},
   road:{v:'Dog',ico:'🐕',lab:'Division road dog',rule:'NFL road dog, +0.5 to +6.5, division game',rec:'436-339 since 2006',long:'Dogs in this spot are 436-339 against the spread since 2006'},
   rest:{v:'Power',ico:'🏒',lab:'Rested favorite',rule:'NHL favorite (-200 or lighter) with a day or two off, against a team that played the day before',rec:'830-493, 2011 to 2022',long:'Favorites in this spot went 830-493 from 2011 to 2022'},
-  open:{v:'Sim',ico:'🏀',lab:'Off the opening total',rule:'NBA or college total that two separate forecasts both have well off the opening number, taken the night before',rec:'967-699, 2007 to 2022',long:'Totals in this spot went 967-699 at the opening number, 2007 to 2022',note:'It was taken the night before, so the number may have moved by now'}};
-const SEAT_ORD=['wind','road','rest','open'];
+  open:{v:'Sim',ico:'🏀',lab:'Off the opening total',rule:'NBA or college total that two separate forecasts both have well off the opening number, taken the night before',rec:'967-699, 2007 to 2022',long:'Totals in this spot went 967-699 at the opening number, 2007 to 2022',note:'It was taken the night before, so the number may have moved by now'},
+  first:{v:'Sim',ico:'🏀',lab:'Off the first number',kin:'open',est:1,rule:'the same total when no opening line is on file: it goes by the first number any of your books showed, 14+ hours out',rec:'about 54%, an estimate on 2007 to 2022 games',long:'An estimate on 2007 to 2022 games puts totals in this spot at 750-646',note:'It was taken the night before, so the number may have moved by now'}};
+/* SEAT_ORD: the four spots · SEAT_ALL: with the fourth one's stand-in, for the panel */
+const SEAT_ORD=['wind','road','rest','open'],SEAT_ALL=[...SEAT_ORD,'first'];
 /* a game played under a roof (or one that can close) has no wind in it, whatever the forecast outside says */
 const SEAT_ROOF=new Set(['ARI','ATL','DAL','DET','HOU','IND','LAC','LAR','LV','MIN','NO']);
 const seatMk=m=>m==='moneyline'?'ml':m==='runline'||m==='puckline'?'spread':m;
@@ -84,7 +93,8 @@ function seatMoved(sp,c,op,q){if(!op)return null;const m=seatMk(c.m);
    o: {sp, a, h, neutral, L:{mlA,mlH,spA,spH,ov,un} the board's {line, price}, op / ln: the opening and latest numbers off the feed,
        wind (mph, null when under a roof or no forecast yet), div, yest:{a,h} played the day before, off:{a,h} days since the last game
        on file, brk: the whole league was off the two days before yesterday, hrs: hours to the start, sim:{over(L), mg}, fc:{tot, mg, n}}
-   → {seats, near, trial}: {r, m, sd, line, price, p, ev, x} · p: how often the spot has won · ev: what it has paid a unit over the years, pulled
+   (hoops) fst:{line, h} the first number any of his books showed and how many hours before the start, only when no opening total is on file
+   → {seats, near, trial, noop}: {r, m, sd, line, price, p, ev, x} · p: how often the spot has won · ev: what it has paid a unit over the years, pulled
    toward zero, which only orders the seats · x: the facts the card says out loud */
 function seatSpots(o){const seats=[],near=[],trial=[],L=o.L||{};
   const put=(r,m,sd,B,p,ev,x)=>{const price=seatPr(B);if(price==null)return;const e={r,m,sd,line:m==='ml'?null:seatNum(B.line),price,p,ev,x};
@@ -114,22 +124,27 @@ function seatSpots(o){const seats=[],near=[],trial=[],L=o.L||{};
           const T=p>=-120?[0.56,3.5]:p>=-150?[0.60,4]:[0.65,3];
           if(mv!=null&&mv>=5)miss('rest','ml',sd,B,`${seatSg(p)} now, ${seatSg(sd==='away'?o.op.mlA:o.op.mlH)} at the open: that value is gone`,x);
           else put('rest','ml',sd,B,T[0],T[1],{...x,k:p>=-120?'slight':p>=-150?'small':'clear'});}}}}
-  if(o.sp==='nba'||o.sp==='ncaab'){const C=SEAT_RT[o.sp],T0=seatNum((o.op||{}).tot),F=o.fc,S=o.sim;
+  let noop=null;
+  if(o.sp==='nba'||o.sp==='ncaab'){const C=SEAT_RT[o.sp],op=seatNum((o.op||{}).tot),F=o.fc,S=o.sim;
+    /* no opening total: the first number out stands in for it (r 'first'), and the audit gets a word on the game either way (noop) */
+    const T0=op!=null?op:o.fst?seatNum(o.fst.line):null,r=op!=null?'open':'first',st=op!=null;
+    if(!st&&L.ov&&L.un&&seatNum(L.ov.line)!=null)noop=T0==null?'none':!(F&&F.n>=3)?'thin':!(S&&typeof S.over==='function')?'none':'far';
     if(T0!=null&&F&&F.n>=3&&S&&typeof S.over==='function'&&L.ov&&L.un&&seatNum(L.ov.line)!=null){
       const gS=(S.over(T0)-0.5)*100,gF=(seatPhi((F.tot-T0)/C.tsd)-0.5)*100,g=gS*gF>0?Math.min(Math.abs(gS),Math.abs(gF)):0,sd=gS>0?'over':'under',B=sd==='over'?L.ov:L.un;
       const cur=seatNum(L.ov.line),mv=(cur-T0)*(sd==='over'?1:-1),x={o:T0,g:Math.round(g),mv:+mv.toFixed(1)};
       if(g>=SEAT_OFFP){
-        if(off(cur,seatNum((o.ln||{}).tot),4))miss('open','total',sd,B,`your book has ${cur}, the feed has ${o.ln.tot}: one of them is wrong`,x);
-        else if(mv>1)miss('open','total',sd,B,`opened ${T0}, now ${cur}: this one only counts at the opening number`,x);
-        else if(!(o.hrs>=SEAT_EARLY))miss('open','total',sd,B,`too late for this one: it only counts ${SEAT_EARLY}+ hours out, run the night before`,x);
-        else put('open','total',sd,B,0.57,6,x);}
-      else if(g>=SEAT_OFFP-3)miss('open','total',sd,B,`both forecasts are ${Math.round(g)} points off the opening ${T0}: the spot starts at ${SEAT_OFFP}`,x);}
+        if(off(cur,seatNum((o.ln||{}).tot),4))miss(r,'total',sd,B,`your book has ${cur}, the feed has ${o.ln.tot}: one of them is wrong`,x);
+        else if(mv>1)miss(r,'total',sd,B,st?`opened ${T0}, now ${cur}: this one only counts at the opening number`:`first number out ${T0}, now ${cur}: this one only counts at that first number`,x);
+        else if(!(o.hrs>=SEAT_EARLY))miss(r,'total',sd,B,st?`too late for this one: it only counts ${SEAT_EARLY}+ hours out, run the night before`:`no opening line, so it goes by the first number out (${T0}): too late for this one, it only counts ${SEAT_EARLY}+ hours out, run the night before`,x);
+        else if(st)put('open','total',sd,B,0.57,6,x);else put('first','total',sd,B,0.54,1.5,x);}
+      else if(g>=SEAT_OFFP-3)miss(r,'total',sd,B,st?`both forecasts are ${Math.round(g)} points off the opening ${T0}: the spot starts at ${SEAT_OFFP}`:`no opening line, and both forecasts are ${Math.round(g)} points off the first number out (${T0}): the spot starts at ${SEAT_OFFP}`,x);
+      if(!st)noop=seats.some(q=>q.r==='first')?'seat':near.some(q=>q.r==='first')?'near':'far';}
     /* the trial: a college spread both forecasts have 15+ off the opening number (tracked, never on the card) */
     const s0=seatNum((o.op||{}).spH);
     if(o.sp==='ncaab'&&s0!=null&&F&&F.n>=3&&S&&S.mg!=null&&L.spH&&L.spA){const a=(seatPhi((S.mg+s0)/C.ssd)-0.5)*100,b=(seatPhi((F.mg+s0)/C.msd)-0.5)*100;
       if(a*b>0&&Math.min(Math.abs(a),Math.abs(b))>=SEAT_OFFP){const sd=a>0?'home':'away',B=sd==='home'?L.spH:L.spA,price=seatPr(B);
         if(price!=null&&seatNum(B.line)!=null)trial.push({r:'trial',m:'spread',sd,line:seatNum(B.line),price,p:null,ev:0,x:{o:sd==='home'?s0:-s0}});}}}
-  return{seats,near,trial};}
+  return noop?{seats,near,trial,noop}:{seats,near,trial};}
 
 /* ---------- PURE: the card ---------- best return first, a tie to the side more of the cast is on, then the better price */
 const seatRank=(a,b)=>(b.ev-a.ev)||((b.on||0)-(a.on||0))||(+b.price-+a.price)||String(a.sp+a.game).localeCompare(String(b.sp+b.game));
@@ -178,7 +193,7 @@ function seatOn(d){try{d=String(d||today()).slice(0,10);if(!d||d<seatFrom())retu
 function seatStore(){try{return(typeof roGet==='function'?roGet(SEAT_KEY,null,30e3):get(SEAT_KEY,null))||null;}catch(e){return null;}}
 let SEAT_BN=null;
 /* is this spot playing today: not switched off, not benched by its own record */
-function seatLive(r,d){d=String(d||today()).slice(0,10);if(r==='trial'||!SEATS[r])return false;const o=seatOffs()[r];if(o&&d>=o)return false;
+function seatLive(r,d){d=String(d||today()).slice(0,10);if(r==='trial'||!SEATS[r])return false;const o=seatOffs()[r];if(o&&d>=o)return false;if(SEATS[r].kin&&!seatLive(SEATS[r].kin,d))return false;   /* the stand-in sits when the spot it stands in for does */
   const S=seatStore(),k=d+'|'+(S?(S.rows||[]).length+'|'+S.at:'');if(!SEAT_BN||SEAT_BN.k!==k)SEAT_BN={k,m:{}};if(SEAT_BN.m[r]==null)SEAT_BN.m[r]=!seatBenched(S&&S.rows,r,d);return SEAT_BN.m[r];}
 function seatSet(r,on){try{const o={...seatOffs()};if(on)delete o[r];else o[r]=today();set(SEAT_OFF_KEY,o);SEAT_BN=null;try{Object.keys(CHAR_CACHE).forEach(k=>delete CHAR_CACHE[k]);}catch(e){}
     try{if(typeof healLog==='function')healLog('The four spots',r==='all'?(on?'back in charge of the Best 3':'switched off: the old Best 3 rules from '+today()):`${SEATS[r].lab} ${on?'back on':'switched off'}`);}catch(e){}
@@ -215,6 +230,13 @@ async function seatFeedTick(force){try{const pg=typeof window!=='undefined'&&win
     ['nba','ncaab'].forEach(sp=>{const H=have[sp]=new Map();Object.values(get(sp==='nba'?'d4.nbares':'d4.ncaabres',{})||{}).forEach(r=>{if(r&&!r[8]){const k=r[1]+'@'+r[2];(H.get(k)||H.set(k,[]).get(k)).push(r[0]);}});});
     Object.values(J.g).forEach(r=>{const sp=r&&r[0];if(!out[sp]||r[1]<SEAT_RT[sp].from||r[4]==null||r[5]==null)return;const a=feedAb(sp,r[2]),h=feedAb(sp,r[3]);if((have[sp].get(a+'@'+h)||[]).some(x=>Math.abs(seatDn(x)-seatDn(r[1]))<=1))return;out[sp].push([r[1],a,h,+r[4],+r[5],r[11]?1:0]);});
     set(SEAT_RES_K,out);return out.nba.length+out.ncaab.length;}catch(e){return null;}}
+/* no opening total on the feed: ESPN's own listing on this phone may already carry it (op). If not, the first number out: the earliest total any
+   of his books or ESPN showed for this game, from the lines on file (l0/t0, bball-engine.js) and the first number the machine saw (d4.clv) */
+function seatFirst(sp,game,d){let op=null,b=null;const put=(l,t)=>{l=seatNum(l);t=+t||0;if(l!=null&&l>50&&t&&t<=Date.now()+6e4&&(!b||t<b.ts))b={line:l,ts:t};};
+  try{if(typeof bbC==='function'&&typeof bbLinesOn==='function')bbLinesOn(bbC(sp),d).forEach(x=>{if(!x||x.game!==game||x.market!=='total'||x.player)return;if(op==null&&x.op!=null)op=seatNum(x.op);
+    if(x.l0!=null)put(x.l0,x.t0);else put(x.line,x.capturedAt);});}catch(e){}
+  try{const c=typeof clvEntry==='function'?clvEntry(sp,game,'total','over',d):null;if(c&&c.open)put(c.open.line,c.open.ts);}catch(e){}
+  return{op,first:b};}
 /* one board game, as the rules want it */
 function seatRead(sp,g,s,Ln,d){const A=g.away.abbr,H=g.home.abbr,B=x=>x?{line:seatNum(x.line),price:amerOk(x.price)}:null;
   const o={sp,a:A,h:H,neutral:!!g.neutral,L:{mlA:B(Ln.mlA),mlH:B(Ln.mlH),spA:B(Ln.spA),spH:B(Ln.spH),ov:B(Ln.ov),un:B(Ln.un)}};
@@ -222,7 +244,8 @@ function seatRead(sp,g,s,Ln,d){const A=g.away.abbr,H=g.home.abbr,B=x=>x?{line:se
   if(sp==='nfl'){o.div=!!NFL_DIV[A]&&NFL_DIV[A]===NFL_DIV[H];o.wind=null;try{const C=coachGameFile('nfl',A,H);if(C&&!C.indoor&&C.wx&&!SEAT_ROOF.has(H)&&tdDay(C.st)===d)o.wind=seatNum(C.wx.wind);}catch(e){}}
   else if(sp==='nhl'){const a=seatRest('nhl',A,d),h=seatRest('nhl',H,d);o.yest={a:a.y,h:h.y};o.off={a:a.off,h:h.off};o.brk=seatBreak('nhl',d);}
   else if(sp==='nba'||sp==='ncaab'){if(s&&typeof s.over==='function')o.sim={over:L=>s.over(L),mg:s.margin};const R=seatRate(sp,d);if(R)o.fc=seatForecast(R,A,H,o.neutral);
-    const t=Date.parse(g.start||g.date||g.gameDate||'');o.hrs=isFinite(t)?(t-Date.now())/36e5:null;}
+    const t=Date.parse(g.start||g.date||g.gameDate||'');o.hrs=isFinite(t)?(t-Date.now())/36e5:null;
+    if(seatNum((o.op||{}).tot)==null){const Z=seatFirst(sp,A+'@'+H,d);if(Z.op!=null)o.op={...(o.op||{}),tot:Z.op};else if(Z.first)o.fst={line:Z.first.line,h:isFinite(t)?+((t-Z.first.ts)/36e5).toFixed(1):null};}}
   return o;}
 const seatPickTxt=(q,g)=>q.m==='ml'?(q.sd==='home'?g.home.abbr:g.away.abbr)+' ML':q.m==='spread'?(q.sd==='home'?g.home.abbr:g.away.abbr)+' '+seatSg(q.line):(q.sd==='over'?'Over ':'Under ')+q.line;
 
@@ -259,14 +282,16 @@ function seatHold(x,o){try{if(o==null||!(o>0&&o<1)||!x||!seatOn(x.date))return o
 /* ---------- the board's slice, the pool, the near misses ---------- */
 /* todaySnapshot saves this with each sport's slice of today's card, so the Best 3 can be built from any page. B0 is the slice already saved: a
    game this page hasn't loaded (or has no line for yet), and a game under way, keeps what the last read found, the way the card's picks do */
-function seatSnap(sp,B0){const d=today(),out={seats:[],near:[],trial:[],g:[]};if(sp!=='nfl'&&sp!=='nhl'&&sp!=='nba'&&sp!=='ncaab')return out;const S=sportSims(sp)||{},read=new Set(),old=B0||{};
+function seatSnap(sp,B0){const d=today(),out={seats:[],near:[],trial:[],g:[],no:[]};if(sp!=='nfl'&&sp!=='nhl'&&sp!=='nba'&&sp!=='ncaab')return out;const S=sportSims(sp)||{},read=new Set(),old=B0||{};
   (sportGames(sp)||[]).forEach(g=>{try{if(gameDayOf(g)!==d)return;const start=g.start||g.date||g.gameDate||'',game=g.away.abbr+'@'+g.home.abbr;if(best5Started({start}))return;
-      if((g.abstract||'pre')!=='pre'||g.pre||g.preseason){read.add(game);return;}if(sp==='ncaab'&&!ncaabWorks(g))return;
-      let s=S[g.id];if(!s&&sp==='nhl'&&typeof nhlSimFor==='function'){try{s=nhlSimFor(g);}catch(e){}}if(!s&&(sp==='nba'||sp==='ncaab'))return;
-      const Ln=voicesLines(sp,g)||{};if(!['mlA','mlH','spA','spH','ov','un'].some(k=>Ln[k]&&Ln[k].price!=null))return;read.add(game);const R=seatSpots(seatRead(sp,g,s,Ln,d));if(!R.seats.length&&!R.near.length&&!R.trial.length)return;
+      if((g.abstract||'pre')!=='pre'||g.pre||g.preseason){read.add(game);return;}const none=()=>{if(sp!=='nba'&&sp!=='ncaab')return;try{const o=seatRead(sp,g,null,{},d);if(seatNum((o.op||{}).tot)==null&&!o.fst)out.no.push([game,'noline']);}catch(e){}};   /* no opener and no number on any book: said in the audit too */
+      if(sp==='ncaab'&&!ncaabWorks(g))return none();
+      let s=S[g.id];if(!s&&sp==='nhl'&&typeof nhlSimFor==='function'){try{s=nhlSimFor(g);}catch(e){}}if(!s&&(sp==='nba'||sp==='ncaab'))return none();
+      const Ln=voicesLines(sp,g)||{};if(!['mlA','mlH','spA','spH','ov','un'].some(k=>Ln[k]&&Ln[k].price!=null))return none();read.add(game);const R=seatSpots(seatRead(sp,g,s,Ln,d));if(R.noop)out.no.push([game,R.noop]);if(!R.seats.length&&!R.near.length&&!R.trial.length)return;
       let calls=[];if(s&&s.aw!=null){try{calls=characterCalls(sp,g,s);}catch(e){}}
       ['seats','near','trial'].forEach(k=>R[k].forEach(q=>out[k].push({sp,gid:g.id,game,start,...q,pick:seatPickTxt(q,g),chars:calls.filter(c=>c.market===q.m&&c.side===q.sd&&isVoter(c.voice)).map(c=>c.voice)})));}catch(e){console.warn('spots',e);}});
   [['seats','seats'],['near','seatNear'],['trial','seatTrial']].forEach(([k,o])=>(old[o]||[]).forEach(x=>{if(x&&x.game&&!read.has(x.game)&&tcIsToday(x))out[k].push(x);}));
+  (old.seatNo||[]).forEach(x=>{if(x&&!read.has(x[0]))out.no.push(x);});
   out.near=out.near.slice(0,16);out.g=[...new Set([...(old.seatg||[]),...read])];return out;}
 /* best3Pool from SEAT_FROM: the live spots on today's card, three at most */
 function seatPool(by,sp){const d=today(),why={seat:1,total:0,off:0,day:0,started:0,held:0,near:0},L=[];let I=null;try{I=pickConfIdx(d);}catch(e){}
@@ -284,7 +309,7 @@ function seatUnread(by){const d=today(),out=[];if(!seatOn(d))return out;Object.e
 function seatNearList(n){const T=get(TC_KEY,{})||{};if(T.d!==today())return[];const d=today(),out=[],key=x=>x.sp+'|'+x.game+'|'+x.pick;let S=null;try{S=best5State();}catch(e){}if(S&&S.d!==d)S=null;
   const card=new Set(((S&&S.top3)||[]).map(key)),pool=new Set(seatPool(T.by||{}).map(key));Object.entries(T.by||{}).forEach(([sp,B])=>{if(typeof sportOn==='function'&&!sportOn(sp))return;
     const row=(x,why)=>{if(tcIsToday(x)&&!best5Started(x))out.push({sp,game:x.game,pick:x.pick,price:x.price,p:x.p!=null?x.p:null,ev:x.ev||0,why:`${SEATS[x.r].lab}: ${why}`,tier:0,start:x.start});};
-    (B.seats||[]).forEach(x=>{const k=key({...x,sp});if(!SEATS[x.r]||card.has(k))return;const o=seatOffs()[x.r];if(o&&d>=o)row(x,'switched off');else if(!seatLive(x.r,d))row(x,'benched by its own record');else if(S&&S.locked)row(x,'on the board, but the card was already locked');else if(!pool.has(k))row(x,'on the board, but better ones have the seats');});
+    (B.seats||[]).forEach(x=>{const k=key({...x,sp});if(!SEATS[x.r]||card.has(k))return;const O=seatOffs(),o=[O[x.r],O[SEATS[x.r].kin]].filter(Boolean).sort()[0];if(o&&d>=o)row(x,'switched off');else if(!seatLive(x.r,d))row(x,'benched by its own record');else if(S&&S.locked)row(x,'on the board, but the card was already locked');else if(!pool.has(k))row(x,'on the board, but better ones have the seats');});
     (B.seatNear||[]).forEach(x=>{if(SEATS[x.r])row(x,x.miss||'just short');});});return out.slice(0,n||8);}
 
 /* ---------- the words ---------- */
@@ -292,27 +317,27 @@ const seatNm=(sp,t)=>{try{return vxName(sp,t)||t;}catch(e){return t;}};
 /* today's fact, then the spot's record. Plain words only, and never the rule itself (its limits live in SEATS.rule, shown on the machine's own
    panel): these lines go on the public card, the feed and Telegram, and the public never reads a method */
 function seatFact(x){const S=x&&x.seat;if(!S||!SEATS[S.r])return'';const z=S.x||{},[A,H]=String(x.game||'').split('@');
-  return S.r==='wind'?`Wind around ${z.w} mph at kickoff`:S.r==='road'?`${seatNm(x.sp,A)} is a road dog against a division rival`:S.r==='rest'?`${seatNm(x.sp,z.opp||H)} played the day before and ${seatNm(x.sp,z.tm||A)} didn't`:`This total opened at ${z.o}, and the desk had it well off that number two different ways`;}
+  return S.r==='wind'?`Wind around ${z.w} mph at kickoff`:S.r==='road'?`${seatNm(x.sp,A)} is a road dog against a division rival`:S.r==='rest'?`${seatNm(x.sp,z.opp||H)} played the day before and ${seatNm(x.sp,z.tm||A)} didn't`:S.r==='first'?`The first number out on this total was ${z.o}, and the desk had it well off that number two different ways`:`This total opened at ${z.o}, and the desk had it well off that number two different ways`;}
 const seatLong=r=>SEATS[r].long+(SEATS[r].note?'. '+SEATS[r].note:'');
 function seatSay(x){const f=seatFact(x);return f?`${f}. ${seatLong(x.seat.r)}.`:'';}
 function seatTag(x){const S=x&&x.seat&&SEATS[x.seat.r];return S?`${S.ico} ${S.lab}`:'';}
 /* for the public feed: the label, today's fact and the long record */
-function seatPub(x){const S=x&&x.seat&&SEATS[x.seat.r];return S?{k:x.seat.r,lab:S.lab,ico:S.ico,txt:seatFact(x),rec:seatLong(x.seat.r)}:undefined;}
+function seatPub(x){const S=x&&x.seat&&SEATS[x.seat.r];return S?{k:x.seat.r,lab:S.lab,ico:S.ico,txt:seatFact(x),rec:seatLong(x.seat.r),...(S.est?{est:true}:{})}:undefined;}
 /* the owner speaks for its own spot, in its own voice */
 const SEAT_TAKE={
   Coach:[()=>'Wind does what a defense can\'t. Give me the under.',()=>'I\'ve stood on that sideline in a wind like this. The deep ball goes first, then the points.',()=>'You can draw up anything you want in this wind. You still have to throw it.'],
   Dog:[x=>`Points on the road in a rivalry game. That's my whole job. ${seatNm(x.sp,String(x.game).split('@')[0])} and the points.`,x=>`These two know each other too well for this one to get away. I'll take ${seatNm(x.sp,String(x.game).split('@')[0])} and the points.`,()=>'Everybody pays extra for the home favorite in a rivalry. I take the points and let them.'],
   Power:[x=>`${seatNm(x.sp,x.seat.x.tm)} is the better team, and it's the one with fresh legs.`,x=>`Tired legs lose the last ten minutes, and ${seatNm(x.sp,x.seat.x.opp)} brought them.`,x=>`Good team, rested, against a team on no sleep. ${seatNm(x.sp,x.seat.x.tm)}.`],
-  Sim:[x=>`The book opened this one at ${x.seat.x.o}. That number was wrong, and I want it before anyone else does.`,x=>`Two different ways of looking at this game land on the same side of ${x.seat.x.o}. I'm taking it early.`,()=>'The first number out is the softest one you\'ll see. This is why you look the night before.']};
+  Sim:[x=>`${x.seat.r==='first'?'The first number out on this one was':'The book opened this one at'} ${x.seat.x.o}. That number was wrong, and I want it before anyone else does.`,x=>`Two different ways of looking at this game land on the same side of ${x.seat.x.o}. I'm taking it early.`,()=>'The first number out is the softest one you\'ll see. This is why you look the night before.']};
 function seatTakeOf(v,x){const T=SEAT_TAKE[v];if(!T)return null;let h=0;for(const ch of String(x.game)+String(x.pick||''))h=(h*31+ch.charCodeAt(0))>>>0;try{return T[h%T.length](x);}catch(e){return null;}}
-function seatNeed(x){const p=seatPr(x),q=x.p!=null?+x.p:null;return p==null||q==null?'':`At ${seatSg(p)} it has to hit ${Math.round(seatImp(p)*100)}% of the time. This spot has hit ${Math.round(q*100)}%.`;}
+function seatNeed(x){const p=seatPr(x),q=x.p!=null?+x.p:null,S=x.seat&&SEATS[x.seat.r];return p==null||q==null?'':`At ${seatSg(p)} it has to hit ${Math.round(seatImp(p)*100)}% of the time. ${S&&S.est?`The estimate for this spot is ${Math.round(q*100)}%.`:`This spot has hit ${Math.round(q*100)}%.`}`;}
 
 /* ---------- the panel ---------- */
 const seatRecTxt=a=>a.n||a.p?`${a.w}-${a.l}${a.p?'-'+a.p:''} · ${a.u>=0?'+':''}${a.u.toFixed(1)}u`:'none graded yet';
-function seatStatus(r,d){const o=seatOffs();if(!seatOn(d))return['the old Best 3 is in charge','var(--mute)'];if(o[r]&&d>=o[r])return['off','var(--mute)'];return seatLive(r,d)?['live','var(--win)']:['benched by its record','var(--rust)'];}
+function seatStatus(r,d){const o=seatOffs();if(!seatOn(d))return['the old Best 3 is in charge','var(--mute)'];const K=o[SEATS[r].kin];if((o[r]&&d>=o[r])||(K&&d>=K))return['off','var(--mute)'];return seatLive(r,d)?['live','var(--win)']:['benched by its record','var(--rust)'];}
 function seatTableHtml(){const S=seatStore(),R=(S&&S.rows)||[],d=today(),T=roGet(TC_KEY,{},5e3)||{},by=T.d===d?T.by||{}:{};
-  return SEAT_ORD.map(r=>{const Q=SEATS[r],a=seatRec(R,x=>x.r===r),c=seatRec(R,x=>x.r===r&&x.c),st=seatStatus(r,d),n=Object.values(by).reduce((q,B)=>q+((B&&B.seats)||[]).filter(x=>x.r===r).length,0);
-    return`<div class="seat-r"><div><b>${Q.ico} ${txtEsc(Q.lab)}</b> <span class="mono" style="font-size:9.5px;color:${st[1]}">${st[0]}</span><div class="mono" style="font-size:9.5px;color:var(--mute)">${txtEsc(charName(Q.v))}'s · ${txtEsc(Q.rule)} · ${txtEsc(Q.rec)}</div>
+  return SEAT_ALL.map(r=>{const Q=SEATS[r],a=seatRec(R,x=>x.r===r),c=seatRec(R,x=>x.r===r&&x.c),st=seatStatus(r,d),n=Object.values(by).reduce((q,B)=>q+((B&&B.seats)||[]).filter(x=>x.r===r).length,0);
+    return`<div class="seat-r"${Q.kin?' style="padding-left:14px"':''}><div><b>${Q.kin?'↳':Q.ico} ${txtEsc(Q.lab)}</b> <span class="mono" style="font-size:9.5px;color:${st[1]}">${st[0]}</span><div class="mono" style="font-size:9.5px;color:var(--mute)">${txtEsc(charName(Q.v))}'s · ${txtEsc(Q.rule)} · ${txtEsc(Q.rec)}</div>
       <div class="mono" style="font-size:10px">since ${SEAT_FROM.slice(5).replace('-','/')}: ${seatRecTxt(a)}${c.n||c.p?` · on the card ${seatRecTxt(c)}`:''} · today: ${n||'none'}</div></div></div>`;}).join('');}
 function seatLogHtml(){try{const S=seatStore(),R=(S&&S.rows)||[],d=today(),on=seatOn(d),o=seatOffs(),tr=seatRec(R,x=>x.r==='trial'),H=seatHolds();
     const b=(r,lab)=>`<button class="mini" onclick="seatSet('${r}',${o[r]&&d>=o[r]?'true':'false'})">${o[r]&&d>=o[r]?'Turn '+lab+' on':'Turn '+lab+' off'}</button>`;
@@ -320,7 +345,7 @@ function seatLogHtml(){try{const S=seatStore(),R=(S&&S.rows)||[],d=today(),on=se
       <div class="sub" style="font-size:10.5px">${on?'In charge of the Best 3: a seat goes only to one of these, no filler. A spot 8+ units down after 40 graded picks benches itself.':'Switched off: the old Best 3 rules are in charge.'}</div>${seatTableHtml()}
       <div class="mono" style="font-size:10px;margin-top:6px;color:var(--mute)">Trial, never on the card: college spreads off the opening number · ${seatRecTxt(tr)}</div>
       <div class="mono" style="font-size:10px;margin-top:3px;color:var(--mute)">Own numbers held to their record: a point spread keeps ${Math.round(H.spread.k*100)}% of its distance from a coin flip, a close-game moneyline (-149 or longer) ${Math.round(H.close.k*100)}%, a total ${Math.round(H.total.k*100)}%, clear favorites and puck lines all of it (refit daily from ${H.spread.n+H.close.n+H.total.n} graded).</div>
-      <div class="seat-sw">${SEAT_ORD.map(r=>b(r,SEATS[r].ico)).join('')}<button class="mini wide" onclick="seatSet('all',${on?'false':'true'})">${on?'Switch back to the old Best 3':'Put the four spots back in charge'}</button></div></div>`;}catch(e){return'';}}
+      <div class="seat-sw">${SEAT_ORD.map(r=>b(r,SEATS[r].ico)).join('')}${b('first','the first-number stand-in').replace('class="mini"','class="mini wide"')}<button class="mini wide" onclick="seatSet('all',${on?'false':'true'})">${on?'Switch back to the old Best 3':'Put the four spots back in charge'}</button></div></div>`;}catch(e){return'';}}
 
 /* ---------- the record ---------- */
 let SEAT_BUSY=false,SEAT_T=null;
@@ -353,4 +378,4 @@ if(typeof window!=='undefined'&&!window.__SEAT_WIRED__){window.__SEAT_WIRED__=1;
       let i=-1;if(/^<div class="tkt" id="healthBoard"/.test(H)){let n=0;const re=/<\/?div\b/g;for(let m;(m=re.exec(H));){n+=m[0]==='<div'?1:-1;if(!n){i=H.indexOf('>',m.index)+1;break;}}}return i>0?H.slice(0,i)+h+H.slice(i):h+H;};}
   try{const st=document.createElement('style');st.textContent='.seat-r{padding:7px 0;border-top:1px solid var(--rule)}.seat-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.seat-sw button{font-size:11px;padding:8px 4px;min-height:40px}.seat-sw .wide{grid-column:1/-1}.b3-seat{color:var(--gold)}.b3-say{font-size:11px;line-height:1.4;color:var(--mute);margin-top:3px}';(document.head||document.documentElement).appendChild(st);}catch(e){}
   if(!window.__NO_BACKFILL__&&!window.__NO_GATE__){window.addEventListener('load',()=>{setTimeout(()=>{seatFeedTick().catch(()=>{});},20e3);setTimeout(()=>{seatTick().catch(()=>{});},45e3);});setInterval(()=>{seatTick().catch(()=>{});seatFeedTick().catch(()=>{});},30*60e3);}}
-if(typeof module!=='undefined'&&module.exports)module.exports={SEATS,SEAT_SEED,SEAT_RT,seatRatings,seatForecast,seatMoved,seatSpots,seatPick,seatFitHold,seatHeld,seatStep,seatRec,seatBenched,seatCls};
+if(typeof module!=='undefined'&&module.exports)module.exports={SEATS,SEAT_ALL,SEAT_SEED,SEAT_RT,seatRatings,seatForecast,seatMoved,seatSpots,seatPick,seatFitHold,seatHeld,seatStep,seatRec,seatBenched,seatCls};

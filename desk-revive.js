@@ -120,10 +120,19 @@ function revMissionsHtml(){const B=revBoss();const all=revTicketsDone();const wi
    just missed a spot: 71 priced picks read as "0 picks today" in every sport. The count is the card's own picks for today now, and the near
    misses are called near misses, on a line of their own. Display only: nothing here picks, seats or freezes anything. */
 const SEAT_COVERS={nfl:1,nhl:1,nba:1,ncaab:1};
+/* v3.5.138 · a total with no opening line used to drop out of the four spots without a word. [[game, what became of it], …] → one plain line:
+   seat/near/far it went by the first number out · thin a team has too few games for a forecast · none no first number either · noline no book has it up */
+function evalNoOpener(L){L=(L||[]).filter(x=>x&&x[0]);const N=L.length;if(!N)return'';const c=k=>L.filter(x=>k.includes(x[1])).length;
+  const P=[];const add=(n,one,many,all)=>{if(n)P.push(n===N?(N===1?one.replace('1 ','it '):all):n===1?one:`${n} ${many}`);};
+  add(c(['seat','near','far']),'1 goes by the first number out instead','go by the first number out instead','they go by the first number out instead');
+  add(c(['thin']),'1 isn\'t forecast, a team has under 3 games on file','aren\'t forecast, a team has under 3 games on file','none is forecast, a team in each has under 3 games on file');
+  add(c(['noline']),'1 has no total up on any of your books yet','have no total up on any of your books yet','none has a total up on any of your books yet');
+  add(c(['none']),'1 has nothing to go by yet','have nothing to go by yet','they have nothing to go by yet');
+  return`No opening total on ${N} game${N===1?'':'s'}: ${P.join('; ')}.`;}
 function evalAuditRow(sp,sl,near,top3){const d=today(),P=((sl&&sl.picks)||[]).filter(x=>x&&x.pick),td=P.filter(x=>typeof tcIsToday!=='function'||tcIsToday(x)),later=P.length-td.length;
   const games=new Set([...((sl&&sl.games)||[]).filter(g=>g&&g.g&&g.s&&tdDay(g.s)===d).map(g=>g.g),...td.map(x=>x.game)].filter(Boolean)).size,read=((sl&&sl.seatg)||[]).length;
   const n3=(top3||[]).filter(x=>x.sp===sp),pn=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
-  return{n:td.length,later,games,read,n3,near:near.filter(x=>x.sp===sp),
+  return{n:td.length,later,games,read,n3,no:evalNoOpener(sl&&sl.seatNo),near:near.filter(x=>x.sp===sp),
     head:`${pn(td.length,'pick')} today${games?` · ${pn(games,'game')}`:''} · ${n3.length} on the Best 3${later?` · ${later} more for later days`:''}`,
     top:td.map(x=>{let p=null;try{const o=pickConf(x,sp);p=o?o.cf:pickConfAny(x,sp);}catch(e){}return{...x,p};}).filter(x=>x.price!=null).sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,4)};}
 function evalAuditHtml(){let N=[];try{N=best3Near(600)||[];}catch(e){}let B=null;try{B=best5State();}catch(e){}const top3=(B&&B.top3)||[];const seats=(()=>{try{return typeof seatOn==='function'&&seatOn();}catch(e){return false;}})();
@@ -143,7 +152,7 @@ function evalAuditHtml(){let N=[];try{N=best3Near(600)||[];}catch(e){}let B=null
           :nm?`${nm} near miss${nm===1?'':'es'} for the Best 3`
           :!Array.isArray(sl&&sl.seats)?'Not checked against the four spots yet: the next master evaluation does it.'
           :`${A.n===1?'This pick doesn\'t fit':'None of these picks fits'} the four spots today${A.read?` (${A.read} game${A.read===1?'':'s'} checked)`:''}, so ${A.n===1?'it didn\'t take':'none took'} a Best 3 seat.`))
-        +A.near.slice(0,4).map(x=>line(sp,x,x.why)).join('');}
+        +A.near.slice(0,4).map(x=>line(sp,x,x.why)).join('')+(A.no?small(E(A.no)):'');}
     else{const r={};A.near.forEach(x=>{const k=typeof whyLabel==='function'?whyLabel(x.why):String(x.why||'qualifies');r[k]=(r[k]||0)+1;});
       body=Object.entries(r).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="mono" style="font-size:9.5px">${n} × ${E(k)}</div>`).join('')
         +A.near.filter(x=>x.price!=null).sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,4).map(x=>line(sp,x,x.why||'qualifies')).join('');}

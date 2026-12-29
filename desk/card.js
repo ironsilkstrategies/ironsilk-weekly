@@ -28,9 +28,10 @@ const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export function ringHtml(p, spot) {
   if (p == null || p === '' || !Number.isFinite(+p)) return '';
   const v = Math.max(0, Math.min(1, +p)), on = v >= BAR;
-  if (spot) return `<div class="pc-gauge"><div class="pc-ring on spot" role="img" aria-label="Bets in this spot have hit ${pct(v)}% of the time">
+  /* v164 · Dec 29: a spot whose number is an estimate, not a record (feed seat.est), says so */
+  if (spot) return `<div class="pc-gauge"><div class="pc-ring on spot" role="img" aria-label="${spot.est ? `An estimate puts bets in this spot at ${pct(v)}%` : `Bets in this spot have hit ${pct(v)}% of the time`}">
     <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false"><circle class="tr" cx="46" cy="46" r="39"/><circle class="fl" cx="46" cy="46" r="39" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - v)).toFixed(1)}"/></svg>
-    <div class="v"><b>${pct(v)}%</b><small>Hit rate</small></div></div><small class="pc-bar on" aria-hidden="true">In this spot</small></div>`;
+    <div class="v"><b>${pct(v)}%</b><small>${spot.est ? 'Estimate' : 'Hit rate'}</small></div></div><small class="pc-bar on" aria-hidden="true">In this spot</small></div>`;
   return `<div class="pc-gauge"><div class="pc-ring${on ? ' on' : ''}" role="img" aria-label="${pct(v)}% confidence, ${on ? 'over' : 'under'} the desk’s ${BARP}% bar">
     <svg viewBox="0 0 92 92" aria-hidden="true" focusable="false"><circle class="tr" cx="46" cy="46" r="39"/><circle class="fl" cx="46" cy="46" r="39" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - v)).toFixed(1)}"/><line class="nt" x1="90" y1="46" x2="77" y2="46" transform="rotate(${Math.round(BAR * 360)} 46 46)"/></svg>
     <div class="v"><b>${pct(v)}%</b><small>Confidence</small></div></div><small class="pc-bar${on ? ' on' : ''}" aria-hidden="true">${on ? `✓ Over ${BARP}%` : `Under ${BARP}%`}</small></div>`;

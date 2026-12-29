@@ -735,3 +735,29 @@ confidence accordingly to the new system".
   with no 62% notch, the reason and the spot's record sit under the pick, share images say SPOT, and the Proof Vault's fine print has the
   date of the change.
 - Tests: `seat1227_test.js` (96). `runner1224_test.js` counts 15 trackers.
+
+### Machine 3.5.138 / app v164 (staged Dec 29): a basketball total with no opening line
+
+Chris, Dec 29, 2:41 PM: "I don't know why I have to have the opening line for these picks to be eligible but I want to modify it in some way
+that it's not taken off just because we don't have the opening lines".
+
+- **What it was.** The hoops spot read the opening total off the hourly feed only. No opener there, no spot, and no word about the game
+  anywhere. The hole is the evening before: at 2:19 PM Dec 29 the feed had no opener for any of the 57 games on Dec 30.
+- **What a total can be measured against instead** (both forecasts 15+ points of chance off it, graded at that number, -110, 52.4% breaks
+  even): the opener 988–725, 57.7%, 2007–22 (this rebuild's count; the card quotes the original 967–699); the number on the board now
+  1,004–932, 51.9% at the close, 53–66 this season at the desk's number: out. The first number any of his books showed: 74 of them 14+
+  hours out this season had done 38% of the open-to-close move, so the old games were aged by 38%: 750–646, 53.7%, +36u, about one standard
+  error over the price. An estimate, inside luck, and the page says "estimate" everywhere it says a number.
+- **The spot's stand-in, `SEATS.first`** (kin `open`): same 15+, same 14+ hours, same one-point rule, against the first number out. p 0.54,
+  ev 1.5 (ranks last), its own record and bench, its own switch; it sits when the opener's spot is off or benched. An opener, once on file,
+  decides. `seatFirst` finds ESPN's own opener on the phone (`op` on its total rows) or the earliest number seen (`l0`/`t0`, kept by
+  `bbFirst` when a newer number replaces a row, and `d4.clv`'s first look).
+- **The audit** gets one line a sport on games with no opener (`seatNo` on today's card, `evalNoOpener`): how many went by the first number,
+  how many have no forecast (a team under 3 games), how many have no number up anywhere.
+- **The 14-hour cutoff is as it was.** Openers on file but taken late, number still within a point: 404–360 (52.9%, break-even) on the old
+  games, 34–35 this season at the desk's number.
+- **On his data.** Dec 29, 2:40 PM: same card, same near misses, old code and new. Dec 28, 9:05 PM with no openers on file: old code
+  nothing, new code Under 153.5 PAC@USU. Dec 22 to 28: no pick added.
+- Public app v164 (card.js v15, kit.js v5, studio.js v9, shell v167): the ring reads "Estimate" when the feed's spot carries `est`. Numbers
+  skip past the staged gamecast fix (v163 / shell v166, card.js v14, kit.js v4); merge both if it lands first.
+- Test: `firstnum1229_test.js` (37).

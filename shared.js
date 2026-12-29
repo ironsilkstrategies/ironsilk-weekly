@@ -3907,7 +3907,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261229c',DESK_VER='3.5.137';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261229d',DESK_VER='3.5.138';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -17119,7 +17119,7 @@ function best5Build(){
   try{const K=get('d4.b3keep',null);if(K&&K.d===today()&&(K.keys||[]).length){const k=x=>x.sp+'|'+x.game+'|'+x.pick;
     const still=K.keys.map(key=>Object.values(bySport).flat().find(x=>k(x)===key)).filter(x=>x&&!best5Started(x));
     /* v3.5.132 · a hoops total is on the card for its early number, which a later read can't find again: a re-run keeps it, at the number and price it was taken at */
-    if(seats)(K.early||[]).forEach(x=>{if(!best5Started(x)&&seatLive('open',today())&&by[x.sp]&&!still.some(y=>y.sp===x.sp&&y.game===x.game))still.push(x);});
+    if(seats)(K.early||[]).forEach(x=>{if(!best5Started(x)&&seatLive((x.seat||{}).r||'open',today())&&by[x.sp]&&!still.some(y=>y.sp===x.sp&&y.game===x.game))still.push(x);});
     if(still.length){const keep=new Set(still.map(k));const rest=pick3.filter(x=>!keep.has(k(x))&&!(seats&&still.some(y=>y.sp===x.sp&&y.game===x.game)));pick3=[...still,...rest].slice(0,Math.max(3,pick3.length)).slice(0,3);}}}catch(e){}
   const top3=pick3.map(x=>({...x,main:true}));try{if(!seats&&typeof snpMark==='function')snpMark(top3);}catch(e){}   /* v3.5.75 · a main pick with no Sniper is a fill */
   const props=best3Props();
@@ -19101,7 +19101,7 @@ function todaySnapshot(force){
   let games=B0.games||[];try{games=tcSched(sp,B0.games);}catch(e){}
   T.by[sp]={ts:Date.now(),picks:merged,props,standout,games};
   /* v3.5.132 · the four spots on this board today, what came close, and the trial: the Best 3 is built from these */
-  try{if(typeof seatSnap==='function'&&seatOn(d)){const Z=seatSnap(sp,B0);Object.assign(T.by[sp],{seats:Z.seats,seatNear:Z.near,seatTrial:Z.trial,seatg:Z.g});seatLogSoon();}}catch(e){console.warn('spots snapshot',e);}
+  try{if(typeof seatSnap==='function'&&seatOn(d)){const Z=seatSnap(sp,B0);Object.assign(T.by[sp],{seats:Z.seats,seatNear:Z.near,seatTrial:Z.trial,seatg:Z.g,seatNo:Z.no});seatLogSoon();}}catch(e){console.warn('spots snapshot',e);}
   set(TC_KEY,T);set(TCS_PRE+sp,{d,B:T.by[sp]});TC_SIG[sp]={sig,ts:Date.now()};
   try{cpropLog(cpropToday().filter(c=>c.sp===sp));}catch(e){console.warn('char props log',e);}   /* v2.02: every character's prop calls lock pregame, every refresh */
   const v=document.getElementById('v-today');if(v&&v.classList.contains('on'))renderToday(true);
