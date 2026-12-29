@@ -736,7 +736,7 @@ confidence accordingly to the new system".
   date of the change.
 - Tests: `seat1227_test.js` (96). `runner1224_test.js` counts 15 trackers.
 
-### Machine 3.5.138 / app v164 (staged Dec 29): a basketball total with no opening line
+### Machine 3.5.138 / app v164 (Dec 29): a basketball total with no opening line
 
 Chris, Dec 29, 2:41 PM: "I don't know why I have to have the opening line for these picks to be eligible but I want to modify it in some way
 that it's not taken off just because we don't have the opening lines".
