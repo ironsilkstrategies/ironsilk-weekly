@@ -8,7 +8,7 @@ import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup
 import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { pbxSection } from './pbox.js?v=3';
 import { gl } from './gl.js?v=1';
-import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=5';
+import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=6';
 import { onSheet, slateScores } from './late.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=4';
 /* TheDesk — the public app.
@@ -1138,7 +1138,7 @@ let RVM = null; const rvOn = () => S.tab === 'slate' && S.slMode === 'fin';
 const rvSw = () => { const t = '#' + deskDay().replace(/-/g, ''), n = Object.keys(S.liveD).filter(k => k.endsWith(t) && S.liveD[k].state === 'post').length, b = (m, l) => `<button type="button" data-act="slmode" data-v="${m}" aria-pressed="${(S.slMode || '') === m}">${l}</button>`;
   return `<div class="rv-sw" role="group" aria-label="The Slate">${b('', '🕒 Live &amp; next')}${b('fin', '🏁 Finals' + (n ? ` <b>${n}</b>` : ''))}</div>`; };
 function viewFinals(el) { if (RVM) return RVM.view(el, { ...CAPI(), S, CFG, ab, teamName, ORDER, ESPN, TIER, unitsWon, deskDay, weekday, boardOf, lnFromBoard, scores, getJSON, whenFree, foot: footHtml, me: () => AC.me, on: rvOn }, rvSw());
-  el.innerHTML = `<h1 class="title">Finals</h1>${rvSw()}<div class="shimmer"></div>`; import('./review.js?v=3').then(m => { RVM = m; if (rvOn()) render(); }, () => { S.slMode = ''; render(); toast('The finals need a connection: try again in a moment'); }); }
+  el.innerHTML = `<h1 class="title">Finals</h1>${rvSw()}<div class="shimmer"></div>`; import('./review.js?v=4').then(m => { RVM = m; if (rvOn()) render(); }, () => { S.slMode = ''; render(); toast('The finals need a connection: try again in a moment'); }); }
 function viewSlate() {
   const el = $('#v-slate'), SL = S.slate; if (S.slMode === 'fin') return viewFinals(el);
   if (!SL) { el.innerHTML = `<h1 class="title">The sheet</h1>${rvSw()}${S.slateErr ? '<div class="paper blank"><b>The sheet isn’t in yet</b><p>Lines and rankings refresh every hour. Check back in a bit.</p></div>' : '<div class="shimmer"></div>'}${footHtml()}`; return; }
@@ -2582,7 +2582,7 @@ function pubRecHtml(P) { const M = AC.me || {};
 let WIRE = null, WIRE_P = null;
 /* v78 · the Live feed (its own file, loaded right after the first paint): the score ticker and social box on Today, and the Live page */
 const wirePut = () => { if (S.tab !== 'today' || !WIRE) return; const t = $('#wtick'), b = $('#wbox'); if (t) t.innerHTML = WIRE.ticker(); if (b) b.innerHTML = WIRE.box(); };
-function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=7').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
+function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=8').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
 async function viewLive() { const el = $('#v-live'), W = await wireLoad(); if (S.tab !== 'live') return; if (!W) { el.innerHTML = '<div class="paper blank"><b>The live feed didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="today">go back</button>.</p></div>'; return; } W.mount(el); }
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
 let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
@@ -2593,7 +2593,7 @@ const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, 
 function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile , shop: () => import('./merch.js?v=1').then(m => m.view(CAPI())) };
-let SWM = null; const swLoad = () => import('./sweat.js?v=8').then(m => (SWM = m));
+let SWM = null; const swLoad = () => import('./sweat.js?v=9').then(m => (SWM = m));
 function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in

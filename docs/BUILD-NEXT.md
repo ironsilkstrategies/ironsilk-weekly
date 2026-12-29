@@ -759,5 +759,5 @@ that it's not taken off just because we don't have the opening lines".
 - **On his data.** Dec 29, 2:40 PM: same card, same near misses, old code and new. Dec 28, 9:05 PM with no openers on file: old code
   nothing, new code Under 153.5 PAC@USU. Dec 22 to 28: no pick added.
 - Public app v164 (card.js v15, kit.js v5, studio.js v9, shell v167): the ring reads "Estimate" when the feed's spot carries `est`. Numbers
-  skip past the staged gamecast fix (v163 / shell v166, card.js v14, kit.js v4); merge both if it lands first.
+  follow the gamecast fix that went live the same afternoon (v163 / shell v166).
 - Test: `firstnum1229_test.js` (37).
