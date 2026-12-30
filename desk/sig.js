@@ -137,5 +137,5 @@ export function paint(H) {
   /* the live scores repaint this page every few seconds: the round-by-round list stays open (or shut) the way it was left */
   const d = el.querySelector && el.querySelector('details.sg-rounds'); if (d) d.addEventListener('toggle', () => { draftOpen = d.open; });
   /* v165 · every official pick it has posted, by day (record.js). Once loaded it draws in the same breath, so a live repaint never blinks */
-  if (H.c) { H.st = p => (liveOf(p, H) || {}).st; if (RX) RX.mount(H); else import('./record.js?v=1').then(m => { RX = m; if (el.isConnected) m.mount(H); }).catch(() => { }); }
+  H.st = p => (liveOf(p, H) || {}).st; const rx = m => (H.c ? m.mount(H) : document.querySelector('#v-cast .castgrid') && m.grid(H)); if (RX) rx(RX); else import('./record.js?v=1').then(m => { RX = m; if (el.isConnected) rx(m); }).catch(() => { });
 }

@@ -1133,7 +1133,13 @@ html.calm .hello,html.calm .hello::after,html.calm .ipill,html.calm .intro.howsh
 .cc-stats em{font-style:normal;font-weight:700}.cc-stats em.up{color:#7fd6a4}.cc-stats em.dn{color:#e59a85}
 .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:600px){.statrow{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.statrow em{font-style:normal;font-weight:700}.statrow em.up{color:#7fd6a4}.statrow em.dn{color:#e59a85}
+.statrow em{font-style:normal;font-weight:700}
+/* v97 · Dec 30, Chris: the two records up top, each with its units */
+.statrow.sc{margin-top:14px}.sc .hb{padding:14px;box-shadow:inset 0 0 0 1px rgba(242,208,103,.5);background:linear-gradient(160deg,rgba(242,208,103,.1),rgba(6,25,15,.55))}
+.sc .hb span{display:block;font-size:14px;font-weight:600;color:var(--cream)}.sc .hb b{font-size:clamp(34px,10.6vw,46px);margin:7px 0 5px;letter-spacing:-.01em}.sc .hb em{display:block;font:900 24px/1 var(--display);color:var(--cream)}
+@media (min-width:600px){.statrow.sc{grid-template-columns:repeat(6,minmax(0,1fr))}.sc .hb{grid-column:span 2}}
+.sc>div:not(.hb){display:flex;align-items:baseline;gap:8px;padding:11px 14px}.sc>div:not(.hb) b{font-size:20px}
+.sc-n{margin:8px 0 0}.profile .bk-go~.lede{margin-top:18px}.statrow em.up{color:#7fd6a4}.statrow em.dn{color:#e59a85}
 .parlane{padding:6px 16px 12px;max-width:640px}
 .pl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:10px 0 12px;border-bottom:1px solid var(--rule)}
 .pl-top b{display:block;font:900 34px/.95 var(--display);color:var(--ink)}

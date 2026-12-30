@@ -309,7 +309,7 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
     const pl = await p.locator('#v-cast .parlane').innerText();
     if (process.env.SHOTS) { await p.locator('#v-cast .statrow').screenshot({ path: process.env.SHOTS + '/cast-stats.png' }); await p.locator('#v-cast .parlane').screenshot({ path: process.env.SHOTS + '/cast-parlane.png' }); }
     T('…its profile has the parlay lane: the total, up or down, each kind of ticket with its legs, and its last tickets', /3–7–1/.test(pl) && /Down\s*−1\.3u/.test(pl) && /Game parlay[^]{0,80}legs 11–7[^]{0,20}2–5–1\s*−1\.4u/.test(pl) && /Strong-suit ticket[^]{0,80}1–0\s*\+2\.1u/.test(pl) && /Prop parlay[^]{0,80}0–2\s*−2\.0u/.test(pl) && /✓ (Sun, )?Nov 22 · 🎟 2\/2 legs · \+264/.test(pl) && /✗ (Sat, )?Nov 21 · 🎯 2\/3 legs · \+595/.test(pl) && (await p.locator('#v-cast .pl-tk').count()) === 2, pl);
-    T('…its stat row adds the parlays', /Parlays, −1\.3u/.test(await p.locator('#v-cast .statrow').innerText()));
+    T('…its stat row adds the parlays', /Parlays\s*3–7–1\s*−1\.3u/.test(await p.locator('#v-cast .statrow').innerText()));
     T('…no script errors', errs.length === 0, errs.join(' | ')); await ctx.close(); }
   /* ── Challenges + Leagues (v3.1.0) ── */
   { const L = (await import('./desk/chal-lib.js')).library(); const ctx = await b.newContext({ ...pw.devices['iPhone 14'] }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message))); const posts = [];

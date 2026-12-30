@@ -43,21 +43,21 @@ const prof = async p => { await p.click('#v-cast .castcard[data-v="H_L2e1"]'); a
     /* 1 · nothing final yet: the record as published */
     let fin = false; const v = await visit(b, feed(grinder(), ticket()), () => fin ? FINALS : []);
     let c = await card(v.p);
-    T('before any final: the Cast card reads the record as published (5–0, +3.07u)', /5–0\s*games, \+3\.07u/.test(c), c.replace(/\s+/g, ' '));
+    T('before any final: the Cast card reads the record as published (5–0, +3.07u)', /5–0\s*picks, \+3\.1u/.test(c), c.replace(/\s+/g, ' '));
     /* the finals land (USF 87–84 SLU: SLU ML lost; UNH 70–64 HC: UNH ML won), the scores loop runs */
     fin = true; await v.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await v.p.waitForTimeout(1400);
     c = await card(v.p);
-    T('the finals land: the Cast card moves to 6–1, +2.61u on its own (UNH won at −185, SLU lost)', /6–1\s*games, \+2\.61u/.test(c) && /Today 1–1/.test(c), c.replace(/\s+/g, ' '));
+    T('the finals land: the Cast card moves to 6–1, +2.61u on its own (UNH won at −185, SLU lost)', /6–1\s*picks, \+2\.6u/.test(c) && /Today 1–1/.test(c), c.replace(/\s+/g, ' '));
     T('…and its parlays: today\'s ticket (UNH ML + USF ML) cashed, 3–2 → 4–2', /4–2\s*parlays/.test(c), c.replace(/\s+/g, ' '));
     const s = await prof(v.p);
-    T('the profile: "6–1 Official game picks, +2.61u"', s[0] === '6–1 Official game picks, +2.61u', JSON.stringify(s));
-    T('the profile: "4–2 Parlays, +7.0u" (the cash pays the ticket: 1.54 × 2.50 → +2.85u on top of +4.2u = +7.05u, shown to a tenth)', s[2] === '4–2 Parlays, +7.0u', JSON.stringify(s));
+    T('the profile: "6–1 Official game picks, +2.61u"', s[0] === 'Official picks 6–1 +2.6u', JSON.stringify(s));
+    T('the profile: "4–2 Parlays, +7.0u" (the cash pays the ticket: 1.54 × 2.50 → +2.85u on top of +4.2u = +7.05u, shown to a tenth)', s[1] === 'Parlays 4–2 +7.0u', JSON.stringify(s));
     T('no errors on the page', !v.errs.length, v.errs.join(' | '));
     await v.ctx.close();
     /* 2 · the desk already graded UNH (its record says 6–0, +3.61u): only SLU is added */
     const v2 = await visit(b, feed(grinder({ record: { w: 6, l: 0, pu: 0, u: 3.61 }, picks: [gp('USF@SLU', 'SLU ML', -210, h(-3), null), gp('UNH@HC', 'UNH ML', -185, h(-2.5), true)] }), ticket()), () => FINALS);
     c = await card(v2.p);
-    T('the desk graded one already (6–0, +3.61u): the card reads 6–1, +2.61u, never 7–1', /6–1\s*games, \+2\.61u/.test(c), c.replace(/\s+/g, ' '));
+    T('the desk graded one already (6–0, +3.61u): the card reads 6–1, +2.61u, never 7–1', /6–1\s*picks, \+2\.6u/.test(c), c.replace(/\s+/g, ' '));
     await v2.ctx.close();
     /* 3 · the desk's parlay record already holds today's ticket (par.last has it): nothing added */
     const g3 = grinder(); g3.par.game = { w: 4, l: 2, p: 0, u: 7.05, lw: 9, ll: 3 }; g3.par.last = [{ d: D, k: 'game', r: 'win', n: 2, hit: 2, price: 285 }];

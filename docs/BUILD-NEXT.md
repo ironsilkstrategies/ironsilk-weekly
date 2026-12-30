@@ -786,4 +786,14 @@ Chris, Dec 29, 9:35 PM: "Fix the character pages" (old losses could drop off: th
   the running line (touch it for a day), a filter per league, and every pick by day. It reads `public/records.json` (written by the phone after a
   publish, started games only) and, until there is one, `desk/records-seed.json`. Tonight's finals count on top and in the list together.
 - **The numbers.** All 15: 704–416–1, −75.8u since Nov 13; 279–76–1, +23.4u since Dec 13. The old screens read 428–165, +28.8u.
+- **Two records and the best lanes up top** (Chris, Dec 30, 9:43 AM: "I want it to display the record but the official picks and the parlay
+  records and I want it to show record with unit count … and I want it to display what their best lanes are with the most gains in units"). A
+  character's page (app.js, css v97) opens on Official picks and Parlays, each with its units, then **Best lanes** (`desk/record.js`): its
+  official picks by league and bet, most units first, only the ones that are ahead; a tap filters the list below, "Show all" has the losing ones.
+  The family story, bio and origin moved under them. The old "Best at" (every call, official or not) only shows if the records can't load.
+  Each card in the cast has both records with units and its best lane.
+- **Parlays had the same leak.** `pubParRec` reads the saved tickets, which are trimmed to 60 days. Every settled ticket since Nov 13 is now in
+  the seed (`par`: 447 counted) or `d4.offpar`, written once. `postPar(v)`, `postParSum(v)`, `postLanes(v)`; the ticket rooms (`cparRecord`,
+  `cpxRecord`) and the Records tile count the same tickets. All 15: 171–276, −62.1u. 50 prop tickets from Nov 13 to 25 are left out: the page had
+  written their unders as overs (32–18, +2.7u). Tickets from Dec 1 on were for members, so those come from the locked saved copy.
 - Tests: `posted1230_test.js`, `record1230app_test.mjs`.

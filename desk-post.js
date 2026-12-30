@@ -16,6 +16,10 @@
    · NOT TOUCHED: anything that chooses. Which calls are official, the three a day, tickets, strength plays, the Banker's weights and the
      Character League, Draft Night's order, births and evolutions, the Character of the Day and the videos' lead character still read
      the calls the way they did (the page hands the robot that older number as "form"). Changing those is a separate decision.
+   · PARLAYS too (Dec 30, Chris: "I want it to display the record but the official picks and the parlay records… with unit count"). The saved
+     tickets are trimmed to 60 days, so an old ticket fell off a character's parlay record. Every settled ticket since Nov 13 is now kept in
+     d4.offpar, a unit each. 50 prop tickets from Nov 13 to 25 are left out: the page had written their unders as overs.
+   · BEST LANES: where a character's official picks made their units, by league and bet, most units first.
    Loaded last on every sport page, so it wraps the finished feed. */
 const POST_KEY='d4.offlog',POST_FROM='2026-11-13',POST_GUARD_FROM='2026-12-31',POST_PAGE='public/picks.json',POST_FILE='public/records.json';
 const postTs=s=>{const t=Date.parse(s||'');return isFinite(t)?t:null;};
@@ -98,6 +102,34 @@ function postTag(x){try{if(x&&(x.graded||x.hit!=null||x.push||(typeof deskStarte
 function postOnce(R){const S=new Set();return(R||[]).filter(x=>{const k=[x.date,x.sp,x.game,x.market,x.side].join('|');if(S.has(k))return false;S.add(k);return true;});}
 const postStats=R=>{let w=0,l=0,pu=0,u=0;(R||[]).forEach(x=>{if(!x.graded)return;if(x.push)pu++;else if(x.hit){w++;u+=x.units;}else{l++;u-=1;}});return{w,l,pu,u:+u.toFixed(2)};};
 
+/* ── PARLAYS · d4.offpar = {v:1, r:{'day|voice|kind':[result w l p, units, legs won, legs lost]}} · kind g game, s strong suit, p props ── */
+const POST_PKEY='d4.offpar',POST_KIND={g:'game',s:'suit',p:'props'};
+/* PURE · one saved ticket as a row, null while it's still waiting (priced the way the ticket room prices it) */
+function postParRow(P){if(!P||!P.done||!Array.isArray(P.legs)||!P.legs.length)return null;const L=P.legs.filter(x=>!x.push),pr=x=>{const n=+x.price;return n>0?1+n/100:n<0?1+100/-n:1.91;};
+  const n=h=>P.legs.filter(x=>x.hit===h).length,dec=L.reduce((a,x)=>a*pr(x),1);return[!L.length?'p':P.won?'w':'l',!L.length?0:P.won?+(dec-1).toFixed(3):-1,n(true),n(false)];}
+const postParLog=()=>{let L=null;try{L=get(POST_PKEY,null);}catch(e){}return L&&L.v===1&&L.r?L:{v:1,r:{}};};
+let POST_PSEED=null,POST_PC=null;
+function postParSeed(){if(POST_PSEED)return POST_PSEED;const M=new Map();try{const S=typeof POST_SEED!=='undefined'?POST_SEED:null;if(S&&S.par){let d='';S.par.split('\n').forEach(z=>{if(z[0]==='#'){d=z.slice(1);return;}const f=z.split('|');if(f.length>2)M.set([d,S.ch[parseInt(f[0],36)],f[1]].join('|'),f[2]==='x'?['x',0,0,0]:[f[2],+f[3],+f[4],+f[5]]);});}}catch(e){console.warn('posted parlays: the rebuilt part',e);}return POST_PSEED=M;}
+/* every settled ticket since Nov 13: the rebuilt ones, the log's, then whatever has settled since (never written over) */
+const POST_NONE={};
+function postParAll(){let A=null,X=null;try{A=roGet(CPAR_KEY,POST_NONE,30e3)||POST_NONE;X=roGet(CPX_KEY,POST_NONE,30e3)||POST_NONE;}catch(e){A=A||POST_NONE;X=X||POST_NONE;}if(POST_PC&&POST_PC.A===A&&POST_PC.X===X&&Date.now()-POST_PC.ts<30e3)return POST_PC.M;
+  const M=new Map(postParSeed()),L=postParLog(),fresh={};Object.entries(L.r).forEach(([k,r])=>{if(!M.has(k))M.set(k,r);});
+  const add=(S,kindOf)=>Object.entries(S).forEach(([d,D])=>{if(d<POST_FROM||!D||!D.locked)return;Object.entries(D.by||{}).forEach(([v,P])=>{const r=postParRow(P);if(!r)return;const k=[d,v,kindOf(P)].join('|');if(!M.has(k)){M.set(k,r);fresh[k]=r;}});});
+  add(A,P=>P.skill?'s':'g');add(X,()=>'p');POST_PC={A,X,ts:Date.now(),M,fresh};return M;}
+/* keep what has settled (once: a ticket already in the log stays as it is) */
+function postParSave(){try{postParAll();const F=POST_PC.fresh,t=today(),K=Object.keys(F).filter(k=>k.slice(0,10)<t);if(!K.length)return 0;const L=postParLog();let n=0;K.forEach(k=>{if(!L.r[k]){L.r[k]=F[k];n++;}});if(n){set(POST_PKEY,L);POST_PC=null;}return n;}catch(e){console.warn('posted parlays',e);return 0;}}
+const postParMerge=(a,b)=>(!a||!a.r?b:!b||!b.r?a:{...b,...a,r:{...b.r,...a.r}});
+/* a character's parlay record, by kind of ticket, in the shape the page already reads */
+function postPar(v){const z=()=>({w:0,l:0,p:0,u:0,lw:0,ll:0}),o={game:z(),suit:z(),props:z()};postParAll().forEach((r,k)=>{const[,w,kd]=k.split('|');if(w!==v||r[0]==='x')return;const R=o[POST_KIND[kd]];if(!R)return;R[r[0]]++;R.u+=r[1];R.lw+=r[2];R.ll+=r[3];});Object.values(o).forEach(x=>{x.u=+x.u.toFixed(2);});return o;}
+function postParSum(v){const P=postPar(v),o={w:0,l:0,p:0,u:0,lw:0,ll:0};Object.values(P).forEach(x=>Object.keys(o).forEach(k=>{o[k]+=x[k];}));o.u=+o.u.toFixed(2);return o;}
+/* the feed's parlay block: the totals from here, its list of tickets as it was (without the ones that aren't counted) */
+function postParFeed(v,par){const P=postPar(v),n=Object.values(P).reduce((a,x)=>a+x.w+x.l+x.p,0);if(!par&&!n)return par;const M=postParAll(),kd={game:'g',suit:'s',props:'p'},ok=t=>t&&t.d>=POST_FROM&&(M.get([t.d,v,kd[t.k]].join('|'))||[])[0]!=='x',out={...(par||{}),...P,since:POST_FROM};['last','hist'].forEach(k=>{out[k]=((par||{})[k]||[]).filter(ok);});return out;}
+
+/* PURE · the lane a posted pick was in: league | bet | favorite, underdog, over or under */
+const postLane=x=>[x.sp,x.market,x.market==='total'?x.side:x.market==='ml'?(+x.price<0?'fav':'dog'):(+x.line<0||(+x.line===0&&+x.price<0)?'fav':'dog')].join('|');
+/* a character's lanes on its official picks, most units first */
+function postLanes(v){const M={};postOf(v).forEach(x=>{if(!x.graded)return;const k=postLane(x),o=M[k]||(M[k]={k,w:0,l:0,p:0,u:0});if(x.push)o.p++;else if(x.hit){o.w++;o.u+=x.units;}else{o.l++;o.u-=1;}});return Object.values(M).map(o=>({...o,u:+o.u.toFixed(2)})).sort((a,b)=>b.u-a.u||b.w-a.w);}
+
 /* ── the feed: records and recent results as posted, on the public page, the members' card and the robot's copy alike ── */
 function postChars(){try{return PUB_CHAR_MEMO&&Array.isArray(PUB_CHAR_MEMO.val)?PUB_CHAR_MEMO.val.map(c=>({v:c.v,picks:[...(c.picks||[]),...(c.cosign||[])].filter(p=>p&&p.kind!=='prop'&&p.game&&p.pick).map(p=>({sp:p.sp,game:p.game,pick:p.pick,price:p.price,p:p.p,start:p.start,hit:p.hit,push:p.push}))})):null;}catch(e){return null;}}
 const postCanPublish=()=>{try{return!!(get(LS.ghtoken,'')||get(SYNC.token,''));}catch(e){return false;}};
@@ -115,17 +147,18 @@ function postDecorate(F){try{if(!F||!Array.isArray(F.characters)||!F.characters.
     F.characters=F.characters.map(c0=>{const c={...postHold(c0,d,now,guard)},r=postRec(c.v),first=postOf(c.v)[0];sig.push(r.w+'-'+r.l+'-'+r.pu);
       const G=postOf(c.v).filter(x=>x.graded&&x.date<d).slice(-24).reverse().map(x=>({d:x.date,kind:'game',sp:x.sp,pick:x.pick,price:x.price,gl:(()=>{try{return gameLabel(x.sp,x.game);}catch(e){return x.game;}})(),r:x.push?'push':x.hit?'win':'loss'}));
       const P=c.recentp||(c.recent||[]).filter(x=>x&&x.kind==='prop');delete c.recentp;
-      c.form=c0.record||null;c.record={w:r.w,l:r.l,pu:r.pu,u:r.u,since:first&&first.date>POST_FROM&&CHARS[c.v]&&CHARS[c.v].kid?first.date:POST_FROM};
+      c.form=c0.record||null;c.par=postParFeed(c.v,c0.par);{const q=postParSum(c.v);sig.push('t'+q.w+'-'+q.l);}c.record={w:r.w,l:r.l,pu:r.pu,u:r.u,since:first&&first.date>POST_FROM&&CHARS[c.v]&&CHARS[c.v].kid?first.date:POST_FROM};
       c.wk=week(c.v);c.recent=[...G,...P].map((x,i)=>[x,i]).sort((a,b)=>String(b[0].d).localeCompare(String(a[0].d))||a[1]-b[1]).slice(0,12).map(x=>x[0]);return c;});
     if(F.cotd&&F.cotd.v){const c=F.characters.find(x=>x.v===F.cotd.v);if(c)F.cotd={...F.cotd,week:c.wk};}
     const z='|rec:'+sig.join(',');if(typeof F.pbSig==='string')F.pbSig+=z;if(typeof F.betaSig==='string')F.betaSig+=z;}catch(e){console.warn('posted record on the page',e);}return F;}
 
 /* every posted pick whose game has started, for the public app's "Every official pick" (desk/record.js). Nothing that's still sealed. */
 function postFile(){const R=postAll(),vs=[...new Set([...CHAR_ORDER,...R.map(x=>x.voice)])].filter(v=>R.some(x=>x.voice===v)),nm=v=>CHARS[v]?charName(v):((typeof POST_SEED!=='undefined'&&POST_SEED.nm)||{})[v]||v;   /* (an heir the family tree hasn't loaded yet still keeps its picks and its name) */
-  return{v:1,at:Date.now(),from:POST_FROM,ch:vs.map(v=>[v,nm(v),(CHARS[v]||{}).color||'']),
+  const par=[];postParAll().forEach((r,k)=>{const[d,v,kd]=k.split('|'),i=vs.indexOf(v);if(i>=0&&r[0]!=='x')par.push([d,i,kd,r[0],r[1],r[2],r[3]]);});par.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]);
+  return{v:1,at:Date.now(),from:POST_FROM,ch:vs.map(v=>[v,nm(v),(CHARS[v]||{}).color||'']),par,
   rows:R.map(x=>[x.date,vs.indexOf(x.voice),x.sp,x.game,x.pick,+x.price,x.conf!=null?Math.round(x.conf*100):null,x.push?'p':x.hit===true?'w':x.hit===false?'l':''])};}
 let POST_PB=false;
-async function postPublish(force){if(POST_PB||!postCanPublish()||(typeof pubStoreOff==='function'&&pubStoreOff()))return null;const F=postFile(),sig=F.rows.length+':'+F.rows.filter(x=>x[7]).length,st=get('d4.offlogpub',{})||{};
+async function postPublish(force){if(POST_PB||!postCanPublish()||(typeof pubStoreOff==='function'&&pubStoreOff()))return null;const F=postFile(),sig=F.rows.length+':'+F.rows.filter(x=>x[7]).length+':'+F.par.length,st=get('d4.offlogpub',{})||{};
   if(!force&&(st.sig===sig||(st.ok&&Date.now()-(+st.ts||0)<20*60e3)))return{ok:true,same:1};POST_PB=true;
   try{const r=await ghPut(POST_FILE,JSON.stringify(F),'Every official pick — '+today());set('d4.offlogpub',{ts:Date.now(),sig,ok:!!(r&&r.ok),n:F.rows.length});return r;}finally{POST_PB=false;}}
 
@@ -136,7 +169,8 @@ function postListHtml(v){const R=postOf(v),by={};let run=0;const U={};R.forEach(
   if(!ds.length)return'<div class="sub" style="font-size:10.5px">No official picks posted yet.</div>';
   return`<div class="mono" style="font-size:10.5px;max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch">${ds.map(d=>{const s=postStats(by[d]);return`<div style="margin-top:7px;color:var(--gold)">${postDay(d)} · ${postTxt(s)} · ${postUt(s.u)} <span style="color:var(--mute)">· running ${postUt(U[d])}</span></div>${by[d].map(x=>`<div style="padding:2px 0;border-bottom:1px solid var(--rule);color:${x.push||!x.graded?'var(--mute)':x.hit?'var(--win)':'var(--rust)'}">${x.push?'=':!x.graded?'…':x.hit?'✓':'✗'} ${txtEsc(x.pick)} ${txtEsc(sgnP(x.price))} <span style="color:var(--mute)">${txtEsc((CONF_SP_LAB||{})[x.sp]||x.sp)} ${txtEsc(x.game)}${x.conf!=null?' · said '+Math.round(x.conf*100)+'%':''}</span></div>`).join('')}`;}).join('')}</div>`;}
 function postFill(el,v){try{if(!el||!el.open||el.__post)return;el.__post=1;const b=el.querySelector('.post-l');if(b)b.innerHTML=postListHtml(v);}catch(e){console.warn('posted list',e);}}
-function postCardHtml(v){const s=postRec(v);if(!s.n)return'';return`<details class="post-d" ontoggle="postFill(this,'${v}')"><summary class="mono" style="font-size:10.5px;color:var(--gold)">📜 Every official pick, as posted (${s.n})</summary><div class="post-l sub" style="font-size:10.5px">…</div></details>`;}
+function postCardHtml(v){const s=postRec(v),q=postParSum(v),L=postLanes(v).filter(x=>x.u>0).slice(0,3),nm=k=>{try{return pubLaneName(k);}catch(e){return k;}};if(!s.n&&!(q.w+q.l))return'';
+  return`<div class="sub mono post-r" style="font-size:10.5px;margin-top:4px;line-height:1.6">📜 Official picks <b style="color:var(--chalk)">${postTxt(s)}</b> · ${postUt(s.u)}<br>🎟 Parlays <b style="color:var(--chalk)">${postTxt({...q,pu:q.p})}</b> · ${postUt(q.u)}</div>${L.length?`<div class="mktlab">📈 Best lanes, by units on official picks</div>${L.map(x=>`<div class="mono" style="font-size:10.5px;color:var(--win)">▲ ${txtEsc(nm(x.k))} · ${postTxt({...x,pu:x.p})} · ${postUt(x.u)}</div>`).join('')}`:''}`+(!s.n?'':`<details class="post-d" ontoggle="postFill(this,'${v}')"><summary class="mono" style="font-size:10.5px;color:var(--gold)">📜 Every official pick, as posted (${s.n})</summary><div class="post-l sub" style="font-size:10.5px">…</div></details>`);}
 /* the desk together: every character's picks, and each different bet once */
 function postDeskHtml(){const R=postAll().filter(x=>CHARS[x.voice]),a=postStats(R),b=postStats(postOnce(R)),d=dayShift(today(),-14),c=postStats(R.filter(x=>x.date>=d));if(!R.length)return'';
   return`<div class="sub mono" id="postDesk" style="font-size:10px;margin:4px 3px 6px;line-height:1.55">📜 Counted as posted since ${postDay(POST_FROM)}: a pick is in only if it was on the public page when its game started, and no rule change moves it. All characters ${postTxt(a)} · ${postUt(a.u)} · last 14 days ${postTxt(c)} · ${postUt(c.u)} · each different bet once ${postTxt(b)} · ${postUt(b.u)}</div>`;}
@@ -147,8 +181,11 @@ if(typeof window!=='undefined'&&!window.__POST_WIRED__){window.__POST_WIRED__=1;
   /* the page is out: write down what was on it. The list is taken before the write starts and only kept when the write lands. */
   if(typeof ghPut==='function'){const GP9=ghPut;ghPut=async function(path,text,msg,repoOver,replace){if(path!==POST_PAGE||repoOver)return GP9.apply(this,arguments);
       let d='',C=null;try{C=postChars();d=C?String(PUB_CHAR_MEMO.k).split('|')[0]:'';}catch(e){}const r=await GP9.apply(this,arguments);
-      try{if(r&&r.ok&&C&&C.length&&d&&!(typeof storeDegraded==='function'&&storeDegraded())){set(POST_KEY,postStep(postLog(),d,C,Date.now(),(sp,game)=>{try{return typeof deskStarted==='function'&&!!deskStarted({sp,game});}catch(e){return false;}}));POST_C=null;setTimeout(()=>{postPublish(false).catch(e=>console.warn('records file',e));},2500);}}catch(e){console.warn('posted record',e);}
+      try{if(r&&r.ok&&C&&C.length&&d&&!(typeof storeDegraded==='function'&&storeDegraded())){set(POST_KEY,postStep(postLog(),d,C,Date.now(),(sp,game)=>{try{return typeof deskStarted==='function'&&!!deskStarted({sp,game});}catch(e){return false;}}));POST_C=null;postParSave();setTimeout(()=>{postPublish(false).catch(e=>console.warn('records file',e));},2500);}}catch(e){console.warn('posted record',e);}
       return r;};}
+  /* the ticket rooms count the same tickets (their own saved list only reaches back 60 days) */
+  if(typeof cparRecord==='function'){const CR9=cparRecord;cparRecord=function(v,skill){const o=CR9.apply(this,arguments);try{const x=postPar(v)[skill?'suit':'game'];return{...o,w:x.w,l:x.l,u:x.u,lw:x.lw,ll:x.ll};}catch(e){return o;}};}
+  if(typeof cpxRecord==='function'){const XR9=cpxRecord;cpxRecord=function(v){const o=XR9.apply(this,arguments);try{const x=postPar(v).props;return{...o,w:x.w,l:x.l,u:x.u,lw:x.lw,ll:x.ll};}catch(e){return o;}};}
   /* two devices keep one log */
-  if(typeof syncMergeVal==='function'){const SM9=syncMergeVal;syncMergeVal=function(k,L,R,tomb){if(k===POST_KEY&&L&&R){try{const N=L.t>=R.t?L:R,O=N===L?R:L;return postMerge(N.v,O.v);}catch(e){}}return SM9.apply(this,arguments);};}}
-if(typeof module!=='undefined'&&module.exports)module.exports={postParse,postRes,postStep,postMerge,postOnce,postStats,POST_KEY,POST_FROM};
+  if(typeof syncMergeVal==='function'){const SM9=syncMergeVal;syncMergeVal=function(k,L,R,tomb){if((k===POST_KEY||k===POST_PKEY)&&L&&R){try{const N=L.t>=R.t?L:R,O=N===L?R:L;return(k===POST_KEY?postMerge:postParMerge)(N.v,O.v);}catch(e){}}return SM9.apply(this,arguments);};}}
+if(typeof module!=='undefined'&&module.exports)module.exports={postParse,postRes,postStep,postMerge,postOnce,postStats,postParRow,postParMerge,postLane,POST_KEY,POST_PKEY,POST_FROM};
