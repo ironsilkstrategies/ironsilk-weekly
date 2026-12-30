@@ -165,5 +165,15 @@
   "ig": true,
   "igVideo": true,
   "at": 1798646717055
+ },
+ "nhl|TOR@LA|LA ML": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798664937583
  }
 }
