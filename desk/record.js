@@ -21,7 +21,7 @@ const CSS = `.rx{margin-top:30px}.rx .h2{margin-top:0}
 .bl-l b{font-size:15.5px;line-height:1.25}.bl-l .u{font:900 22px/1 var(--display);font-variant-numeric:tabular-nums;text-align:right}.bl-l .u.up{color:#17703f}.bl-l .u.dn{color:#a23b25}.bl-l small{font-size:13px;color:var(--ink-3);text-align:right}
 .bl-l i{display:block;height:6px;border-radius:0 4px 4px 0;background:#17703f}.bl-l i.dn{background:#a23b25}.blx .rx-more{margin-top:12px}
 .rx-ln{display:inline-flex;align-items:center;gap:8px;appearance:none;border:0;cursor:pointer;min-height:44px;padding:8px 14px;margin:0 0 12px;border-radius:99px;font:600 14px/1.2 var(--text);color:var(--ink);background:var(--foil);text-align:left}
-.cc-bl{display:block;width:fit-content;max-width:100%}.cc-bl b{white-space:nowrap}`;
+.cc-bl{display:block;width:fit-content;max-width:100%;margin-top:12px;padding:4px 10px;border-radius:14px;background:rgba(242,208,103,.14);box-shadow:inset 0 0 0 1px rgba(242,208,103,.35);color:var(--foil);font:700 12.5px/1.3 var(--text)}.cc-bl b{white-space:nowrap}`;
 const CSS_ESC = v => String(v).replace(/["\\]/g, '\\$&'), css = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); };
 let styled = false, DATA = null, AT = 0, BUSY = null; const ST = { lg: {}, all: {}, ln: {}, more: {} };
 const won = p => (+p > 0 ? +p / 100 : 100 / Math.abs(+p || 100));
@@ -81,4 +81,4 @@ export function mount(H) { const c = H.c, art = H.el && H.el.closest && H.el.clo
 /* the cast: each card says its best lane, under its records */
 export function grid(H) { const at = DATA; load().then(() => { if (DATA && DATA !== at && H.el && H.el.isConnected) grid(H); }); if (!DATA) return; css();
   for (const c of (H.F || {}).characters || []) { const card = document.querySelector(`#v-cast .castcard[data-v="${CSS_ESC(c.v)}"]`); if (!card) continue; const b = lanesOf(rowsOf(DATA, c, H.F, H.st)).filter(x => x.u > 0.004)[0]; let e = card.querySelector('.cc-bl'); if (!b) { if (e) e.remove(); continue; }
-    if (!e) { e = document.createElement('span'); e.className = 'cc-par cc-bl'; const m = card.querySelector('.cc-more'); if (m) m.before(e); else card.appendChild(e); } e.innerHTML = `📈 Best lane: ${H.esc(laneName(b.k, LG))} <b>${rec(b)}, ${sg(b.u)}</b>`; } }
+    if (!e) { e = document.createElement('span'); e.className = 'cc-bl'; const m = card.querySelector('.cc-more'); if (m) m.before(e); else card.appendChild(e); } e.innerHTML = `📈 Best lane: ${H.esc(laneName(b.k, LG))} <b>${rec(b)}, ${sg(b.u)}</b>`; } }
