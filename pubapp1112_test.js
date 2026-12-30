@@ -78,6 +78,7 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message)));
     await p.route('**/*', r => { const u = new URL(r.request().url()); HOSTS.add(u.hostname + (u.hostname === 'raw.githubusercontent.com' ? u.pathname : ''));
       if (/picks\.json$/.test(u.pathname)) return feed ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(feed) }) : r.abort();
+      if (/records(-seed)?\.json$/.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' });   /* (invented records here, not the real posted log: record1230app_test.mjs has that) */
       if (/slate\.json$/.test(u.pathname)) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(SLATE) });
       if (u.hostname === 'site.api.espn.com') return r.fulfill({ contentType: 'application/json', body: '{"events":[]}' });
       if (chat && u.hostname === 'thedesk-chat.ironsilkstrategies.workers.dev') return chat(r, u);
@@ -616,7 +617,7 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
   const scripts = [...src['index.html'].matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1]).filter(u => !/^https:\/\/telegram\.org\//.test(u));
   const tgLoader = /if\(\/tgWebApp\/\.test\(location\.hash\+location\.search\)\)document\.write\('<script src="https:\/\/telegram\.org\/js\/telegram-web-app\.js">/.test(src['index.html']);
   T('one script, its own; fonts and styles self-hosted (no third-party code or font CDNs); Telegram\'s bridge only loads inside Telegram', scripts.length === 1 && /^app\.js/.test(scripts[0]) && tgLoader && !/fonts\.googleapis|gstatic|cdn\.|unpkg|jsdelivr/.test(all));
-  const allowed = h => h === 'desk.test' || h === 'site.api.espn.com' || h === 'raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly-site/main/public/picks.json' || h === 'raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly/feeds/slate.json' || h === 'thedesk-chat.ironsilkstrategies.workers.dev';
+  const allowed = h => h === 'desk.test' || h === 'site.api.espn.com' || h === 'raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly-site/main/public/picks.json' || h === 'raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly-site/main/public/records.json' || h === 'raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly/feeds/slate.json' || h === 'thedesk-chat.ironsilkstrategies.workers.dev';
   T('it only ever asks for: its own files, the published picks, the public slate, ESPN\'s public scores', [...HOSTS].every(allowed), [...HOSTS].filter(h => !allowed(h)).join(' '));
   const man = JSON.parse(src['manifest.webmanifest']);
   T('installable: its own manifest (scope and start inside /desk/, standalone, icons) and an offline shell that never caches the feeds', man.display === 'standalone' && man.scope === './' && /^\.\//.test(man.start_url) && man.icons.length >= 3 && man.icons.every(i => fs.existsSync(path.join(dir, i.src))) && /endsWith\('\.json'\)\) return/.test(src['sw.js']));
