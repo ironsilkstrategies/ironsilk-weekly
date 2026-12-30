@@ -1,0 +1,890 @@
+{
+ "v": 1,
+ "at": 1798662221586,
+ "items": [
+  {
+   "key": "nhl|TOR@LA|LA ML",
+   "d": "2026-12-30",
+   "path": "reads/2026-12-30-d01fd10d5b11.mp4",
+   "made": 1798662216199,
+   "len": 46.3,
+   "sp": "nhl",
+   "game": "TOR@LA",
+   "pick": "LA ML",
+   "n": 1,
+   "start": "2026-12-31T03:00Z",
+   "title": "The read: Maple Leafs at Kings",
+   "narrator": "Shadow",
+   "voice": true,
+   "track": "Conda Labs",
+   "credit": "Music: Conda Labs (Instrumental) · Produced by RickeyTru",
+   "out": 0,
+   "size": 7832715,
+   "read": {
+    "m": "ml",
+    "sd": "home",
+    "v": null,
+    "pick": "LA ML",
+    "price": -155,
+    "off": true,
+    "best": true,
+    "say": "Kings to win",
+    "who": null,
+    "rec": null,
+    "also": null,
+    "whys": [
+     "The Maple Leafs have lost four of their last five."
+    ]
+   },
+   "tv": [],
+   "holiday": null,
+   "postAt": 1798664716635,
+   "opens": 1798664716635,
+   "caption": "🔓 UNLOCKED — TheDesk · Wed, Dec 30\n⭐ Best 3 #1: LA ML (-155) · 🏒 TOR@LA · 9:00 PM CT\nThe Maple Leafs have lost four of their last five.\n🎙 Read by Shadow: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-30-d01fd10d5b11-short.mp4",
+   "shortLen": 35.9
+  },
+  {
+   "key": "family|evolve-Sim-2",
+   "kind": "family",
+   "d": "2026-12-30",
+   "path": "reads/2026-12-30-60eed67adb5e.mp4",
+   "made": 1798646446834,
+   "opens": 1798646446834,
+   "t": "evolve",
+   "who": "The Simulator",
+   "title": "The Simulator: Legacy 2",
+   "caption": "⚡ The Simulator had to evolve: Legacy 2\nIts child The Grinder outdid it by so much that it starts a fresh book: its confidence has to be earned again, pick by pick.\n\nHow it thinks: “Quiet, unflappable, allergic to hype.”\n\nEvery character's record is public, losses included. → https://ironsilkweekly.com/desk/\n\n21+. For entertainment only. Need help? Call or text 1-800-MY-RESET.",
+   "size": 8514117
+  },
+  {
+   "key": "game|2026-12-27|nba|MEM@LAL",
+   "kind": "game",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-df00cfc68490.mp4",
+   "made": 1798415750742,
+   "postAt": 1798417800000,
+   "len": 57.5,
+   "sp": "nba",
+   "game": "MEM@LAL",
+   "pick": "Grizzlies at Lakers",
+   "n": null,
+   "start": "2026-12-28T02:00Z",
+   "tv": [],
+   "holiday": null,
+   "why": [
+    "two teams winning 60% or more"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "ml",
+    "sd": "home",
+    "v": "Judge",
+    "pick": "LAL ML",
+    "price": -135,
+    "off": false,
+    "say": "Lakers to win",
+    "who": "The Judge",
+    "rec": {
+     "show": "15-4",
+     "on": "taking the Lakers to win"
+    },
+    "also": {
+     "who": "The Commissioner",
+     "show": "16-5"
+    },
+    "whys": [
+     "The Lakers put up 117 a night, third most in the league."
+    ]
+   },
+   "narrator": "Majesty",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 4,
+   "size": 9763505,
+   "opens": 1798417800000,
+   "caption": "🎙 THE LEAD READ: Lakers to win (−135)\n🏀 Grizzlies at Lakers · 8 PM CT\n\nA lean, not an official pick. The Judge is 15-4 taking the Lakers to win. The Commissioner is on it too, 16-5.\nThe Lakers put up 117 a night, third most in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-df00cfc68490-short.mp4",
+   "shortLen": 36.6
+  },
+  {
+   "key": "game|2026-12-27|nfl|JAX@DAL",
+   "kind": "game",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-2a984cbc9130.mp4",
+   "made": 1798411480489,
+   "postAt": 1798413900000,
+   "len": 55.4,
+   "sp": "nfl",
+   "game": "JAX@DAL",
+   "pick": "Jaguars at Cowboys",
+   "n": null,
+   "start": "2026-12-28T01:20Z",
+   "tv": [
+    "NBC"
+   ],
+   "holiday": null,
+   "why": [
+    "a stand-alone national game"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "ml",
+    "sd": "away",
+    "v": "Scout",
+    "pick": "JAX ML",
+    "price": -185,
+    "off": true,
+    "say": "Jaguars to win",
+    "who": "The Scout",
+    "rec": {
+     "show": "5-2",
+     "on": "taking the Jaguars to win"
+    },
+    "also": null,
+    "whys": [
+     "The Jaguars score 27 a game, eighth best in the league. The Cowboys give up 30, bottom five.",
+     "The Jaguars give up just 17 a game, third fewest in the league."
+    ]
+   },
+   "narrator": "Bayou",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 11,
+   "size": 9819330,
+   "opens": 1798413900000,
+   "caption": "🎙 THE LEAD READ: Jaguars to win (−185)\n🏈 Jaguars at Cowboys · 7:20 PM CT · NBC\n\nAn official pick. The Scout is 5-2 taking the Jaguars to win.\nThe Jaguars score 27 a game, eighth best in the league. The Cowboys give up 30, bottom five. The Jaguars give up just 17 a game, third fewest in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-2a984cbc9130-short.mp4",
+   "shortLen": 37.1
+  },
+  {
+   "key": "game|2026-12-27|nba|ATL@SA",
+   "kind": "game",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-a2e27eaa6a5b.mp4",
+   "made": 1798406175698,
+   "postAt": 1798408320000,
+   "len": 58,
+   "sp": "nba",
+   "game": "ATL@SA",
+   "pick": "Hawks at Spurs",
+   "n": null,
+   "start": "2026-12-28T00:00Z",
+   "tv": [],
+   "holiday": null,
+   "why": [
+    "two teams winning 60% or more"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "ml",
+    "sd": "home",
+    "v": "Sim",
+    "pick": "SA ML",
+    "price": -227,
+    "off": true,
+    "say": "Spurs to win",
+    "who": "The Simulator",
+    "rec": {
+     "show": "27-5",
+     "on": "taking the Spurs to win"
+    },
+    "also": {
+     "who": "The Closer",
+     "show": "12-3"
+    },
+    "whys": [
+     "The Spurs give up just 105 a night, second fewest in the league.",
+     "The Spurs put up 115 a night, ninth most in the league."
+    ]
+   },
+   "narrator": "Chuck",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 8,
+   "size": 9707354,
+   "opens": 1798408320000,
+   "caption": "🎙 THE LEAD READ: Spurs to win (−227)\n🏀 Hawks at Spurs · 6 PM CT\n\nAn official pick. The Simulator is 27-5 taking the Spurs to win. The Closer is on it too, 12-3.\nThe Spurs give up just 105 a night, second fewest in the league. The Spurs put up 115 a night, ninth most in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-a2e27eaa6a5b-short.mp4",
+   "shortLen": 38.6
+  },
+  {
+   "key": "game|2026-12-27|nfl|SF@KC",
+   "kind": "game",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-8347dfd9b459.mp4",
+   "made": 1798398774762,
+   "postAt": 1798401180000,
+   "len": 56,
+   "sp": "nfl",
+   "game": "SF@KC",
+   "pick": "49ers at Chiefs",
+   "n": null,
+   "start": "2026-12-27T21:25Z",
+   "tv": [
+    "CBS"
+   ],
+   "holiday": null,
+   "why": [
+    "two teams winning 60% or more"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "ml",
+    "sd": "away",
+    "v": "Judge",
+    "pick": "SF ML",
+    "price": -156,
+    "off": false,
+    "say": "49ers to win",
+    "who": "The Judge",
+    "rec": {
+     "show": "8-1",
+     "on": "taking the 49ers to win"
+    },
+    "also": {
+     "who": "The Commissioner",
+     "show": "7-1"
+    },
+    "whys": [
+     "The 49ers are 5 and 1 on the road.",
+     "The 49ers put up 31 a game, the most in the league."
+    ]
+   },
+   "narrator": "Rush",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 10,
+   "size": 9805340,
+   "opens": 1798401180000,
+   "caption": "🎙 THE LEAD READ: 49ers to win (−156)\n🏈 49ers at Chiefs · 3:25 PM CT · CBS\n\nA lean, not an official pick. The Judge is 8-1 taking the 49ers to win. The Commissioner is on it too, 7-1.\nThe 49ers are 5 and 1 on the road. The 49ers put up 31 a game, the most in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-8347dfd9b459-short.mp4",
+   "shortLen": 37
+  },
+  {
+   "key": "nhl|OTT@NYI|OTT ML",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-f263865dbf92.mp4",
+   "made": 1798392151137,
+   "len": 52.5,
+   "sp": "nhl",
+   "game": "OTT@NYI",
+   "pick": "OTT ML",
+   "n": 3,
+   "start": "2026-12-28T00:00Z",
+   "title": "The read: Senators at Islanders",
+   "narrator": "Cliff",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 1,
+   "size": 9041696,
+   "read": {
+    "m": "ml",
+    "sd": "away",
+    "v": "H_L3e1",
+    "pick": "OTT ML",
+    "price": -185,
+    "off": true,
+    "best": true,
+    "say": "Senators to win",
+    "who": "The Closer",
+    "rec": {
+     "show": "97-54",
+     "on": "NHL favorites to win"
+    },
+    "also": {
+     "who": "The Scout",
+     "show": "92-51"
+    },
+    "whys": [
+     "The Islanders only score 2.9 a night, and the Senators give up just 2.7, fourth fewest in the league.",
+     "The Senators give up just 2.7 a night, fourth fewest in the league."
+    ]
+   },
+   "tv": [],
+   "holiday": null,
+   "postAt": 1798394760000,
+   "opens": 1798394760000,
+   "caption": "🔓 UNLOCKED — TheDesk · Sun, Dec 27\n⭐ Best 3 #3: OTT ML (-185) · 🏒 OTT@NYI · 6:00 PM CT\nThe Closer is 97-54 on NHL favorites to win. The Scout is on it too, 92-51.\nThe Islanders only score 2.9 a night, and the Senators give up just 2.7, fourth fewest in the league. The Senators give up just 2.7 a night, fourth fewest in the league.\n🎙 Read by Cliff: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-f263865dbf92-short.mp4",
+   "shortLen": 34.2
+  },
+  {
+   "key": "nfl|CLE@BAL|CLE +3",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-93e713f8daac.mp4",
+   "made": 1798387896738,
+   "len": 49.7,
+   "sp": "nfl",
+   "game": "CLE@BAL",
+   "pick": "CLE +3",
+   "n": 1,
+   "start": "2026-12-27T18:00Z",
+   "title": "The read: Browns at Ravens",
+   "narrator": "Bristle",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 9,
+   "size": 8721778,
+   "read": {
+    "m": "spread",
+    "sd": "away",
+    "v": null,
+    "pick": "CLE +3",
+    "price": -108,
+    "off": true,
+    "best": true,
+    "say": "Browns +3",
+    "who": null,
+    "rec": null,
+    "also": null,
+    "whys": [
+     "The Browns give up just 20 a game, eighth fewest in the league.",
+     "The Ravens have lost five straight."
+    ]
+   },
+   "tv": [
+    "CBS"
+   ],
+   "holiday": null,
+   "opens": 1798392600000,
+   "caption": "🔓 UNLOCKED — TheDesk · Sun, Dec 27\n⭐ Best 3 #1: CLE +3 (-108) · 🏈 CLE@BAL · 12:00 PM CT\nThe Browns give up just 20 a game, eighth fewest in the league. The Ravens have lost five straight.\n🎙 Read by Bristle: who, what, when, where, who's out and why.\n\nLocked before the game, posted 30 minutes before the start. Graded at the final.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-93e713f8daac-short.mp4",
+   "shortLen": 33.4
+  },
+  {
+   "key": "nhl|DAL@MTL|DAL ML",
+   "d": "2026-12-27",
+   "path": "reads/2026-12-27-8dc3ca133404.mp4",
+   "made": 1798387049225,
+   "len": 58.1,
+   "sp": "nhl",
+   "game": "DAL@MTL",
+   "pick": "DAL ML",
+   "n": 2,
+   "start": "2026-12-28T00:00Z",
+   "title": "The read: Stars at Canadiens",
+   "narrator": "Steer",
+   "voice": true,
+   "track": "SMURFIN & SURFIN",
+   "credit": "Music: SMURFIN & SURFIN (Instrumental) · Produced by RickeyTru",
+   "out": 3,
+   "size": 9638055,
+   "read": {
+    "m": "ml",
+    "sd": "away",
+    "v": "H_L3e1",
+    "pick": "DAL ML",
+    "price": -120,
+    "off": true,
+    "best": true,
+    "say": "Stars to win",
+    "who": "The Closer",
+    "rec": {
+     "show": "5-1",
+     "on": "taking the Stars to win"
+    },
+    "also": {
+     "who": "The Judge",
+     "show": "16-10"
+    },
+    "whys": [
+     "The Canadiens only score 2.9 a night, and the Stars give up just 2.7, third fewest in the league.",
+     "The Stars give up just 2.7 a night, third fewest in the league."
+    ]
+   },
+   "tv": [],
+   "holiday": null,
+   "postAt": 1798389736556,
+   "opens": 1798389736556,
+   "caption": "🔓 UNLOCKED — TheDesk · Sun, Dec 27\n⭐ Best 3 #2: DAL ML (-120) · 🏒 DAL@MTL · 6:00 PM CT\nThe Closer is 5-1 taking the Stars to win. The Judge is on it too, 16-10.\nThe Canadiens only score 2.9 a night, and the Stars give up just 2.7, third fewest in the league. The Stars give up just 2.7 a night, third fewest in the league.\n🎙 Read by Steer: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-27-8dc3ca133404-short.mp4",
+   "shortLen": 33.4
+  },
+  {
+   "key": "game|2026-12-26|nfl|WSH@MIN",
+   "kind": "game",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-8be29ca0d250.mp4",
+   "made": 1798324273431,
+   "postAt": 1798326420000,
+   "len": 47,
+   "sp": "nfl",
+   "game": "WSH@MIN",
+   "pick": "Commanders at Vikings",
+   "n": null,
+   "start": "2026-12-27T01:00Z",
+   "tv": [
+    "NFL Net"
+   ],
+   "holiday": null,
+   "why": [
+    "a stand-alone national game"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "spread",
+    "sd": "away",
+    "v": "Sim",
+    "pick": "WSH +7",
+    "price": -105,
+    "off": false,
+    "say": "Commanders +7",
+    "who": "The Simulator",
+    "rec": {
+     "show": "5-2",
+     "on": "against the Vikings with the points"
+    },
+    "also": null,
+    "whys": []
+   },
+   "narrator": "Tactic",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 9,
+   "size": 8488779,
+   "opens": 1798326420000,
+   "caption": "🎙 THE LEAD READ: Commanders +7 (−105)\n🏈 Commanders at Vikings · 7 PM CT · NFL Net\n\nA lean, not an official pick. The Simulator is 5-2 against the Vikings with the points.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-26-8be29ca0d250-short.mp4",
+   "shortLen": 38.5
+  },
+  {
+   "key": "nba|DET@CHI|CHI +3.5",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-bd940ef969f7.mp4",
+   "made": 1798320019452,
+   "len": 52.6,
+   "sp": "nba",
+   "game": "DET@CHI",
+   "pick": "CHI +3.5",
+   "n": 3,
+   "start": "2026-12-27T01:00Z",
+   "title": "The read: Pistons at Bulls",
+   "narrator": "Crag",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 5,
+   "size": 8630130,
+   "read": {
+    "m": "spread",
+    "sd": "home",
+    "v": "Dog",
+    "pick": "CHI +3.5",
+    "price": -110,
+    "off": true,
+    "best": true,
+    "say": "Bulls +3.5",
+    "who": "The Underdog Spotter",
+    "rec": {
+     "show": "5-0",
+     "on": "taking the Bulls with the points"
+    },
+    "also": {
+     "who": "The Closer",
+     "show": "8-0"
+    },
+    "whys": [
+     "The Bulls put up 116 a night, fifth most in the league.",
+     "The Pistons have lost four of their last five."
+    ]
+   },
+   "tv": [],
+   "holiday": null,
+   "postAt": 1798322580000,
+   "opens": 1798322580000,
+   "caption": "🔓 UNLOCKED — TheDesk · Sat, Dec 26\n⭐ Best 3 #3: CHI +3.5 (-110) · 🏀 DET@CHI · 7:00 PM CT\nThe Underdog Spotter is 5-0 taking the Bulls with the points. The Closer is on it too, 8-0.\nThe Bulls put up 116 a night, fifth most in the league. The Pistons have lost four of their last five.\n🎙 Read by Crag: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-26-bd940ef969f7-short.mp4",
+   "shortLen": 38.8
+  },
+  {
+   "key": "nhl|CBJ@WSH|CBJ +1.5",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-c8176f028a6e.mp4",
+   "made": 1798312802277,
+   "len": 53.3,
+   "sp": "nhl",
+   "game": "CBJ@WSH",
+   "pick": "CBJ +1.5",
+   "n": 2,
+   "start": "2026-12-27T01:00Z",
+   "title": "The read: Blue Jackets at Capitals",
+   "narrator": "Crest",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 3,
+   "size": 9104005,
+   "read": {
+    "m": "spread",
+    "sd": "away",
+    "v": "Power",
+    "pick": "CBJ +1.5",
+    "price": -158,
+    "off": true,
+    "best": true,
+    "say": "Blue Jackets +1.5",
+    "who": "The Commissioner",
+    "rec": {
+     "show": "15-5",
+     "on": "taking the Blue Jackets with the points"
+    },
+    "also": {
+     "who": "The Closer",
+     "show": "7-2"
+    },
+    "whys": [
+     "The Blue Jackets have won four of their last five."
+    ]
+   },
+   "tv": [],
+   "holiday": null,
+   "postAt": 1798314840000,
+   "opens": 1798314840000,
+   "caption": "🔓 UNLOCKED — TheDesk · Sat, Dec 26\n⭐ Best 3 #2: CBJ +1.5 (-158) · 🏒 CBJ@WSH · 7:00 PM CT\nThe Commissioner is 15-5 taking the Blue Jackets with the points. The Closer is on it too, 7-2.\nThe Blue Jackets have won four of their last five.\n🎙 Read by Crest: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-26-c8176f028a6e-short.mp4",
+   "shortLen": 36.1
+  },
+  {
+   "key": "game|2026-12-26|nhl|TB@FLA",
+   "kind": "game",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-e89cac6a8619.mp4",
+   "made": 1798309245384,
+   "postAt": 1798311060000,
+   "len": 50.8,
+   "sp": "nhl",
+   "game": "TB@FLA",
+   "pick": "Lightning at Panthers",
+   "n": null,
+   "start": "2026-12-26T23:00Z",
+   "tv": [],
+   "holiday": null,
+   "why": [
+    "two teams winning 60% or more"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "spread",
+    "sd": "away",
+    "v": "Power",
+    "pick": "TB +1.5",
+    "price": -240,
+    "off": true,
+    "say": "Lightning +1.5",
+    "who": "The Commissioner",
+    "rec": {
+     "show": "4-2",
+     "on": "taking the Lightning with the points"
+    },
+    "also": null,
+    "whys": [
+     "The Lightning give up just 3.0 a night, tenth fewest in the league."
+    ]
+   },
+   "narrator": "Reef",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 1,
+   "size": 8865713,
+   "opens": 1798311060000,
+   "caption": "🎙 THE LEAD READ: Lightning +1.5 (−240)\n🏒 Lightning at Panthers · 5 PM CT\n\nAn official pick. The Commissioner is 4-2 taking the Lightning with the points.\nThe Lightning give up just 3.0 a night, tenth fewest in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk",
+   "short": "reads/2026-12-26-e89cac6a8619-short.mp4",
+   "shortLen": 37.8
+  },
+  {
+   "key": "game|2026-12-26|nfl|CIN@IND",
+   "kind": "game",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-9ffbfb1a5eab.mp4",
+   "made": 1798300634123,
+   "postAt": 1798303260000,
+   "len": 57.8,
+   "sp": "nfl",
+   "game": "CIN@IND",
+   "pick": "Bengals at Colts",
+   "n": null,
+   "start": "2026-12-26T21:30Z",
+   "tv": [
+    "NFL Net"
+   ],
+   "holiday": null,
+   "why": [
+    "a stand-alone national game"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "spread",
+    "sd": "away",
+    "v": "Scout",
+    "pick": "CIN -9",
+    "price": -110,
+    "off": false,
+    "say": "Bengals −9",
+    "who": "The Scout",
+    "rec": {
+     "show": "21-15",
+     "on": "NFL favorites laying points"
+    },
+    "also": {
+     "who": "The Closer",
+     "show": "21-17"
+    },
+    "whys": [
+     "The Bengals put up 27 a game, seventh most in the league."
+    ]
+   },
+   "narrator": "Stripe",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 11,
+   "size": 10036272,
+   "opens": 1798303260000,
+   "caption": "🎙 THE LEAD READ: Bengals −9 (−110)\n🏈 Bengals at Colts · 3:30 PM CT · NFL Net\n\nA lean, not an official pick. The Scout is 21-15 on NFL favorites laying points. The Closer is on it too, 21-17.\nThe Bengals put up 27 a game, seventh most in the league.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk"
+  },
+  {
+   "key": "ncaaf|MINN@UCF|Over 42",
+   "d": "2026-12-26",
+   "path": "reads/2026-12-26-ac3723dd3f82.mp4",
+   "made": 1798294088371,
+   "len": 57.2,
+   "sp": "ncaaf",
+   "game": "MINN@UCF",
+   "pick": "Over 42",
+   "n": 1,
+   "start": "2026-12-27T00:30Z",
+   "title": "The read: Golden Gophers at Knights",
+   "narrator": "UCF Owl",
+   "voice": true,
+   "track": "S55",
+   "credit": "Music: S55 (Instrumental) · Produced by RickeyTru",
+   "out": 0,
+   "size": 8448551,
+   "read": {
+    "m": "total",
+    "sd": "over",
+    "v": "H_L3e1",
+    "pick": "Over 42",
+    "price": -110,
+    "off": true,
+    "best": true,
+    "say": "Over 42",
+    "who": "The Closer",
+    "rec": {
+     "show": "20-8",
+     "on": "college football overs"
+    },
+    "also": {
+     "who": "The Judge",
+     "show": "40-27"
+    },
+    "whys": [
+     "Knights games have gone over it in five of the last six, Golden Gophers games in three."
+    ]
+   },
+   "tv": [
+    "ABC",
+    "ERADM"
+   ],
+   "holiday": null,
+   "postAt": 1798296780000,
+   "opens": 1798296780000,
+   "caption": "🔓 UNLOCKED — TheDesk · Sat, Dec 26\n⭐ Best 3 #1: Over 42 · MINN at UCF (-110) · 🏟 MINN@UCF · 6:30 PM CT\nThe Closer is 20-8 on college football overs. The Judge is on it too, 40-27.\nKnights games have gone over it in five of the last six, Golden Gophers games in three.\n🎙 Read by UCF Owl: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk"
+  },
+  {
+   "key": "game|2026-12-25|nba|DEN@GS",
+   "kind": "game",
+   "d": "2026-12-25",
+   "path": "reads/2026-12-25-956064ad0ab7.mp4",
+   "made": 1798245985604,
+   "postAt": 1798248900000,
+   "len": 56.9,
+   "sp": "nba",
+   "game": "DEN@GS",
+   "pick": "Nuggets at Warriors",
+   "n": null,
+   "start": "2026-12-26T03:30Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "holiday": "Christmas Day",
+   "why": [
+    "Christmas Day",
+    "on national TV"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "spread",
+    "sd": "home",
+    "v": "Judge",
+    "pick": "GS +4.5",
+    "price": -105,
+    "off": false,
+    "say": "Warriors +4.5",
+    "who": "The Judge",
+    "rec": {
+     "show": "13-7",
+     "on": "taking the Warriors with the points"
+    },
+    "also": {
+     "who": "The Simulator",
+     "show": "13-7"
+    },
+    "whys": [
+     "The Warriors get the points in their own building."
+    ]
+   },
+   "narrator": "Strike",
+   "voice": true,
+   "track": "Ride Past Ya",
+   "credit": "Music: Ride Past Ya (Instrumental) · Produced by RickeyTru",
+   "out": 5,
+   "size": 9674379,
+   "opens": 1798248900000,
+   "caption": "🎙 THE LEAD READ: Warriors +4.5 (−105)\n🏀 Nuggets at Warriors · Christmas Day · 9:30 PM CT · ABC, ESPN\n\nA lean, not an official pick. The Judge is 13-7 taking the Warriors with the points. The Simulator is on it too, 13-7.\nThe Warriors get the points in their own building.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk"
+  },
+  {
+   "key": "game|2026-12-25|nba|OKC@MIN",
+   "kind": "game",
+   "d": "2026-12-25",
+   "path": "reads/2026-12-25-5fbcf077ae00.mp4",
+   "made": 1798241904132,
+   "postAt": 1798244400000,
+   "len": 56.1,
+   "sp": "nba",
+   "game": "OKC@MIN",
+   "pick": "Thunder at Timberwolves",
+   "n": null,
+   "start": "2026-12-26T01:00Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "holiday": "Christmas Day",
+   "why": [
+    "Christmas Day",
+    "on national TV"
+   ],
+   "title": "The lead read",
+   "read": {
+    "m": "ml",
+    "sd": "home",
+    "v": "Power",
+    "pick": "MIN ML",
+    "price": -210,
+    "off": true,
+    "say": "Timberwolves to win",
+    "who": "The Commissioner",
+    "rec": {
+     "show": "16-5",
+     "on": "taking the Timberwolves to win"
+    },
+    "also": {
+     "who": "The Scout",
+     "show": "12-4"
+    },
+    "whys": [
+     "The Timberwolves give up just 109 a night, fifth fewest in the league.",
+     "The Thunder are on their third game in four nights."
+    ]
+   },
+   "narrator": "Boreal",
+   "voice": true,
+   "track": "Ride Past Ya",
+   "credit": "Music: Ride Past Ya (Instrumental) · Produced by RickeyTru",
+   "out": 8,
+   "size": 9429199,
+   "opens": 1798244400000,
+   "caption": "🎙 THE LEAD READ: Timberwolves to win (−210)\n🏀 Thunder at Timberwolves · Christmas Day · 7 PM CT · ABC, ESPN\n\nAn official pick. The Commissioner is 16-5 taking the Timberwolves to win. The Scout is on it too, 12-4.\nThe Timberwolves give up just 109 a night, fifth fewest in the league. The Thunder are on their third game in four nights.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk"
+  },
+  {
+   "key": "nfl|LAR@SEA|Over 39",
+   "d": "2026-12-25",
+   "path": "reads/2026-12-25-79c6b5cad1bc.mp4",
+   "made": 1798237870452,
+   "len": 57,
+   "sp": "nfl",
+   "game": "LAR@SEA",
+   "pick": "Over 39",
+   "n": 1,
+   "start": "2026-12-26T01:15Z",
+   "title": "The read: Rams at Seahawks",
+   "narrator": "Sounder",
+   "voice": true,
+   "track": "Ride Past Ya",
+   "credit": "Music: Ride Past Ya (Instrumental) · Produced by RickeyTru",
+   "out": 10,
+   "size": 9851708,
+   "read": {
+    "m": "total",
+    "sd": "over",
+    "v": "Judge",
+    "pick": "Over 39",
+    "price": -105,
+    "off": true,
+    "best": true,
+    "say": "Over 39",
+    "who": "The Judge",
+    "rec": {
+     "show": "32-25",
+     "on": "NFL overs"
+    },
+    "also": {
+     "who": "The Simulator",
+     "show": "31-26"
+    },
+    "whys": [
+     "Put their season averages together and you get 42. The number's 39."
+    ]
+   },
+   "tv": [
+    "Fox"
+   ],
+   "holiday": "Christmas Day",
+   "postAt": 1798238700000,
+   "opens": 1798238700000,
+   "caption": "🔓 UNLOCKED — TheDesk · Fri, Dec 25\n⭐ Best 3 #1: Over 39 · LAR at SEA (-105) · 🏈 LAR@SEA · 7:15 PM CT\nThe Judge is 32-25 on NFL overs. The Simulator is on it too, 31-26.\nPut their season averages together and you get 42. The number's 39.\n🎙 Read by Sounder: who, what, when, where, who's out and why.\n\nLocked before the game. Graded at the final, win or lose.\n👉 Follow us on Facebook, Instagram and Telegram, and subscribe to TheDesk app: ironsilkweekly.com/desk"
+  },
+  {
+   "key": "game|2026-12-25|nba|PHI@LAL",
+   "kind": "game",
+   "d": "2026-12-25",
+   "path": "reads/2026-12-25-84fd9b616055.mp4",
+   "made": 1798234094616,
+   "postAt": 1798234004993,
+   "len": 57.1,
+   "sp": "nba",
+   "game": "PHI@LAL",
+   "pick": "76ers at Lakers",
+   "n": null,
+   "start": "2026-12-25T22:00Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "holiday": "Christmas Day",
+   "why": [
+    "Christmas Day",
+    "two teams winning 60% or more",
+    "on national TV"
+   ],
+   "title": "The breakdown",
+   "narrator": "Majesty",
+   "voice": true,
+   "track": "Ride Past Ya",
+   "credit": "Music: Ride Past Ya (Instrumental) · Produced by RickeyTru",
+   "out": 2,
+   "size": 9469274
+  }
+ ]
+}

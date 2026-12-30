@@ -1,0 +1,169 @@
+{
+ "game|2026-12-25|nba|PHI@LAL": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": false,
+  "at": 1798234227499
+ },
+ "nfl|LAR@SEA|Over 39": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": false,
+  "at": 1798238873597
+ },
+ "game|2026-12-25|nba|OKC@MIN": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "at": 1798244562612
+ },
+ "game|2026-12-25|nba|DEN@GS": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "at": 1798249089390
+ },
+ "ncaaf|MINN@UCF|Over 42": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": false,
+  "at": 1798296964408
+ },
+ "game|2026-12-26|nfl|CIN@IND": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": false,
+  "igStoryVideo": false,
+  "at": 1798303473300
+ },
+ "game|2026-12-26|nhl|TB@FLA": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798311220687
+ },
+ "nhl|CBJ@WSH|CBJ +1.5": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798315012030
+ },
+ "nba|DET@CHI|CHI +3.5": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798322715393
+ },
+ "game|2026-12-26|nfl|WSH@MIN": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798326553660
+ },
+ "nhl|DAL@MTL|DAL ML": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798389981562
+ },
+ "nfl|CLE@BAL|CLE +3": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798392796845
+ },
+ "nhl|OTT@NYI|OTT ML": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798394982999
+ },
+ "game|2026-12-27|nfl|SF@KC": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798401402978
+ },
+ "game|2026-12-27|nba|ATL@SA": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798408469881
+ },
+ "game|2026-12-27|nfl|JAX@DAL": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798414115397
+ },
+ "game|2026-12-27|nba|MEM@LAL": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "fbStory": true,
+  "igStory": true,
+  "igVideo": true,
+  "igStoryVideo": true,
+  "at": 1798417953822
+ },
+ "family|evolve-Sim-2": {
+  "tg": true,
+  "fb": true,
+  "ig": true,
+  "igVideo": true,
+  "at": 1798646717055
+ }
+}
