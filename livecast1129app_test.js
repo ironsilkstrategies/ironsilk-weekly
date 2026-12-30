@@ -28,6 +28,7 @@ async function visit(b, F, finals) {
     if (u.hostname === 'site.api.espn.com') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ events: /mens-college-basketball/.test(u.pathname) ? finals() : [] }) });
     if (u.hostname === 'thedesk-chat.ironsilkstrategies.workers.dev') return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     if (u.hostname !== 'desk.test') return r.abort();
+    if (/\/records(-seed)?\.json$/.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' });   /* (invented records here, so not the real posted log: record1230app_test.mjs has that) */
     let f = path.join(W, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
   await p.goto('https://desk.test/desk/#cast', { waitUntil: 'load' }); await p.waitForSelector('#v-cast .castcard', { timeout: 8000 }); await p.waitForTimeout(1300);

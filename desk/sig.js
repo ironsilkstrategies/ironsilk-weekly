@@ -1,4 +1,5 @@
-/* v121 · The Retreat on a character's page (twin meter, its new walk in life, its confidence recipe, its life story) and "Why 66%" on its Top 5.
+/* v165 · Every official pick, on a character's page (record.js).
+   v121 · The Retreat on a character's page (twin meter, its new walk in life, its confidence recipe, its life story) and "Why 66%" on its Top 5.
    v116 · live score, clock, live chance, 📺 Gamecast and the final on every open row (see liveOf below).
    v113 · machine v3.5.57 · WAVE 3 (Dec 6, Chris: "Yes"): Draft Night on the Cast list (the order, who claimed what each round, co-signs
    and Duels) and on each character's page (the calls it co-signs, its Duels, its Signature Game SGP).
@@ -37,7 +38,7 @@ const legCls = N => 'leg' + (N && N.st === 'live' ? ' is-live' : '');
 /* how a ticket stands right now, from its rows: hit, missed, push, live */
 function tally(rows, H, ctx) { const n = { w: 0, l: 0, p: 0, live: 0 }; (rows || []).forEach(r => { const N = liveOf(r, H, ctx), st = N ? N.st : r.push ? 'p' : r.hit === true ? 'w' : r.hit === false ? 'l' : 'o'; if (n[st] != null) n[st]++; });
   return n.w + n.l + n.p + n.live ? `<span>${[n.w ? `<b>✓ ${n.w}</b> hit` : '', n.l ? `<b>✗ ${n.l}</b> missed` : '', n.p ? `<b>= ${n.p}</b> push` : '', n.live ? `<b class="sg-on">● ${n.live}</b> live` : ''].filter(Boolean).join(' · ')}</span>` : ''; }
-let draftOpen = false;
+let draftOpen = false, RX = null;
 
 function sealedRow(p, H, who, noun) {
   const u = p.unlockAt;
@@ -135,4 +136,6 @@ export function paint(H) {
   el.innerHTML = H.c ? sigHtml(H.c, H) + retreatHtml(H.c, H) + licHtml(H.c, H) + topHtml(H.c, H) + sgpHtml(H.c, H) + coHtml(H.c, H) : slipHtml(H.F || {}, H) + draftHtml(H.F || {}, H);
   /* the live scores repaint this page every few seconds: the round-by-round list stays open (or shut) the way it was left */
   const d = el.querySelector && el.querySelector('details.sg-rounds'); if (d) d.addEventListener('toggle', () => { draftOpen = d.open; });
+  /* v165 · every official pick it has posted, by day (record.js). Once loaded it draws in the same breath, so a live repaint never blinks */
+  if (H.c) { H.st = p => (liveOf(p, H) || {}).st; if (RX) RX.mount(H); else import('./record.js?v=1').then(m => { RX = m; if (el.isConnected) m.mount(H); }).catch(() => { }); }
 }

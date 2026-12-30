@@ -619,8 +619,11 @@ function wbNorth(d,days){d=d||today();days=days||NORTH_DAYS;const V=roGet(VOICES
     const m=x.market==='moneyline'?'ml':x.market;if(m!=='ml'&&m!=='spread'&&m!=='total')return;
     const b0=typeof coachBase==='function'&&!(CHARS[x.voice]||{}).kid?coachBase(x):confOf(x);if(b0==null||b0<0.6)return;   /* (nothing under 60% gets to 80%) */
     const s=wbSaidPub(x);if(s==null||s<NORTH_CF-1e-9)return;any.n++;if(x.hit)any.w++;
+    if(typeof postPool==='function'&&dd>=POST_FROM)return;   /* (since Nov 13 the official half is counted from what was posted, just below) */
     let off=false;try{off=isOfficial(x);}catch(e){}if(!off)return;
     const o=by[x.voice]||(by[x.voice]={n:0,w:0,s:0});o.n++;o.s+=s;if(x.hit)o.w++;all.n++;all.s+=s;if(x.hit)all.w++;});
+  /* v3.5.139 · an official pick at 80%+ is one that was posted at 80%+, whatever today's rule or today's number says of it */
+  if(typeof postPool==='function')postPool('all').forEach(x=>{if(x.date<POST_FROM||x.date<from||x.date>d||x.conf==null||x.conf<NORTH_CF-1e-9)return;const s=x.conf,o=by[x.voice]||(by[x.voice]={n:0,w:0,s:0});o.n++;o.s+=s;if(x.hit)o.w++;all.n++;all.s+=s;if(x.hit)all.w++;});
   const rt=o=>o.n?o.w/o.n:null;
   const SC=Object.values(roGet(SCORECALL_KEY,{},60e3)||{}).filter(x=>x&&x.graded&&CHARS[x.voice]&&String(x.date).slice(0,10)>=from&&String(x.date).slice(0,10)<=d);
   const sp={},ex={},xa={n:0,e:0};SC.forEach(x=>{const o=sp[x.sp]||(sp[x.sp]={n:0,e:0,err:0,en:0});o.n++;o.e+=x.exact?1:0;if(x.err!=null&&isFinite(+x.err)){o.err+=+x.err;o.en++;}xa.n++;xa.e+=x.exact?1:0;
@@ -1066,7 +1069,7 @@ function nurseryHtml(){const W=wombAll(),KS=(W.kids||[]).slice();
   const V=roGet(VOICES_KEY,[],30e3)||[];const d=today();const rank={rookie:0,grad:1,retired:2};
   KS.sort((x,y)=>(rank[x.st]-rank[y.st])||String(y.born).localeCompare(String(x.born)));
   const card=K=>{const r=R[K.key];const mine=V.filter(x=>x&&x.voice===K.key);const gr=mine.filter(x=>x.graded&&!x.push&&x.hit!=null);const w=gr.filter(x=>x.hit).length,u=gr.reduce((t,x)=>t+(+x.units||0),0);
-    const of=gr.filter(x=>{try{return isOfficial(x);}catch(e){return false;}});const ow=of.filter(x=>x.hit).length,ou=of.reduce((t,x)=>t+(+x.units||0),0);
+    const of=gr.filter(x=>{try{return(typeof postWas==='function'?postWas:isOfficial)(x);}catch(e){return false;}});const ow=of.filter(x=>x.hit).length,ou=of.reduce((t,x)=>t+(+x.units||0),0);
     const now=mine.filter(x=>String(x.date).slice(0,10)===d&&!x.graded).length;const st=K.st==='rookie'?'🍼 Rookie':K.st==='grad'?(K.genAt?`⚡ Gen ${K.gen||wbGenOf(K.key,W)}`:'🎓 Graduated'):'🚪 Retired';
     const lg=(W.legacy||{})[K.key];
     const rec=K.recipe||{lanes:{},vacc:[],fade:[],hot:[]};const fromA=(K.domA||[]).filter(k=>(rec.lanes[k]||{}).a>=(rec.lanes[k]||{}).b).slice(0,3),fromB=(K.domB||[]).filter(k=>(rec.lanes[k]||{}).b>(rec.lanes[k]||{}).a).slice(0,3);
@@ -1107,7 +1110,7 @@ function evoHtml(){const W=wombAll();if(!WOMB_MEMO||WOMB_MEMO.d!==today())wombRu
   const V=roGet(VOICES_KEY,[],30e3)||[];const LG=Object.entries(W.legacy||{}).filter(([v,o])=>o&&o.n>=2).sort((x,y)=>y[1].n-x[1].n||String(y[1].at).localeCompare(String(x[1].at)));
   const board=LG.length?LG.map(([v,o])=>{const mine=V.filter(x=>x&&x.voice===v&&String(x.date).slice(0,10)>=o.from);
       const raw=x=>{try{return CHARS[x.voice]&&CHARS[x.voice].kid?confOf(x):WB_CC0?WB_CC0(x):confOf(x);}catch(e){return null;}},cut=mine.filter(x=>{const c=raw(x);return c!=null&&wbLegCap(x,c)<c-0.0005;}).length,rose=mine.filter(x=>{const c=raw(x);return c!=null&&wbLegCap(x,c)>c+0.0005;}).length,ernd=typeof earnOn==='function'&&earnOn(today());
-      const gr=mine.filter(x=>x.graded&&!x.push&&x.hit!=null),of=gr.filter(x=>{try{return isOfficial(x);}catch(e){return false;}}),ow=of.filter(x=>x.hit).length;
+      const gr=mine.filter(x=>x.graded&&!x.push&&x.hit!=null),of=gr.filter(x=>{try{return(typeof postWas==='function'?postWas:isOfficial)(x);}catch(e){return false;}}),ow=of.filter(x=>x.hit).length;
       return`<div class="card" style="border-left:4px solid ${wbCol(v)}"><div style="font:900 17px system-ui;color:${wbCol(v)}">${txtEsc(wbNm(v))} <span style="color:#f5c542">· Legacy ${o.n}</span></div>
         <div class="muted" style="margin-top:3px">Since ${txtEsc(wbMd(o.from))}: ${ernd?`a fresh book: its calls from before count ${o.n>2?`1/${2**(o.n-1)}`:'half'} as much, so its earned number follows what it does now${typeof ownLiveOn==='function'&&ownLiveOn({date:today()})?' (its picks carry its own number, which reads its whole record)':''}`:`it claims only what its own record proves (the low end, ${o.n} standard errors down, less ${+(LEG_STEP*o.n*100).toFixed(1)} points)`}</div>
         ${(o.hist||[]).slice().reverse().map(x=>`<div style="font-size:12.5px;margin-top:4px">⚡ Legacy ${x.n} on ${txtEsc(wbMd(x.at))}: ${txtEsc(x.byName||wbNm(x.by))} outdid it by ${(+x.z).toFixed(1)}σ on ${x.calls} of its calls over ${x.days} days (official ${wbU(x.off)} vs ${wbU(x.offP)})</div>`).join('')}

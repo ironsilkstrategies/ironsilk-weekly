@@ -258,7 +258,9 @@ function confScout(v){const M=confModel();const out={strong:[],weak:[]};Object.e
   out.strong.sort((a,b)=>b.r-a.r);out.weak.sort((a,b)=>a.r-b.r);out.strong=out.strong.slice(0,5);out.weak=out.weak.slice(0,5);return out;}
 /* why the official losses happened: close (variance) vs. clear misses, and which situations show up more in losses */
 function confLosses(v,days){const V=roGet(VOICES_KEY,[],30e3)||[];const from=days?dayShift(today(),-days):'0000';const F=(()=>{try{return allFinals();}catch(e){return{};}})();
-  const L=V.filter(x=>x.voice===v&&x.graded&&x.hit===false&&isOfficial(x)&&String(x.date)>=from),W=V.filter(x=>x.voice===v&&x.graded&&x.hit===true&&isOfficial(x)&&String(x.date)>=from);
+  let L,W;if(typeof postOf==='function'){const FT=new Map();V.forEach(x=>{if(x&&x.voice===v&&x.f)FT.set([x.sp,x.game,String(x.date).slice(0,10),x.market==='moneyline'?'ml':x.market,x.side].join('|'),x.f);});   /* v3.5.139 · the losses that were posted */
+    const P=postOf(v).filter(x=>x.graded&&!x.push&&x.date>=from).map(x=>({...x,f:FT.get([x.sp,x.game,x.date,x.market,x.side].join('|'))||[]}));L=P.filter(x=>!x.hit);W=P.filter(x=>x.hit);}
+  else{L=V.filter(x=>x.voice===v&&x.graded&&x.hit===false&&isOfficial(x)&&String(x.date)>=from);W=V.filter(x=>x.voice===v&&x.graded&&x.hit===true&&isOfficial(x)&&String(x.date)>=from);}
   const close={nfl:3,ncaaf:3,nba:4,ncaab:4,nhl:1,mlb:1};let near=0,miss=0;const tags={};
   L.forEach(x=>{const R=(()=>{try{return finalsFor(x.sp,x.game,String(x.date).slice(0,10),false);}catch(e){return null;}})();
     if(R){const a=+R.a,h=+R.h;let gap=null;if(x.market==='ml')gap=Math.abs(h-a);else if(x.market==='spread'&&x.line!=null)gap=Math.abs((x.side==='home'?h-a:a-h)+(+x.line));else if(x.market==='total'&&x.line!=null)gap=Math.abs(a+h-(+x.line));
@@ -284,6 +286,9 @@ const REC_POOL_C=new WeakMap();
 function recPool(sp,scope){const V=roGet(VOICES_KEY,[],30e3)||[];let M=REC_POOL_C.get(V);let d='';try{d=today();}catch(e){}
   if(!M||M.d!==d){M={d,m:new Map()};REC_POOL_C.set(V,M);}const k=sp+'|'+scope;let r=M.m.get(k);
   if(!r){r=V.filter(x=>CHARS[x.voice]&&x.graded&&x.hit!=null&&!x.push&&(sp==='all'||x.sp===sp)&&(scope==='all'||isOfficial(x)));M.m.set(k,r);}return r.slice();}
+/* v3.5.139 · the pool a RECORD shows: official picks as they were posted (desk-post.js), so a rule change never rewrites a past one.
+   recPool above still asks today's rule; what chooses (tickets, strength plays) keeps reading that one. */
+function recShown(sp,scope){return scope!=='all'&&typeof postPool==='function'?postPool(sp):recPool(sp,scope);}
 /* strength lanes: character × sport × market hitting 60%+ on enough official calls */
 function recLanes(V,minN){const by={};(V||recPool('all','off')).forEach(x=>{const k=x.voice+'|'+x.sp+'|'+x.market;(by[k]=by[k]||[]).push(x);});
   return Object.entries(by).map(([k,a])=>{const[v,sp,m]=k.split('|');return{v,sp,m,...recStats(a)};}).filter(o=>o.n>=(minN||8)&&o.p>=0.60).sort((a,b)=>b.p-a.p||b.u-a.u);}
@@ -292,16 +297,16 @@ function recChips(){return`<div class="chipset">${REC_SPORTS.map(([k,l])=>`<butt
 function recRefresh(){try{const v=document.getElementById('v-grades');if(v&&v.classList.contains('on'))renderRecordsHub();}catch(e){}try{const t=document.getElementById('v-today');if(t&&t.classList.contains('on'))renderToday(true);}catch(e){}}
 function recLegend(){return`<div class="mono" style="font-size:9.5px;margin:6px 0 2px;display:flex;gap:10px;flex-wrap:wrap"><span style="color:var(--gold)">■ 70%+</span><span style="color:var(--win)">■ 60–69%</span><span style="color:var(--chalk)">■ 50–59%</span><span style="color:var(--rust)">■ under 50%</span></div>`;}
 /* "Who to listen to" — every character, ML / ATS / O/U, for the chosen league */
-function voicesReportCore(sp0){const sp=REC_SP!=='all'?REC_SP:(sp0&&sp0!=='all'?'all':'all');const V=recPool(sp,REC_SCOPE);
+function voicesReportCore(sp0){const sp=REC_SP!=='all'?REC_SP:(sp0&&sp0!=='all'?'all':'all');const V=recShown(sp,REC_SCOPE);
   const rows=CHAR_ORDER.map(v=>{const a=V.filter(x=>x.voice===v);
     return`<tr><td style="white-space:nowrap"><b style="color:${CHARS[v].color}">${txtEsc(charName(v).replace(/^The /,''))}</b></td>${REC_MK.map(([m])=>recCell(a.filter(x=>x.market===m),5)).join('')}${recCell(a,5)}</tr>`;}).join('');
   const L=recLanes(V,8).slice(0,8);
-  return`<div class="tkt hi"><h3>Who to listen to</h3><div class="sub" style="font-size:10.5px">${REC_SCOPE==='off'?'Only official calls count — the ones a character made at '+Math.round(confFloor('ml')*100)+'%+ confidence.':'Every call, including the ones under the confidence floor (graded quietly so the characters keep learning).'}</div>
+  return`<div class="tkt hi"><h3>Who to listen to</h3><div class="sub" style="font-size:10.5px">${REC_SCOPE==='off'?(typeof postPool==='function'?'Official picks as they were posted: on the public page when the game started, at the price shown then.':'Only official calls count — the ones a character made at '+Math.round(confFloor('ml')*100)+'%+ confidence.'):'Every call, including the ones under the confidence floor (graded quietly so the characters keep learning).'}</div>
     ${recChips()}${recLegend()}
     <div style="overflow-x:auto"><table class="rec-tbl"><tr><td></td>${REC_MK.map(([,l])=>`<td>${l}</td>`).join('')}<td>All</td></tr>${rows||'<tr><td colspan="5" style="color:var(--mute)">No graded official calls here yet.</td></tr>'}</table></div>
     ${L.length?`<div class="mktlab" style="margin-top:8px">⭐ Strength lanes (60%+ on 8+ calls)</div><div class="chipset">${L.map(o=>`<span class="lane-chip" style="border-color:${recColor(o.p,o.n)};color:${recColor(o.p,o.n)}">${txtEsc(charName(o.v).replace(/^The /,''))} · ${CONF_SP_LAB[o.sp]||o.sp} ${({ml:'ML',spread:'ATS',total:'O/U'})[o.m]} <b>${o.w}-${o.l}</b></span>`).join('')}</div>`:''}</div>`;}
 /* one character: every league × market it has called */
-function charGridHtml(v,scope){const V=recPool('all',scope||REC_SCOPE).filter(x=>x.voice===v);const sps=REC_SPORTS.map(s=>s[0]).filter(s=>s!=='all'&&V.some(x=>x.sp===s));
+function charGridHtml(v,scope){const V=recShown('all',scope||REC_SCOPE).filter(x=>x.voice===v);const sps=REC_SPORTS.map(s=>s[0]).filter(s=>s!=='all'&&V.some(x=>x.sp===s));
   if(!sps.length)return'<div class="sub" style="font-size:10px">No graded '+(scope==='all'?'':'official ')+'calls yet.</div>';
   return`<table class="rec-tbl"><tr><td></td>${REC_MK.map(([,l])=>`<td>${l}</td>`).join('')}<td>All</td></tr>${sps.map(s=>{const a=V.filter(x=>x.sp===s);return`<tr><td>${CONF_SP_LAB[s]}</td>${REC_MK.map(([m])=>recCell(a.filter(x=>x.market===m),3)).join('')}${recCell(a,3)}</tr>`;}).join('')}
     <tr style="border-top:1px solid var(--rule)"><td><b>All</b></td>${REC_MK.map(([m])=>recCell(V.filter(x=>x.market===m),3)).join('')}${recCell(V,3)}</tr></table>`;}
@@ -335,13 +340,13 @@ function ideoSaveKnob(v,path,val){const K=ideoKnobs();const o=K[v]=K[v]||{};
   set('d4.ideoknobs',K);try{Object.keys(CHAR_CACHE).forEach(k=>delete CHAR_CACHE[k]);}catch(e){}deskToast('Saved — '+charName(v)+'\'s new setting applies to its next calls',2600);}
 function ideoReset(v){const K=ideoKnobs();delete K[v];set('d4.ideoknobs',K);try{Object.keys(CHAR_CACHE).forEach(k=>delete CHAR_CACHE[k]);}catch(e){}try{renderRecordsHub();}catch(e){}}
 function ideoCardHtml(v){const C=CHARS[v];const T=IDEO_TXT[v]||{};const K=ideoKnobs()[v]||{};const S=confScout(v);const LZ=confLosses(v);
-  const V=recPool('all','off').filter(x=>x.voice===v),A=recPool('all','all').filter(x=>x.voice===v);const Ro=recStats(V),Ra=recStats(A);
-  const share=A.length?Math.round(V.length/A.length*100):0;
+  const V=recShown('all','off').filter(x=>x.voice===v),V0=recPool('all','off').filter(x=>x.voice===v),A=recPool('all','all').filter(x=>x.voice===v);const Ro=recStats(V),Ra=recStats(A);
+  const share=A.length?Math.round(V0.length/A.length*100):0;   /* (how much of the ledger clears today's bar: a question about the rule, not the record) */
   const tog=(path,on,lab)=>`<label class="ideo-tog"><input type="checkbox" ${on?'checked':''} onchange="ideoSaveKnob('${v}','${path}',this.checked)"> ${lab}</label>`;
   const params=(T.params||[]).map(([k,lab,def,lo,hi,st])=>{const cur=K.p&&K.p[k]!=null?K.p[k]:'';return`<div class="ideo-p"><span>${txtEsc(lab)}</span><input type="number" min="${lo}" max="${hi}" step="${st}" placeholder="${def}" value="${cur}" onchange="ideoSaveKnob('${v}','p.${k}',this.value)"></div>`;}).join('');
   return`<details class="ideo-card" style="border-left:3px solid ${C.color}"><summary><b style="color:${C.color}">${txtEsc(C.chip)}</b> ${txtEsc(charName(v))} <span class="mono" style="font-size:10px;color:${recColor(Ro.p,Ro.n)}">${Ro.n?`${Ro.w}-${Ro.l} official`:'no official calls yet'}</span>${K.off?' <span class="mono" style="color:var(--rust);font-size:10px">OFF</span>':''}</summary>
     <div class="ideo-body"><div style="font-size:12.5px;line-height:1.5">${txtEsc(T.how||C.school)}</div><div class="sub" style="font-size:10px;margin-top:3px">Reads: ${txtEsc(T.reads||C.school)}</div>
-      <div class="mktlab">Official record by league</div>${charGridHtml(v,'off')}
+      <div class="mktlab">Official record by league</div>${charGridHtml(v,'off')}${typeof postCardHtml==='function'?postCardHtml(v):''}
       <div class="sub mono" style="font-size:10px">${share}% of its calls clear the ${Math.round(confFloor('ml')*100)}% bar · all calls ${Ra.w}-${Ra.l}${Ra.n?' ('+Math.round(Ra.p*100)+'%)':''}</div>
       ${S.strong.length?`<div class="mktlab">💪 Best at</div>${S.strong.map(o=>`<div class="mono" style="font-size:10.5px;color:var(--win)">▲ ${txtEsc(o.lab)} — beats the odds by ${Math.round(o.r*100)} pts over ${o.n} calls</div>`).join('')}`:''}
       ${S.weak.length?`<div class="mktlab">⚠️ Weak spots</div>${S.weak.map(o=>`<div class="mono" style="font-size:10.5px;color:var(--rust)">▼ ${txtEsc(o.lab)} — trails the odds by ${Math.round(-o.r*100)} pts over ${o.n} calls</div>`).join('')}`:''}
@@ -1682,7 +1687,7 @@ function pubCharacters0(V,d){const from=dayShift(d,-60);try{const by={};V.forEac
       let retreat=null;try{retreat=typeof retreatPub==='function'?retreatPub(v):null;}catch(e){}
       return{v,name:C.label,chip:C.chip,color:C.color,title:B.title||'',bio:B.bio||'',origin:B.origin||'',best,still,lanes,sig,lic,top5,top5p,retreat,
         record:{w,l,pu,u:+u.toFixed(2)},week:{w:ww,l:wl,u:+wu.toFixed(2),br:pubBookWeek(wkB)},props:pr,par:(()=>{try{return pubParRec(v,from,d,CPA,CPXA);}catch(e){return null;}})(),picks:picks.sort((a,b)=>(a.kind===b.kind?0:a.kind==='game'?-1:1)||(b.p||0)-(a.p||0)).slice(0,16),
-        recent:recent.sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),teams:pubTeamRows(v,new Set(picks.filter(x=>x.kind==='game'&&x.game).flatMap(x=>String(x.game).split('@').map(t=>x.sp+'|'+t))),10),players:top(players,8)};});}catch(e){console.warn('pub characters',e);return[];}}
+        recentp:recent.filter(x=>x.kind==='prop').sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),recent:recent.sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12),teams:pubTeamRows(v,new Set(picks.filter(x=>x.kind==='game'&&x.game).flatMap(x=>String(x.game).split('@').map(t=>x.sp+'|'+t))),10),players:top(players,8)};});}catch(e){console.warn('pub characters',e);return[];}}
 /* v3.5.19 · the teams it backs and fades, now every sport and three ways (Nov 24, Chris: "who they hit over unders with or against… who
    they hit spreads with or against… all sports for all characters"): its team book (every call it has made, official or not; the
    record above it stays its official picks). The teams on its card today first, then the ones its book is most lopsided on, no more
@@ -2179,12 +2184,12 @@ let STR_V='all',STR_SP='all',STR_M='all';
 function recViewBar(){const V=[['overview','📊 Records'],['strengths','⭐ Strengths'],['ideology','🧠 Ideology'],['rules','📏 Rules'],['tickets','🎟 My tickets'],['eval','🧪 Model eval'],['chars','🔬 Deep dive'],['engine','🛠 Engine Room']];
   return'<div class="subnav rec-nav">'+V.map(([k,l])=>'<button class="'+(REC_VIEW===k||(k==='engine'&&REC_VIEW==='deep')?'on':'')+'" onclick="REC_VIEW=\''+k+'\';renderRecordsHub()">'+l+'</button>').join('')+'</div>';}
 function recTile(lab,R,sub){const n=R.w+R.l,p=n?R.w/n:null;return`<div class="rec-tile"><div class="rt-k">${lab}</div><div class="rt-v" style="color:${recColor(p,n)}">${R.w}-${R.l}</div><div class="rt-s">${n?Math.round(p*100)+'%':'—'} · ${R.u>=0?'+':''}${(+R.u||0).toFixed(1)}u${sub?' · '+sub:''}</div></div>`;}
-function recOverviewHtml(){const V=recPool(REC_SP,REC_SCOPE);const all=recStats(V);let b3={w:0,l:0,u:0},bk={w:0,l:0,u:0};const cp={w:0,l:0,u:0};
+function recOverviewHtml(){const V=recShown(REC_SP,REC_SCOPE);const all=recStats(V);let b3={w:0,l:0,u:0},bk={w:0,l:0,u:0};const cp={w:0,l:0,u:0};
   try{b3=best3Record();}catch(e){}try{bk=bkDayRecord().own;}catch(e){}try{CHAR_ORDER.forEach(v=>{const r=cparRecord(v);cp.w+=r.w;cp.l+=r.l;cp.u+=r.u;});}catch(e){}
   const sps=REC_SPORTS.filter(([k])=>k!=='all'&&V.some(x=>x.sp===k));
   const grid=sps.length?`<div style="overflow-x:auto"><table class="rec-tbl"><tr><td></td>${REC_MK.map(([,l])=>`<td>${l}</td>`).join('')}<td>All</td></tr>${sps.map(([s,l])=>{const a=V.filter(x=>x.sp===s);return`<tr><td>${l}</td>${REC_MK.map(([m])=>recCell(a.filter(x=>x.market===m),5)).join('')}${recCell(a,5)}</tr>`;}).join('')}
     <tr class="tot"><td><b>All</b></td>${REC_MK.map(([m])=>recCell(V.filter(x=>x.market===m),5)).join('')}${recCell(V,5)}</tr></table></div>`:'<div class="sub" style="font-size:10.5px">No graded official calls here yet.</div>';
-  return`${recChips()}${recLegend()}<div class="rec-tiles">${recTile(REC_SCOPE==='off'?'Official calls':'All calls',all)}${recTile('Best 3',b3)}${recTile("Banker's parlays",bk)}${recTile('Character tickets',cp)}</div>
+  return`${recChips()}${recLegend()}${REC_SCOPE==='off'&&typeof postDeskHtml==='function'?postDeskHtml():''}<div class="rec-tiles">${recTile(REC_SCOPE==='off'?'Official calls':'All calls',all)}${recTile('Best 3',b3)}${recTile("Banker's parlays",bk)}${recTile('Character tickets',cp)}</div>
     <div class="tkt"><h3>The desk — league × bet</h3><div class="sub" style="font-size:10.5px">Every character's ${REC_SCOPE==='off'?'official ':''}calls together. Gold 70%+, green 60s, white 50s, red under 50.</div>${grid}</div>
     ${voicesReportCore()}<div class="sub mono" style="font-size:9.5px;color:var(--mute);margin:6px 3px">Luck vs skill, calibration, CLV and the old per-sport tables live in 🛠 Engine Room → Deep stats.</div>`;}
 /* today's plays inside each character's proven strength lanes, and a parlay across them */
@@ -2412,8 +2417,8 @@ function parPostGame(sp,g,s,opt){opt=opt||{};const A=g.away.abbr,H=g.home.abbr,g
   const oV=f('total','over');if(oV&&oV.line!=null){const t=a+h;out.push(row(`Total ${oV.line}`,null,t===+oV.line?'push':`went ${t>+oV.line?'OVER':'UNDER'} (${t})`+(P?` · model said ${P.a+P.h>+oV.line?'Over':'Under'} — ${(P.a+P.h>+oV.line)===(t>+oV.line)?'right':'wrong'}`:'')));}
   /* every character's call on this game, graded */
   let V=[];try{const d=String(g.__date||tdDay(g.start||g.date||g.gameDate||'')||today()).slice(0,10);V=(roGet(VOICES_KEY,[],30e3)||[]).filter(x=>x.sp===sp&&x.game===game&&String(x.date).slice(0,10)===d&&CHARS[x.voice]);}catch(e){}
-  const vc=V.length?`<div class="mktlab" style="margin-top:8px">The characters on this game</div>`+V.sort((x,y)=>(isOfficial(y)?1:0)-(isOfficial(x)?1:0)).map(x=>{const res=x.graded?(x.push?'push':x.hit?'✓':'✗'):'…';
-      return`<div class="mono" style="font-size:10.5px;padding:2px 0;color:${x.graded&&!x.push?(x.hit?'var(--win)':'var(--rust)'):'var(--mute)'}">${res} ${parEsc(String(charName(x.voice)).replace(/^The /,''))}: ${parEsc(charPickText(x))}${isOfficial(x)?' <span style="color:var(--gold)">· official '+confPct(confOf(x))+'</span>':''}</div>`;}).join(''):'';
+  const vc=V.length?`<div class="mktlab" style="margin-top:8px">The characters on this game</div>`+((T)=>V.map(x=>[x,T(x)?1:0]).sort((x,y)=>y[1]-x[1]))(typeof postTag==='function'?postTag:isOfficial).map(([x,off])=>{const res=x.graded?(x.push?'push':x.hit?'✓':'✗'):'…';
+      return`<div class="mono" style="font-size:10.5px;padding:2px 0;color:${x.graded&&!x.push?(x.hit?'var(--win)':'var(--rust)'):'var(--mute)'}">${res} ${parEsc(String(charName(x.voice)).replace(/^The /,''))}: ${parEsc(charPickText(x))}${off?' <span style="color:var(--gold)">· official '+confPct(confOf(x))+'</span>':''}</div>`;}).join(''):'';
   if(opt.charsOnly)return vc;
   return`<div class="par-post"><div class="mktlab">Post-game breakdown</div>${out.join('')}${vc}</div>`;}
 /* MLB's projected box: runs by inning (↔ periods / quarters / halves elsewhere), F5, hits, the players */

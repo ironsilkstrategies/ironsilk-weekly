@@ -104,7 +104,7 @@ function starsOf(sp, T, L, out, ev) { const S = { a: null, h: null }; const isOu
 
 /* ── who on the desk knows these teams: TheDesk's public page only (see the top) ── */
 export function deskOf(view, sp, ga, gh) { const row = ab => { const R = []; for (const c of (view && view.characters) || []) { const t = (c.teams || []).find(x => x.sp === sp && x.team === ab); if (!t || !c.name) continue; const z = x => x || [0, 0, 0, 0], A = [z(t.ml), z(t.ats), z(t.ou)], w = A.reduce((s, x) => s + x[0] + x[2], 0), l = A.reduce((s, x) => s + x[1] + x[3], 0), n = w + l;
-      const rec = c.record || {}, losing = (rec.w || 0) + (rec.l || 0) >= 5 && (+rec.u || 0) < 0; if (n < 8 || w / n < 0.58 || losing) continue;   /* a losing book, or a character losing on its official picks, isn't shown */
+      const rec = c.form || c.record || {}, losing = (rec.w || 0) + (rec.l || 0) >= 5 && (+rec.u || 0) < 0; if (n < 8 || w / n < 0.58 || losing) continue;   /* a losing book, or a character losing on its official picks, isn't shown */
       R.push({ who: c.name, v: c.v, color: c.color || '#F2C94C', w, l, low: w / n - 1.28 * Math.sqrt(w * l / n) / n, team: ab }); } return R.sort((x, y) => y.low - x.low); };
   const a = row(ga).map(x => ({ ...x, sd: 'a' })), h = row(gh).map(x => ({ ...x, sd: 'h' })); let best = null;   /* one for each team when two different characters can, else the strongest one */
   for (const x of a) for (const y of h) if (x.v !== y.v && (!best || x.low + y.low > best[0].low + best[1].low)) best = [x, y]; if (best) return best.sort((x, y) => y.low - x.low); return [...a, ...h].sort((x, y) => y.low - x.low).slice(0, 1); }

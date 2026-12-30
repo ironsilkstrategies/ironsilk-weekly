@@ -121,7 +121,8 @@ try {
   const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), ps = fs.readFileSync(path.join(W, 'desk/sig.js'), 'utf8');
   /* v122 (Dec 7, record fix) moved the app on: any app build from v121 up, the index and the shell on the same one */
   { const av = +((idx.match(/app\.js\?v=(\d+)/) || [])[1] || 0), sv = +((sw.match(/thedesk-shell-v(\d+)/) || [])[1] || 0);
-    T('public app v121+ loads sig.js v4; the shell lists both', av >= 121 && /import\('\.\/sig\.js\?v=4'\)/.test(app) && sw.includes(`'app.js?v=${av}'`) && sw.includes("'sig.js?v=4'") && sv >= 125); }
+    const gv = +(app.match(/import\('\.\/sig\.js\?v=(\d+)'\)/) || [])[1];
+    T('public app v121+ loads sig.js v4 or later; the shell lists both', av >= 121 && gv >= 4 && sw.includes(`'app.js?v=${av}'`) && sw.includes(`'sig.js?v=${gv}'`) && sv >= 125); }
   T('a character page paints The Retreat after its Signature strengths', /sigHtml\(H\.c, H\) \+ retreatHtml\(H\.c, H\) \+ licHtml/.test(ps));
 } catch (e) { T('files', false, e.stack); }
 /* 11 · the public card renders */

@@ -761,3 +761,29 @@ that it's not taken off just because we don't have the opening lines".
 - Public app v164 (card.js v15, kit.js v5, studio.js v9, shell v167): the ring reads "Estimate" when the feed's spot carries `est`. Numbers
   follow the gamecast fix that went live the same afternoon (v163 / shell v166).
 - Test: `firstnum1229_test.js` (37).
+
+### Machine 3.5.139 / app v165 (Dec 29): a character's record is what it posted
+
+Chris, Dec 29, 9:35 PM: "Fix the character pages" (old losses could drop off: the Oracle showed 6–1 there and 11–8 in the status report).
+
+- **What it was.** Every screen re-judged every past call by today's rule on each draw (`isOfficial` on the whole ledger), the ledger is trimmed
+  (back to Nov 25; college hoops to Dec 19) and has a 60-day window, and the saved three-a-day seats were rewritten by the same re-judging. So a
+  rule change moved the past: on Dec 9 the Grinder went from 55–26 to 28–23 within a minute.
+- **The rule now.** A pick counts if it was on its character's list (its own or a co-sign, sealed or open) at the last page update before its
+  game started, at the price shown then, graded from the final score. Nothing is added, dropped or moved after that.
+- **`desk-post.js`** keeps the log (`d4.offlog`): each time the page goes out it stamps the lists, and a game's start closes its row. Two devices
+  merge row by row. `postRec(v)`, `postOf(v)`, `postPool(sp)`, `postWas(x)`. **`desk-postseed.js`** is the rebuilt past: 1,121 picks, Nov 13 to
+  Dec 28, read off every saved copy of the page and graded from the finals. Nov 19 has no saved copy; Nov 18's last one is 9:43 AM; before Nov 13
+  the characters' picks were not on the page.
+- **Who reads it.** The public page (record, recent results, the week shown on Character of the Day), the Records hub, the Ideology cards and
+  "Why it loses", the Telegram record and leaderboard, the North Star, the nursery and evolution counters, the ⭐ on last 5 and after a game.
+- **Who doesn't, on purpose.** What chooses still uses the old measure, so no pick, number or ticket moves: ticket legs (`deskLaneRec`), strength
+  plays, the Banker's weights, the League and its captains, Draft Night's order, Character of the Day, births and evolutions, challenge odds, and
+  the video lead (it reads `form`, the old measure, now sent beside `record`).
+- **A started pick stays on the page.** From `POST_GUARD_FROM` on, a pick whose game has started can't leave today's list or be swapped, and one
+  first shown after its start is not listed. **Set that date to the day after this goes live, and rebuild the seed up to that day.**
+- **Public app v165** (`desk/record.js`, loaded by `sig.js` v5; shell v168): "Every official pick" on each character's page: the record and units,
+  the running line (touch it for a day), a filter per league, and every pick by day. It reads `public/records.json` (written by the phone after a
+  publish, started games only) and, until there is one, `desk/records-seed.json`. Tonight's finals count on top and in the list together.
+- **The numbers.** All 15: 704–416–1, −75.8u since Nov 13; 279–76–1, +23.4u since Dec 13. The old screens read 428–165, +28.8u.
+- Tests: `posted1230_test.js`, `record1230app_test.mjs`.
