@@ -3907,7 +3907,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261229d',DESK_VER='3.5.138';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261230b',DESK_VER='3.5.140';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -14410,7 +14410,7 @@ function legStartTxt(x,d){const S=legRowState(x,d);
   if(S.hold)return` <span class="mono" style="font-size:10.5px;color:var(--gold);font-weight:700">${txtEsc(S.hold)}</span>`;
   if(S.st!=='pre'||!S.start)return'';const t=Date.parse(S.start);if(!isFinite(t))return'';
   const mins=Math.round((t-Date.now())/60e3),when=gameWhen(x.sport||'mlb',x.game,S.start);
-  const cd=mins>0&&mins<=360?` · in ${mins>=60?Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m':mins+'m'}`:mins<=0&&mins>-300?' · started — waiting on the score feed':'';
+  const cd=mins>0&&mins<=360?` · in ${mins>=60?Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m':mins+'m'}`:mins<=0&&mins>-300?` · started — ${mgWait()}`:'';
   return` <span class="mono" style="font-size:10.5px;color:var(--gold);font-weight:700;white-space:nowrap">⏰ ${when}${cd}</span>`;}
 if(typeof document!=='undefined'&&!document.getElementById('legRowCss')){const st=document.createElement('style');st.id='legRowCss';st.textContent='li.leg-live{font-weight:800;background:rgba(255,75,92,.08);border-left:3px solid #ff4b5c;border-radius:6px;padding:3px 6px;box-shadow:0 0 10px rgba(255,75,92,.22)}li.leg-live::before{content:"● LIVE ";color:#ff4b5c;font-size:10px;font-family:monospace}li.leg-pre{opacity:.75}';(document.head||document.documentElement).appendChild(st);}
 
@@ -20628,8 +20628,79 @@ function mgWriteFinals(sp,M){const F=get(LS.allfinals,{})||{};let ch=0;
    grades until the app was reloaded, which is exactly when the late games end. Every request now gives up at 15 s, and a
    refresh stuck past 45 s is let go. */
 let MG_BUSY_AT=0;
-function mgFetchJSON(u){const ctl=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},15000);
-  return fetch(u,ctl?{signal:ctl.signal}:undefined).then(r=>r.json()).catch(()=>({events:[]})).finally(()=>clearTimeout(t));}
+/* v3.5.140 · Dec 30, 8:28 PM, Chris: four tickets pasted at 7:50 sat on "started, waiting on the score feed" all night, through a reload, on
+   5G. ESPN was answering. The phone asked for every open day of every sport at once while the page was still busy, counted that busy time
+   against the 15 seconds, took a failed ask for an empty board, called it fresh and said nothing; and it could be handed back an old saved
+   copy (the public app has asked for a new one every time since Nov 15, this page never did). Now: a new copy every time; the 15 seconds
+   count only while the page is awake; a board that doesn't answer is asked for at ESPN's second address; a failed ask says so. */
+function mgAwake(ms,fn){const at=()=>typeof performance!=='undefined'&&performance.now?performance.now():Date.now();let left=ms,last=at(),t=0;
+  const go=()=>{t=setTimeout(()=>{const n=at();left-=Math.min(Math.max(n-last,250),2500);last=n;if(left<=0)fn();else go();},500);};go();return()=>clearTimeout(t);}   /* a page frozen for 10 seconds counts 2.5 of them */
+/* tonight's boards (yesterday on) are always a new copy; an older day's board hardly moves, so its copy is good for 10 minutes, not one phone download a minute */
+function mgOldDay(u){const m=/[?&]dates=(\d{8})(?:-(\d{8}))?(?:&|$)/.exec(u);return!!m&&(m[2]||m[1])<fbpYmd(dayShift(today(),-1));}
+const mgFresh=u=>/\.espn\.com\//.test(u)?u+(u.indexOf('?')<0?'?':'&')+'_='+Math.floor(Date.now()/(mgOldDay(u)?6e5:15e3)):u;
+const mgAlt=u=>/^https:\/\/site\.api\.espn\.com\//.test(u)?u.replace('//site.api.','//site.web.api.'):null;
+function mgTry(u,ms,ctl,full){return new Promise(done=>{let stop=()=>{};const end=(j,why)=>{stop();done({j,why});};
+  stop=mgAwake(ms,()=>{try{ctl&&ctl.abort();}catch(e){}end(null,'no answer in '+Math.round(ms/1000)+' s');});
+  Promise.resolve().then(()=>fetch(mgFresh(u),{...(ctl?{signal:ctl.signal}:{}),...(mgOldDay(u)?{}:{cache:'no-store'})})).then(r=>{if(r&&r.ok===false){end(null,'HTTP '+(r.status||'error'));return;}
+    return r.json().then(j=>{const L=j&&j.events;if(!Array.isArray(L))end(null,'not a scoreboard');else if(full&&!L.length)end(null,'an empty board');else end(j);});}).catch(e=>end(null,String(e&&e.message||e||'failed').slice(0,60)));});}
+/* quick: a board a ticket is waiting on. The second address is asked after 4 seconds too, the first good answer wins, and an empty board is a miss */
+function mgFetchJSON(u,quick){const ms=15000,alt=mgAlt(u);return new Promise(done=>{const C=[],why=[];let open=0,over=false,second=!alt,hedge=()=>{};
+  const finish=j=>{over=true;hedge();C.forEach(c=>{try{c&&c.abort();}catch(e){}});done(j);};
+  const go=x=>{open++;const c=typeof AbortController!=='undefined'?new AbortController():null;C.push(c);
+    mgTry(x,ms,c,!!quick).then(r=>{open--;if(over)return;if(r.j){finish(r.j);return;}why.push(r.why);
+      if(!second){second=true;go(alt);}else if(!open)finish({events:[],failed:true,why:why.join(' · ')});});};
+  go(u);if(alt&&quick)hedge=mgAwake(4000,()=>{if(!over&&!second){second=true;go(alt);}});});}
+/* the same ask for a page's own board: the games, or null when neither address answered */
+function mgBoard(u,ms){const alt=mgAlt(u),ask=x=>mgTry(x,ms||45e3,typeof AbortController!=='undefined'?new AbortController():null).then(r=>r.j?r.j.events:null);
+  return ask(u).then(L=>L||!alt?L:ask(alt));}
+const mgDayUrl=(sp,d)=>MG_URL[sp]+'?dates='+fbpYmd(d)+(sp==='ncaaf'?'&groups=80&limit='+CFB_LIM:sp==='ncaab'?'&groups=50&limit=900':'&limit=400');
+/* ESPN's games into MG_LIVE. `asked` is when they were asked for: a slow old answer never replaces a newer one, or undoes a final */
+let MG_DF=null;
+function mgTake(sp,events,asked){const M={},seen=new Set();MG_DF=MG_DF||new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+  (events||[]).forEach(ev=>{const id=String(ev&&ev.id);if(!ev||seen.has(id))return;seen.add(id);const c=(ev.competitions||[])[0]||{};const cs=c.competitors||[];
+    const aw=cs.find(x=>x.homeAway==='away'),hm=cs.find(x=>x.homeAway==='home');if(!aw||!hm)return;
+    const st=(ev.status||c.status||{});const state=(st.type||{}).state||'pre';
+    const ls=x=>(x.linescores||[]).map(v=>+(v.value!=null?v.value:v.displayValue)||0);const la=ls(aw),lh=ls(hm);
+    const k=mgKey(sp,aw.team.abbreviation+'@'+hm.team.abbreviation);
+    const nm=t=>[t.abbreviation,t.location,t.displayName,t.shortDisplayName,t.name].filter(Boolean);
+    (M[k]=M[k]||[]).push({fetchedAt:asked||Date.now(),an:nm(aw.team),hn:nm(hm.team),espnId:String(ev.id),date:ev.date?MG_DF.format(new Date(ev.date)):'',
+      start:ev.date,state,detail:(st.type||{}).shortDetail||'',period:st.period||0,clock:st.clock!=null?+st.clock:null,
+      a:aw.score!=null&&aw.score!==''?+aw.score:null,h:hm.score!=null&&hm.score!==''?+hm.score:null,
+      ...mgHalf(sp,state,st,la,lh),p1a:la.length?la[0]:null,p1h:lh.length?lh[0]:null});});
+  /* merge: days not refetched (already settled) keep their last known events */
+  const old=MG_LIVE[sp]||{};Object.keys(old).forEach(k=>{if(!M[k]){M[k]=old[k];return;}
+    old[k].forEach(e=>{const i=M[k].findIndex(x=>x.espnId===e.espnId);if(i<0)M[k].push(e);else if((e.fetchedAt||0)>(M[k][i].fetchedAt||0))M[k][i]=e;});});
+  MG_LIVE[sp]=M;try{mgWriteFinals(sp,M);}catch(e){console.warn('mg finals',e);}}
+/* v3.5.140 · the boards an open ticket is waiting on right now, asked for by themselves, ahead of the pile: only games under way (or about
+   to be), each one on the page the moment it lands. It has its own turn, so a tap or a retry never waits behind a long sweep. */
+let MG_TP=null,MG_TP_AT=0,MG_OK_AT=0,MG_BAD_AT=0,MG_TRIES=0,MG_RETRY=null,MG_PT=null,MG_SAID=false;const MG_GOT={};
+function mgTicketNeeds(){const N={},now=Date.now(),td=today();
+  mgPending().forEach(x=>{if(!MG_URL[x.sp])return;let d=String(x.d).slice(0,10);let st=x.l.start?Date.parse(x.l.start):NaN;
+    if(!isFinite(st)&&!x.l.gdApprox){try{const b=typeof boardStart==='function'?boardStart(x.sp,x.l.game,d):null;if(b)st=Date.parse(b);}catch(e){}}
+    if(isFinite(st)){if(st>now+5*60e3||now-st>7*36e5)return;
+      try{d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(st));}catch(e){}}   /* ESPN files a game under its Eastern date */
+    else if(d!==td)return;
+    (N[x.sp]=N[x.sp]||new Set()).add(d);});
+  return N;}
+function mgPaintSoon(){if(MG_PT||typeof document==='undefined')return;MG_PT=setTimeout(()=>{MG_PT=null;try{if(deskTyping())return;const on=id=>{const v=document.getElementById(id);return v&&v.classList.contains('on');};
+  if(on('v-tickets'))renderTickets();if(on('v-mine'))renderMyGames();}catch(e){}},150);}
+function mgTicketPull(from){if(MG_TP&&Date.now()-MG_TP_AT<50e3)return MG_TP;
+  let need=[];try{need=Object.entries(mgTicketNeeds()).flatMap(([sp,S])=>[...S].sort().map(d=>[sp,d]));}catch(e){}
+  if(!need.length)return Promise.resolve({ok:0,bad:0});
+  const t0=MG_TP_AT=Date.now();let ok=0,bad=0;const why=[];if(MG_RETRY){clearTimeout(MG_RETRY);MG_RETRY=null;}
+  const P=Promise.all(need.map(async([sp,d])=>{const at=Date.now();let j=null;try{j=await mgFetchJSON(mgDayUrl(sp,d),true);if(j&&!j.failed){mgTake(sp,j.events,at);MG_GOT[sp+'|'+d]=Date.now();}}catch(e){j={failed:true,why:String(e&&e.message||e)};}
+      if(j&&!j.failed){ok++;MG_OK_AT=Date.now();}else{bad++;why.push(sp+' '+d+': '+((j||{}).why||'failed'));}mgPaintSoon();}))
+    .then(()=>{if(MG_TP===P)MG_TP=null;if(bad){MG_BAD_AT=Date.now();mgRetrySoon();}else{MG_BAD_AT=0;MG_TRIES=0;}
+      mgScoreLog({t:t0,ms:Date.now()-t0,from:from||'',ok,bad,why:why.join(' | ').slice(0,300)});mgPaintSoon();return{ok,bad};});
+  MG_TP=P;return P;}
+/* a miss is tried again in 8, 15, then 30 seconds; after that the 60-second loop has it */
+function mgRetrySoon(){if(MG_RETRY||MG_TRIES>=3||(typeof window!=='undefined'&&window.__NO_GRADELOOP__))return;const ms=[8e3,15e3,30e3][MG_TRIES++];
+  MG_RETRY=setTimeout(()=>{MG_RETRY=null;if(typeof document!=='undefined'&&document.hidden)return;mgTicketPull('retry');},ms);}
+/* the last 15 asks worth keeping (each miss, each tap, the first one after opening), so a bad night can be read afterwards */
+function mgScoreLog(r){if(!r.bad&&r.from!=='tap'&&MG_SAID)return;MG_SAID=true;try{const L=get('d4.scorelog',[]);set('d4.scorelog',[r,...(Array.isArray(L)?L:[])].slice(0,15));}catch(e){}}
+const mgClock=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:APP_TZ});
+function mgWait(){return MG_TP?'getting the score now':MG_BAD_AT?'couldn\'t reach the scores, trying again':'waiting on the score feed';}
+function mgNote(){return MG_TP?'getting the scores now…':MG_BAD_AT?'couldn\'t reach the scores at '+mgClock(MG_BAD_AT)+', trying again':MG_OK_AT?'scores as of '+mgClock(MG_OK_AT):'';}
 /* the college-football week to ask ESPN for, from this page or the CFB board's own stored week (any page) */
 function mgCfbWeek(){try{if(typeof NCAAF_SEASON!=='undefined'&&typeof NCAAF_WEEK!=='undefined'&&NCAAF_SEASON&&+NCAAF_WEEK)return{S:NCAAF_SEASON,W:+NCAAF_WEEK};}catch(e){}
   try{const G=roGet('d4.ncaafgames',{},120e3)||{};let best=null;Object.values(G).forEach(w=>{if(w&&w.season&&+w.week&&(!best||(+w.ts||0)>(+best.ts||0)))best=w;});
@@ -20640,8 +20711,10 @@ function mgHoleDays(now){now=now||Date.now();if(now-MG_HOLE_TS<30*60e3)return[];
   const out=Object.entries(by).filter(([k,o])=>o.n>=10&&o.w>=Math.max(1,o.n*0.05)).map(([k])=>k.split('|'));if(out.length)MG_HOLE_TS=now;return out;}
 async function mgRefresh(force,deep){
   if(MG_BUSY&&Date.now()-MG_BUSY_AT>45e3)MG_BUSY=false;
-  if(MG_BUSY||(!force&&Date.now()-MG_TS<40e3))return;MG_BUSY=true;MG_BUSY_AT=Date.now();
+  if(MG_BUSY||(!force&&Date.now()-MG_TS<40e3))return;MG_BUSY=true;const mine=MG_BUSY_AT=Date.now();let landed=0,missed=0;
   try{
+    /* v3.5.140 · the games a ticket is waiting on come first, by themselves; the rest of the pile after */
+    try{await mgTicketPull('sweep');}catch(e){}if(MG_BUSY_AT===mine)MG_BUSY_AT=Date.now();
     /* ONE request per day that still has an ungraded leg (plus the next day for
        late/approximate dates). A single wide date range hit ESPN's 400-event limit,
        which cut off the newest games — exactly the ones still waiting on a grade. */
@@ -20668,27 +20741,14 @@ async function mgRefresh(force,deep){
     try{for(const[sp,d]of mgHoleDays())if(MG_URL[sp]){const S=(need[sp]=need[sp]||new Set());S.add(d);S.add(dayShift(d,1));}}catch(e){}
     const jobs=Object.entries(need).map(async([sp,ds])=>{
       const arr=[...ds].filter(d=>d<=dayShift(today(),1)).sort().slice(deep?-150:-21);
-      try{const urls=arr.map(d=>MG_URL[sp]+'?dates='+fbpYmd(d)+(sp==='ncaaf'?'&groups=80&limit='+CFB_LIM:sp==='ncaab'?'&groups=50&limit=900':'&limit=400'));
+      try{const urls=arr.filter(d=>!(Date.now()-(MG_GOT[sp+'|'+d]||0)<20e3)).map(d=>mgDayUrl(sp,d));   /* a board the tickets just got isn't asked for twice */
         try{let S=sp==='nfl'?(typeof NFL_SEASON!=='undefined'?NFL_SEASON:''):'',W=+(sp==='nfl'?(typeof NFL_WEEK!=='undefined'?NFL_WEEK:0):0);
           if(sp==='ncaaf'){const w=mgCfbWeek();if(w){S=w.S;W=w.W;}}   /* the whole week too, from any page — a second net under the day board */
           if(S&&W&&arr.some(d=>d>=dayShift(today(),-8)))[W,W-1].filter(x=>x>0).forEach(x=>urls.push(MG_URL[sp]+`?dates=${S}&seasontype=2&week=${x}`+(sp==='ncaaf'?'&groups=80&limit=100':'')));}catch(e){}
-        const js=await Promise.all(urls.map(u=>mgFetchJSON(u)));
-        const seen=new Set();const j={events:[].concat(...js.map(x=>x.events||[])).filter(ev=>{const id=String(ev&&ev.id);if(seen.has(id))return false;seen.add(id);return true;})};
-        const M={};(j.events||[]).forEach(ev=>{const c=(ev.competitions||[])[0]||{};const cs=c.competitors||[];
-          const aw=cs.find(x=>x.homeAway==='away'),hm=cs.find(x=>x.homeAway==='home');if(!aw||!hm)return;
-          const st=(ev.status||c.status||{});const state=(st.type||{}).state||'pre';
-          const ls=x=>(x.linescores||[]).map(v=>+(v.value!=null?v.value:v.displayValue)||0);const la=ls(aw),lh=ls(hm);
-          const k=mgKey(sp,aw.team.abbreviation+'@'+hm.team.abbreviation);
-          const nm=t=>[t.abbreviation,t.location,t.displayName,t.shortDisplayName,t.name].filter(Boolean);
-          (M[k]=M[k]||[]).push({fetchedAt:Date.now(),an:nm(aw.team),hn:nm(hm.team),espnId:String(ev.id),date:ev.date?new Intl.DateTimeFormat('en-CA',{timeZone:APP_TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ev.date)):'',
-            start:ev.date,state,detail:(st.type||{}).shortDetail||'',period:st.period||0,clock:st.clock!=null?+st.clock:null,
-            a:aw.score!=null&&aw.score!==''?+aw.score:null,h:hm.score!=null&&hm.score!==''?+hm.score:null,
-            ...mgHalf(sp,state,st,la,lh),p1a:la.length?la[0]:null,p1h:lh.length?lh[0]:null});});
-        /* merge: days not refetched (already settled) keep their last known events */
-        const old=MG_LIVE[sp]||{};Object.keys(old).forEach(k=>{if(!M[k])M[k]=old[k];else{const have=new Set(M[k].map(e=>e.espnId));old[k].forEach(e=>{if(!have.has(e.espnId))M[k].push(e);});}});
-        MG_LIVE[sp]=M;try{mgWriteFinals(sp,M);}catch(e){console.warn('mg finals',e);}}catch(e){}
+        const at=Date.now(),js=await Promise.all(urls.map(u=>mgFetchJSON(u)));js.forEach(x=>{if(x&&x.failed)missed++;else landed++;});
+        mgTake(sp,[].concat(...js.map(x=>(x&&x.events)||[])),at);}catch(e){}
     });
-    await Promise.all(jobs);MG_TS=Date.now();
+    await Promise.all(jobs);MG_TS=missed&&!landed?Date.now()-25e3:Date.now();   /* nothing came back: that isn't fresh, the next ask goes in 15 s */
     try{clearStaleFromFinals();}catch(e){}
     try{brainLearnAll();}catch(e){}
     try{mgHealOrientation();}catch(e){}
@@ -20760,7 +20820,7 @@ function renderMyGames(){
   const hedges=get(LS.locked,[]).map(t=>{try{return hedgeHtml(t)?`<div class="sub" style="margin-top:6px"><b>${txtEsc(t.name||('Ticket #'+t.id))}</b></div>`+hedgeHtml(t):''}catch(e){return''}}).join('');
   const btNeed=(()=>{try{return btUngraded().length}catch(e){return 0}})();
   let cpl='';try{cpl=cpropLiveHtml();}catch(e){}
-  el.innerHTML=cpl+(btNeed?btBarHtml():'')+hedges+`<div class="sub mono" style="font-size:9.5px;color:var(--mute);margin-bottom:6px">${list.length} game${list.length>1?'s':''} with money on them · live scores refresh every 45s while this tab is open</div>`+
+  el.innerHTML=cpl+(btNeed?btBarHtml():'')+hedges+`<div class="sub mono" style="font-size:9.5px;color:var(--mute);margin-bottom:6px">${list.length} game${list.length>1?'s':''} with money on them · live scores refresh every 45s while this tab is open${mgNote()?`<div style="color:${MG_BAD_AT&&!MG_TP?'var(--gold)':'var(--win)'}">${mgNote()}</div>`:''}</div>`+
   list.map(b=>{const [aw,hm]=b.game.split('@');
     /* v1.93: a pregame 0–0 isn't a score; a finished game ESPN no longer lists falls back to the stored final */
     let fin=null;if(b.state!=='in'&&b.state!=='post'){try{const F=allFinals()[b.sp+':'+b.game];if(F&&F.d===b.d)fin=F;}catch(e){}}
@@ -20790,10 +20850,12 @@ async function gradeTick(force){try{if(typeof document!=='undefined'&&document.h
   await mgRefresh(true);try{brainLearnAll();}catch(e){}
   const on=id=>{const v=document.getElementById(id);return v&&v.classList.contains('on');};
   if(on('v-tickets'))try{renderTickets();}catch(e){}if(on('v-mine'))try{renderMyGames();}catch(e){}}catch(e){console.warn('grade tick',e);}}
-function gradeLoopStart(){if(GRADE_T)return;GRADE_T=setInterval(()=>gradeTick(false),60e3);setTimeout(()=>gradeTick(true),3000);}
+function gradeLoopStart(){if(GRADE_T)return;GRADE_T=setInterval(()=>gradeTick(false),60e3);setTimeout(()=>{try{mgTicketPull('open');}catch(e){}},300);setTimeout(()=>gradeTick(true),3000);}
 if(typeof window!=='undefined'&&!window.__NO_GRADELOOP__)window.addEventListener('load',gradeLoopStart);
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)gradeTick(true);});
-async function openMyGames(){btAutoOnce();renderMyGames();await mgRefresh(true);renderMyGames();mgLoop();}
+/* v3.5.140 · Dec 30, 8:44 PM, Chris: "it won't let me click it". A tap landed on a sweep already running and did nothing. A tap now asks for the
+   tickets' own games at once, whatever else is running, and the line above the games says so */
+async function openMyGames(){btAutoOnce();renderMyGames();mgLoop();const p=mgTicketPull('tap');renderMyGames();await p;renderMyGames();await mgRefresh(true);renderMyGames();}
 
 /* ── Wiring: tabs, settings, snapshots — injected so all four pages get it ── */
 function dailyLoopInject(){
@@ -22695,7 +22757,7 @@ function legLiveCard(t,l,opts){opts=opts||{};let g=null;try{g=gradeLeg(l,t.date)
   const tid=JSON.stringify(String(t.id)).replace(/"/g,'&quot;');
   /* v2.67 · a live game pops (bold, brighter, a red glow); a game not started says when it starts */
   const liveCss=state==='in'?'border-width:2.5px;background:rgba(255,75,92,.07);box-shadow:0 0 12px rgba(255,75,92,.28);font-weight:800;':state==='pre'?'opacity:.72;':'';
-  const startTxt=state==='pre'&&st0?`<div class="mono" style="font-size:10.5px;color:var(--gold);margin-top:2px">⏰ Starts ${gameWhen(sp,l.game,st0)}${Date.parse(st0)<Date.now()?' · should be under way — waiting on the score feed':''}</div>`:'';
+  const startTxt=state==='pre'&&st0?`<div class="mono" style="font-size:10.5px;color:var(--gold);margin-top:2px">⏰ Starts ${gameWhen(sp,l.game,st0)}${Date.parse(st0)<Date.now()?` · should be under way — ${mgWait()}`:''}</div>`:'';
   /* v2.87.7 · the second opinion: the league's own feed agreed with ESPN, or didn't */
   const vfy=g&&g.verified?`<div class="mono" style="font-size:9.5px;color:var(--win);margin-top:2px">✓✓ Score checked — ESPN and ${({nhl:'NHL.com',nba:'NBA.com',ncaa:'NCAA.com'})[g.verified]||g.verified} agree</div>`:g&&g.conflict?`<div class="mono" style="font-size:9.5px;color:var(--gold);margin-top:2px">⚠ ESPN ${g.conflict.ea}–${g.conflict.eh} · ${({nhl:'NHL.com',nba:'NBA.com',ncaa:'NCAA.com'})[g.conflict.s]||g.conflict.s} ${g.conflict.a}–${g.conflict.h}${g.hit==null?' — holding the grade until they agree':''}</div>`:'';
   return`<div ${opts.link?`onclick="openTicketSheet(${tid})" `:''}style="padding:7px 9px;margin:5px 0;border-radius:9px;border:1.5px solid ${border};background:rgba(255,255,255,.02);${liveCss}${opts.link?'cursor:pointer':''}">

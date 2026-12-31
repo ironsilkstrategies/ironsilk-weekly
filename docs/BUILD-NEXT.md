@@ -736,6 +736,26 @@ confidence accordingly to the new system".
   date of the change.
 - Tests: `seat1227_test.js` (96). `runner1224_test.js` counts 15 trackers.
 
+### Machine 3.5.140 (Dec 30, staged): pasted tickets start with their games
+
+Chris, Dec 30, 8:28 PM: "I injected some tickets on the machine but there is sort of glitch that won't start the games". 8:44 PM: "I can't
+even click the refresh scores button". Public app unchanged. Numbered past the staged 3.5.139 (character pages); whichever goes second renumbers.
+
+- **What it was.** Four tickets pasted at 7:50 PM, every leg on the right game, day and start. The phone's last finals landed at 7:50:15;
+  every sweep from 8:27 to 8:45 finished with nothing new while ESPN was answering. Four holes, each able to do it alone: the page took
+  whatever copy the phone had saved (the public app has asked for a new one every time since Nov 15); one sweep asked for every open day of
+  every sport at once and gave each ask 15 seconds of wall clock, the page's own busy time included; a failed ask was an empty board and was
+  stamped fresh; and there was one address and no retry. Replayed on his tickets, a 7:50 PM copy gives exactly the screen he sent. Which of
+  the four his phone hit isn't known; all are closed.
+- **Tickets first (`mgTicketPull`).** The boards open legs are waiting on (under way, or within 5 minutes) are asked for by themselves on open,
+  before each sweep and on a tap, and each goes on the page as it lands. A tap never waits behind a sweep.
+- **The ask (`mgTry`, `mgFetchJSON`, `mgBoard`).** no-store and a 15-second mark for yesterday on, a 10-minute mark for older days (less data
+  than before). Time counts only while the page is awake. ESPN's second address (site.web.api) when the first refuses or, for a ticket's board, hasn't
+  answered in 4 seconds. A miss is a miss: not fresh, tried again in 8, 15 and 30 seconds, and the ticket says "couldn't reach the scores,
+  trying again". `d4.scorelog` keeps the last 15 worth reading.
+- **Merging (`mgTake`).** Games carry the time they were asked for, so a slow old answer never undoes a newer one or a final.
+- Tests: `livetix1230_test.js` (27).
+
 ### Machine 3.5.138 / app v164 (Dec 29): a basketball total with no opening line
 
 Chris, Dec 29, 2:41 PM: "I don't know why I have to have the opening line for these picks to be eligible but I want to modify it in some way

@@ -90,8 +90,8 @@ function bbParseEvent(C,ev){const c=(ev.competitions||[])[0];if(!c)return null;c
     lsA:la,lsH:lh,neutral:!!c.neutralSite,venue:((c.venue||{}).fullName)||'',pre,espnOdds:bbOddsFromEspn(c),note:((c.notes||[])[0]||{}).headline||''};}
 async function bbLoadSchedule(C,live){const td=today(),a=td.replace(/-/g,''),z=dayShift(td,C.upDays).replace(/-/g,'');
   /* v3.5.10 · a pull that hangs on a weak signal gives up (it used to sit there while the next one started on top of it) */
-  const grab=(u,ms)=>{const ac=typeof AbortController==='function'?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),ms||45e3):0;
-    return fetch(u,ac?{signal:ac.signal}:undefined).then(r=>r.json()).then(x=>x.events||[]).catch(()=>null).finally(()=>clearTimeout(t));};
+  /* v3.5.140 · never an old saved copy, and ESPN's second address when the first doesn't answer (shared.js mgBoard) */
+  const grab=(u,ms)=>typeof mgBoard==='function'?mgBoard(u,ms):fetch(u).then(r=>r.json()).then(x=>x.events||[]).catch(()=>null);
   /* v3.5.10 · Nov 23 (SFA–UVU tipped at 7:00 and the card still said pre-game at 7:34): the live refresh pulls TODAY's games
      only — a third of the college slate, not three days of every D-I game — and folds them in by game; tomorrow's list
      waits for the full pull (every 10 minutes, and on open) */
