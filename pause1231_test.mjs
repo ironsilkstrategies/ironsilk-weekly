@@ -26,10 +26,12 @@ const g = { sp: 'nba', game: 'C@D', pick: 'C ML', price: -110, start: iso(-200),
 const feed = { v: 1, beta: false, record: { w: 95, l: 70, pu: 1, u: -0.69 }, history: [{ d: y, picks: [{ pick: 'A ML', hit: true }] }], today: { d, lockedAt: now - 9e6, picks: [g, live, next, later], props: [{ sp: 'nba', player: 'X', stat: 'PTS', thr: 20, team: 'G' }], allStarted: false },
   parlay: { legs: [g, next] }, board: { games: [{ sp: 'nba', game: 'E@F' }] }, founder: { tix: [{ id: 1 }] }, vip: { x: 1 }, props: { x: 1 }, surgical: { ok: true, legs: [{ ...next, v: 'q' }] }, draft: { picks: [{ ...next, name: 'n' }] },
   characters: [{ v: 'q', name: 'Q', w: 4, l: 2, picks: [g, live, next], top5: [next], cosign: [g], sgp: { sp: 'nba', legs: [next] }, teams: [] }] };
-const H = Pa.heldView(Wk.publicView(feed, {}, now)), txt = JSON.stringify(H);
+const H = Pa.heldView(Wk.publicView(feed, {}, now), now), txt = JSON.stringify(H);
 T('the page keeps the graded pick, the record and the history', H.today.picks.length === 1 && H.today.picks[0].hit === true && H.record.w === 95 && H.history.length === 1 && H.characters[0].w === 4, H.today);
 T('…and not one pick that isn\'t graded, sealed or open, anywhere on it', !/E ML|G ML|"hidden"/.test(txt) && !H.board && !H.founder && !H.vip && !H.surgical && !H.draft && !H.parlay && H.paused === true, txt);
-T('the members\' form of the page is held the same way', !/E ML|G ML/.test(JSON.stringify(Pa.heldView(Wk.publicView(feed, {}, now, true)))));
+T('the members\' form of the page is held the same way', !/E ML|G ML/.test(JSON.stringify(Pa.heldView(Wk.publicView(feed, {}, now, true), now))));
+{ const old = { ...feed, subscribe: 'https://x', plans: [{ id: 'month' }], today: { ...feed.today, d: y }, characters: [{ v: 'q', name: 'Q', picks: [{ sp: 'nba', game: 'A@B', pick: 'A ML', start: iso(-1400), hit: null }, { kind: 'prop', sp: 'nba', pick: 'X 20+ PTS', hit: null }, next] }] }, O = Pa.heldView(Wk.publicView(old, {}, now), now);
+  T('last night\'s calls stay on the characters\' pages, graded on the page or not', O.characters[0].picks.length === 1 && O.characters[0].picks[0].pick === 'A ML' && !/E ML/.test(JSON.stringify(O)), O.characters[0].picks); T('no store link, plan or price rides on the page', !O.subscribe && !O.plans && !O.price); }
 /* what leaves the robot when it publishes */
 { const calls = [], F = async (u, o) => { calls.push([String(u), o && o.method, o && o.body]); return { ok: true, status: 200, json: async () => ({ days: [] }), text: async () => '{}' }; };
   const st = { posts: { [d]: { d, feed, site: { repo: 'o/site', tok: 'x', path: 'public/picks.json' }, st: {}, sent: {}, pub: { legs: [] } } } };
