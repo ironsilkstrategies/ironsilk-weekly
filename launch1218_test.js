@@ -21,7 +21,7 @@ T('Terms: accounts (one membership, one account; delete any time)', /One members
 T('Terms: the five Whop plans, billed through Whop, unlocked with the license key', ['Monthly', 'Yearly', 'League pass', '2-day pass', 'Single pick'].every(p => tt.includes(p)) && /billed through Whop/.test(tt) && /license key/.test(tt));
 T('Terms: cancelling keeps access to the period paid for; passes final once unlocked; billing mistakes refunded', /Cancelling stops the next renewal/.test(tt) && /final once they unlock/.test(tt) && /Billing mistakes/.test(tt));
 T('Terms: links back to the card and to Privacy, and no sportsbook links', /href="\.\/"/.test(terms) && /href="privacy\.html"/.test(terms) && !/(draftkings|fanduel|betmgm|caesars|sportsbetting\.ag|bovada)/i.test(terms));
-T('Terms: dated, with the draft-for-review note kept out of the page text', /Last updated December 31, 2026/.test(tt) && /<!-- Draft written Dec 18, 2026 for a lawyer/.test(terms) && !/lawyer/.test(tt));
+T('Terms: dated, with no drafting note in the file', /Last updated December 31, 2026/.test(tt) && !/lawyer|<!-- Draft/.test(terms));
 
 /* 2 · the privacy page */
 const pt = text(priv);

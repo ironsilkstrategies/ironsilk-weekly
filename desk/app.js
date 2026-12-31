@@ -12,7 +12,7 @@ import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse,
 import { onSheet, slateScores } from './late.js?v=1';
 import * as PZ from './gates.js?v=1';
 import * as CALLS from './calls.js?v=1';
-import * as HM from './home.js?v=2';
+import * as HM from './home.js?v=3';
 import { watch, bio } from './plain.js?v=1';
 import * as CL from './clean.js?v=1';
 import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=6';

@@ -2,15 +2,14 @@
    characters: who they are, how they see a game, what they called and how it went. Both draw only from what's open to everyone: the Slate,
    the finals, the finals each character called (calls.js) and the characters' own pages. app.js hands over its helpers. */
 import * as C from './calls.js?v=1';
-import { sayPick, bio } from './plain.js?v=1';
+import { bio } from './plain.js?v=1';
 import { softHtml } from './clean.js?v=1';
 import { PAUSED } from './gates.js?v=1';
 let A = null, EXP = '';
 export const init = api => { A = api; css(); if (!PAUSED) return; const b = document.getElementById('ccBtn'), v = b && b.querySelector('svg'); if (b) { b.setAttribute('aria-label', 'Settings'); if (v) v.innerHTML = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'; } };
 const E = s => A.esc(s), num = x => typeof x === 'number' && Number.isFinite(x), pl = (n, w, ws) => `${n.toLocaleString('en-US')} ${n === 1 ? w : ws || w + 's'}`;
 const shift = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const SP = { nfl: 'NFL', ncaaf: 'CFB', nba: 'NBA', ncaab: 'CBB', nhl: 'NHL', mlb: 'MLB' }, rec = r => (r && r.w + r.l ? `${r.w}–${r.l}${r.pu ? '–' + r.pu : ''}` : '—');
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const SP = { nfl: 'NFL', ncaaf: 'CFB', nba: 'NBA', ncaab: 'CBB', nhl: 'NHL', mlb: 'MLB' };
 
 /* ── the last night with predictions in hand (up to a week back) ── */
 const N = { d: '', at: 0, busy: false, B: null };
@@ -48,10 +47,14 @@ export function today(el) {
   lastNight(); }
 
 /* ── the characters ── */
+/* right and wrong on who won, over the last seven days: every final each character called, nothing picked out. Asked for when a character is first opened, kept half an hour */
+const WK = { at: 0, busy: false, v: null };
+function week() { if (!WK.busy && Date.now() - WK.at > 30 * 60e3) { WK.busy = true; const t = A.deskDay();
+    Promise.all([6, 5, 4, 3, 2, 1, 0].map(n => C.day(shift(t, -n)))).then(L => { const B = L.filter(b => b && b.games.some(g => g.fin)), by = {};
+      for (const b of B) for (const g of b.games) if (g.fin) for (const r of C.rows(g, b.cast)) { if (!r.c) continue; const o = by[r.v] = by[r.v] || { w: 0, l: 0, sp: {} }, k = o.sp[g.sp] = o.sp[g.sp] || [0, 0]; o[r.c.win ? 'w' : 'l']++; k[r.c.win ? 0 : 1]++; }
+      WK.v = B.length ? { from: B[0].d, by } : null; WK.at = Date.now(); if (WK.v) A.again(); }).catch(() => { WK.at = Date.now() - 27 * 60e3; }).finally(() => { WK.busy = false; }); }
+  return WK.v; }
 const family = c => { const k = c.kid, d = k.born ? A.shortDay(String(k.born).slice(0, 10)) : '', cr = bio(c).creed || k.creed; return `<div class="family">${A.crestSvg(k, 64)}<div><b>Child of ${E(k.a)} and ${E(k.b)}</b><span>${d ? `Born ${E(d)}` : ''}${k.arch ? ' · ' + E(k.arch) : ''}</span>${cr ? `<q>${E(cr)}</q>` : ''}${k.st === 'rookie' ? '<small>A rookie keeps its own record from its first day, and graduates once it keeps beating both of its parents.</small>' : ''}</div></div>`; };
-const mark = r => (r === 'win' ? '<span class="mk w">✓</span>' : r === 'loss' ? '<span class="mk l">✗</span>' : r === 'push' ? '<span class="mk p">=</span>' : '<span class="mk">•</span>');
-const parSum = P => Object.values(P || {}).reduce((o, x) => (x && num(x.w) && num(x.l) ? { w: o.w + x.w, l: o.l + x.l } : o), { w: 0, l: 0 });
-const stats = c => { const g = c.record || {}, p = c.props || {}, m = parSum(c.par); return [['games', rec(g)], ['player calls', rec(p)], ['combos', m.w + m.l ? `${m.w}–${m.l}` : '—']]; };
 function nights(v) { const B = N.B; if (!B) return []; return B.games.filter(g => g.fin && g.sc[v]).map(g => ({ g, x: C.rows(g, B.cast).find(r => r.v === v) })).filter(o => o.x && o.x.c).sort((p, q) => q.x.c.win - p.x.c.win || p.x.c.off - q.x.c.off); }
 export function cast(el, pick) {
   const F = A.S.feed || {}, L = F.characters || []; lastNight();
@@ -61,21 +64,13 @@ export function cast(el, pick) {
     el.innerHTML = `<h1 class="title">The characters</h1><p class="lede">Each one sees a game its own way, calls the full final before it starts and keeps its own record. Tap one to meet it.</p>${softHtml()}${sel}
       ${fresh.length ? `<div class="newheir">${fresh.map(x => `<button type="button" class="nh" style="--cc:${A.okColor(x.color)}" data-act="castpick" data-v="${E(x.v)}">${A.crestSvg(x.kid, 40)}<span><b>👶 New on the desk: ${E(x.name)}</b><small>Child of ${E(x.kid.a)} and ${E(x.kid.b)} · born ${E(A.shortDay(String(x.kid.born).slice(0, 10)))}</small></span><i>Meet →</i></button>`).join('')}</div>` : ''}
       <div class="castgrid">${L.map(x => { const n = nights(x.v), w = n.filter(o => o.x.c.win).length; return `<button type="button" class="castcard mini${x.kid ? ' kid' : ''}" style="--cc:${A.okColor(x.color)}" data-act="castpick" data-v="${E(x.v)}"><div class="cc-h">${A.insignia(x)}${A.kidTag(x)}${n.length ? `<span class="cc-rec">${dayWord(N.B.d)}: ${w} of ${n.length} winners</span>` : ''}</div><h3>${x.kid ? A.crestSvg(x.kid, 30, 'cc-crest') : ''}${E(x.name)}</h3>${A.cTitle(x) ? `<p class="cc-title">${E(A.cTitle(x))}</p>` : ''}<p class="hm-b">${E(bio(x).bio.split(/(?<=[.!?])\s/)[0])}</p><span class="cc-more">See profile →</span></button>`; }).join('')}</div>${A.famNews()}${A.foot()}`; return; }
-  const b = bio(c), n = nights(c.v), w = n.filter(o => o.x.c.win).length, show = EXP === c.v ? n : n.slice(0, 5), R = (c.recent || []).filter(r => r && r.pick), nm = (sp, t) => A.teamName(sp, t);
-  const T = (c.teams || []).map(t => ({ t, f: t.for || {}, v: t.vs || {} })).filter(o => o.f.w + o.f.l >= 8).map(o => ({ ...o, r: o.f.w / (o.f.w + o.f.l) })).sort((x, y) => y.r - x.r), best = T.filter(o => o.r >= .55).slice(0, 4), worst = T.filter(o => o.r <= .45).slice(-3).reverse();
+  const b = bio(c), n = nights(c.v), w = n.filter(o => o.x.c.win).length, show = EXP === c.v ? n : n.slice(0, 5), nm = (sp, t) => A.teamName(sp, t), K = week(), W = K && K.by[c.v];
   el.innerHTML = `<button type="button" class="link back" data-act="castpick" data-v="">← All characters</button>${sel}
     <article class="profile" style="--cc:${A.okColor(c.color)}"><div class="cc-h">${A.insignia(c, 1)}</div><h1 class="title">${E(c.name)}</h1>${A.cTitle(c) ? `<p class="cc-title big">${E(A.cTitle(c))}</p>` : ''}${c.kid ? family(c) : ''}<p class="lede">${E(b.bio)}</p>${softHtml()}
       ${b.origin ? `<div class="origin"><b>Where the eye comes from</b><p>${E(b.origin)}</p></div>` : ''}
       ${n.length ? `<h2 class="h2">${N.B.d === A.deskDay() ? 'Its finals today' : dayWord(N.B.d) + ', called in full'}</h2><p class="note">It called ${pl(n.length, 'final')} and had the winner in ${w}. Tap a game for its story${n.some(o => o.g.box) ? ' and its box score' : ''}.</p>
         <div class="paper hm-ps">${show.map(({ g, x }) => { const [a, h] = String(g.game).split('@'); return `<button type="button" class="hm-p" data-act="homecall" data-d="${g.day}" data-sp="${g.sp}" data-g="${E(g.game)}" data-v="${E(c.v)}"><span class="mk ${x.c.win ? 'w' : 'l'}">${x.c.win ? '✓' : '✗'}</span><span><b>${E(C.scTxt(g, x.sc))}</b><small>${SP[g.sp]} · ${E(nm(g.sp, a))} ${g.fin[0]}, ${E(nm(g.sp, h))} ${g.fin[1]}</small></span><em>${x.c.off ? x.c.off + ' off' : 'Dead on'}</em></button>`; }).join('')}${n.length > show.length ? `<button type="button" class="more-btn" data-act="homemore" data-v="${E(c.v)}">Show all ${n.length}</button>` : ''}</div>` : ''}
-      <h2 class="h2">Its record</h2><div class="statrow">${stats(c).map(([l, v]) => `<div><b>${v}</b><span>${cap(l)}</span></div>`).join('')}</div><p class="note">Right and wrong on the calls it was surest of. A combo needs every call in it to be right.</p>
-      ${best.length || worst.length ? `<h2 class="h2">Teams it reads</h2><div class="lanes">${best.map(o => `<span class="lane good">${E(nm(o.t.sp, o.t.team))} <b>${o.f.w}–${o.f.l}</b></span>`).join('')}${worst.map(o => `<span class="lane meh">Still learning: ${E(nm(o.t.sp, o.t.team))} <b>${o.f.w}–${o.f.l}</b></span>`).join('')}</div>` : ''}
-      ${R.length ? `<h2 class="h2">Recent calls</h2><div class="paper tix">${R.slice(0, 12).map(r => `<div class="leg"><div class="li">${mark(r.r)}<span class="pk">${E(r.kind === 'prop' ? sayProp(r.pick) : sayPick(r.sp, r.gl || '', r.pick, nm))}<small>${E([A.LEAGUE[r.sp], String(r.gl || '').replace('@', ' at '), A.shortDay(r.d)].filter(Boolean).join(' · '))}</small></span><span class="u"></span></div></div>`).join('')}</div>` : ''}</article>${A.foot()}`; }
-/* "Tyler Herro (MIA) 15+ PTS" → "Tyler Herro (MIA), 15 or more points" */
-const ST = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes', STL: 'steals', BLK: 'blocks', SOG: 'shots on goal', PRA: 'points, rebounds and assists', 'PTS+REB+AST': 'points, rebounds and assists', 'PTS+REB': 'points and rebounds', 'PTS+AST': 'points and assists', 'REB+AST': 'rebounds and assists', 'STL+BLK': 'steals and blocks', TO: 'turnovers' };
-export function sayProp(p) { const m = String(p || '').match(/^(.+?)\s+(\d+)\+\s+(.+)$/), u = !m && String(p || '').match(/^(.+?)\s+(?:under|u)\s*([\d.]+)\s+(.+)$/i); const st = s => ST[String(s).toUpperCase().trim()] || String(s).toLowerCase();
-  return m ? `${m[1]}, ${m[2]} or more ${st(m[3])}` : u ? `${u[1]}, ${Math.floor(+u[2])} or fewer ${st(u[3])}` : String(p || ''); }
-
+      ${W ? `<h2 class="h2">Its record</h2><div class="statrow"><div><b>${W.w}–${W.l}</b><span>Every league</span></div>${Object.entries(W.sp).sort((x, y) => (y[1][0] + y[1][1]) - (x[1][0] + x[1][1])).map(([sp, [x, y]]) => `<div><b>${x}–${y}</b><span>${E(A.LEAGUE[sp] || SP[sp])}</span></div>`).join('')}</div><p class="note">Right and wrong on who won, from every final it called since ${E(A.shortDay(K.from))}. Good nights and bad nights both count.</p>` : ''}</article>${A.foot()}`; }
 function css() { if (document.getElementById('hm-css')) return; const s = document.createElement('style'); s.id = 'hm-css'; s.textContent = `.hm-r{margin:14px 0 0}.hm-cs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .hm-c{appearance:none;display:grid;gap:5px;text-align:left;font:inherit;color:var(--cream);cursor:pointer;padding:15px 16px;border:0;border-left:4px solid var(--c);border-radius:14px;background:rgba(6,25,15,.55);box-shadow:inset 0 0 0 1px rgba(243,238,223,.14)}.hm-c small{font-size:12.5px;color:var(--cream-2)}.hm-c b{font-weight:750;font-size:17px;line-height:1.25;text-wrap:balance}.hm-c span{font-size:14.5px;line-height:1.4;color:var(--cream-2)}
 .hm-gs,.hm-ps{padding:4px 0 0;overflow:hidden}.hm-g{appearance:none;border:0;border-bottom:1px solid var(--rule);background:none;width:100%;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:11px 16px;min-height:62px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
