@@ -9,6 +9,7 @@
    post time of its own, in the same uneven spread as the breakdowns: at least an hour after the card locks (members have it first)
    and never later than the pick's old opening, 30 minutes before the game. The posting robot opens the pick everywhere at that
    moment (worker.mjs openEarly). EARLY_READS=off puts every one of them back at 30 minutes before. */
+import { PAUSED } from './pause.mjs';   /* Dec 31 */
 import { readCard, chicagoDay, publicView, bigOn, earlyOn, headUntil, bestWords, plainWords } from './worker.mjs';
 import * as Rd from './reads.mjs';
 import * as Rc from './readcast.mjs';
@@ -93,4 +94,4 @@ async function main() { if (/^(off|no|false|0)$/i.test(String(env.READS || '').t
     /* its own post time when it goes out early; opens: the moment the pick is public, for anything that lists the shelf */
     if (at && at.get(leg.k)) entry.postAt = at.get(leg.k); entry.opens = entry.postAt || leg.unlockAt || Date.parse(leg.start) - 30 * 60e3; entry.caption = plainWords(bestWords(leg, entry, (p.pub && p.pub.day) || '', { early: !!entry.postAt }));
     withShort(entry, v); await Cl.addClip(REPO, GH, entry, v.mp4, fetch, v.short && v.short.mp4); } }
-if (import.meta.url === 'file://' + process.argv[1]) main().catch(e => { log('stopped:', e && e.stack || e); process.exit(1); });
+if (import.meta.url === 'file://' + process.argv[1]) if (PAUSED) log('paused: no videos are made or posted'); else main().catch(e => { log('stopped:', e && e.stack || e); process.exit(1); });

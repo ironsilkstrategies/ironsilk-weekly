@@ -16,6 +16,7 @@ import * as Gr from './growth.mjs';   /* v3.3 · the growth playbook: the debate
 import * as Clip from './clip.mjs';   /* Dec 7 · every picture post goes out as a video of that card (clip.mjs); the photo stays as the fallback */
 import * as PV from './proof.mjs';
 import * as Ck from './clock.mjs';   /* Dec 25 · the robots start each other on time */
+import { PAUSED, PAUSE_TEXT, PAUSE_OK, heldView } from './pause.mjs';   /* Dec 31 · the pause: grade everything, post nothing */
 import * as Cl from './clips.mjs';   /* Dec 24 · the narrated Best 3 videos (reads-run.mjs makes them, the unlock posts them) */   /* Dec 1 · the Proof Vault: public/proof.json, every card's fingerprint beside GitHub's own clock (proof.mjs) */
 const env = process.env;
 const REPO = env.GITHUB_REPOSITORY, GH = env.GITHUB_TOKEN, TG = (env.TG_BOT_TOKEN || '').trim(), KEY = (env.AUTOPILOT_KEY || '').trim();
@@ -370,6 +371,7 @@ export async function runCommands(state, deps) { const T = deps?.tg || tg; let a
       if ((cmd === 'sourcelinks' || cmd === 'joins') && await ownerRecruit(state, T, p, m, cmd, now)) { acted++; continue; }
       /* the same question in the same group within 15 s gets one answer (the first is right above) — the bot can't be used as a spam cannon */
       if (m.chat.type !== 'private' && cmd !== 'check') { const R0 = RECENT.get(state) || new Map(); RECENT.set(state, R0); const rk = m.chat.id + '|' + cmd + '|' + arg; if (Date.now() - (R0.get(rk) || 0) < 15e3) continue; R0.set(rk, Date.now()); }
+      if (deps?.hold && !PAUSE_OK.has(cmd)) { const r = (at || m.chat.type === 'private' || C.r[cmd] || ['live', 'next', 'status', 'check', 'why'].includes(cmd)) ? await T('sendMessage', { chat_id: m.chat.id, text: PAUSE_TEXT, parse_mode: 'HTML', disable_web_page_preview: 'true', reply_to_message_id: String(m.message_id), allow_sending_without_reply: 'true' }) : null; if (r) acted++; continue; }   /* Dec 31 · the pause */
       let txt = null;
       if (cmd === 'check') { try { txt = checkTicket(m.text, C.idx); } catch (e) { log('check', e.message || e); } }
       else if (cmd === 'live') txt = await liveText(state, now, deps);
@@ -437,6 +439,19 @@ async function retireQuiet(p, deps, T) { p.st = p.st || {}; p.sent = p.sent || {
   for (const l of (p.pub && p.pub.legs) || []) { p.sent['unlock|' + l.k] = p.sent['unlock|' + l.k] || 'q'; p.sent['pres|' + l.k] = p.sent['pres|' + l.k] || 'q'; }
   p.sent.precap = p.sent.precap || 'q'; p.sent['~quiet'] = 1; p.recap = true; }
 const quiet = p => !!(p && p.sent && p.sent['~quiet']);
+/* Dec 31 · THE PAUSE's pass: the same grading as runOnce with not one message sent. A result, an unlock, a cash or a recap whose moment
+   comes during the pause is marked quiet ('q'), so nothing late goes out when the pause ends. */
+export async function runHeld(state, today, deps) { let acted = 0; const now = deps?.now || Date.now(); teamsOnCards(state);
+  for (const d of Object.keys((state && state.posts) || {}).sort()) { const p = state.posts[d]; if (!p || p.recap || p.worker === false) continue; p.st = p.st || {}; p.sent = p.sent || {}; const S = p.sent, mark = (k, v) => { if (!S[k]) { S[k] = v; acted++; } };
+    for (const l of p.legs || []) { if (p.st[l.k]) continue; let s = null; try { s = l.player ? await (deps?.gradeProp || gradeProp)(l, p.d) : await (deps?.gradePick || gradePick)(l, p.d); } catch (e) { } if (s) { p.st[l.k] = s; acted++; } }
+    const pub = (p.pub && p.pub.legs) || [];
+    for (const l of pub) { if (!l.prop || p.st[l.k]) continue; let s = null; try { s = await (deps?.gradeProp || gradeProp)({ sp: l.sp, player: l.player, team: l.team, stat: l.stat, thr: l.thr, side: l.side }, p.d); } catch (e) { } if (s) { p.st[l.k] = s; acted++; } }
+    if (p.needPost) { p.needPost = false; acted++; }
+    for (const l of p.legs || []) if (p.st[l.k]) mark(l.k, p.st[l.k]);
+    for (const l of pub) { mark('unlock|' + l.k, 'q'); if (p.st[l.k]) mark('pres|' + l.k, 'q'); }
+    for (const g of cashedParlays(p)) for (const k of ['', '|vl', '|pub', '|pl', '|fb', '|ig', '|th', '|x']) mark('cash|' + g.sig + k, 'q');
+    const legs = p.legs || []; if ((legs.length && legs.every(l => p.st[l.k])) || p.d < shift(today, -1)) { mark('precap', 'q'); p.recap = true; acted++; } }
+  return acted; }
 /* v3.1.3 · the owner's lounge tools: /vipinvite (in private) makes a one-person VIP link, good for 7 days; /lounge shows the seats */
 async function ownerLounge(state, T, p, m, cmd, now) { const owners = await ownersOf(state, T, p); if (!m.from || !owners.includes(m.from.id)) return 0;
   const L = state.lounge || {}; const chat = L.locked ? L.chat : (p && p.bc && (p.bc.vipLounge || p.bc.pubLounge)); const reply = text => T('sendMessage', { chat_id: m.chat.id, text, disable_web_page_preview: 'true' });
@@ -1079,8 +1094,9 @@ async function resealed(p, V, now, deps) { const S = p.sent || {}; if (!((p.pub 
   try { const r = await (deps?.fetch || fetch)(`https://api.github.com/repos/${site.repo}/contents/${site.path || 'public/picks.json'}`, { headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw', 'User-Agent': 'thedesk-autopilot' } }); if (!r.ok) return false;
     const L = (JSON.parse(await r.text()).today) || {}; return L.d === V.today.d && (L.picks || []).some((x, i) => x && x.hidden && V.today.picks[i] && !V.today.picks[i].hidden); } catch (e) { return false; } }
 export async function publishPublic(state, deps) { const now = deps?.now || Date.now(); const ds = Object.keys(state.posts || {}).sort(); const d = ds.reverse().find(x => state.posts[x] && state.posts[x].feed && state.posts[x].site);
-  if (!d) return 0; const p = state.posts[d]; const V = publicView(p.feed, p.st, now); const sig = sigOf(JSON.stringify({ ...V, generated: 0 }));
-  if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) { await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
+  if (!d) return 0; const p = state.posts[d]; const V = deps?.hold ? heldView(publicView(p.feed, p.st, now)) : publicView(p.feed, p.st, now); const sig = sigOf(JSON.stringify({ ...V, generated: 0 }));
+  if (deps?.hold) { if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) await Pu.pulseSend(V, sig, now, deps, env); }   /* Dec 31 · the pause: no card, books or Character of the Day go to the app's server */
+  else if (d === new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })) { await Pu.pulseSend(V, sig, now, deps, env);   /* v88 · whatever the site write does, the alerts hear it */
     await Pu.cotdSend(V, p.feed, deps, env);   /* v3.5.42 · the Character of the Day's picks, for members' accounts only */
     const d1 = ds.find(x => x < d && state.posts[x] && state.posts[x].feed); if (d1) await Pu.bankSend(state.posts[d1].feed, deps, env);   /* (yesterday's late grades first) */
     await Pu.bankSend(p.feed, deps, env);   /* v3.5.42 · every character's book: Back a Character */
@@ -1099,9 +1115,9 @@ export async function publishPublic(state, deps) { const now = deps?.now || Date
    now keeps itself going: it checks every 75 seconds inside its run, then starts
    the next run itself (a workflow dispatch, which the job's own token may do).
    The chain rests once every pick on today's card is graded — and it's capped. */
-export function relayPending(state, now, lounge) { const today = chicagoDay(now);
+export function relayPending(state, now, lounge, hold) { const today = chicagoDay(now);
   if (loungeOpen(now, lounge)) return true;   /* v2.82 · lounge hours: up and listening, so /commands answer in seconds */
-  if (String(env.REELS || '').trim().toLowerCase() !== 'off' && Reels.awake(now, { quiet: env.REELS_QUIET })) return true;   /* Dec 7 · the Reel Desk's overnight and early-morning posts (quiet 2–6 AM) */
+  if (!hold && String(env.REELS || '').trim().toLowerCase() !== 'off' && Reels.awake(now, { quiet: env.REELS_QUIET })) return true;   /* Dec 7 · the Reel Desk's overnight and early-morning posts (quiet 2–6 AM) */
   if (state.cmdTs && now - state.cmdTs < 45 * 60e3) return true;   /* v2.62.1 · someone is using the commands: stay awake 45 minutes after the last one */
   for (const d of Object.keys(state.posts || {})) { const p = state.posts[d]; if (!p || p.worker === false || p.recap || d !== today) continue; const st = p.st || {}, sent = p.sent || {};
     const vip = (p.legs || []).filter(l => !st[l.k]); const pub = ((p.pub && p.pub.legs) || []).filter(l => !st[l.k]);
@@ -1188,7 +1204,7 @@ export function watchPlan(state, now) { now = now || Date.now(); const today = c
   const sent = W.sent || {}; const dayN = d => Math.round(Date.parse(d + 'T12:00:00Z') / 864e5);
   return out.filter(a => { const s0 = sent[a.k]; if (!s0 || !s0.d) return true; return a.every ? dayN(today) - dayN(s0.d) >= a.every : s0.d !== today; }); }
 export async function runWatchdog(state, deps) { const T = deps?.tg || tg; const now = deps?.now || Date.now(); const h = ctHour(now); if (h < 9 || h >= 22) return 0;
-  const due = watchPlan(state, now); if (!due.length) return 0;
+  const due = watchPlan(state, now).filter(a => !(deps?.hold && a.k === 'nocard')); if (!due.length) return 0;   /* Dec 31 · no card is expected during the pause */
   const p = Object.keys(state.posts || {}).sort().map(d => state.posts[d]).filter(x => x && x.chat).pop() || null;
   const owners = p ? await ownersOf(state, T, p) : []; const W = state.watch || (state.watch = {}); W.sent = W.sent || {}; const today = chicagoDay(now); let n = 0;
   for (const a of due) { let ok = false; for (const id of owners) { const r = await T('sendMessage', { chat_id: String(id), text: a.text + '\n\n<i>— your 24/7 worker · /health for the whole picture</i>', parse_mode: 'HTML', disable_web_page_preview: 'true' }); ok = ok || !!r; }
@@ -1293,8 +1309,9 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       if (!cur && !sc) { log('no card handed over yet'); process.exit(0); }
       state = combineStates(sc && sc.state, cur && cur.state, state); for (const k in SB) delete SB[k];   /* fresh scoreboards every pass */
       if (!pass) log('posts on file:', Object.entries(state.posts || {}).map(([d, p]) => `${d} ${Object.keys(p.st || {}).length}/${(p.legs || []).length} graded${p.recap ? ' · closed' : ''}`).join(' · '));
-      let acted = await runOnce(state, today); try { acted += await publishPublic(state); } catch (e) { log('public page', e.message || e); }
-      try { acted += await runCommands(state); } catch (e) { log('commands', e.message || e); }
+      let acted = PAUSED ? await runHeld(state, today) : await runOnce(state, today); try { acted += await publishPublic(state, PAUSED ? { hold: true } : undefined); } catch (e) { log('public page', e.message || e); }
+      try { acted += await runCommands(state, PAUSED ? { hold: true } : undefined); } catch (e) { log('commands', e.message || e); }
+      if (!PAUSED) {   /* Dec 31 · the pause: everything that posts sits out */
       try { acted += await loungeWatch(state); } catch (e) { log('lounge watch', e.message || e); }
       try { acted += await fbInvite(state); } catch (e) { log('lounge easter egg', e.message || e); }
       if (SOCMEM) try { const a = await runMegaphone(state, SOCMEM.S.mega, today); if (a) { acted += a; await socialSave(); } } catch (e) { log('megaphone', e.message || e); }
@@ -1302,14 +1319,15 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       /* v3.3 · the growth desk: the debate (and its settle), Receipts Sunday, the recruiters' shout-out */
       if (SOCMEM) try { const a = (await runDebate(state, SOCMEM.S, today)) + (await runWeekly(state, SOCMEM.S, today)) + (await runFree3(state, SOCMEM.S, today)) + (await runFamily(state, SOCMEM.S, today)); if (a) { acted += a; await socialSave(); } } catch (e) { log('growth', e.message || e); }
       if (SOCMEM) try { if (await runGamePages(state, SOCMEM.S, today)) await socialSave(); } catch (e) { log('game pages', e.message || e); }
+      }
       try { const r = await runProofPass(); if (r && r.built) log('proof vault', r.built + ' day(s)' + (r.same ? ', no change' : r.ok ? ', written' : ', write failed ' + (r.status || ''))); } catch (e) { log('proof vault', e.message || e); }
-      try { acted += await runRecruitShout(state); } catch (e) { log('recruiting', e.message || e); }
+      if (!PAUSED) try { acted += await runRecruitShout(state); } catch (e) { log('recruiting', e.message || e); }
       /* v3.2 · the safeguards: what the site said about its token, the watchdog, once a run the vault copy and the history squash */
       /* v3.5.9 · once: a state still carrying whole-page fingerprints is saved now (the write trims it), not at the next hourly beat */
       if (state.pubSig && (Object.keys(state.pubSig).length > 3 || Object.values(state.pubSig).some(v => typeof v === 'string' && v.length > 64))) dirty = true;
       if (siteNote(state, SITE_ERR, SITE_OK)) dirty = true; SITE_ERR = null;
       if (KEY_BAD) { const W0 = state.watch || (state.watch = {}); if (!W0.keyBad || KEY_BAD - W0.keyBad > 36e5) { W0.keyBad = KEY_BAD; dirty = true; } KEY_BAD = 0; }
-      try { acted += await runWatchdog(state); } catch (e) { log('watchdog', e.message || e); }
+      try { acted += await runWatchdog(state, PAUSED ? { hold: true } : undefined); } catch (e) { log('watchdog', e.message || e); }
       if (!pass) { try { if (await vaultCourier(state)) dirty = true; } catch (e) { log('vault', e.message || e); }
         try { if (await dailySquash(state)) dirty = true; } catch (e) { log('squash', e.message || e); } }
       /* the state branch only gets a commit when something was sent — or an hourly heartbeat */
@@ -1320,15 +1338,15 @@ if (import.meta.url === 'file://' + process.argv[1]) {
       try { await writeHealth(state); } catch (e) { log('health', e.message || e); }
       total += acted; if (acted) log('pass', pass + 1, '·', acted, 'update(s)');
     } catch (e) { log('pass', pass + 1, 'hiccup:', e.message || e); }
-    if (!pass && process.env.GITHUB_ACTIONS === 'true') try { await Ck.tickReads(REPO, GH); } catch (e) { log('video robot', e.message || e); }   /* Dec 25 */
-    if (state && !relayPending(state, Date.now())) { await ackUpdates(state); await flush(); if (process.env.GITHUB_ACTIONS === 'true') try { await Ck.leaveWake(REPO, GH); } catch (e) { log('wake-up call', e.message || e); } log('ok ·', total, 'update(s) · nothing live, lounge closed — the relay rests'); process.exit(dirty ? 1 : 0); }
+    if (!PAUSED && !pass && process.env.GITHUB_ACTIONS === 'true') try { await Ck.tickReads(REPO, GH); } catch (e) { log('video robot', e.message || e); }   /* Dec 25 */
+    if (state && !relayPending(state, Date.now(), undefined, PAUSED)) { await ackUpdates(state); await flush(); if (process.env.GITHUB_ACTIONS === 'true') try { await Ck.leaveWake(REPO, GH); } catch (e) { log('wake-up call', e.message || e); } log('ok ·', total, 'update(s) · nothing live, lounge closed — the relay rests'); process.exit(dirty ? 1 : 0); }
     if (BUDGET - (Date.now() - t0) < STEP + MARGIN) { if (state) await ackUpdates(state); await flush();
       if (!state) { log('couldn\'t read the card this run — the schedule will try again'); process.exit(1); }
       await relayNext(state); log('ok ·', total, 'update(s) · relay handed off'); process.exit(dirty ? 1 : 0); }
     /* v2.82 · between passes the robot listens (Telegram long-poll): a /command is answered in seconds, not at the next pass */
     const until = Date.now() + STEP;
     while (state && TG && Date.now() < until - 2500) { const t1 = Date.now(); let a = 0;
-      try { a = await runCommands(state, { poll: Math.min(50, Math.floor((until - Date.now()) / 1000) - 1) }); } catch (e) { log('commands', e.message || e); }
+      try { a = await runCommands(state, { ...(PAUSED ? { hold: true } : {}), poll: Math.min(50, Math.floor((until - Date.now()) / 1000) - 1) }); } catch (e) { log('commands', e.message || e); }
       if (a) { dirty = true; total += a; }
       if (Date.now() - t1 < 1500) await new Promise(r => setTimeout(r, Math.min(3000, Math.max(0, until - Date.now())))); }   /* Telegram answered at once (an error): don't spin */
     const left = until - Date.now(); if (left > 0) await new Promise(r => setTimeout(r, left)); } }

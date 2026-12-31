@@ -8,6 +8,7 @@
        (soundfx.mjs, timed from motion.mjs's cue sheet); silent only if neither can be laid under it
    and DMs it to the owner with a caption, ready to post to TikTok, Reels and Shorts. VIDEO_TO=channel also posts it on the free
    channel. Only public data (the public picks.json and the public feeds); the bot token is the only secret, never printed. */
+import { PAUSED } from './pause.mjs';   /* Dec 31 */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -89,4 +90,4 @@ export async function main(deps = {}) { const now = deps.now || Date.now(), toda
   let sent = 0; for (const id of who) if (await sendVideo(id, mp4, cap, F)) sent++;
   if (/channel/.test(String(env.VIDEO_TO || '').toLowerCase()) && chanAt && await sendVideo(chanAt, mp4, spec.caption, F)) sent++;
   log(sent ? `sent to ${sent} chat(s)` : 'couldn\'t send it (has the owner pressed Start on the bot?)'); return sent; }
-if (import.meta.url === 'file://' + process.argv[1]) main().then(() => process.exit(0)).catch(e => { log('failed:', String(e && e.message || e).slice(0, 160)); process.exit(1); });
+if (import.meta.url === 'file://' + process.argv[1]) if (PAUSED) { log('paused: no daily video'); process.exit(0); } else main().then(() => process.exit(0)).catch(e => { log('failed:', String(e && e.message || e).slice(0, 160)); process.exit(1); });
