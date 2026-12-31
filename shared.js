@@ -1396,7 +1396,7 @@ async function pullSharpBtn(){const e=document.querySelector('.sharpStatus');if(
 function viewOn(n){try{const v=document.getElementById('v-'+n);return!!(v&&v.classList.contains('on'));}catch(e){return false;}}
 function jsArg(v){return String(JSON.stringify(v===undefined?null:v)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
 /* v3.0.16 · Founder Parlays: your pasted tickets show on the public site to tail; this switch keeps one to yourself */
-function tktPubBtn(t){if(!t||!(t.imported||t.source==='mine'))return'';return`<button onclick="tktPubToggle(${jsArg(t.id)})" title="Founder LongShot Parlays on the public site">${t.pubHide?'🌐 Hidden':'🌐 Public ✓'}</button>`;}
+function tktPubBtn(t){if(!t||!(t.imported||t.source==='mine'))return'';return`<button onclick="tktPubToggle(${jsArg(t.id)})" title="Founder LongShot Parlays on the public site">${t.pubHide?'🌐 Hidden':typeof founderHas==='function'&&FOUNDER_NUDGE.n>0&&founderHas(t)===false?'🌐 Public · still sending':'🌐 Public ✓'}</button>`;}
 function tktPubToggle(id){const L=get(LS.locked,[]);const t=L.find(x=>String(x.id)===String(id));if(!t)return;t.pubHide=!t.pubHide;set(LS.locked,L);
   try{renderTickets();}catch(e){}try{deskToast(t.pubHide?'🌐 Off the public site — Founder LongShot Parlays won\'t show this one':'🌐 On the public site in Founder LongShot Parlays');}catch(e){}}
 function ticketAmerToProb(price){
@@ -3907,7 +3907,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261230b',DESK_VER='3.5.140';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261230c',DESK_VER='3.5.141';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -20855,7 +20855,7 @@ if(typeof window!=='undefined'&&!window.__NO_GRADELOOP__)window.addEventListener
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)gradeTick(true);});
 /* v3.5.140 · Dec 30, 8:44 PM, Chris: "it won't let me click it". A tap landed on a sweep already running and did nothing. A tap now asks for the
    tickets' own games at once, whatever else is running, and the line above the games says so */
-async function openMyGames(){btAutoOnce();renderMyGames();mgLoop();const p=mgTicketPull('tap');renderMyGames();await p;renderMyGames();await mgRefresh(true);renderMyGames();}
+async function openMyGames(){btAutoOnce();mgLoop();const p=mgTicketPull('tap');renderMyGames();await p;renderMyGames();await mgRefresh(true);renderMyGames();}
 
 /* ── Wiring: tabs, settings, snapshots — injected so all four pages get it ── */
 function dailyLoopInject(){

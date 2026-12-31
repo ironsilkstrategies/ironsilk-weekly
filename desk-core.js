@@ -2134,13 +2134,13 @@ async function deskCardPut(force,late){try{if(typeof pubStoreOff==='function'&&p
   const S=best5State();const d0=today();if(!S||!S.locked||(S.d!==d0&&!(late&&S.d===dayShift(d0,-1))))return null;const d=S.d;   /* v3.5.82 · late: last night's card, still the one up before the morning freeze */
   const L=get('d4.cardput',null)||{};if(!force&&Date.now()-(+L.at||0)<2*60e3)return null;
   const F=publicFeedCore(true,true);const card={};['today','parlay','vip','characters','board','founder','props','bloodlines','surgical','draft'].forEach(k=>{if(F[k]!=null)card[k]=F[k];});   /* v3.5.60 · the Surgical Slip and Draft Night ride the members' card too */
-  if(!card.today||!card.today.d)return null;const js=JSON.stringify(card),sig=deskCardSig(js);
+  if(!card.today||!card.today.d)return null;const fk=typeof founderKey==='function'?founderKey():'';const js=JSON.stringify(card),sig=deskCardSig(js);
   if(!force&&L.ok&&L.d===d&&L.sig===sig&&Date.now()-(+L.at||0)<30*60e3)return{ok:true,same:true};
   let own=null;try{const a=JSON.parse(localStorage.getItem('tdp.acct')||'null');if(a&&a.owner&&a.token)own=a.token;}catch(e){}
   const toks=[...new Set([get(LS.ghtoken,''),get(SYNC.token,'')].filter(Boolean))];const tries=[...(own?[{token:own}]:[]),...toks.map(t=>({gh:t}))];
   let why=tries.length?'':'no owner sign-in or GitHub key on this phone';
   for(const a of tries){try{const r=await fetch(DESK_CHAT+'/acct/card/own',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...a,sig,card})});
-      if(r.ok){const R={ok:true,d,sig,at:Date.now(),by:a.token?'owner':'github'};set('d4.cardput',R);return R;}why=r.status===403?'the server didn\'t take this phone\'s sign-in':'the server said '+r.status;}catch(e){why='no connection';}}
+      if(r.ok){const R={ok:true,d,sig,at:Date.now(),by:a.token?'owner':'github'};set('d4.cardput',R);if(typeof founderMark==='function')founderMark(fk);return R;}why=r.status===403?'the server didn\'t take this phone\'s sign-in':'the server said '+r.status;}catch(e){why='no connection';}}
   const R={ok:false,d,sig,at:Date.now(),why};set('d4.cardput',R);return R;}catch(e){return{ok:false,why:String(e&&e.message||e)};}}
 /* auto-publish: as each pick unlocks (30 min before its game) and as each one grades */
 /* v3.5.82 · Dec 13, Chris: "the machine not instantly sending my long shots to the public app". Since the open beta ended (Dec 1) the
@@ -2149,25 +2149,53 @@ async function deskCardPut(force,late){try{if(typeof pubStoreOff==='function'&&p
    the server (the founder's app looks every minute) and the public page with it, so members' apps pick the card up on their next look.
    Before the morning freeze it rides last night's card, which is the one up then. Grading and live scores keep the regular tick. */
 let FOUNDER_NUDGE={k:null,t:0,last:0,n:0};
+/* v3.5.141 · Dec 30, 8:28 PM, Chris: "a glitch where they didn't go to the app". Four tickets pasted at 7:50, the send dropped at 7:51 ("no
+   connection": the whole 1.2 MB card on cellular while the app was being put away), and they reached the app at 8:39. Two holes: the tickets
+   had to ride the whole card, and what still had to go was kept only on that page, so opening the machine again counted everything on it as
+   sent and left it to the publish, a minute in. Now the LongShots go by themselves (about 7 KB, and the phone finishes a send that small
+   even when the app is put away), and what the server last took is written down (d4.founderok): the machine checks it on open and sends
+   what's missing first, before anything else it publishes. */
+const FOUNDER_OK='d4.founderok';
+function founderMark(k){try{if(!k)return;FOUNDER_NUDGE.k=k;const L=get(FOUNDER_OK,null);if(!L||L.k!==k)set(FOUNDER_OK,{k,at:Date.now()});}catch(e){}}
+/* has the app got this one? null when nothing is known yet */
+function founderHas(t){try{const k=FOUNDER_NUDGE.k;if(k==null)return null;return k.indexOf(JSON.stringify([t.id,t.pubHide?1:0,(t.legs||[]).length,t.name||'']))>=0;}catch(e){return null;}}
+/* {ok:true} the server took them · {ok:false,why} it didn't answer · {ok:false,full:1} it wants the whole card (a new day, or an older server) · null no card day */
+async function founderPut(){try{if(typeof pubStoreOff==='function'&&pubStoreOff())return{ok:false,why:PUB_OFF_SAY};
+  const S=best5State();const d0=today();if(!S||!S.locked||(S.d!==d0&&S.d!==dayShift(d0,-1)))return null;if(typeof pubFounder!=='function')return{ok:false,full:1};
+  const founder=pubFounder();if(!founder||!Array.isArray(founder.tix))return{ok:false,full:1};
+  let own=null;try{const a=JSON.parse(localStorage.getItem('tdp.acct')||'null');if(a&&a.owner&&a.token)own=a.token;}catch(e){}
+  const toks=[...new Set([get(LS.ghtoken,''),get(SYNC.token,'')].filter(Boolean))],tries=[...(own?[{token:own}]:[]),...toks.map(t=>({gh:t}))];
+  let why=tries.length?'':'no owner sign-in or GitHub key on this phone',full=0;
+  const put=async(body,keep)=>{const c=typeof AbortController!=='undefined'?new AbortController():null,stop=c?setTimeout(()=>c.abort(),20e3):0;
+    try{return await fetch(DESK_CHAT+'/acct/card/founder',{method:'POST',headers:{'content-type':'application/json'},body,...(keep?{keepalive:true}:{}),...(c?{signal:c.signal}:{})});}catch(e){return null;}finally{clearTimeout(stop);}};
+  for(const a of tries){const body=JSON.stringify({...a,d:S.d,founder});let r=await put(body,body.length<60000);if(!r&&body.length<60000)r=await put(body,false);
+    if(r&&r.ok)return{ok:true};if(!r)why='no connection';else if([400,401,404,409].includes(r.status)){full=1;why='the server wants the whole card';}
+    else why=r.status===403?'the server didn\'t take this phone\'s sign-in':'the server said '+r.status;}
+  return{ok:false,why,...(full?{full:1}:{})};}catch(e){return{ok:false,full:1,why:String(e&&e.message||e)};}}
 function founderKey(){try{const L=get(LS.locked,[])||[];return JSON.stringify(L.filter(t=>t&&(t.imported||t.source==='mine')).map(t=>[t.id,t.pubHide?1:0,(t.legs||[]).length,t.name||'']));}catch(e){return'';}}
 function founderNudge(){try{if(typeof window==='undefined'||/[?&](bg|eval|chain)=/.test(location.search||''))return;
-  const k=founderKey();if(FOUNDER_NUDGE.k===null){FOUNDER_NUDGE.k=k;return;}if(k===FOUNDER_NUDGE.k)return;
+  const k=founderKey();if(FOUNDER_NUDGE.k===null){founderBoot();return;}if(k===FOUNDER_NUDGE.k)return;
   clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,3000);}catch(e){}}
 /* v3.5.85 · Dec 14, Chris: "I got 6 open tickets on the machine but on the public app it's only showing 5". The send above marked the
    tickets as sent before the server answered: one dropped send (a weak signal with a ~0.8 MB card) and the app waited for the 15-minute
    publish, which runs only while the machine is on screen. Now a LongShot counts as sent only when the server takes the card; until then
    it tries again (20 s, 1 min, 3 min, then every 5 min) and right away when the machine comes back on screen. */
-async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===FOUNDER_NUDGE.k)return;FOUNDER_NUDGE.last=Date.now();
+async function founderSend(){try{FOUNDER_NUDGE.t=0;const k=founderKey();if(k===FOUNDER_NUDGE.k){FOUNDER_NUDGE.n=0;return;}FOUNDER_NUDGE.last=Date.now();
   if(typeof PUB_FOUNDER_MEMO!=='undefined')PUB_FOUNDER_MEMO=null;
-  const r=await deskCardPut(true,true);   /* the members' card first: straight to the server, no GitHub wait */
-  if(r&&r.ok){FOUNDER_NUDGE.k=k;const again=FOUNDER_NUDGE.n>0;FOUNDER_NUDGE.n=0;try{deskToast(again?'🎟 LongShot reached the app':'🎟 LongShot sent to the app',2200);}catch(e){}}
-  else if(!r){FOUNDER_NUDGE.k=k;FOUNDER_NUDGE.n=0;}   /* no card to ride (not frozen yet, or an old card day): the page publish below is the whole job */
+  let r=await founderPut();if(r&&!r.ok&&(r.full||FOUNDER_NUDGE.n>=2))r=await deskCardPut(true,true);   /* the tickets by themselves; the whole members' card when the server asks for it, or after two misses */
+  if(r&&r.ok){founderMark(k);try{if(typeof mgPaintSoon==='function')mgPaintSoon();}catch(e){}const again=FOUNDER_NUDGE.n>0;FOUNDER_NUDGE.n=0;try{deskToast(again?'🎟 LongShot reached the app':'🎟 LongShot sent to the app',2200);}catch(e){}}
+  else if(!r){founderMark(k);FOUNDER_NUDGE.n=0;}   /* no card to ride (not frozen yet, or an old card day): the page publish below is the whole job */
   else{const n=FOUNDER_NUDGE.n=(FOUNDER_NUDGE.n||0)+1;clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,[20e3,60e3,180e3][n-1]||300e3);
     if(n===1)try{deskToast('🎟 LongShot didn’t reach the app yet ('+(r.why||'no answer')+'). Trying again.',3200);}catch(e){}}
   publishAuto();}catch(e){}}
 if(typeof document!=='undefined'&&document.addEventListener&&typeof location!=='undefined'&&!/[?&](bg|eval|chain)=/.test(location.search||''))
   document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='visible'&&FOUNDER_NUDGE.n>0){clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,1500);}}catch(e){}});
-if(typeof window!=='undefined'&&!/[?&]bg=1/.test(location.search||''))setTimeout(()=>{if(FOUNDER_NUDGE.k===null)FOUNDER_NUDGE.k=founderKey();},0);
+/* on open: what the app is known to have, against what's saved here. Never recorded before = taken as sent, once, and written down */
+function founderBoot(){try{if(FOUNDER_NUDGE.k!==null)return;const L=get(FOUNDER_OK,null),k=founderKey();
+  if(typeof pubStoreOff==='function'&&pubStoreOff()||k==='[]'&&L&&L.k!=='[]'){FOUNDER_NUDGE.k=k;return;}   /* opened without its saved tickets: say nothing, send nothing, write nothing down */
+  if(!L||typeof L.k!=='string'){founderMark(k);return;}
+  FOUNDER_NUDGE.k=L.k;if(L.k!==k){clearTimeout(FOUNDER_NUDGE.t);FOUNDER_NUDGE.t=setTimeout(founderSend,1200);}}catch(e){}}
+if(typeof window!=='undefined'&&!/[?&]bg=1/.test(location.search||''))setTimeout(founderBoot,0);
 async function publishAuto(){try{if(typeof pubStoreOff==='function'&&pubStoreOff()){pubHeldSay(PUB_OFF_SAY);return;}   /* v3.5.130 · no saved history on this page: publish nothing */
   try{cparGrade();cpxGrade();bkDayGrade();}catch(e){}
   if(!(get(LS.ghtoken,'')||get(SYNC.token,'')))return;const S=get(BEST5_KEY,{});const P=get('d4.pubstate',{})||{};

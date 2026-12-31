@@ -736,10 +736,26 @@ confidence accordingly to the new system".
   date of the change.
 - Tests: `seat1227_test.js` (96). `runner1224_test.js` counts 15 trackers.
 
-### Machine 3.5.140 (Dec 30, staged): pasted tickets start with their games
+### Machine 3.5.141 + chat server (Dec 30, staged): pasted tickets reach the app by themselves
+
+Chris, Dec 30, 8:28 PM: "a glitch where they didn't go to the app". Four tickets pasted at 7:50 PM reached the app at 8:39.
+
+- **What it was.** A LongShot rode the whole members' card: 1,172,600 characters on cellular for 7,300 of tickets. The 7:51 try dropped ("no
+  connection"), and what still had to go was kept only on that page, so a reopened machine counted everything on it as sent and left it to
+  the page publish, about a minute in.
+- **The small door.** `POST /acct/card/founder` (chat/worker.mjs `cardFounder`): the LongShots alone, onto the card the server already holds
+  for that day; owner sign-in or the GitHub key, the newer list wins. No card for that day: 409, and the machine sends the whole card. An
+  older server answers 401 or 404 and gets the whole card too, so the machine and the server can go live in either order.
+- **`founderPut`, `founderBoot`, `d4.founderok`.** What the server last took is written down. On open the machine compares and sends what's
+  missing in about a second, before it publishes anything. Under 60 KB the send is `keepalive`: the phone finishes it even when the app is
+  put away. Two misses in a row and the whole card is tried as well. A ticket that missed reads "Public · still sending".
+- My Games draws once on a tap, not twice (3.5.140 had doubled it).
+- Tests: `ticketsend1230_test.mjs` (28), the machine's own send code against the real server code.
+
+### Machine 3.5.140 (Dec 30, live 9:16 PM CT): pasted tickets start with their games
 
 Chris, Dec 30, 8:28 PM: "I injected some tickets on the machine but there is sort of glitch that won't start the games". 8:44 PM: "I can't
-even click the refresh scores button". Public app unchanged. Numbered past the staged 3.5.139 (character pages); whichever goes second renumbers.
+even click the refresh scores button". Public app unchanged. Numbered past the staged 3.5.139 (character pages), which renumbers when it goes.
 
 - **What it was.** Four tickets pasted at 7:50 PM, every leg on the right game, day and start. The phone's last finals landed at 7:50:15;
   every sweep from 8:27 to 8:45 finished with nothing new while ESPN was answering. Four holes, each able to do it alone: the page took

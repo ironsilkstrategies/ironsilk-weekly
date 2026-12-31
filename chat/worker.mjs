@@ -341,6 +341,7 @@ export class Accounts {
       if (p === '/acct/bank/put') return this.bankPut(req, b, H);
       if (p === '/acct/card/put') return this.cardPut(req, b, H);   /* v3.5.50 · the members' card, from the autopilot */
       if (p === '/acct/card/own') return this.cardOwn(b, H);   /* v3.5.54 · the members' card, straight from the machine */
+      if (p === '/acct/card/founder') return this.cardFounder(b, H);   /* v3.5.141 · the LongShots by themselves */
       const s = await this.pass(b.token); if (!s) return json({ error: 'sign in first' }, 401, H);
       if (p === '/acct/me') return this.me(s, H);
       if (p === '/acct/gw') return this.gwMine(s, H);
@@ -460,11 +461,20 @@ export class Accounts {
      that didn't go through, GitHub's schedule sitting for hours, no run after the morning lock) left every member, the founder too,
      on the sealed public page. The machine now hands the card straight here the moment it publishes, signed in as the owner (the
      owner's account) or with the GitHub key that publishes the site (checked against GitHub: it must be able to write the site's repo). */
-  async cardOwn(b, H) { let ok = false;
+  async cardOwn(b, H) { if (!(await this.machineOk(b))) return json({ error: 'owner only' }, 403, H);
+    return this.cardStore(b, 'machine', H); }
+  async machineOk(b) { let ok = false;
     if (b.token) { const s = await this.pass(b.token); if (s && s.owner) { const u = await this.ctx.storage.get('u:' + s.key); ok = !!(u && u.owner); } }
     if (!ok && b.gh) ok = await ghWriter(String(b.gh), this.env, this.now());
-    if (!ok) return json({ error: 'owner only' }, 403, H);
-    return this.cardStore(b, 'machine', H); }
+    return ok; }
+  /* v3.5.141 · Dec 30, Chris: pasted tickets "didn't go to the app". A LongShot rode the whole members' card, 1.2 MB on cellular for 7 KB
+     of tickets. The machine can now hand over the LongShots alone, onto the card this server already holds for that day. No card for the
+     day yet, or another day's: it says so and the machine sends the whole card. The newer list still wins (founder.at, as in cardStore). */
+  async cardFounder(b, H) { if (!(await this.machineOk(b))) return json({ error: 'owner only' }, 403, H);
+    const f = b.founder, d = String(b.d || ''); if (!f || typeof f !== 'object' || !Array.isArray(f.tix) || !(+f.at > 0) || JSON.stringify(f).length > 300e3) return json({ error: 'bad' }, 400, H);
+    const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta || meta.d !== d) return json({ error: 'card', need: 'card', d: meta ? meta.d : null }, 409, H);
+    const old = await S.get('card:founder'); if (old && (+old.at || 0) > +f.at) return json({ ok: true, d, n: (old.tix || []).length, founderKept: true }, 200, H);
+    await S.put('card:founder', f); await S.put('card:meta', { ...meta, at: Math.max(this.now(), (+meta.at || 0) + 1) }); this._card = null; return json({ ok: true, d, n: f.tix.length }, 200, H); }
   async cardStore(b, by, H) { const c = cardClean(b); if (!c) return json({ error: 'bad' }, 400, H); const S = this.ctx.storage, at = this.now(), meta = await S.get('card:meta');
     /* never put an older day's card over a newer one (a late GitHub run after the phone's direct hand-off) */
     if (meta && meta.d > c.d) return json({ ok: true, d: meta.d, kept: true }, 200, H);
