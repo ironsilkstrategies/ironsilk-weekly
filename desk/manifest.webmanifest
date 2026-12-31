@@ -1,7 +1,7 @@
 {
   "name": "TheDesk",
   "short_name": "TheDesk",
-  "description": "Three picks locked every morning, opened 30 minutes before each game and graded at the final.",
+  "description": "Finals, live scores, the characters and every past result on the record.",
   "id": "/desk/",
   "start_url": "./?source=app",
   "scope": "./",
@@ -33,7 +33,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Today's card",
+      "name": "Today",
       "url": "./#today",
       "icons": [
         {
@@ -46,17 +46,6 @@
     {
       "name": "The sheet",
       "url": "./#slate",
-      "icons": [
-        {
-          "src": "../brand/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "LongShots",
-      "url": "./#longshots",
       "icons": [
         {
           "src": "../brand/icon-192.png",

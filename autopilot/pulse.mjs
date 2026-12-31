@@ -15,7 +15,7 @@ export function pulseOf(V, now = Date.now()) {
   const ls = (((F.founder || {}).tix) || []).slice(0, 4).map(t => ({ id: String(t.id || ''), name: String(t.name || 'LongShot').slice(0, 40), n: (t.legs || []).length, hit: (t.legs || []).filter(l => l.st === 'hit').length, res: t.res || 'open', odds: amOf(t.dec) }));
   const heirs = (F.characters || []).filter(c => c && c.kid && T.d && String(c.kid.born || '').slice(0, 10) === T.d).map(c => String(c.name)).slice(0, 5);
   return { v: 1, day: T.d || null, locked: tms(T.lockedAt) || (T.lockedAt ? 1 : null), beta: F.beta === true, rec: { w: R.w || 0, l: R.l || 0, pu: R.pu || 0, u: +(+R.u || 0).toFixed(2), first: R.first || null },
-    picks: (T.picks || []).slice(0, 5).map(one), props: (T.props || []).slice(0, 3).map(one), ls, heirs, ts: now };
+    ...(F.paused ? { paused: true, picks: [], props: [], ls: [], heirs: [] } : { picks: (T.picks || []).slice(0, 5).map(one), props: (T.props || []).slice(0, 3).map(one), ls, heirs }), ts: now };   /* Dec 31 · paused: no pick, so no alert */
 }
 let LAST = '';   /* the last pulse this run sent (the relay loop checks every 75 seconds; the worker also ignores a pulse it already has) */
 export async function pulseSend(V, sig, now, deps, env) { const code = deps && 'pushCode' in deps ? deps.pushCode : String((env && env.CHAT_ADMIN_CODE) || '').trim(); if (!code || !V || !V.today || LAST === sig) return 0;

@@ -1,10 +1,11 @@
 /* TheDesk · Rooms (v88, the calm pass). The dock holds four rooms the member chooses; this sheet holds every room, live badges,
    a Jump search across rooms, today's games and the characters, and the dock editor. Loaded the first time Rooms is tapped. */
 let A = null, S, ROOMS, store, esc, toast, $, acctPass, cTitle, deskDay, teamName, LEAGUE, fin, clock, dockPaint, settle;
-const ROOM_LIST = [['today', 'Today', 'The Best 3, locked before the games'], ['slate', 'Slate', 'Every game and the desk’s colored picks'], ['finals', 'Finals', 'Last night’s games and two weeks back, graded'], ['props', 'Props', 'Player props the characters like'],
+const ROOM_LIST = [['today', 'Today', 'The day at the desk'], ['slate', 'Slate', 'Every game and the desk’s colored picks'], ['finals', 'Finals', 'Last night’s games and two weeks back, graded'], ['props', 'Props', 'Player props the characters like'],
   ['longshots', 'LongShots', 'The founder’s big-odds tickets'], ['challenges', 'Compete', 'Challenges and leagues for D$'], ['cast', 'Characters', 'Who makes the picks, and their records'], ['bank', 'Back a Character', 'Give one D$1,000 and watch its bankroll'],
   ['chat', 'Chat', 'The members’ chat'], ['lounge', 'VIP Lounge', 'Yearly members only'], ['receipts', 'Receipts', 'Every result on the record'], ['tix', 'My tickets', 'Tickets you’re tracking'], ['sweat', 'Sweat Board', 'Your open tickets, live'], ['me', 'Account', 'Your wallet, record and sign-in'], ['join', 'Join', 'What members get'], ['shop', 'Shop & Monthly Drop', 'TheDesk merch, and a free merch drawing']];
 const DOCK_OK = ['today', 'slate', 'props', 'longshots', 'challenges', 'cast', 'chat', 'receipts'];
+const OFF = k => !!(A && A.off && A.off(k));   /* Dec 31 · rooms that are off (pause.js) aren't listed, pinned or found */
 export function init(api) { if (A) return; A = api; ({ S, ROOMS, store, esc, toast, $, acctPass, cTitle, deskDay, teamName, LEAGUE, fin, clock, dockPaint, settle } = api);
   document.addEventListener('input', e => { if (e.target.id !== 'jumpQ') return; ROOMS.q = e.target.value; const h = $('#jumpHits'); if (h) h.innerHTML = jumpHtml(ROOMS.q); });
   document.addEventListener('keydown', e => { if (e.target.id === 'jumpQ' && e.key === 'Enter') { const f = $('#jumpHits .jh'); if (f) { e.preventDefault(); f.click(); } } }); }
@@ -17,12 +18,14 @@ const roomIc = k => { const s = document.querySelector(`.tabs [data-go="${k}"] s
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z" stroke-linejoin="round"/></svg>'; };
 const roomBadge = k => { const b = document.querySelector(`.tabs [data-go="${k}"]`); if (b && b.classList.contains('live')) return '<b class="rm-live">● Live</b>';
   if (k === 'tix') { const n = ($('#tixBtn .tx-n') || {}).textContent; return n && +n ? `<b class="rm-n">${esc(n)}</b>` : ''; } return ''; };
-function roomsBody() { const pinned = S.dock, tile = ([k, t, d]) => { const p = pinned.indexOf(k), canPin = DOCK_OK.includes(k);
+/* Dec 31 · what a room holds while picks are paused */
+const NOW = { slate: 'Every game, its line and the live scores', props: 'Paused for now' }, sub = (k, d) => ((S.feed || {}).paused && NOW[k]) || d;
+function roomsBody() { const pinned = S.dock, tile = ([k, t, d]) => { d = sub(k, d); const p = pinned.indexOf(k), canPin = DOCK_OK.includes(k) && !OFF(k);
     return `<button type="button" class="rm${S.tab === k || (k === 'challenges' && S.tab === 'leagues') ? ' here' : ''}${ROOMS.edit && p >= 0 ? ' pinned' : ''}" ${ROOMS.edit ? (canPin ? `data-act="dockpin" data-k="${k}" aria-pressed="${p >= 0}"` : 'disabled') : `data-go="${k}"`}>
       <span class="rm-ic">${roomIc(k)}</span><span class="rm-t"><b>${esc(t)}</b><small>${esc(d)}</small></span>${ROOMS.edit ? (canPin ? `<span class="rm-pin">${p >= 0 ? p + 1 : '+'}</span>` : '') : roomBadge(k)}</button>`; };
-  return `<div class="rm-grid">${ROOM_LIST.filter(([k]) => k !== 'join' || !acctPass()).map(tile).join('')}</div>`; }
+  return `<div class="rm-grid">${ROOM_LIST.filter(([k]) => !OFF(k) && (k !== 'join' || !acctPass())).map(tile).join('')}</div>`; }
 function jumpHits(q) { q = String(q || '').toLowerCase().trim(); if (!q) return []; const H = [], has = s => String(s || '').toLowerCase().includes(q);
-  for (const [k, t, d] of ROOM_LIST) if (has(t) || has(d) || has(k)) H.push({ ic: '🚪', t, d, go: k });
+  for (const [k, t, d] of ROOM_LIST) if (OFF(k)) continue; else if (has(t) || has(d) || has(k)) H.push({ ic: '🚪', t, d, go: k });
   for (const c of ((S.feed || {}).characters || [])) if (has(c.name) || has(cTitle(c))) H.push({ ic: '🎭', t: c.name, d: cTitle(c) || 'Character', act: 'jumpcast', v: c.v });
   const days = (S.slate && S.slate.days) || [], d0 = days.find(d => d.d >= deskDay());
   if (d0) for (const g of d0.games) { const a = g.a || {}, h = g.h || {}; if (has(a.nick) || has(h.nick) || has(a.name) || has(h.name) || has(a.ab) || has(h.ab) || has(teamName(g.sp, a.ab)) || has(teamName(g.sp, h.ab)))

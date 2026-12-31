@@ -37,7 +37,7 @@ function door(me, P) {
   return `<div class="vl-door"><div class="vl-hero"><span class="vl-mark">${CROWN}</span><p class="vl-kick">Yearly members only</p><h1 class="title vl-t">The VIP Lounge</h1>
       <p class="lede">${monthly ? 'You’re on Monthly. The lounge comes with the Yearly plan, along with everything you already have.' : 'The room behind the rope. It comes with the Yearly plan, along with everything VIP opens every day.'}</p>${ROPE}</div>
     <ol class="vl-perks">${PERKS.map(([t, d], i) => `<li><span class="vl-n">${String(i + 1).padStart(2, '0')}</span><span><b>${e(t)}</b><small>${e(d)}</small></span></li>`).join('')}</ol>
-    <div class="vl-cta">${cta}</div>${!yr && P ? '<p class="vl-fine">Yearly opens for sale when the beta ends.</p>' : ''}</div>`;
+    <div class="vl-cta">${cta}</div>${!yr && P ? '<p class="vl-fine">' + (A.closed ? 'Yearly isn’t for sale right now.' : 'Yearly opens for sale when the beta ends.') + '</p>' : ''}</div>`;
 }
 
 /* ── inside ── */

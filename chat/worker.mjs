@@ -353,7 +353,7 @@ export class Accounts {
       if (p === '/acct/paid') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ paid: A.paid, year: A.year, until: u.owner ? 0 : paidOf(u), name: u.name, ...(u.owner ? { owner: true } : {}) }, 200, H); }
       if (p === '/acct/year') { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const A = accessOf(u, this.now()); return json({ year: A.year, owner: !!u.owner, until: u.owner ? 0 : yearOf(u), name: u.name }, 200, H); }   /* v3.5.51 · the VIP lounge's door */
       if (p === '/acct/vip/seat') return this.vipSeat(s, H);
-      if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); await this.cotdSeen(s.key); return json(o || { none: true }, 200, H); }
+      if (p === '/acct/cotd') { const o = await this.ctx.storage.get('cotd'); await this.cotdSeen(s.key); return json(String(this.env.PAUSED || '') === '1' || !o ? { none: true } : o, 200, H); }
       if (p === '/acct/bank') return this.bank(s, H);
       if (p === '/acct/bank/back') return this.bankBack(s, b, H);
       if (p === '/acct/bank/pull') return this.bankPull(s, b, H);
@@ -505,6 +505,7 @@ export class Accounts {
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;
     const c = { d: meta.d, at: meta.at }; for (const x of CARD_KEYS) { const v = await S.get('card:' + x); if (v != null) c[x] = v; } this._card = { at: meta.at, c }; return c; }
   async card(s, H) { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
+    if (!u.owner && String(this.env.PAUSED || '') === '1') return json({ none: true, paused: true, access: A }, 200, H);   /* Dec 31 · live picks are paused (wrangler.toml): the card goes to the owner's own account only */
     if (!A.all && !A.sp.length) return json({ error: 'the members’ card is for members', access: A }, 403, H);
     const c = await this.cardGet(); if (!c) return json({ none: true, access: A }, 200, H);
     return json({ card: cardFor(c, A, now), access: A, last: c.d, at: c.at }, 200, H); }

@@ -2,15 +2,16 @@ import { say, tidy } from './voice.js?v=5';
 import { library, get as chal, checkpoints, paceAt, orderFor, simulate, ROUTES, RULES, SPORTS, TIERS as CTIERS, rankOf } from './chal-lib.js?v=1';
 import { insignia } from './insignia.js?v=1';
 import { CARD, withCard, cardLoad as memberCard, chatForm, ownerNote } from './member.js?v=10';
-import { pickCard, cardApi } from './card.js?v=15';
+import { pickCard, cardApi } from './card.js?v=16';
 import { cotdHtml, cotdAct, cotdOf } from './cotd.js?v=2';
 import { ddRecord, recTxt, ddRecHtml, tixByTxt, tkSig as tkSig0, tixTally, tkDup, tixMine, tkDelHtml, tkDec } from './rec.js?v=2';
 import { QX, qx, qxWhy } from './qpx.js?v=1';
 import { pbxSection } from './pbox.js?v=3';
 import { gl } from './gl.js?v=1';
-import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=6';
+import { gcSpan, gcRow, gcMark, gcMove, gcPlace, gcInit, viewGc, g3Btn, gcParse, gcHash } from './gcgo.js?v=7';
 import { onSheet, slateScores } from './late.js?v=1';
-import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=4';
+import * as PZ from './pause.js?v=1';
+import { doorApi, doorAct, doorTracked, introHtml, footHow, howClose, pillShow, pillHide } from './door.js?v=5';
 /* TheDesk — the public app.
    It shows what the desk publishes and nothing else: the day's Best 3 (each one sealed until 30 minutes before its
    game), every graded result, and the day's slate from public sports data. There are no models, keys or settings in
@@ -33,6 +34,7 @@ const CFG = {
       ['ncaab', 'College hoops', 'https://whop.com/thedesk-app/thedesk-league-pass-ncaa-basketball/'], ['nba', 'NBA', 'https://whop.com/thedesk-app/thedesk-league-pass-nba/'], ['nhl', 'NHL', 'https://whop.com/thedesk-app/thedesk-league-pass-nhl/']] },
 };
 
+PZ.shut(CFG); PZ.hideDoors(document);   /* the pause: pause.js */
 /* ── small tools ── */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -43,9 +45,8 @@ const planUrl = id => (id === 'league' ? '' : okUrl(CFG.whop[id]));
 const NEWTAB = 'target="_blank" rel="noopener"';
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('tdp.' + k)); } catch { return null; } },
-  /* v82 audit · the saved card is most of what the app keeps (1.5 MB on a full board). When storage fills, a sign-in or a setting must never
-     be the write that's lost: drop the saved card and Slate (they reload in a second) and write again. A card too big to save is dropped
-     rather than left days old for the next first paint. */
+  /* v82 · when storage fills, a sign-in or a setting is never the write that's lost: the saved card and Slate go first (they reload in a
+     second), and a card too big to save is dropped rather than left days old */
   set(k, v) { try { localStorage.setItem('tdp.' + k, JSON.stringify(v)); } catch {
     try { if (k === 'feed' || k === 'slate') { localStorage.removeItem('tdp.' + k); return; } localStorage.removeItem('tdp.feed'); localStorage.removeItem('tdp.slate'); localStorage.setItem('tdp.' + k, JSON.stringify(v)); } catch { /* private mode: fine */ } } },
 };
@@ -139,9 +140,8 @@ async function getJSON(url, wait = 9000) {
   } catch { return null; } finally { clearTimeout(t); }
 }
 const stateOf = x => (!x ? '' : x.hidden ? 'h' : x.push ? 'p' : x.hit === true ? 'w' : x.hit === false ? 'l' : 'o');
-/* v82 audit · every 2 minutes the app pulled the whole card from both copies (the site and GitHub's raw file): ~340 KB a refresh, ~10 MB an
-   hour on a phone left open on a game. Opening the app, coming back to it and an unlocking slip still read both (the freshest wins); the
-   2-minute refresh takes turns, one copy each time. */
+/* v82 · opening the app, coming back to it and an unlocking slip read both copies of the card (the freshest wins); the 2-minute refresh
+   takes turns, one copy each time (it was ~10 MB an hour on a phone left open) */
 let feedTurn = 0;
 async function loadFeed(force, one) {
   const urls = one && CFG.feeds.length > 1 ? [CFG.feeds[feedTurn++ % CFG.feeds.length]] : CFG.feeds;
@@ -149,10 +149,11 @@ async function loadFeed(force, one) {
   if (!got.length) { S.feedErr = !S.feed; if (S.tab === 'today' || S.tab === 'receipts') whenFree(render); return; }
   const F = got.sort((a, b) => b.generated - a.generated)[0];
   if (S.feed && S.feed.generated >= F.generated) { if (force) whenFree(render); if (!S.liveAt) liveTick(); return; }
-  S.pub = F; S.feed = noHeavy(withCard(F)); S.feedErr = false; (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => store.set('feed', noHeavy(F)));
+  S.pub = F; S.feed = gated(F); S.feedErr = false; (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => store.set('feed', noHeavy(PZ.gate(F))));
   whenFree(render); liveTick(); if (CARD.on && Date.now() - CARD.at > 60e3) cardLoad();
 }
-const cardRefeed = () => { if (!S.pub) return; S.feed = noHeavy(withCard(S.pub)); whenFree(render); };
+const gated = F => noHeavy(PZ.gate(withCard(F), isOwner()));   /* what this account may see while picks are paused */
+const cardRefeed = () => { if (!S.pub) return; S.feed = gated(S.pub); whenFree(render); };
 const cardLoad = () => memberCard({ pass: acctPass(), me: AC.me, api: acctApi, refeed: cardRefeed });   /* v3.5.50 · the members' card (member.js) */
 async function loadSlate() {
   const got = (await Promise.all(CFG.slates.map(u => getJSON(u)))).filter(j => j && j.v === 1 && Array.isArray(j.days));
@@ -329,7 +330,7 @@ function viewToday() {
       : `<h1 class="title">Today’s card</h1><div class="slips"><div class="shimmer"></div></div>`;
     return;
   }
-  const T0 = F.today, today = deskDay(), T = T0 && T0.d === today ? T0 : null, R = liveRec(F);
+  const T0 = F.today, today = deskDay(), T = T0 && T0.d === today && !(F.paused && !(T0.picks || []).length) ? T0 : null, R = liveRec(F);
   const picks = (T && T.picks) || [], graded = picks.map(liveGrade), sub = joinUrl(F);
   const anyHidden = picks.some(x => x.hidden), done = picks.length && graded.every(x => !x.hidden && (x.hit != null || x.push));
   let title, lede;
@@ -338,6 +339,7 @@ function viewToday() {
     if (done) { const t = tally(graded); lede = `Final. The card went <b>${t.w}–${t.l}${t.p ? '–' + t.p : ''}</b> for <b>${signed(t.u)} units</b>.`; }
     else lede = F.beta ? `Locked at <b>${esc(clock(T.lockedAt))}</b>. Open to everyone during the beta, and graded at the final.` : `Locked at <b>${esc(clock(T.lockedAt))}</b>. Each pick opens at least 30 minutes before its game and is graded at the final.`;
   } else if (T) { title = `${weekday(T.d)}: no play`; lede = 'None of the desk’s four spots came up today. No filler.'; }
+  else if (F.paused) { title = PZ.SAY.t; lede = PZ.SAY.l; }
   else { title = 'Today’s card isn’t locked yet'; lede = 'The desk locks the card before the first game. Some days the answer is pass.'; }
 
   const n = (R.w || 0) + (R.l || 0);
@@ -376,7 +378,7 @@ function viewToday() {
       <p>Members get the Best 3 at lock time, the Top 10 plays and every character’s parlay, right here in the app.</p></div>
       <div class="row"><a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP${price ? ', ' + esc(price) : ''}</a><button type="button" class="btn line" data-go="join">What you get</button></div></div>` : '';
 
-  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${isOwner() ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}${ownerNote(F, AC.me)}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
+  el.innerHTML = `<div id="wtick">${WIRE ? WIRE.ticker() : ''}</div>${introHtml()}${isOwner() ? '<div class="row stdoor" style="justify-content:flex-end;margin:4px 0 -6px"><button type="button" class="btn line sm" data-act="studio" aria-label="Open Studio Mode: teleprompter and reel overlay">🎬 Studio</button></div>' : ''}${PZ.ownNote(F)}${ownerNote(F, AC.me)}<h1 class="title">${esc(title)}</h1><p class="lede">${lede}</p>${onrec}${slips}${PZ.quiet(F) ? '' : cotdHtml(F, CAPI())}${acctPass() && boardOf() ? qpDoor() : ''}${favTodayHtml()}<div id="wbox">${WIRE ? WIRE.box() : ''}</div>${founderHtml()}${strongHtml()}${last}${propsHtml}${parlayHtml}${T ? vipHtml(F) : ''}${upsHtml}
     <div id="seal"></div>${vip}
     ${T && picks.length ? `<div class="row" style="margin-top:22px"><button type="button" class="btn line" data-act="share">Share today’s card</button></div>` : ''}${footHtml()}`;
   if (T) { remember(picks.map((x, i) => [keys[i], x])); remember(props.map((x, i) => [`${T.d}|p${i}`, x])); seal(T); }
@@ -412,13 +414,13 @@ function founderSum(t) { const L = t.legs || []; if (L.length < 2) return ''; co
   const hm = hitMiss(L.map(l => (l.st === 'hit' ? 'w' : l.st === 'miss' ? 'l' : l.st === 'push' ? 'p' : 'o')));
   return `<div class="tk-sum">${p0 != null ? `<b>${fmtP(p0)}</b> · 1 in ${p1in(p0)} · ` : ''}${L.length} legs${hm ? ' · ' + hm : ''}${live ? ` · <span class="lv-on">● ${live} live</span>` : ''}${togo ? ` · ${togo} to go` : ''}${nx ? ` · next ${esc(clock(new Date(nx).toISOString()))}` : ''}</div>
     ${started && p0 != null && now != null ? `<div class="tk-live ${lost ? 'dn' : now >= p0 ? 'up' : ''}">📡 ${live ? 'Live' : 'Now'} cash chance ${lost ? '0% · busted' : `${fmtP(now)} · 1 in ${p1in(now)} <small>(was 1 in ${p1in(p0)} pre-game)</small>`}</div>` : ''}${live && S.liveAt ? `<div class="tk-upd">Scores updated ${esc(new Date(S.liveAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }))}</div>` : ''}`; }
-/* v83 · Chris, Nov 27: "I'd rather it not show the record … just how many times it's hit". The LongShots page shows the founder's hits only:
-   how many have cashed since his first (the machine counts them from his frozen ledger). No losses, and no line at all before the first hit.
-   An older feed still carrying the 30-day cashed/lost pair shows its cashed count the same way, never the losses. */
+/* v83 · Chris, Nov 27: "I'd rather it not show the record … just how many times it's hit": the LongShots page shows the cashed count from the
+   machine's frozen ledger, never the losses, and no line before the first hit */
 const lsHits = R => { const n = R && fin(+R.hits) ? +R.hits : R && fin(+R.cashed) ? +R.cashed : 0; return n > 0 ? Math.round(n) : 0; };
 /* v76 · the founder's LongShot tickets, one card each (the LongShots tab, Today, and his own profile and My tickets) */
 /* v87 · after the beta a members-only room says so, and how to get in, instead of an empty page that reads like it's broken */
 function vipGate(title, body, alt) {
+  if (PZ.PAUSED) return PZ.gateHtml();
   const sub = joinUrl(S.feed);
   return `<div class="vipstrip vipgate"><div><h3>${esc(title)}</h3><p>${esc(body)}</p></div>
     <div class="row">${sub ? `<a class="btn foil" href="${esc(sub)}" target="_blank" rel="noopener">Join VIP</a>` : ''}<button type="button" class="btn line" data-go="join">What you get</button>${alt === 'today' ? '<button type="button" class="btn line" data-go="today">Today’s card</button>' : ''}</div></div>`;
@@ -432,7 +434,7 @@ function founderCard(t0) { const t = effTicket(t0); const n = t.legs.length, don
     ${founderSum(t)}${n > 4 ? `<details class="fl-fold" data-fold="${esc(t.id)}"${FOLD.has(String(t.id)) ? ' open' : ''}><summary>${legStrip(t.legs)}<span class="fl-more">All ${n} legs</span></summary><ol class="fl-list">${t.legs.map(founderLeg).join('')}</ol></details>` : `<ol class="fl-list">${t.legs.map(founderLeg).join('')}</ol>`}
     ${t.res === 'open' || t.res === 'live' ? `<div class="row"><button type="button" class="btn foil" data-act="tail" data-id="${esc(t.id)}">📋 Tail this</button></div>` : ''}</div></article>`; }
 function founderHtml(page) {
-  const F = S.feed && S.feed.founder; if (!F || !Array.isArray(F.tix) || !F.tix.length) return '';
+  const F = S.feed && S.feed.founder; if (PZ.FOUNDER_OFF || !F || !Array.isArray(F.tix) || !F.tix.length) return '';
   const R = F.rec || {}, card = founderCard;
   if (!page) return `<section class="vsec" id="founder"><div class="vh"><h2 class="h2">Founder LongShot Parlays</h2>${vipBadge()}</div><p class="note">The founder’s live tickets are on the <button type="button" class="link" data-go="longshots">LongShots tab</button>.</p><div class="fgrid">${F.tix.filter(t => t.res === 'live' || t.res === 'open').slice(0, 1).map(card).join('')}</div></section>`;
   return `<section class="vsec" id="founders"><div class="vh">${vipBadge()}${lsHits(R) ? `<span class="f-rec">🎯 <b>${lsHits(R)}</b> LongShot${lsHits(R) === 1 ? '' : 's'} cashed</span>` : ''}</div>
@@ -496,9 +498,8 @@ async function acctLoad() { const P = acctPass(); if (!P) { AC.me = null; cardLo
   catch (e) { if (e.status === 401) { store.set('acct', null); AC.me = null; } else AC.err = 'Your tickets can’t be reached right now.'; } if (AC.me && !!P.owner !== !!AC.me.owner) store.set('acct', { ...P, owner: !!AC.me.owner }); acctBadge(); if (S.tab === 'today' && !!$('.stdoor') !== isOwner()) whenFree(render); if (STUDIO_WAIT) { STUDIO_WAIT = false; if (isOwner()) studioOpen(); else stripStudio(); } if (AC.me && (AC.me.tickets || []).some(t => (t.legs || []).some(l => l.src === 'pick' && !l.res))) setTimeout(() => { try { liveTick(); } catch (e) { } }, 50);   /* v80 · tracked picks from past days look up their finals now */ if (S.tab === 'me') viewMe(); else if (S.tab === 'tix') viewTix(); else if (S.tab === 'challenges') viewChallenges(); else if (S.tab === 'leagues') viewLeagues(); else if (S.tab === 'admin') viewAdmin(); }
 function acctBadge() { const b = $('#acctBtn'); if (!b) return; const P = acctPass(); b.classList.toggle('dot', !!(AC.me && AC.me.inbox && AC.me.inbox.unread)); document.body.classList.toggle('is-owner', !!(AC.me && AC.me.owner)); b.textContent = P ? P.name.slice(0, 1).toUpperCase() : ''; b.classList.toggle('in', !!P); b.setAttribute('aria-label', P ? `Your account (${P.name})` : 'Sign in'); tixBadge(); }
 const tid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-/* v80 · Nov 26, Chris: "Those singles were from last week and just never got graded" — a tracked desk pick only looked itself up on
-   TODAY's board, so once its day passed nothing could grade it. Now its game's own ESPN final grades it (the day it was played: its
-   start, or the day it was tracked when the start wasn't kept), and the grade is saved to the account so it stays on every device. */
+/* v80 · a tracked desk pick whose day has passed is graded by its game's own ESPN final, for the day it was played (it used to look only on
+   TODAY's board, so last week's singles never graded) */
 const tkLegDay = (l, t) => (l.start && fin(Date.parse(l.start)) ? deskDay(Date.parse(l.start)) : t && t.ts ? deskDay(t.ts) : '');
 function legAuto(l, t) { const gp = l.src === 'own' && /^m:/.test(l.ref) && l.ref.slice(2); if ((l.src !== 'pick' && !gp) || l.res) return l.res; const B = boardOf(), g = B && (B.games || []).find(x => x.sp === l.sp && x.game === l.game);
   if (g) for (const a of Object.values(g.calls || {})) for (const c of a) if (c.pick === l.pick && c.hit != null) return c.hit === true ? 'hit' : c.hit === false ? 'miss' : null;
@@ -558,7 +559,7 @@ function tixItems() { const M = AC.me || {}, out = tixMine(M.tickets, t => tkSta
    hit) while the Graded tab counted everything (6 cashed, 22 lost). One count for the whole page now: every ticket kind, every leg. */
 const tixStats = all => tixTally(all || tixItems(), x => x.k === 'mine' ? tkState(x.t).R : x.k === 'dd' ? (x.t.legs || []).map(z => z.res) : effTicket(x.t).legs.map(z => z.st), AC.me && ddRec());
 function tixBadge() { const b = $('#tixBtn .tx-n'); if (!b) return; const n = acctPass() && AC.me ? tixItems().filter(x => x.on).length : 0; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }
-const TIX_K = { ls: ['Your LongShot picks', 'Your tickets as the founder: posted on the LongShots tab, graded live.'], mine: ['Tickets you track', ''], dd: ['Your D$ bets', 'Desk Dollars are play money, never cashed out.'] };
+const TIX_K = { ls: ['Your LongShot picks', PZ.FOUNDER_OFF ? 'Your own tickets. Only you see them.' : 'Your tickets as the founder: posted on the LongShots tab, graded live.'], mine: ['Tickets you track', ''], dd: ['Your D$ bets', 'Desk Dollars are play money, never cashed out.'] };
 const tixCard = x => (x.k === 'ls' ? founderCard(x.t) : x.k === 'dd' ? rtkHtml(x.t, x.t.run ? liveRuns().find(r => r.rid === x.t.run) || null : null, betTag(x.t)) : myTicketHtml(x.t, x));
 function tixListHtml() { const on = S.tixTab === 'active', L = tixItems().filter(x => x.on === on);
   if (!L.length) return on ? '<div class="paper blank"><b>Nothing active</b><p>Build a slip on the <button type="button" class="link" data-go="props">Props</button> tab, tap ＋ on any pick or bet D$ on a game on the <button type="button" class="link" data-go="slate">Slate</button>, or type your own legs below.</p></div>'
@@ -593,9 +594,7 @@ const pRate = a => (a && a[1] ? a[0] / a[1] : 0);
 const pScore = x => Math.round(100 * (0.35 * pRate(x.l10) + 0.2 * pRate(x.l5) + 0.3 * (x.p || 0) + 0.15 * Math.min((x.votes || 0) / 5, 1)));
 const pLine = x => `${x.side === 'under' ? 'Under ' : ''}${x.side === 'under' ? x.thr : x.thr + '+'} ${x.lab}`;
 const pCast = v => { const C = (S.feed && S.feed.characters) || []; const c = C.find(z => z.v === v); const k = castOf(v); return { name: (c && c.name) || k.name, color: k.color }; };
-/* v81 · Nov 26, 7:14 PM, Chris: "Can we get live updates here" (Props). A prop the desk published without its game ("NFL · KC") could never
-   find a score or a box score. Its game now comes from tonight's Slate by the player's team (or the scoreboard), so every card follows
-   its game: the stat so far against the line, the clock, HIT the moment he clears it. */
+/* v81 · a prop published without its game ("NFL · KC") finds its game on the slate by its team, so it gets its score and its live number */
 function propFill(x) { if (!x || (x.opp && x.start) || !x.team || !x.sp) return x; const t = ab(x.sp, x.team), td = deskDay();
   const D = S.slate && (S.slate.days || []).find(d => d.d === td), g = D && (D.games || []).find(z => z.sp === x.sp && z.a && z.h && (ab(x.sp, z.a.ab) === t || ab(x.sp, z.h.ab) === t));
   if (g) { const home = ab(x.sp, g.h.ab) === t; return { ...x, opp: x.opp || (home ? g.a.ab : g.h.ab), home: x.opp ? x.home : home, start: x.start || (g.t ? new Date(g.t).toISOString() : '') }; }
@@ -651,6 +650,7 @@ const pfPills = f => { const P = []; if (f.sp !== 'all') P.push(fsPill('pfx', 's
 function viewProps() {
   const el = $('#v-props'), F = S.feed, all = propsAll(), f = S.pf;
   if (!F) { el.innerHTML = '<div class="shimmer"></div>'; return; }
+  if (PZ.quiet(F)) { el.innerHTML = '<h1 class="title">Props</h1>' + PZ.gateHtml() + footHtml(); return; }
   const L = propsShown(), W = whispers(all);
   const chip = (k, v, t, n) => `<button type="button" class="lens${f[k] === v ? ' on' : ''}" data-act="pf" data-k="${k}" data-v="${esc(String(v))}">${t}${n != null ? ` <small>${n}</small>` : ''}</button>`;
   const sps = [...new Set(all.map(x => x.sp))], stats = [...new Set(all.filter(x => f.sp === 'all' || x.sp === f.sp).map(x => x.lab))];
@@ -670,7 +670,7 @@ function viewProps() {
 }
 /* the LongShots tab: every founder ticket from the last week, live */
 function viewLongshots() {
-  const el = $('#v-longshots'), F = S.feed;
+  const el = $('#v-longshots'), F = S.feed; if (PZ.FOUNDER_OFF) { el.innerHTML = PZ.shotsHtml() + footHtml(); return; }
   const body = F ? founderHtml(true) : '', R = (F && F.founder && F.founder.rec) || {};
   /* v82 audit · the empty page said only "No LongShots up right now": yesterday's tickets come down when today's card locks (Chris, Nov 15),
      so say that. v83: and how many have cashed, never the losses (lsHits) */
@@ -1138,7 +1138,7 @@ let RVM = null; const rvOn = () => S.tab === 'slate' && S.slMode === 'fin';
 const rvSw = () => { const t = '#' + deskDay().replace(/-/g, ''), n = Object.keys(S.liveD).filter(k => k.endsWith(t) && S.liveD[k].state === 'post').length, b = (m, l) => `<button type="button" data-act="slmode" data-v="${m}" aria-pressed="${(S.slMode || '') === m}">${l}</button>`;
   return `<div class="rv-sw" role="group" aria-label="The Slate">${b('', '🕒 Live &amp; next')}${b('fin', '🏁 Finals' + (n ? ` <b>${n}</b>` : ''))}</div>`; };
 function viewFinals(el) { if (RVM) return RVM.view(el, { ...CAPI(), S, CFG, ab, teamName, ORDER, ESPN, TIER, unitsWon, deskDay, weekday, boardOf, lnFromBoard, scores, getJSON, whenFree, foot: footHtml, me: () => AC.me, on: rvOn }, rvSw());
-  el.innerHTML = `<h1 class="title">Finals</h1>${rvSw()}<div class="shimmer"></div>`; import('./review.js?v=4').then(m => { RVM = m; if (rvOn()) render(); }, () => { S.slMode = ''; render(); toast('The finals need a connection: try again in a moment'); }); }
+  el.innerHTML = `<h1 class="title">Finals</h1>${rvSw()}<div class="shimmer"></div>`; import('./review.js?v=5').then(m => { RVM = m; if (rvOn()) render(); }, () => { S.slMode = ''; render(); toast('The finals need a connection: try again in a moment'); }); }
 function viewSlate() {
   const el = $('#v-slate'), SL = S.slate; if (S.slMode === 'fin') return viewFinals(el);
   if (!SL) { el.innerHTML = `<h1 class="title">The sheet</h1>${rvSw()}${S.slateErr ? '<div class="paper blank"><b>The sheet isn’t in yet</b><p>Lines and rankings refresh every hour. Check back in a bit.</p></div>' : '<div class="shimmer"></div>'}${footHtml()}`; return; }
@@ -1640,6 +1640,7 @@ function planBuy(x) {
   return u ? `<a class="btn ${x.best ? 'foil' : 'line'} sm block pl-go" href="${esc(u)}" ${NEWTAB} data-plan="${esc(x.id)}">${esc(verb)}</a>` : '';
 }
 function viewJoin() {
+  if (PZ.JOIN_OFF) { $('#v-join').innerHTML = PZ.joinHtml() + footHtml(); return; }
   const el = $('#v-join'), F = S.feed || {}, beta = F.beta !== false, sub = beta ? '' : joinUrl(F), yr = beta ? '' : planUrl('year'), soc = { ...CFG.social, ...(F.social || {}) }, tg = okUrl(soc.tg), fb = okUrl(soc.fb), ig = okUrl(soc.ig), xx = okUrl(soc.x);
   const price = '$50/mo or $300/yr', R = liveRec(F), n = (R.w || 0) + (R.l || 0);
   const T = F.today, H = beta ? null : headStart(T), isToday = T && T.d === deskDay(), when = isToday ? 'today' : T ? 'on ' + weekday(T.d) : '';
@@ -2434,7 +2435,7 @@ function infoOpen(k, from) { const o = INFO[k]; if (!o) return; let n = $('#info
 function infoClose() { const n = $('#infoLayer'); if (n) n.innerHTML = ''; fsSettle(); try { INFO_RET && INFO_RET.isConnected && INFO_RET.focus({ preventScroll: true }); } catch (e) { } }
 
 /* ── the dock: four rooms you choose + Rooms (everything else, a Jump search and the dock editor, rooms.js, loaded on first tap). All eight tab buttons stay in the page. ── */
-const DOCK0 = ['today', 'slate', 'props', 'cast'], DOCK_OK = ['today', 'slate', 'props', 'longshots', 'challenges', 'cast', 'chat', 'receipts'];
+const DOCK0 = ['today', 'slate', 'props', 'cast'], DOCK_OK = ['today', 'slate', 'props', 'longshots', 'challenges', 'cast', 'chat', 'receipts'].filter(k => !PZ.roomOff(k));
 S.dock = (() => { const d = store.get('dock'); return Array.isArray(d) && d.length >= 1 && d.length <= 4 && d.every(k => DOCK_OK.includes(k)) && new Set(d).size === d.length ? d : DOCK0.slice(); })();
 function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = S.dock;
   for (const b of bar.querySelectorAll('[data-go]')) { const i = pinned.indexOf(b.dataset.go); b.classList.toggle('unpin', i < 0); b.style.order = i < 0 ? 99 : i; }
@@ -2444,8 +2445,8 @@ function dockPaint() { const bar = $('.tabs'); if (!bar) return; const pinned = 
   if (pill) { if (!cur || !bar.offsetParent) { pill.style.opacity = '0'; return; } const B = bar.getBoundingClientRect(), C = cur.getBoundingClientRect();
     pill.style.opacity = '1'; pill.style.width = C.width + 'px'; pill.style.transform = `translateX(${(C.left - B.left).toFixed(1)}px)`; requestAnimationFrame(() => pill.classList.add('ready')); } }
 addEventListener('resize', () => dockPaint());
-let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=8').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
-const RMAPI = { S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
+let RM = null; const roomsLoad = () => RM || (RM = import('./rooms.js?v=9').then(m => { m.init(RMAPI); return m; }, e => { RM = null; throw e; }));
+const RMAPI = { off: PZ.roomOff, S, ROOMS, store, esc, toast, $, acctPass: () => acctPass(), cTitle: c => cTitle(c), deskDay, teamName: (sp, ab) => teamName(sp, ab), LEAGUE, fin, clock, dockPaint: () => dockPaint(), settle: () => fsSettle() };
 function roomsOpen(f) { roomsLoad().then(m => m.open(f), () => toast('Rooms need a connection: try again in a moment')); }
 function roomsClose() { if (!ROOMS.open) return; ROOMS.open = false; ROOMS.edit = false; const n = $('#roomsLayer'); if (n) n.innerHTML = ''; dockPaint(); fsSettle(); try { const r = $('.tabs .rooms-btn'); r && r.offsetParent && r.focus({ preventScroll: true }); } catch (e) { } }
 /* keys: Esc closes the top sheet; ⌘K / Ctrl+K or "/" opens Jump; Tab stays inside an open sheet */
@@ -2459,7 +2460,7 @@ document.addEventListener('keydown', e => {
 const FOLD = new Set(); document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.fold) return; if (d.open) FOLD.add(d.dataset.fold); else FOLD.delete(d.dataset.fold); }, true);
 const legStrip = L => `<span class="fl-strip" aria-hidden="true">${L.map(l => `<i class="${l.st === 'open' && l.game && (liveOf(l) || {}).state === 'in' ? 'live' : (FST[l.st] || FST.open)[1]}"></i>`).join('')}</span>`;
 /* the effects layer (sound, haptics, foil, the alerts and widget sheets) loads on its own once the page is up: if it can't, the app is the same app */
-let FX = null; const fxLoad = () => FX || (FX = import('./fx.js?v=5').then(m => { try { m.boot && m.boot(FXAPI); } catch (e) { } return m; }, e => { FX = null; throw e; }));
+let FX = null; const fxLoad = () => FX || (FX = import('./fx.js?v=6').then(m => { try { m.boot && m.boot(FXAPI); } catch (e) { } return m; }, e => { FX = null; throw e; }));
 const FXAPI = { S, store, toast, go: (t) => go(t, true), esc, deskDay, LEAGUE, teamName, clock, roomsClose, feed: () => S.feed, slate: () => S.slate, acct: () => acctPass(), cfg: () => CFG };
 const confirmQuit = (b, msg) => { if (b.dataset.sure === '1') return true; b.dataset.sure = '1'; b.textContent = msg || 'Tap again to quit'; return false; };
 /* ── The owner's dashboard (v3.1.1, Chris, Nov 15: "an admin dashboard … stats on users and names and balances … a subscriber
@@ -2562,7 +2563,7 @@ function profBetHtml(b) { const chip = { won: `✓ Won ${dd$(b.back)}`, lost: '�
     <ul class="fl-list">${b.legs.map(l => `<li class="fl ${l.res || 'open'}"><span class="fl-ic">${l.res === 'hit' ? '✓' : l.res === 'miss' ? '✗' : l.res === 'push' ? '↺' : '○'}</span><div class="fl-b"><b>${esc(l.pick)} ${esc(odds(l.price))}</b><small>${esc([LEAGUE[l.sp], String(l.game || '').replace('@', ' at '), l.t ? 'started ' + ctStamp(l.t) + ' CT' : ''].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul>
     <p class="note">🔒 Placed ${esc(ctStamp(b.ts))} CT · ${esc(lockGap(b))}</p></div></article>`; }
 /* v76 · the founder's own record page carries his LongShots: the picks he made, graded live (the TheDesk account is the owner's) */
-const fdProf = D => { const T = String((D && D.name) || '').toLowerCase() === 'thedesk' ? founderTix() : []; return T.length ? `<h2 class="h2">Founder LongShot picks</h2><p class="note">Real tickets the founder placed, posted on the LongShots tab and graded live.</p><div class="fgrid">${T.slice(0, 6).map(founderCard).join('')}</div>` : ''; };
+const fdProf = D => { const T = !PZ.FOUNDER_OFF && String((D && D.name) || '').toLowerCase() === 'thedesk' ? founderTix() : []; return T.length ? `<h2 class="h2">Founder LongShot picks</h2><p class="note">Real tickets the founder placed, posted on the LongShots tab and graded live.</p><div class="fgrid">${T.slice(0, 6).map(founderCard).join('')}</div>` : ''; };
 function viewProfile() { const el = $('#v-u'); if (!el) return; const n = S.profile || '', P = acctPass(), mine = !!(P && P.name.toLowerCase() === n.toLowerCase()), D = PROF.name === n ? PROF.data : null;
   if (!D) { el.innerHTML = `<h1 class="title">${esc(n || 'A member')}</h1>${PROF.err && PROF.name === n ? `<p class="lede">${esc(PROF.err)}</p><div class="row"><button type="button" class="btn ghost sm" data-go="me">See the leaderboard</button></div>` : '<div class="shimmer"></div>'}${footHtml()}`; return; }
   const rec = `${D.w}-${D.l}${D.p ? '-' + D.p : ''}`;
@@ -2582,18 +2583,18 @@ function pubRecHtml(P) { const M = AC.me || {};
 let WIRE = null, WIRE_P = null;
 /* v78 · the Live feed (its own file, loaded right after the first paint): the score ticker and social box on Today, and the Live page */
 const wirePut = () => { if (S.tab !== 'today' || !WIRE) return; const t = $('#wtick'), b = $('#wbox'); if (t) t.innerHTML = WIRE.ticker(); if (b) b.innerHTML = WIRE.box(); };
-function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=8').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
+function wireLoad() { if (WIRE) return Promise.resolve(WIRE); return WIRE_P || (WIRE_P = import('./wire.js?v=9').then(m => { WIRE = m.init({ S, chatUrl: CFG.chat, foot: footHtml, put: () => whenFree(wirePut) }); whenFree(wirePut); return WIRE; }).catch(() => { WIRE_P = null; return null; })); }
 async function viewLive() { const el = $('#v-live'), W = await wireLoad(); if (S.tab !== 'live') return; if (!W) { el.innerHTML = '<div class="paper blank"><b>The live feed didn’t load</b><p>Check your connection, then <button type="button" class="link" data-go="today">go back</button>.</p></div>'; return; } W.mount(el); }
 /* v95 · Back a Character (bank.js, lazy): every character's D$1,000 book, and a member's backing */
-let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=2').catch(e => { BKM = null; throw e; }));
+let BKM = null; const bankLoad = () => BKM || (BKM = import('./bank.js?v=3').catch(e => { BKM = null; throw e; }));
 let VPM = null; const vipLoad = () => VPM || (VPM = import('./vip.js?v=4').catch(e => { VPM = null; throw e; }));   /* v103 · Whop checkout, owner numbers */
 /* v116 · the Cast tab's parlays and showcases read their games live with the same reader as every other page (Dec 6, Chris: live scores + Gamecast) */
-const shX = () => import('./shadow.js?v=1').then(m => m.paint({ el: $('#shx'), F: S.feed || {}, esc, odds })).catch(() => { });
+const shX = () => import('./shadow.js?v=2').then(m => m.paint({ el: $('#shx'), F: S.feed || {}, esc, odds })).catch(() => { });
 const sigX = c => import('./sig.js?v=4').then(m => m.paint({ el: $('#sigx'), c, F: S.feed || {}, esc, odds, clock, LEAGUE, withGame, legState, liveLine })).catch(() => { });
-function viewLounge() { import('./lounge.js?v=1').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, yr: (S.feed || {}).beta === false && planUrl('year') })); }
+function viewLounge() { import('./lounge.js?v=2').then(m => m.view($('#v-lounge'), { ...CAPI(), chat: CFG.chat, me: () => AC.me, closed: PZ.JOIN_OFF, yr: (S.feed || {}).beta === false && planUrl('year') })); }
 async function viewBank() { const el = $('#v-bank'); if (!el.childElementCount) el.innerHTML = '<div class="shimmer"></div>'; try { const m = await bankLoad(); if (S.tab === 'bank') m.view(el, S.feed, CAPI()); } catch (e) { el.innerHTML = '<p class="note">Back a Character didn’t load. Check your connection.</p>'; } }
 const VIEWS = { bank: viewBank, today: viewToday, slate: viewSlate, props: viewProps, me: viewMe, tix: viewTix, gc: viewGc, live: viewLive, longshots: viewLongshots, challenges: viewChallenges, leagues: viewLeagues, admin: viewAdmin, cast: viewCast, chat: viewChat, lounge: viewLounge, sweat: viewSweat, receipts: viewReceipts, join: viewJoin, u: viewProfile , shop: () => import('./merch.js?v=1').then(m => m.view(CAPI())) };
-let SWM = null; const swLoad = () => import('./sweat.js?v=9').then(m => (SWM = m));
+let SWM = null; const swLoad = () => import('./sweat.js?v=10').then(m => (SWM = m));
 function viewSweat() { swLoad().then(m => m.mount($('#v-sweat'), { S, AC, CFG, liveOf, liveQ, propNow, boxes, scores, legAuto, tkLegDay, tixItems, ddLeg, effTicket, tkSave, acctPass, joinUrl, whenFree, ab, loadSlate, deskDay, whenLabel }), () => toast('The Sweat Board needs a connection')); }
 function render() { VIEWS[S.tab](); }
 /* v91 · Chris, Nov 27 (iPhone): the bar went pale and the gold buttons lost their fill during a page turn, and a tab's room came in
@@ -2627,7 +2628,7 @@ function goNow(tab, push) {
   if (tab === 'slate') { if (!S.slate) loadSlate(); else slateLive(); }
   if (tab === 'props') { if (!S.slate) loadSlate().then(() => { if (S.tab === 'props') whenFree(render); }, () => { }); if (Date.now() - (S.liveAt || 0) > 20e3) liveTick(); }   /* v81 · the cards find their games and follow them */
   if (tab === 'u') profLoad(S.profile);
-  document.title = { today: 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', sweat: 'Sweat Board — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
+  document.title = { today: PZ.PAUSED ? 'TheDesk — finals, records and the characters' : 'TheDesk — today’s Best 3, locked before the games', slate: 'The sheet — TheDesk', props: 'Props — TheDesk', me: 'Your account — TheDesk', tix: 'My tickets — TheDesk', sweat: 'Sweat Board — TheDesk', gc: 'Gamecast — TheDesk', live: 'Live — TheDesk', longshots: 'Founder LongShot Parlays — TheDesk', challenges: 'Challenges — TheDesk', leagues: 'Leagues — TheDesk', admin: 'Admin — TheDesk', cast: 'The characters — TheDesk', bank: 'Back a Character — TheDesk', chat: 'Chat — TheDesk', receipts: 'Every result — TheDesk', join: 'Join — TheDesk', u: `${S.profile || 'A member'}: the record — TheDesk` }[tab];
 }
 document.addEventListener('click', async e => {
   const g = e.target.closest('[data-go]') || gcRow(e.target); if (g) { e.preventDefault(); gcMark(g); if (g.closest('#howRoot')) howClose(true); go(g.dataset.go, true); return; }
@@ -2904,7 +2905,7 @@ setInterval(() => { if (!document.hidden && S.tab === 'slate') loadSlate(); }, 6
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadFeed(); liveTick(); if (S.tab === 'slate') { loadSlate(); slateLive(); } } });
 
 /* start: last good copy first (instant, works offline), then the live feed */
-S.pub = store.get('feed'); S.feed = noHeavy(S.pub); S.slate = store.get('slate');
+S.pub = store.get('feed'); S.feed = gated(S.pub); S.slate = store.get('slate');
 if (S.slate && !(S.slate.v === 1 && Array.isArray(S.slate.days))) S.slate = null;
 chip();
 /* v3.3 · where a visitor came from: ?src=x on a bio link (or utm_source), kept from the first tagged visit for 30 days and sent with

@@ -193,7 +193,7 @@ function deskHtml() { const C = ((A.feed() || {}).characters) || [];
   return `<p class="cc-lede">Build the desk you want on your screen. It drives your widget, your pop-out, your overlay and the alerts you get.</p>
     <h3 class="cc-k">Sports</h3><div class="cc-chips">${chip('md.sp', '', 'All sports', !MD.sp.length)}${Object.entries(SPORTS).map(([k, l]) => chip('md.sp', k, l, MD.sp.includes(k))).join('')}</div>
     <h3 class="cc-k">Characters</h3><div class="cc-chips">${chip('md.ch', '', 'Every character', !MD.ch.length)}${C.slice(0, 40).map(c => chip('md.ch', c.v, esc(c.name), MD.ch.includes(c.v))).join('')}</div>
-    <h3 class="cc-k">What to show</h3><div class="cc-chips">${[['best3', 'Today’s Best 3'], ['live', 'Live scores'], ['longshots', 'LongShots'], ['record', 'The record'], ['tix', 'My tickets']].map(([k, l]) => chip('md.show', k, l, !!MD.show[k])).join('')}</div>
+    <h3 class="cc-k">What to show</h3><div class="cc-chips">${[['best3', 'Today’s Best 3'], ['live', 'Live scores'], ['longshots', 'LongShots'], ['record', 'The record'], ['tix', 'My tickets']].filter(([k]) => k !== 'longshots' || !(A.feed() || {}).paused).map(([k, l]) => chip('md.show', k, l, !!MD.show[k])).join('')}</div>
     <h3 class="cc-k">Look</h3><div class="cc-chips">${[['felt', 'Felt'], ['midnight', 'Midnight'], ['gold', 'Gold']].map(([k, l]) => chip('md.theme', k, l, MD.theme === k)).join('')}<span class="cc-gap"></span>${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([k, l]) => chip('md.size', k, l, MD.size === k)).join('')}</div>
     <div class="cc-prev"><iframe title="Your widget, live" src="${esc(mdUrl('embed', '&prev=1'))}" loading="lazy"></iframe></div>
     <h3 class="cc-k">Put it on your screen</h3><div class="cc-outs">

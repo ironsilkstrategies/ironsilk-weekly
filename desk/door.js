@@ -12,10 +12,24 @@ const $ = s => document.querySelector(s), nCast = () => ((A.S.feed && A.S.feed.c
 
 export function introHtml() { if (A.store.get('intro') === 1) return '';
   return `<div class="hello" role="note" aria-label="New to TheDesk"><span class="hl-seal" aria-hidden="true">D</span>
-    <p class="hl-t"><b>New here?</b> ${nCast()} sharp minds read every game. When they agree, the pick lands here, graded in public.</p>
+    <p class="hl-t"><b>New here?</b> ${held() ? `${nCast()} characters read every game. Every final, every past pick and its grade is here.` : `${nCast()} sharp minds read every game. When they agree, the pick lands here, graded in public.`}</p>
     <button type="button" class="hl-how" data-act="doorhow">How it works<em aria-hidden="true">›</em></button><button type="button" class="hl-x" data-act="introok" aria-label="Hide this note">×</button></div>`; }
 
+/* Dec 31 · while live picks are paused (pause.js) the explainer says what's open now, and nothing about picks to come */
+const held = () => !!((A.S.feed || {}).paused);
+function heldHow(nC) { return `<small class="in-k">How TheDesk works</small><h1 id="howT">${nC} characters,<br><span>every result on the record.</span></h1>
+    <p class="in-l">TheDesk is a sports desk run by ${nC} characters. Each one reads NFL, college football, NBA, college hoops, NHL and MLB games its own way: one simulates, one follows the numbers, one watches the players, one remembers history. Live picks are paused for now. Everything they’ve called is here, graded, wins and losses.</p>
+    <div class="in-steps">
+      <div><i>1</i><b>See the finals</b><span>Last night’s games and two weeks back: the scores, what the desk called and how it did.</span></div>
+      <div><i>2</i><b>Follow the games</b><span>Live scores and the 3D gamecast on every game, free.</span></div>
+      <div><i>3</i><b>Meet the characters</b><span><b>Cast</b> has each one’s story, its record and how it thinks. <b>Receipts</b> has every result.</span></div>
+      <div><i>4</i><b>Play for free</b><span>Sign up for D$1,000 in play money, take on challenges, and join the desk’s leagues for D$ prizes.</span></div></div>
+    <div class="in-trust"><span>📊 Every past pick graded in public</span><span>🔴 Live scores, no app needed</span><span>🆓 Free</span></div>
+    <div class="row"><button type="button" class="btn foil" data-go="finals">See the finals</button><button type="button" class="btn line" data-go="cast">Meet the characters</button></div>
+    <p class="in-fine">For entertainment and information, 21+. TheDesk doesn’t take bets; Desk Dollars are play money and never cash. If betting stops being fun, call or text 1-800-MY-RESET · <a href="terms.html">Terms</a></p>`; }
 function howHtml() { const F = A.S.feed || {}, nC = nCast();
+  if (held()) return `<div class="scrim howscrim" data-act="doorclose"><section class="intro howsheet" role="dialog" aria-modal="true" aria-labelledby="howT" tabindex="-1"><div class="in-glow"></div>
+    <button type="button" class="how-x" data-act="doorclose" aria-label="Close">×</button>${heldHow(nC)}</section></div>`;
   return `<div class="scrim howscrim" data-act="doorclose"><section class="intro howsheet" role="dialog" aria-modal="true" aria-labelledby="howT" tabindex="-1"><div class="in-glow"></div>
     <button type="button" class="how-x" data-act="doorclose" aria-label="Close">×</button>
     <small class="in-k">How TheDesk works</small><h1 id="howT">${nC} sharp minds read every game,<br><span>so you don’t have to.</span></h1>

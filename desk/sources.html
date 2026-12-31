@@ -113,6 +113,8 @@ summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}detai
   <a class="back" href="./">← Back to TheDesk</a>
 </div>
 <script type="module">
+/* Dec 31 · while live picks are paused (pause.js), the page shows each platform's pull and nothing about a game; the owner's own phone still sees the games */
+let HOLD = false; const mine = () => { try { return !!(JSON.parse(localStorage.getItem('tdp.acct') || 'null') || {}).owner; } catch { return false; } };
 const FEED = ['https://raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly/feeds/oracle.json'];
 const LEAGUE = { nfl: 'NFL', ncaaf: 'College football', nba: 'NBA', ncaab: 'College hoops', nhl: 'NHL', all: 'Every league' };
 const SHORT = { nfl: 'NFL', ncaaf: 'CFB', nba: 'NBA', ncaab: 'CBB', nhl: 'NHL', all: 'All' };
@@ -175,7 +177,7 @@ function recOf(k) { const R = (D.rec || {}), sps = SP === 'all' ? Object.keys(LE
   const p = ([w, n]) => n ? `<b>${Math.round(100 * w / n)}%</b> (${w} of ${n})` : '';
   const su = p(o.su), ats = p(o.ats); if (!su && !ats) return '';
   return `<p class="rec">Last 14 days${k === 'pt' ? ', every system together' : ''}: ${su ? 'picked the winner ' + su : ''}${su && ats ? ' · ' : ''}${ats ? 'against the spread ' + ats : ''}</p>`; }
-function games(k) { const G = Object.values(D.g || {}).filter(g => SP === 'all' || g.sp === SP).sort((a, b) => Date.parse(a.st) - Date.parse(b.st)); const held = new Set();
+function games(k) { if (HOLD) return []; const G = Object.values(D.g || {}).filter(g => SP === 'all' || g.sp === SP).sort((a, b) => Date.parse(a.st) - Date.parse(b.st)); const held = new Set();
   return G.map(g => { const txt = k === 'pt' ? ptRead(g) : readOf(k, (g.s || {})[k], g); if (!txt) return '';
     return `<div class="gm"><b>${esc(g.a)} at ${esc(g.h)}</b><span class="r">${esc(SHORT[g.sp] || g.sp)} · ${esc(clock(g.st))}</span><span class="v">${esc(txt)}</span><span class="v" style="color:var(--mute)">Book: ${esc(lineOf(g)) || 'no line yet'}</span></div>`; }).filter(Boolean); }
 function card(k, o) { const [cls, word, c] = stateOf(o); const by = o.games || {}, hb = o.held || {}; const sps = SP === 'all' ? Object.keys({ ...by, ...hb }) : [SP];
@@ -205,6 +207,7 @@ function render() { if (D && !D.wire) { const w = wireOf(D); if (w) D.wire = w; 
   $('#list').innerHTML = keys.slice().sort((a, b) => rank[stateOf(S[a])[0]] - rank[stateOf(S[b])[0]]).map(k => card(k, S[k])).join('');
   $('#pins').innerHTML = keys.map((k, i) => { const c = stateOf(S[k])[2], x = 12 + (i * 76 / Math.max(1, keys.length - 1)), y = 64 + ((i * 37) % 26); return `<span class="pin" style="left:${x}%;top:${y}%;--c:${c};--d:${(i * 0.23).toFixed(2)}s"></span>`; }).join(''); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; SP = b.dataset.sp; render(); });
+HOLD = !mine() && await import('./pause.js?v=1').then(m => m.PAUSED, () => !/jsdom/i.test(navigator.userAgent));
 D = await load(); render();
 setInterval(async () => { const n = await load(); if (n) { D = n; render(); } }, 5 * 60e3);
 </script>

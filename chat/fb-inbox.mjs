@@ -50,7 +50,8 @@ export function reasonOf(x) { const r = (x.why && x.why.read) || {}; const who =
 const TAIL = `📲 The full card, live scores and every result: ${APP_URL}\n\n21+ · For entertainment only · Need help? Call or text 1-800-MY-RESET`;
 const AUTO = '🤖 Automated message from TheDesk. Reply anytime and a real person will see it.';
 /* the day's Free 3 as one message (Messenger holds 2,000 characters; this stays well under) */
-export function free3Dm(F, now = Date.now()) { const d = ctDay(now), T = F && F.today;
+export const PAUSED_DM = `Live picks are paused right now, so there are no free picks today.\n\nThe finals, every past result and the characters are still here: ${APP_URL}\n\n21+ · For entertainment only · Need help? Call or text 1-800-MY-RESET\n\n${AUTO}`;
+export function free3Dm(F, now = Date.now()) { const d = ctDay(now), T = F && F.today; if (F && F.paused) return PAUSED_DM;   /* Dec 31 */
   if (!T || T.d !== d) return `🎯 THE FREE 3 · ${dayLabel(d)}\n\nToday's Free 3 isn't out yet. It drops once the card locks, before the first game, and the app has it the minute it does.\n\n${TAIL}\n\n${AUTO}`;
   const picks = (T.picks || []).slice(0, 3);
   if (!picks.length) return `🎯 THE FREE 3 · ${dayLabel(d)}\n\nNo free picks today. Nothing cleared the bar, and we don't force plays.\n\n${TAIL}\n\n${AUTO}`;
@@ -64,6 +65,7 @@ export function free3Dm(F, now = Date.now()) { const d = ctDay(now), T = F && F.
   if (recs.length) out.push('', recs.join(' · ') + ' · graded in public');
   out.push('', TAIL, '', AUTO); return out.join('\n'); }
 export const WELCOME = `🤖 Automated reply from TheDesk\n\nThanks for the message! A real person reads every one and will answer you here.\n\nWant today's free picks? Tap FREE 3 below or type it.\n\n${APP_URL}`;
+export const WELCOME_PAUSED = `🤖 Automated reply from TheDesk\n\nThanks for the message! A real person reads every one and will answer you here.\n\n${APP_URL}`;
 export const sentNote = name => { const first = String(name || '').trim().split(/\s+/)[0]; return `Sent ✅ Check your messages${first && /^[\p{L}'-]{1,20}$/u.test(first) ? ', ' + first : ''}.`; };
 
 /* ── the worker side: Meta's handshake, the signature check, then the Inbox object does the work ───────────────────────── */
@@ -107,11 +109,12 @@ export class Inbox {
     if (payload === 'FREE3' || ASKS.test(text)) { if (!(await this.allow(psid))) return 0;
       return (await this.send({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: free3Dm(await this.card(), this.now()) } }, 'free 3 message')) ? 1 : 0; }
     const day = ctDay(this.now()), uk = 'w:' + psid; if ((await S.get(uk)) === day) return 0; await S.put(uk, day);
-    return (await this.send({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: WELCOME, quick_replies: [{ content_type: 'text', title: 'FREE 3', payload: 'FREE3' }] } }, 'welcome')) ? 1 : 0; }
+    return (await this.send({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: this.off() ? { text: WELCOME_PAUSED } : { text: WELCOME, quick_replies: [{ content_type: 'text', title: 'FREE 3', payload: 'FREE3' }] } }, 'welcome')) ? 1 : 0; }
   /* PER_DAY Free 3 messages a person a day */
   async allow(who) { const S = this.ctx.storage, day = ctDay(this.now()), k = 'u:' + who; const u = (await S.get(k)) || {}; const n = u.d === day ? u.n || 0 : 0;
     if (n >= PER_DAY) return false; await S.put(k, { d: day, n: n + 1, t: this.now() }); return true; }
-  async card() { if (this.feed && this.now() - this.feed.at < 120e3) return this.feed.f;
+  off() { return String(this.env.PAUSED || '') === '1'; }   /* live picks are paused (wrangler.toml) */
+  async card() { if (this.off()) return { paused: true }; if (this.feed && this.now() - this.feed.at < 120e3) return this.feed.f;
     try { const r = await this.fetch_(FEED_URL + '?t=' + Math.floor(this.now() / 12e4), { headers: { 'user-agent': 'thedesk-inbox' } }); if (r.ok) { this.feed = { at: this.now(), f: await r.json() }; return this.feed.f; } } catch (e) { }
     return this.feed ? this.feed.f : null; }
   async send(body, what) { const page = String(this.env.FB_PAGE_ID || ''); if (!page) return false; return !!(await this.graph(`${encodeURIComponent(page)}/messages`, body, what)); }

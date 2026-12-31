@@ -6,6 +6,9 @@ workers_dev = true
 
 [vars]
 ALLOW_ORIGINS = "https://ironsilkweekly.com,https://www.ironsilkweekly.com"
+# Dec 31 · live picks are paused: the members' card and the Character of the Day go to the owner's own account only, and the Facebook inbox
+# sends no picks. "" switches them back on (with desk/pause.js, autopilot/pause.mjs and shared.js).
+PAUSED = "1"
 
 [[durable_objects.bindings]]
 name = "ROOM"

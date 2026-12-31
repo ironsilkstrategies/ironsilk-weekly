@@ -2057,7 +2057,8 @@ async function deskPublishPage(msg){if(!(get(LS.ghtoken,'')||get(SYNC.token,''))
   if(a.ok&&pubRepo()!==LEGACY_PUB_REPO){try{await ghPut('public/picks.json',JSON.stringify(F),(msg||'Update')+' — '+today(),LEGACY_PUB_REPO);}catch(e){}}
   if(a.ok){const P=get('d4.pubstate',{})||{};set('d4.pubstate',{...P,csig:pubSig(F),cts:Date.now(),held:''});}else if(a.held){const P=get('d4.pubstate',{})||{};set('d4.pubstate',{...P,held:a.reason,heldAt:Date.now()});}return a;}
 /* the VIP card, posted without any pop-ups (the master evaluation does this by itself) */
-async function deskTgPostCard(force){const tok=String(get('d4.tgbot','')||'').trim(),chat=tgChatNorm(get('d4.tgchat',''));
+async function deskTgPostCard(force){if(typeof PG_PAUSED!=='undefined'&&PG_PAUSED)return{ok:false,reason:PG_SAY};   /* Dec 31 · the pause */
+ const tok=String(get('d4.tgbot','')||'').trim(),chat=tgChatNorm(get('d4.tgchat',''));
   const P0=get('d4.tgposted',null);if(!force&&P0&&P0.d===today())return{ok:false,reason:'already posted today'};
   /* v3.2 · no bot token on this phone (Nov 17: iOS wiped the app and the VIP card never went out for two days) — when the 24/7 worker
      is on, the card goes to it anyway and the worker posts it with its own token (a GitHub secret, safe from wipes) */
@@ -2094,6 +2095,7 @@ async function deskPublishAll(why){const out=[];const B=await loungeFollow(bcCfg
   /* v3.0.6 · the public channel gets the free picks; the public lounge gets the full card (beta).
      v3.0.8 · the VIP lounge (the public lounge after it locked at 100) gets the full card at the freeze, every day. */
   const beta=typeof pubBeta==='function'&&pubBeta();
+  if(typeof PG_PAUSED!=='undefined'&&PG_PAUSED){sent.k={...sent.k,vipL:1,pub:1,pubL:1};set('d4.bcsent',sent);out.push('Telegram: '+PG_SAY);return{msg:out.join(' · '),out};}   /* Dec 31 · no lock post, and none later for today */
   const fullCard=async(chat,lab)=>{const C=card||(()=>{try{return subCard();}catch(e){return null;}})();if(!C)return false;let ok=true;
     try{for(const text of subTelegramText(C)){const j=await tgApi('sendMessage',{chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:'true'});if(!j||j.ok===false){ok=false;break;}await new Promise(z=>setTimeout(z,450));}}catch(e){ok=false;}
     out.push(ok?lab+': full card ✓':lab+': full card failed');return ok;};

@@ -9,7 +9,7 @@
      · every character's call: a member's board (today's from the card, a past day's from the server, /acct/day), graded here at the final
    A free account sees exactly what the public page already shows once a pick is graded. A past day's scores only ever land in the
    by-day list (S.liveD), never in the shared "latest" one, so an old final can't stand in for tonight's game. */
-import { gcAttr, gcKey } from './gcgo.js?v=6';
+import { gcAttr, gcKey } from './gcgo.js?v=7';
 import { entitled } from './member.js?v=5';
 
 const DAYS = 14, MK = ['ml', 'spread', 'total'], MKN = { ml: 'Moneyline', spread: 'Spread', total: 'Total' };
@@ -167,7 +167,7 @@ function inside(g, D) { const X = R.rich[g.id], out = [], P = PER[g.sp] || [];
     const H = (g.b && g.b.half) || {}, [ha, hh] = halfAt(g, X), hr = c => (c.hit === true ? 'w' : c.hit === false ? 'l' : (gradeAt(g, String(c.pick || '').replace(/^(1H|P1) /, ''), ha, hh) || {}).r || ''), rows = [];
     for (const m of MK) { const S = new Map(); for (const c of H[m] || []) { const q = minus(String(c.pick).replace(/^(1H|P1) /, '')); if (!S.has(q)) S.set(q, []); S.get(q).push(c); } for (const [q, L] of S) { const r = hr(L[0]); if (r) rows.push(`<div class="rv-p ${r}"><b class="mk">${mark(r)}</b><span class="pk">${E(q)}</span><small>${pl(L.length, 'character')}</small></div>`); } }
     if (rows.length) out.push(`<section><h4>${g.sp === 'nhl' ? '1st period' : '1st half'} calls${num(ha) ? ` <small>${E(scTxt(g, ha, hh))} at the break</small>` : ''}</h4>${rows.join('')}</section>`); }
-  else if (!isMember()) out.push(`<div class="rv-lock"><b>Who had it, who didn’t</b><p>Members see every character’s call on this game, graded, and the final score each one predicted.</p><button type="button" class="btn sm" data-go="join">What members get</button></div>`);
+  else if (!isMember()) out.push(`<div class="rv-lock"><b>Who had it, who didn’t</b><p>${(A.S.feed || {}).closed ? 'The full list of who called what is off while memberships are closed. The Best 3 and the official picks stay, graded.' : 'Members see every character’s call on this game, graded, and the final score each one predicted.'}</p><button type="button" class="btn sm" data-go="join">What members get</button></div>`);
   else if (R.busy['b' + D.d]) out.push('<div class="rv-wait">Pulling the characters’ calls…</div>');
   return `<div class="rv-in">${out.join('')}</div>`; }
 

@@ -2,6 +2,7 @@
    over everything (mode=pop), an embed on any site (mode=embed), and a see-through stream overlay (mode=overlay). The member's My Desk
    rides in ?c= (sports, characters, what to show, the look). It reads the pulse (a few hundred bytes from the chat worker: the public
    card, sealed picks sealed) and, only if there's no pulse yet, the public page once. Times in the viewer's own time zone. */
+import { PAUSED, heldView } from './pause.js?v=1';
 const Q = new URLSearchParams(location.search), MODE = Q.get('mode') || 'pop';
 const API = 'https://thedesk-chat.ironsilkstrategies.workers.dev';
 const CFG = (() => { try { const s = (Q.get('c') || '').replace(/-/g, '+').replace(/_/g, '/'); return s ? JSON.parse(decodeURIComponent(escape(atob(s + '='.repeat((4 - s.length % 4) % 4))))) : {}; } catch (e) { return {}; } })();
@@ -16,14 +17,15 @@ const odds = p => { p = +p; return !isFinite(p) || !p ? '' : p > 0 ? '+' + p : '
 const u = n => (n >= 0 ? '+' : '−') + Math.abs(+n || 0).toFixed(1) + 'u';
 const day = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }); } catch (e) { return 'Today'; } };
 /* the same summary the desk posts, for the one time there's no pulse yet */
-function pulseFrom(F) { const T = F.today || {}, R = F.record || {}, res = x => x.push ? 'push' : x.hit === true ? 'win' : x.hit === false ? 'loss' : null;
+function pulseFrom(F) { if (F.paused) return { day: (F.today || {}).d, rec: F.record || {}, picks: [], ls: [], paused: true }; const T = F.today || {}, R = F.record || {}, res = x => x.push ? 'push' : x.hit === true ? 'win' : x.hit === false ? 'loss' : null;
   return { day: T.d, rec: R, picks: (T.picks || []).map((x, i) => x.hidden ? { i, sp: x.sp, sealed: 1, start: x.start, opens: x.unlockAt } : { i, sp: x.sp, pick: x.pick, price: x.price, game: x.game, start: x.start, res: res(x), who: (x.calls || []).filter(c => c.with).map(c => c.v) }),
     ls: (((F.founder || {}).tix) || []).slice(0, 2).map(t => ({ id: t.id, name: t.name, n: (t.legs || []).length, hit: (t.legs || []).filter(l => l.st === 'hit').length, res: t.res })) }; }
 let P = null, at = 0;
 async function load() {
   try { const r = await fetch(API + '/pulse', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j && j.day && !j.none) { P = j; at = Date.now(); return; } } } catch (e) { }
-  if (!P) try { const r = await fetch('../public/picks.json', { cache: 'no-store' }); if (r.ok) { P = pulseFrom(await r.json()); at = Date.now(); } } catch (e) { } }
+  if (!P) try { const r = await fetch('../public/picks.json', { cache: 'no-store' }); if (r.ok) { const F = await r.json(); P = pulseFrom(PAUSED ? heldView(F) : F); at = Date.now(); } } catch (e) { } }
 function paint() { const w = document.getElementById('w'); if (!P) { w.innerHTML = '<p class="blank">Can’t reach the desk right now.</p>'; return; }
+  if (P.paused) { const R = P.rec || {}; w.innerHTML = `<div class="hd"><h1>TheDesk</h1>${MODE === 'overlay' ? '' : '<a href="https://ironsilkweekly.com/desk/#today" target="_blank" rel="noopener">TheDesk ↗</a>'}</div><div class="rows"><p class="blank">Live picks are paused. Finals and past results are in the app.</p></div>${SHOW.record && R.w ? `<div class="ft"><span>On the record: <b>${R.w}–${R.l}${R.pu ? '–' + R.pu : ''}</b>, ${esc(u(R.u))}</span></div>` : ''}`; return; }   /* Dec 31 · pause.js */
   const now = Date.now(), L = (P.picks || []).filter(x => (!SP.length || SP.includes(x.sp)) && (!CH.length || x.sealed || !(x.who || []).length || x.who.some(v => CH.includes(v))));
   const row = x => { const live = !x.sealed && !x.res && Date.parse(x.start) <= now && now - Date.parse(x.start) < 4 * 36e5;
     if (x.sealed) return `<div class="row sealed"><span class="n">No. ${x.i + 1}</span><span><b>Sealed</b><small>${esc(LG[x.sp] || '')} · opens ${esc(clock(x.opens || (Date.parse(x.start) - 30 * 60e3)))}</small></span><span class="r">🔒</span></div>`;

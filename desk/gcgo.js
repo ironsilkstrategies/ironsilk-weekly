@@ -87,6 +87,7 @@ const btn = (go, t, ln) => `<button type="button" class="g3-btn${ln ? ' ln' : ''
 /* why there are no calls to show, in plain words */
 function whyNot(g, B, b, st) { const me = A.me(), F = A.S.feed || {}, sp = g.sp, what = HOOPS[sp] ? 'every character’s predicted final and its 3D box score' : 'every character’s predicted final';
   if (b && b.sc) return null;
+  if (F.paused && !F.mineOnly) return { h: 'Live picks are paused', p: 'The characters’ calls on tonight’s games are off for now. The Live side, with the 3D gamecast, is free for everyone.' };   /* Dec 31 · pause.js */
   if (B) { const M = F.member; if (M && !M.all && !(M.sp || []).includes(sp)) return { h: 'Your league pass doesn’t cover this one', p: `Your pass opens its own league. The Monthly and Yearly plans show ${what} in every league.`, b: btn('join', 'See the plans') };
     if (st && st !== 'pre') return { h: 'No character called a final on this game', p: 'The Live side has the whole game in 3D.' };
     return { h: 'The characters haven’t posted scores for this game yet', p: 'Their finals land here as soon as they call it, usually the morning of the game.' }; }

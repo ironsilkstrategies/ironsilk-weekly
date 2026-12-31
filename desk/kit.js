@@ -14,7 +14,8 @@
    The kit only makes pictures and words: it posts nothing. Sharing goes through the phone's own share sheet, saving, or copying.
    Pure parts (dayOf, captions, draw) run anywhere a Canvas 2D context exists; open() is the page (kit.html). */
 import { chipSvg } from './insignia.js?v=1';
-import { BAR } from './card.js?v=15';
+import { BAR } from './card.js?v=16';
+import { PAUSED } from './pause.js?v=1';
 
 export { BAR };
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350], square: [1080, 1080] };
@@ -381,6 +382,7 @@ export async function open() {
   document.addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; const a = b.dataset.kit;
     if (a === 'all') share(KINDS); else if (a === 'words') copyWords(); else if (a === 'refresh') { $('#kitState').textContent = 'Reading the public page…'; feed().then(F => { if (F) K.F = F; return render(); }); }
     else if (a.startsWith('one:')) share([a.slice(4)]); else if (a.startsWith('save:')) { const f = K.files[a.slice(5)]; if (f) { save1(f); toast('Saved'); } } });
+  if (PAUSED) { $('#kitState').textContent = 'Live picks are paused, so there’s no card to share.'; for (const s of ['.acts', '.grid', '.words', '.note']) { const n = $(s); if (n) n.hidden = true, n.style.display = 'none'; } return; }   /* Dec 31 · pause.js */
   $('#kitState').textContent = 'Reading the public page…'; K.F = await feed();
   if (!K.F) { $('#kitState').textContent = 'The public page can’t be reached right now. Tap Refresh in a moment.'; return; }
   await render();

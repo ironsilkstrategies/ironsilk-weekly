@@ -3907,7 +3907,7 @@ function sportSlipToggle(sport,gid,label,price,extra){
 }
 const SPORT_PAGE={mlb:'mlb.html',nfl:'nfl.html',ncaaf:'cfb.html',nhl:'nhl.html',nba:'nba.html',ncaab:'ncaab.html'};
 /* Bump with every deploy. Sport-to-sport taps carry it so Safari fetches the new page instead of a cached one. */
-const PAGE_BUILD='20261230c',DESK_VER='3.5.141';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
+const PAGE_BUILD='20261231a',DESK_VER='3.5.142';const pageUrl=sp=>SPORT_PAGE[sp]?SPORT_PAGE[sp]+'?b='+PAGE_BUILD:null;
 /* ══ v3.5.62 · NEW BUILDS LAND ON THEIR OWN ══════════════════════════════════════════════════════════════════════════════
    Dec 6, 8:14 PM, Chris: "my machine is stuck on .58 version". Two things were wrong. The header's BUILD tag was typed into each sport
    page by hand and nobody moved it after 3.5.58, so it said .58 while the code ran 3.5.60 (the phone's own check-in said so). And a
@@ -4680,12 +4680,31 @@ function pubSize(F){const R=(F&&F.record)||{};return{w:+R.w||0,l:+R.l||0,n:(+R.w
 function pubHold(live,next){const N=pubSize(next);if(!live)return N.n||N.h?'':'the live page couldn\'t be read, and this one has no record';const L=pubSize(live);
   if(L.n>0&&(N.n===0||N.n<L.n-PUB_SLACK))return`the live page shows ${L.w}-${L.l}, this device has ${N.w}-${N.l}`;
   if(L.h>=3&&N.h<L.h/2)return`the live page has ${L.h} graded cards, this device has ${N.h}`;return'';}
+/* Dec 31 · THE PAUSE (Chris: "Those plus live picks"). While it's on, the machine works as ever for him and nothing about a game that isn't over
+   goes out from it: every write of the public page passes through pgHeld (the robots' rule, autopilot/pause.mjs, and the app's, desk/pause.js),
+   and the morning's Telegram posts sit out. The members' card still goes to the server, which hands it to his own account only. To switch
+   it back on: false here and in those two files (and chat/pause.mjs). Test browsers run with it off unless they set __DESK_PAUSE__. */
+const PG_PAUSED=(()=>{try{if(typeof window!=='undefined'&&window.__DESK_PAUSE__!=null)return!!window.__DESK_PAUSE__;return true&&typeof navigator!=='undefined'&&!/jsdom/i.test(navigator.userAgent||'')&&/^https?:$/.test((typeof location!=='undefined'&&location.protocol)||'')&&!/\.test$/.test(location.hostname||'');}catch(e){return true;}})();
+const PG_SAY='live picks are paused';
+const pgDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t-5*36e5));
+function pgPast(x,d,now){if(!x||x.hidden)return false;if(x.hit!=null||x.push===true||x.result!=null)return true;const t=Date.parse(x.start||'');return isFinite(t)?now-t>5*36e5:!!d&&d<pgDay(now);}
+function pgHeld(V,now){now=now||Date.now();if(!V||!V.today)return V;const T=V.today,d=T.d,ok=x=>pgPast(x,d,now),keep=L=>(L||[]).filter(ok),F={...V,paused:true};
+  F.today={...T,picks:keep(T.picks),props:keep(T.props),allStarted:true};
+  if(F.parlay&&!(F.parlay.legs||[]).every(ok))F.parlay=null;
+  if(F.surgical&&F.surgical.legs){const L=keep(F.surgical.legs);if(L.length)F.surgical={...F.surgical,legs:L};else delete F.surgical;}
+  if(F.draft&&F.draft.picks){const L=keep(F.draft.picks);if(L.length)F.draft={...F.draft,picks:L,claims:L.length};else delete F.draft;}
+  for(const k of['vip','board','props','bloodlines','founder','subscribe','plans','price'])delete F[k];
+  if(Array.isArray(F.characters))F.characters=F.characters.map(c=>({...c,picks:keep(c.picks),...(c.top5?{top5:keep(c.top5)}:{}),...(c.top5p?{top5p:keep(c.top5p)}:{}),...(c.cosign?{cosign:keep(c.cosign)}:{}),...(c.sgp&&!ok(c.sgp)?{sgp:null}:{})}));
+  return F;}
+/* what the public repo gets: the held page; the ghosts (every character's untold runs) not at all */
+const PG_PAGES=/^public\/picks(-\d{4}-\d\d-\d\d)?\.json$/;
 async function pubLive(j,api,H){try{if(j&&j.content)return JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\s/g,'')))));}catch(e){}
   try{const r=await fetch(api+'?raw='+Date.now(),{headers:{...H,'Accept':'application/vnd.github.raw'},cache:'no-store'});if(r.ok){const L=JSON.parse(await r.text());return L&&(L.record||L.history)?L:null;}}catch(e){}return null;}   /* over 1 MB GitHub leaves the content out */
 let PUB_HELD_SAID=0;
 function pubHeldSay(why){try{console.warn('publish held —',why);if(Date.now()-PUB_HELD_SAID<10*60e3)return;PUB_HELD_SAID=Date.now();deskToast('🔒 Public page kept as it is: '+why,6000);}catch(e){}}
 async function ghPut(path,text,msg,repoOver,replace){const repo=repoOver||pubRepo();
   if(path===PUB_PAGE&&pubStoreOff()){pubHeldSay(PUB_OFF_SAY);return{ok:false,held:true,off:true,reason:PUB_OFF_SAY};}
+  if(PG_PAUSED&&PG_PAGES.test(path))text=JSON.stringify(pgHeld(JSON.parse(text)));   /* Dec 31 · the pause */
   const toks=[...new Set([get(LS.ghtoken,''),get(SYNC.token,'')].filter(Boolean))];if(!toks.length)return{ok:false,reason:'no GitHub token on this device'};
   let last=null;
   for(const token of toks){const api=`https://api.github.com/repos/${repo}/contents/${path}`;const H={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'};
@@ -4719,12 +4738,12 @@ async function publishPicks(manual){const S=best5State();if(!S.locked){if(manual
   set('d4.pubstate',{d:S.d,ts:Date.now(),ok:a.ok&&b.ok,reason:a.reason||b.reason||'',sig:pubSig(F),csig:pubSig(F)});
   /* v3.5.15 · the ghost runs ride along: rebuilt when a call grades or a day turns, at most every 30 minutes, beta only (like the board) */
   if(a.ok)try{await ghostPublish(false);}catch(e){console.warn('ghost publish',e);}
-  if(manual)alert(a.ok&&b.ok?'Published. Your public page updates in about a minute: '+PUB_URL
+  if(manual)alert(a.ok&&b.ok?(PG_PAUSED?'Published. Live picks are paused, so the page shows finals, results and the characters only: ':'Published. Your public page updates in about a minute: ')+PUB_URL
     :a.held?'Not published: '+a.reason+'.'
     :/can't write/.test(a.reason||b.reason||'')?`Publish failed: ${a.reason||b.reason}.\n\nFix: on github.com → Settings → Developer settings → Fine-grained tokens → "TheDesk sync" → Edit → Repository access → add ironsilk-weekly-site → Save. No new token needed — this device already has it.`
     :'Publish failed: '+(a.reason||b.reason));
   try{renderBest();}catch(e){}return{ok:a.ok&&b.ok,...(a.held?{held:true,off:!!a.off,reason:a.reason}:{})};}
-async function ghostPublish(force){if(typeof ghostBuild!=='function'||typeof pubBeta!=='function'||!pubBeta())return{ok:false,reason:'beta off'};
+async function ghostPublish(force){if(PG_PAUSED)return{ok:false,reason:PG_SAY};if(typeof ghostBuild!=='function'||typeof pubBeta!=='function'||!pubBeta())return{ok:false,reason:'beta off'};
   const V=roGet(VOICES_KEY,[],10e3)||[],d=today(),sig=ghostSig(V,d),st=get('d4.ghoststate',{})||{};
   if(!force&&st.sig===sig)return{ok:true,same:1};if(!force&&st.ts&&Date.now()-st.ts<30*60e3&&st.d===d)return{ok:true,wait:1};
   const G=ghostBuild(V,d),txt=JSON.stringify(G),r=await ghPut('public/ghost.json',txt,'Ghost runs — '+d);
@@ -24858,7 +24877,8 @@ function tgUnits(x,s){if(s==='P')return 0;if(s==='L')return-1;const pr=x.price!=
 let TG_BUSY=false;
 async function tgAutoTick(force){if(TG_BUSY)return 0;TG_BUSY=true;let acted=0;
   try{const P=tgPosts();const chat=tgChatNorm(get('d4.tgchat',''));if(!chat||!get('d4.tgbot',''))return 0;
-    for(const d of Object.keys(P).sort()){const p=P[d];if(!p||!p.card||p.recap||p.auto===false||p.worker||!tgAutoHere(p))continue;
+    for(const d of Object.keys(P).sort()){const p=P[d];if(p&&PG_PAUSED&&!p.recap)p.quiet=1;if(!p||!p.card||p.recap||p.quiet||p.auto===false||p.worker||!tgAutoHere(p))continue;   /* Dec 31 · a day that passes during the pause is never posted later */
+
       const legs=tgAllLegs(p.card);const st={};legs.forEach(({x})=>{const k=tgLegKey(x);const s0=(p.st||{})[k]||tgLegStatus(x,p.d);if(s0)st[k]=s0;});
       const fresh=legs.filter(({x})=>st[tgLegKey(x)]&&!(p.sent||{})[tgLegKey(x)]);
       if(!fresh.length&&!force)continue;
@@ -24907,7 +24927,7 @@ function tgAutoHtml(){const on=get('d4.tgauto',true)!==false;const P=tgPosts();c
     <div class="bar" style="margin-top:6px"><button onclick="this.textContent='Checking…';tgAutoTick(true).then(n=>{this.textContent=n?'Sent ✓':'Nothing new yet';setTimeout(()=>renderToday(true),1200);})">↻ Update now</button></div></div>`;}
 /* channel IDs are negative (-100…) — a copied ID often loses its minus; a bare name needs its @ */
 function tgChatNorm(c){c=String(c||'').trim().replace(/^https?:\/\/t\.me\//,'');if(!c)return'';if(/^\d{10,}$/.test(c))return'-'+c;if(/^-?\d+$/.test(c))return c;return c.startsWith('@')?c:'@'+c;}
-async function subPostTelegram(){const tok=String(get('d4.tgbot','')||'').trim(),chat=tgChatNorm(get('d4.tgchat',''));
+async function subPostTelegram(){if(PG_PAUSED&&!confirm('Live picks are paused. Post this card to Telegram anyway?'))return{ok:false};const tok=String(get('d4.tgbot','')||'').trim(),chat=tgChatNorm(get('d4.tgchat',''));
   if(!tok||!chat){alert('Add your Telegram bot token and private channel in the setup box below first.');return{ok:false};}
   const card=subCard();const parts=subTelegramText(card);let unconfirmed=false;const ids=[];
   for(const text of parts){const body=new URLSearchParams({chat_id:chat,text,parse_mode:'HTML',disable_web_page_preview:'true'});

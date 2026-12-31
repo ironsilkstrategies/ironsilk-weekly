@@ -54,7 +54,7 @@ function ptr(P, F, E) {
   const B = F.board, mem = F.member || {}, own = sp => !mem.sp || mem.all || mem.sp.includes(sp);
   const G = B && Array.isArray(B.pt) ? B.pt.filter(x => x && own(x.sp)) : null;
   const tn = G ? (G.length ? `<div class="shx-s" style="margin-top:10px">Tracked tonight (ranks only, not a pick)</div><ul class="shx-l">${G.map(x => `<li><span>${E(LG[x.sp] || '')}</span><span>${match(x, E)}</span></li>`).join('')}</ul>` : '<div class="shx-s" style="margin-top:10px">No top-5 vs #15-or-lower game tonight.</div>')
-    : F.beta === false ? '<div class="shx-m">Members see tonight’s tracked games here.</div>' : '';
+    : F.beta === false && !F.paused ? '<div class="shx-m">Members see tonight’s tracked games here.</div>' : '';
   return `<section class="shx-c" id="shx-ptr">${head('Power tier tally', E)}
     <p class="shx-w">Every NBA, NHL and NFL game where a top ${P.top} team in TheDesk’s power rankings plays a team ranked #${P.low} or lower. Both ranks are saved before the game, then the top team’s moneyline and the over are graded at closing prices. It tests whether the rankings know something the price doesn’t.</p>
     <div class="shx-n">${rec}</div>${bar(n, P.judge)}<div class="shx-s">${E(stat(n, P.judge))} Record since ${E(day(P.from))}.</div>${tn}${R}</section>`;

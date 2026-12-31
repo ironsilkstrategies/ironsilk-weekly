@@ -1,0 +1,53 @@
+/* Dec 31 · the pause on the machine, the app's own rule and the chat server (machine 3.5.142, app v165). One page goes through all three copies of
+   the rule and comes out the same; what the machine writes to the public repo carries nothing on a game that isn't over; the morning's Telegram
+   posts sit out; the members' card opens on the owner's account only; the Facebook inbox sends no picks. */
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url), { JSDOM } = require('jsdom'), W = path.dirname(fileURLToPath(import.meta.url));
+let pass = 0, fail = 0; const T = (n, ok, d) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${ok || d == null ? '' : '  — ' + JSON.stringify(d).slice(0, 500)}`); };
+const now = Date.now(), iso = m => new Date(now + m * 60e3).toISOString(), D = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(t - 5 * 36e5)), d = D(now), y = D(now - 864e5);
+const done = { sp: 'nba', game: 'C@D', pick: 'C ML', price: -110, start: iso(-200), hit: true }, live = { sp: 'nba', game: 'G@H', pick: 'G ML', price: -110, start: iso(-20), hit: null }, next = { sp: 'nba', game: 'E@F', pick: 'E ML', price: 120, start: iso(200), hit: null }, old = { sp: 'nba', game: 'A@B', pick: 'A ML', price: 100, start: iso(-1500), hit: null };
+const FEED = { v: 4, beta: false, generated: now, subscribe: 'https://whop.com/x', plans: [{ id: 'month' }], price: '$50', record: { w: 95, l: 70, pu: 1, u: -.69 }, history: [{ d: y, picks: [{ pick: 'A ML', hit: true }] }], today: { d, lockedAt: now, picks: [done, live, next], props: [{ sp: 'nba', player: 'X', thr: 20, stat: 'PTS' }] },
+  parlay: { legs: [done, next] }, board: { games: [{ sp: 'nba', game: 'E@F' }] }, founder: { tix: [{ id: 1, legs: [next] }] }, vip: { top: [next] }, props: { props: [next] }, bloodlines: { x: 1 }, surgical: { legs: [next] }, draft: { picks: [next, old] },
+  characters: [{ v: 'q', name: 'Q', picks: [done, live, next, old], top5: [next], top5p: [next], cosign: [next], sgp: { legs: [next] } }] };
+const OPEN = /E ML|G ML/, clean = s => !OPEN.test(s) && !/whop/.test(s);
+/* ── the rule, three copies ── */
+process.env.AUTOPILOT_KEY = 'k'; process.env.TG_BOT_TOKEN = 't';
+const R = await import('./autopilot/pause.mjs'); globalThis.__DESK_PAUSE__ = { picks: 1, join: 1, founder: 1 };
+const A = await import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(path.join(W, 'desk/pause.js'), 'utf8')).toString('base64')); delete globalThis.__DESK_PAUSE__;
+const P = 'public/picks.json', files = {}, tg = [], srv = [], alerts = []; let puts = [], ask = [], yes = false;
+function net(u, o) { o = o || {}; u = String(u); const m = (o.method || 'GET').toUpperCase(), J = (st, b) => Promise.resolve({ ok: st < 300, status: st, json: () => Promise.resolve(b), text: () => Promise.resolve(JSON.stringify(b)) });
+  if (/api\.telegram\.org/.test(u)) { tg.push(u.split('/').pop()); return J(200, { ok: true, result: { message_id: 1, title: 'x' } }); } if (/workers\.dev/.test(u)) { srv.push([u, o.body]); return J(200, { ok: true }); }
+  const r = u.match(/repos\/([^/]+\/[^/?]+)\/contents\/([^?]+)/); if (!r) return J(200, {}); const k = r[1] + ':' + r[2]; if (m === 'GET') return files[k] ? J(200, { sha: 's', content: files[k] }) : J(404, {}); if (m === 'PUT') { files[k] = JSON.parse(o.body).content; puts.push(k); return J(200, {}); } return J(404, {}); }
+const open = pause => new Promise(res => { const html = fs.readFileSync(path.join(W, 'nba.html'), 'utf8').replace(/<script src="([^"?]+)\?v=[^"]+"><\/script>/g, (m, f) => `<script>${fs.readFileSync(path.join(W, f), 'utf8')}</script>`);
+  const w = new JSDOM(html, { runScripts: 'dangerously', url: 'https://ironsilkweekly.com/nba.html', pretendToBeVisual: true, beforeParse(w) { w.__NO_GRADELOOP__ = true; w.__NO_SYNC_LOOP__ = true; if (pause) w.__DESK_PAUSE__ = 1; w.fetch = net; w.scrollTo = () => { }; w.alert = m => alerts.push(m); w.confirm = m => { ask.push(m); return yes; }; w.prompt = () => ''; w.localStorage.setItem('d4.setupDone', '1'); } }).window; setTimeout(() => res(w), 2600); });
+const [w, w0] = await Promise.all([open(true), open(false)]); const un = k => Buffer.from(files[k] || '', 'base64').toString('utf8');
+try {
+  const a = JSON.stringify(R.heldView(FEED, now)), b = JSON.stringify(A.heldView(FEED, now)), c = JSON.stringify(w.eval(`pgHeld(${JSON.stringify(FEED)},${now})`));
+  T('the robots, the app and the machine hold the same page the same way', a === b && b === c, [a, b, c].map(x => x.length)); T('…with nothing on a game that isn\'t over, and the results kept', clean(a) && /A ML/.test(a) && JSON.parse(a).today.picks.length === 1 && JSON.parse(a).record.w === 95, a);
+  T('an ordinary test browser has the machine\'s switch off, the site has it on', w0.eval('PG_PAUSED') === false && w.eval('PG_PAUSED') === true && /return true&&typeof navigator/.test(fs.readFileSync(path.join(W, 'shared.js'), 'utf8')));
+  T('the switch is on in all four places', /PAUSED = true/.test(fs.readFileSync(path.join(W, 'autopilot/pause.mjs'), 'utf8')) && /PAUSED = on\(true/.test(fs.readFileSync(path.join(W, 'desk/pause.js'), 'utf8')) && /^PAUSED = "1"$/m.test(fs.readFileSync(path.join(W, 'chat/wrangler.toml'), 'utf8')));
+  /* what the machine writes */
+  const set = x => x.eval(`set(LS.ghtoken,'g');set('d4.tgbot','1:a');set('d4.tgchat','-100');set(BCAST_KEY,{pub:'@p',pubLounge:'-8',vipLounge:'-7',autoPost:true});window.__F=${JSON.stringify(JSON.stringify(FEED))};publicFeed=()=>JSON.parse(window.__F);publicFeedCore=()=>JSON.parse(window.__F);subCard=()=>({best:[{sp:'nba',game:'E@F',pick:'E ML',price:120}],top10:[],chars:[],props:[]});set(BEST5_KEY,{d:today(),locked:true,lockedAt:Date.now(),top3:[{sp:'nba',game:'E@F',pick:'E ML',price:120,p:.6,blend:.6}],bySport:{},picks:[]});`);
+  set(w); set(w0); puts = []; const r1 = await w.eval('publishPicks(true)'); const pages = puts.filter(k => /picks/.test(k));
+  T('Publish writes the page, the dated page and the mirror', r1.ok && pages.length >= 3, [r1, puts]); T('…and not one of them carries a live pick, a store link or a price', pages.length && pages.every(k => clean(un(k)) && JSON.parse(un(k)).paused === true), pages.map(k => un(k).slice(0, 200)));
+  T('…and it says so', /Live picks are paused/.test(alerts.at(-1) || ''), alerts.at(-1));
+  tg.length = 0; const all = await w.eval(`deskPublishAll('manual')`); T('the morning publish sends no Telegram message', !tg.some(m => /^send|^edit/.test(m)) && /paused/.test(all.msg), [tg, all.msg]);
+  T('…and marks today as passed, so switching back on sends nothing late', w.eval(`(()=>{const s=get('d4.bcsent',{});return s.k&&s.k.pub&&s.k.pubL&&s.k.vipL;})()`) == 1);
+  T('his own card still reaches his account on the server', srv.some(x => /acct\/card\/own/.test(x[0]) && OPEN.test(x[1])) || w.eval(`!!get('d4.cardput',null)`), srv.map(x => x[0]));
+  w.eval(`set(TGP_KEY,{[today()]:{d:today(),dev:syncDevice(),chat:'-100',ids:[1],card:{best:[{sp:'nba',game:'C@D',pick:'C ML',price:-110}],top10:[],chars:[],props:[]},st:{},sent:{}}});tgLegStatus=()=>'W';`); tg.length = 0; await w.eval('tgAutoTick(true)'); T('results and recaps from the machine sit out, for good', !tg.length && w.eval(`tgPosts()[today()].quiet`) === 1, tg);
+  ask = []; yes = false; tg.length = 0; await w.eval('subPostTelegram()'); T('posting by hand asks first', ask.length === 1 && !tg.length, ask);
+  T('ghost runs aren\'t published', (await w.eval('ghostPublish(true)')).ok === false);
+  /* the control: the same page with the switch off */
+  tg.length = 0; puts = []; await w0.eval(`deskPublishAll('manual')`); T('control: with the switch off the same morning does post', tg.some(m => /^send/.test(m)) && puts.some(k => OPEN.test(un(k))), [tg.length, puts]);
+  T('build: the minified files carry the switch', /live picks are paused/.test(fs.readFileSync(path.join(W, 'min/shared.js'), 'utf8')) && /PG_PAUSED/.test(fs.readFileSync(path.join(W, 'min/desk-core.js'), 'utf8')));
+} catch (e) { T('harness', false, String(e.stack).slice(0, 600)); }
+/* ── the chat server ── */
+{ const K = await import('./chat/worker.mjs'), mk = PAUSED => { const m = new Map(), S = { get: async k => m.get(k), put: async (k, v) => { if (typeof k === 'object') for (const [a, b] of Object.entries(k)) m.set(a, b); else m.set(k, v); }, delete: async k => m.delete(k), list: async ({ prefix = '' } = {}) => new Map([...m].filter(([k]) => k.startsWith(prefix))), setAlarm: async () => { }, getAlarm: async () => null };
+    const x = new K.Accounts({ storage: S, blockConcurrencyWhile: f => f() }, { ADMIN_CODE: 'c'.repeat(30), ...(PAUSED ? { PAUSED } : {}) }); m.set('card:meta', { d, at: 1 }); m.set('card:today', { d, picks: [next] }); m.set('card:founder', { at: 1, tix: [{ id: 't1', legs: [] }] }); m.set('u:boss', { name: 'TheDesk', owner: true }); m.set('u:sam', { name: 'Sam', vip: now + 9e8, vipHand: now + 9e8 }); return x; };
+  const get = async (x, key) => { const r = await x.card({ key }, {}); return { s: r.status, t: await r.text() }; }, on = mk('1'), off = mk('');
+  const [o1, s1, s0] = [await get(on, 'boss'), await get(on, 'sam'), await get(off, 'sam')];
+  T('server: the owner\'s account still gets the card, tickets and all', /E ML/.test(o1.t) && /t1/.test(o1.t), o1); T('…a member\'s account gets none while it\'s paused', s1.s === 200 && !/E ML|t1/.test(s1.t) && JSON.parse(s1.t).paused === true, s1); T('…and gets it again when it isn\'t', /E ML/.test(s0.t), s0);
+  const I = await import('./chat/fb-inbox.mjs'); T('inbox: FREE 3 is answered with the pause, no pick', /paused/i.test(I.free3Dm({ ...FEED, paused: true }, now)) && !OPEN.test(I.free3Dm({ ...FEED, paused: true }, now))); const bx = new I.Inbox({ storage: {} }, { PAUSED: '1' }); T('…it doesn\'t read the page at all while paused', (await bx.card()).paused === true && !/free picks/i.test(I.WELCOME_PAUSED)); T('…and works as before when it isn\'t', /FREE 3/.test(I.free3Dm(FEED, now)) && !/paused/i.test(I.free3Dm(FEED, now))); }
+/* ── the pulse the alerts and widgets read ── */
+{ const U = await import('./autopilot/pulse.mjs'), p = U.pulseOf(R.heldView(FEED, now), now), E = (await import('./chat/push-lib.mjs')).events; T('the pulse says paused and carries no pick, ticket or alert', p.paused === true && !p.picks.length && !p.ls.length && p.rec.w === 95 && E({ day: d, picks: [{ sealed: 1 }] }, p, now).length === 0, p); }
+console.log(`\n${pass} pass / ${fail} fail`); process.exit(fail ? 1 : 0);
