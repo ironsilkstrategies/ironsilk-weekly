@@ -115,7 +115,7 @@ function fakeA(me, extra = {}) {
 
 /* ── 7 · wired into the app ── */
 { const app = fs.readFileSync(path.join(W, 'desk/app.js'), 'utf8'), idx = fs.readFileSync(path.join(W, 'desk/index.html'), 'utf8'), sw = fs.readFileSync(path.join(W, 'desk/sw.js'), 'utf8'), rooms = fs.readFileSync(path.join(W, 'desk/rooms.js'), 'utf8');
-  T('#sweat is a tab with its view, its title and its own section', /'tix', 'sweat'/.test(app) && /sweat: viewSweat/.test(app) && /sweat: 'Sweat Board — TheDesk'/.test(app) && /<section class="view" id="v-sweat" aria-label="Sweat Board" hidden><\/section>/.test(idx));
+  T('#sweat is a tab with its view, its title and its own section', /'tix', 'sweat'/.test(app) && /sweat: viewSweat/.test(app) && /sweat: 'Sweat Board — TheDesk'/.test(fs.readFileSync(new URL('./desk/gates.js', import.meta.url), 'utf8')) && /<section class="view" id="v-sweat" aria-label="Sweat Board" hidden><\/section>/.test(idx));
   T('sweat.js loads only when the board opens', /import\('\.\/sweat\.js\?v=\d+'\)/.test(app) && !/from '\.\/sweat\.js/.test(app));
   T('leaving the tab stops its timers and wake lock', /if \(S\.tab === 'sweat' && tab !== 'sweat' && SWM\) SWM\.stop\(\);/.test(app));
   T('the scores loop repaints it', /else if \(S\.tab === 'sweat'\) viewSweat\(\);/.test(app));

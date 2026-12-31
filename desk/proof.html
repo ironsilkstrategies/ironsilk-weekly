@@ -7,13 +7,14 @@
 <meta name="theme-color" content="#050807">
 <meta property="og:title" content="TheDesk · The Proof Vault">
 <meta property="og:description" content="Every card sealed before the first game, stamped by GitHub's clock. Check any fingerprint yourself.">
-<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og.jpg">
+<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og-finals.jpg">
 <meta property="og:url" content="https://ironsilkweekly.com/desk/proof.html">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
 <link rel="canonical" href="https://ironsilkweekly.com/desk/proof.html">
 <script src="edge.js?v=3"></script>
+<script>window.__DESK_SW__=window.__DESK_SW__||{picks:0,plans:0,founder:0,lines:0,logos:0,copies:0,early:0}/*switches*/;</script>
 <style>
 @font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -291,7 +292,12 @@ function drawStats() { const T = V.totals = totals(); const cards = T.cards || 0
   $('#ledgerSub').textContent = `Newest first. The public archive starts ${first ? fmtD(first) : ''}; the days before it aren't on file here.`; }
 
 /* today, straight from the public page: sealed picks stay sealed until their own unlock */
-function drawToday() { const T = FEED && FEED.today; if (!T || !T.d || !T.lockedAt) return; const E = byD[T.d];
+/* with the app's picks switched off (switch.mjs) this page is the archive: every card on file and how to check it, and no "today" */
+const OFF = !(window.__DESK_SW__ || {}).picks && !/\.test$/.test(location.hostname);
+if (OFF) { $('#lede').innerHTML = 'Every card in this archive was <b>sealed before its first game</b> or says it wasn’t. GitHub stamped each one with its own clock, not ours, and a fingerprint lets you check that not one pick moved.';
+  const st = [...document.querySelectorAll('.step p')], W = ['When the desk locked a card, it published a SHA-256 fingerprint of the exact picks and prices, mixed with a secret key. The picks stayed hidden; the fingerprint went public.', 'Every card was written to a public GitHub repository. GitHub stamps each write itself, so nobody at TheDesk can backdate one. Each receipt links to that stamp.', 'Once every game had started, the key was published. Your browser mixes the picks with the key and gets the same fingerprint, or it doesn’t. Tap Check on any receipt.']; st.forEach((p, i) => { if (W[i]) p.textContent = W[i]; });
+  document.querySelector('footer.foot').textContent = 'For entertainment. 21 and over. If gambling ever stops being fun, call or text 1-800-MY-RESET.'; }
+function drawToday() { const T = FEED && FEED.today; if (OFF || !T || !T.d || !T.lockedAt) return; const E = byD[T.d];
   if (E && E.picks && E.picks.length && E.picks.every(p => p.hit != null || p.push)) return;   /* fully graded: the receipt below says it all */
   const C = T.commit || {}; const pk = T.picks || []; const now = Date.now();
   const slab = (p, i) => { if (p.hidden) { const at = p.unlockAt || (Date.parse(p.start) - OPEN);

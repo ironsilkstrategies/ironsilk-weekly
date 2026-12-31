@@ -9,7 +9,7 @@ const { JSDOM } = require('jsdom'); const fs = require('fs'); const path = requi
 let pass = 0, fail = 0; const T = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  — ' + String(x ?? '').slice(0, 600))); };
 const rd = f => fs.readFileSync(path.join(W, f), 'utf8');
 const app = rd('desk/app.js'), door = rd('desk/door.js'), idx = rd('desk/index.html'), sw = rd('desk/sw.js'), css = rd('desk/app.css');
-const terms = rd('desk/terms.html'), priv = rd('desk/privacy.html'), proof = rd('desk/proof.html'), picks = rd('picks.html');
+const terms = rd('switches/terms.full.txt'), priv = rd('switches/privacy.full.txt'), proof = rd('desk/proof.html'), picks = rd('picks.html');
 const text = h => new JSDOM(h).window.document.body.textContent.replace(/\s+/g, ' ');
 
 /* 1 · the Terms page */
@@ -55,12 +55,16 @@ T('the old store link goes to the monthly checkout on the old picks page', mapLi
 T('any other checkout link is left alone', mapLine && mapOf('https://whop.com/thedesk-app/thedesk-vip-yearly/') === 'https://whop.com/thedesk-app/thedesk-vip-yearly/' && mapOf('https://whop.com/thedesk') === 'https://whop.com/thedesk');
 T('the app\'s Join VIP button already prefers the new store over the feed\'s link', /const joinUrl = F => okUrl\(CFG\.whop\.month\) \|\| okUrl\(\(F \|\| \{\}\)\.subscribe\)/.test(app) && /whop\.com\/thedesk-app\/thedesk-vip-monthly/.test(app));
 
+/* the app with its switches off has a Terms and a Privacy of its own (switches/): play money only, nothing for sale, and a way in for an old order */
+{ const S1 = rd('switches/terms.slim.txt'), P1 = rd('switches/privacy.slim.txt'), t1 = S1.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); T('the slim Terms: play money, no wagers, no guarantee, 21 and over, no plan and no price', /doesn't take wagers/.test(t1) && /can't be cashed out/.test(t1) && /never sold here/.test(t1) && /don't promise what happens next/.test(t1) && /21 or older/.test(t1) && /1-800-MY-RESET/.test(t1) && !/\$\d|The plans|League pass|sportsbook|paused/i.test(t1));
+  T('…an order on Whop still has its cancel, refund and key', /If you have an order on Whop/.test(t1) && /always refunded/.test(t1) && /href="\.\/\?key=1#me"/.test(S1)); T('…and the slim Privacy still says what an account, a key and an alert keep', /Your account and your picks/.test(P1) && /license key/.test(P1) && /push address/.test(P1) && !/paused/i.test(P1)); }
+
 /* 6 · 21 and over, once per phone */
 function boot(opt = {}) {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://ironsilkweekly.com/desk/' }), w = dom.window;
   if (opt.webdriver) Object.defineProperty(w.navigator, 'webdriver', { get: () => true });
   const mem = opt.mem || {}, store = { get: k => mem[k], set: (k, v) => { mem[k] = v; } };
-  const src = door.replace(/^export /gm, '').replace(/\bexport const /g, 'const ');
+  const src = `const SOFT = 'soft', PAUSED = ${!!opt.slim}; ` + door.replace(/^import .*$/gm, '').replace(/^export /gm, '').replace(/\bexport const /g, 'const ');
   const api = new Function('document', 'navigator', src + '; return { doorApi, doorAct };')(w.document, w.navigator);
   api.doorApi({ S: { feed: {} }, store, standalone: () => false, openGuide() {}, go() {}, today() {} });
   return { w, d: w.document, mem, api };

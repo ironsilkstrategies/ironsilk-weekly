@@ -50,7 +50,7 @@ export function reasonOf(x) { const r = (x.why && x.why.read) || {}; const who =
 const TAIL = `📲 The full card, live scores and every result: ${APP_URL}\n\n21+ · For entertainment only · Need help? Call or text 1-800-MY-RESET`;
 const AUTO = '🤖 Automated message from TheDesk. Reply anytime and a real person will see it.';
 /* the day's Free 3 as one message (Messenger holds 2,000 characters; this stays well under) */
-export const PAUSED_DM = `Live picks are paused right now, so there are no free picks today.\n\nThe finals, every past result and the characters are still here: ${APP_URL}\n\n21+ · For entertainment only · Need help? Call or text 1-800-MY-RESET\n\n${AUTO}`;
+export const PAUSED_DM = `Thanks for writing! Here’s what’s in TheDesk:\n\n🏁 Last night’s finals, and what every character predicted\n📡 Live scores and the 3D gamecast\n🎭 The characters and their records\n🎯 Free challenges with play money\n\n${APP_URL}\n\n21+ · For entertainment only · Need help? Call or text 1-800-MY-RESET\n\n${AUTO}`;
 export function free3Dm(F, now = Date.now()) { const d = ctDay(now), T = F && F.today; if (F && F.paused) return PAUSED_DM;   /* Dec 31 */
   if (!T || T.d !== d) return `🎯 THE FREE 3 · ${dayLabel(d)}\n\nToday's Free 3 isn't out yet. It drops once the card locks, before the first game, and the app has it the minute it does.\n\n${TAIL}\n\n${AUTO}`;
   const picks = (T.picks || []).slice(0, 3);

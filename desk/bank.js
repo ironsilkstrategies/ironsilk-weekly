@@ -3,6 +3,7 @@
    worker's, chat/bank-lib.mjs): D$1,000 staked on its official game picks only, sized by how sure it is, graded at the final. A member puts
    D$1,000 behind one and it rides that book; anyone can watch the books (today's open bets name their picks to members, or once their games
    start). Play money: D$ never cash out. Lazy: loaded when the room opens. */
+import { isCopy, softHtml } from './clean.js?v=1';
 let ST = { j: null, at: 0, busy: false, err: '', open: '' };
 const D$ = n => 'D$' + Math.round(+n || 0).toLocaleString('en-US');
 const pct = n => (n >= 0 ? '+' : '−') + Math.abs(+n || 0).toFixed(1) + '%';
@@ -17,12 +18,12 @@ function betRow(y, A) { const st = y.res === 'win' ? 'w' : y.res === 'loss' ? 'l
   return `<div class="leg"><div class="li"><span class="mk ${st || (y.sealed ? 'h' : '')}">${st === 'w' ? '✓' : st === 'l' ? '✗' : st === 'p' ? '=' : y.sealed ? '🔒' : '•'}</span><span class="pk">${what}</span><span class="u"><b>${D$(y.stake)}</b>${y.res ? `<small class="${y.pnl > 0 ? 'up' : y.pnl < 0 ? 'dn' : ''}">${y.pnl > 0 ? '+' : y.pnl < 0 ? '−' : ''}${D$(Math.abs(y.pnl))}</small>` : ''}</span></div></div>`; }
 export function view(el, F, A) { if (!el) return;
   const C = (F && F.characters) || [], N = {}; for (const b of (ST.j && ST.j.chars) || []) N[b.v] = b.name; const meta = v => C.find(c => c.v === v) || { v, name: N[v] || v, color: '#F2D067' };
-  const head = `<h1 class="title">Back a Character</h1><p class="lede">Give a character D$1,000 and let it play. It bets its official picks from that bankroll every day, more when it’s surer, at most 5% a bet and 15% a day, and it’s graded at the final. Watch how every bet turns out.</p>`;
+  const head = `<h1 class="title">Back a Character</h1><p class="lede">Give a character D$1,000 and let it play. It bets its official picks from that bankroll every day, more when it’s surer, at most 5% a bet and 15% a day, and it’s graded at the final. Watch how every bet turns out.</p>${softHtml()}`;
   const foot = '<p class="note bk-fine">Play money: D$ never cash out. Backing joins a character’s book from the next day none of its bets has started. You can pull out whenever none of its bets is on the table.</p>';
   if (!A.acctPass()) { el.innerHTML = `${head}<div class="paper bk-gate"><p>Sign in to watch every character’s bankroll. Backing one is for members.</p><button type="button" class="btn foil" data-go="me">Sign in or create an account</button></div>${foot}`; return; }
   if (!ST.j || Date.now() - ST.at > 60e3) load(A);
   const j = ST.j; if (!j) { el.innerHTML = `${head}${ST.err ? `<p class="note">${A.esc(ST.err)}</p>` : '<div class="slips"><div class="shimmer"></div></div>'}${foot}`; return; }
-  const mine = j.mine || [], has = new Set(mine.map(x => x.v)), books = (j.chars || []).filter(b => (b.days || []).length).sort((a, b) => b.ret - a.ret || b.bal - a.bal);
+  const mine = j.mine || [], has = new Set(mine.map(x => x.v)), books = (j.chars || []).filter(b => (b.days || []).length && !isCopy(b.v)).sort((a, b) => b.ret - a.ret || b.bal - a.bal);
   const gate = j.member ? '' : `<div class="paper bk-gate"><p>${(F || {}).closed ? '<b>Backing is closed to new members for now.</b> Anyone signed in can watch the books.' : '<b>Backing is for members.</b> Anyone signed in can watch the books; members put D$1,000 behind a character and see its picks the moment it bets them.'}</p><div class="row"><button type="button" class="btn foil" data-go="join">See the plans</button><button type="button" class="btn paper" data-act="vipkey">I bought it on Whop</button></div></div>`;
   const myH = mine.length ? `<h2 class="h2">Your backing</h2><div class="bk-mine">${mine.map(x => { const c = meta(x.v), ch = x.value - x.amt;
     return `<article class="bk-card" style="--cc:${A.okColor(c.color)}">${A.insignia(c)}<div class="bk-m"><b>${A.esc(c.name)}</b><small>${x.started ? 'since ' + A.esc(A.shortDay(x.d0)) : 'starts ' + A.esc(A.shortDay(x.d0))}${x.onTable ? ' · on the table' : ''}</small></div>

@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TheDesk — finals, records and the characters</title>
-<meta name="description" content="Finals, live scores, a cast of characters and every past result on the record. Free, with play money only. 21+.">
+<!--head-->
+<title>TheDesk: finals, records and the characters</title>
+<meta name="description" content="Scores, finals, and a cast of software characters who each call every game their own way. Free, with play money only. 21+.">
 <link rel="canonical" href="https://ironsilkweekly.com/desk/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TheDesk">
-<meta property="og:title" content="TheDesk — finals, records and the characters">
-<meta property="og:description" content="Live scores, last night’s finals, the characters and every past result, wins and losses.">
+<meta property="og:title" content="TheDesk: finals, records and the characters">
+<meta property="og:description" content="Last night’s finals, what every character predicted, live scores and free games.">
 <meta property="og:url" content="https://ironsilkweekly.com/desk/">
-<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og.jpg">
+<meta property="og:image" content="https://ironsilkweekly.com/desk/img/og-finals.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<!--/head-->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E3B2C">
 <link rel="manifest" href="manifest.webmanifest">
@@ -26,17 +28,18 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/big-shoulders.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/franklin.woff2" crossorigin>
 <script src="guard.js?v=2"></script>
+<script>window.__DESK_SW__=window.__DESK_SW__||{picks:0,plans:0,founder:0,lines:0,logos:0,copies:0,early:0}/*switches*/;</script>
 <script src="edge.js?v=3"></script>
-<link rel="stylesheet" href="app.css?v=96">
+<link rel="stylesheet" href="app.css?v=97">
 </head>
 <body>
 <div class="statusband" aria-hidden="true"></div>
-<a class="skip" href="#main">Skip to today's card</a>
+<a class="skip" href="#main">Skip to the page</a>
 <div class="felt" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/></filter></svg>
 
 <header class="top">
-  <a class="brand" href="#today" data-go="today" aria-label="TheDesk, today's card"><img src="../brand/badge-112.png" width="44" height="44" alt=""><b>TheDesk</b></a>
+  <a class="brand" href="#today" data-go="today" aria-label="TheDesk, Today"><img src="../brand/badge-112.png" width="44" height="44" alt=""><b>TheDesk</b></a>
   <span class="gap"></span>
   <nav class="nav-top" aria-label="Sections">
     <button type="button" data-go="today">Today</button>
@@ -60,7 +63,7 @@
 </header>
 
 <main id="main">
-  <section class="view" id="v-today" aria-label="Today's card"><div class="slips"><div class="shimmer"></div></div></section>
+  <section class="view" id="v-today" aria-label="Today"><div class="slips"><div class="shimmer"></div></div></section>
   <section class="view" id="v-slate" aria-label="The slate" hidden></section>
   <section class="view" id="v-me" aria-label="Your account" hidden></section>
   <section class="view" id="v-tix" aria-label="My tickets" hidden></section>
@@ -96,8 +99,8 @@
 </nav>
 
 <div id="guideRoot"></div>
-<noscript><p style="max-width:40ch;margin:40px auto;padding:0 16px;font-family:sans-serif;color:#F3EEDF">TheDesk needs JavaScript to show today's card. Finals, live scores, the characters and every past result on the record.</p></noscript>
+<noscript><p style="max-width:40ch;margin:40px auto;padding:0 16px;font-family:sans-serif;color:#F3EEDF">TheDesk needs JavaScript. Finals, live scores, the characters and every past result on the record.</p></noscript>
 <script>/* inside Telegram only: its Mini App bridge (nobody else downloads it) */if(/tgWebApp/.test(location.hash+location.search))document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');</script>
-<script type="module" src="app.js?v=165"></script>
+<script type="module" src="app.js?v=166"></script>
 </body>
 </html>

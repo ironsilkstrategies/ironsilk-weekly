@@ -14,6 +14,7 @@
 const MAX_TEXT = 500, KEEP = 400, PAGE = 80, PASS_DAYS = 30, VIP_PINS = 5;
 const BAD = ['fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'fag', 'retard', 'whore', 'slut', 'dick', 'pussy', 'asshole', 'bastard', 'motherfucker'];
 import { get as chal, inLib, checkpoints, ROUTES, ruleCheck, tierOf, rankOf } from './chal-lib.mjs';
+import { ownGame, NEED_LINE } from './pay-lib.mjs';   /* Dec 31 · what a D$ pick pays while the sheet carries no lines */
 import { fbHook, Inbox } from './fb-inbox.mjs';
 import { Push, pushKeyOf } from './push-do.mjs';
 import { BANK_AMT, BANK_MAX_BACKS, bankDay, bankView, valueOf } from './bank-lib.mjs';
@@ -22,7 +23,8 @@ import { gwClean, gwEnter, gwDraw, gwPublic, cryptoRnd } from './gw-lib.mjs';   
 import { cardClean, cardFor, CARD_KEYS, dayBoards, dayFor, DAY_KEEP } from './card-lib.mjs';   /* v3.5.50 · each Whop plan opens its own part of the members' card */   /* v3.5.47 · Whop checkout → the account */   /* v95 · Back a Character */   /* v88 · device alerts: the bell in the app, the pulse from the autopilot */
 /* v94 · a key check that takes the same time whatever the key (the Character of the Day hand-over) */
 const keySame = async (a, b) => { const e = new TextEncoder(), h = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', e.encode(String(x)))); const [x, y] = await Promise.all([h(a), h(b)]); let r = 0; for (let i = 0; i < x.length; i++) r |= x[i] ^ y[i]; return r === 0; };
-import { DR_FMT, DR_SINGLE, DR_PARLAY, DR_PICK_MS, DR_OPEN_MS, DR_DAYS, DR_FEES, DR_XP_WIN, DR_XP_PLAY, drSnake, drPool, drAutoPick, drBoardGame, drCallers, drAssign, drAutoLegs, drDay, drStatus, drRank } from './draft-lib.mjs';   /* v3.3.2 · the Facebook inbox: comment FREE 3 → a private reply; the Page's inbox → an automated first reply */
+import { pastDay, pastBox, called } from './past-lib.mjs';   /* Dec 31 · a finished game's predictions, for everyone */
+import { DR_FMT, DR_SINGLE, DR_PARLAY, DR_PICK_MS, DR_OPEN_MS, DR_DAYS, DR_FEES, DR_XP_WIN, DR_XP_PLAY, drAb, drSnake, drPool, drAutoPick, drBoardGame, drCallers, drAssign, drAutoLegs, drDay, drStatus, drRank } from './draft-lib.mjs';   /* v3.3.2 · the Facebook inbox: comment FREE 3 → a private reply; the Page's inbox → an automated first reply */
 export { Inbox };
 export class PushBox extends Push { constructor(ctx, env) { super(ctx, env, { cors: req => cors(req, env) }); } }
 const RESERVED = /^(thedesk|the desk|admin|owner|moderator|mod|system|the (simulator|judge|coach|scorekeeper|oracle|historian|crowd|commissioner|underdog spotter|scout|banker|brain))$/i;
@@ -201,6 +203,7 @@ export function ddRecord(bets) { let w = 0, l = 0, p = 0, staked = 0, back = 0; 
   return { w, l, p, staked, back, roi: staked ? Math.round(1000 * (back - staked) / staked) / 10 : null, by }; }
 /* price one leg from the slate game: {mk:'ml'|'spread'|'total', side:'away'|'home'|'over'|'under'} */
 export function ddPrice(g, mk, side) { const ln = g && g.ln; if (!ln) return null;
+  if (ln.own) { const x = mk !== 'ml' ? 0 : side === 'away' ? ln.xA : side === 'home' ? ln.xH : 0; return x ? { price: side === 'away' ? ln.mlA : ln.mlH, x, line: null, pick: `${side === 'away' ? g.a.ab : g.h.ab} ML` } : null; }
   if (mk === 'ml') { const p = side === 'away' ? ln.mlA : side === 'home' ? ln.mlH : null; return Number.isFinite(p) && Math.abs(p) >= 100 ? { price: Math.round(p), line: null, pick: `${side === 'away' ? g.a.ab : g.h.ab} ML` } : null; }
   if (mk === 'spread') { if (!Number.isFinite(ln.line) || !ln.fav) return null; const team = side === 'away' ? g.a.ab : side === 'home' ? g.h.ab : null; if (!team) return null;
     const line = team === ln.fav ? -Math.abs(ln.line) : Math.abs(ln.line); const sp2 = side === 'home' ? ln.spH : ln.spA; return { price: Number.isFinite(sp2) ? sp2 : DD_JUICE, line, pick: `${team} ${line > 0 ? '+' : ''}${line}` }; }
@@ -330,6 +333,7 @@ export class Accounts {
       if (req.method === 'GET' && p === '/acct/lgs/one') return this.lgsOne(String(url.searchParams.get('id') || ''), H);
       if (req.method === 'GET' && p === '/acct/u') return this.profile(String(url.searchParams.get('name') || ''), H);
       if (req.method === 'GET' && p === '/acct/gw') return json(gwPublic(await this.ctx.storage.get('gw'), this.now()), 200, H);   /* v3.5.106 · the Monthly Drop */
+      if (req.method === 'GET' && p === '/acct/past') return this.past(url.searchParams, H);   /* Dec 31 · finished games' predictions */
       if (req.method === 'GET' && p === '/acct/dr') return this.drList(H);
       if (req.method === 'GET' && p === '/acct/dr/one') return this.drOne(String(url.searchParams.get('id') || ''), H);
       if (req.method !== 'POST') return json({ error: 'not found' }, 404, H);
@@ -362,7 +366,7 @@ export class Accounts {
       if (p === '/acct/inbox/read') { const S = this.ctx.storage, t = await S.get('ib:' + s.key); if (t) { t.uread = 0; await S.put('ib:' + s.key, t); } return json({ ok: true }, 200, H); }
       if (p === '/acct/admin') return s.owner ? this.admin(s, b, H) : json({ error: 'owner only' }, 403, H);
       if (p === '/acct/bet') return this.bet(s, b, H);
-      if (p === '/acct/buy') return this.env.STORE_ON === 'yes' ? json({ error: 'checkout isn’t connected yet' }, 501, H) : json({ error: 'the D$ store opens soon' }, 403, H);
+      if (p === '/acct/buy') return this.env.STORE_ON === 'yes' ? json({ error: 'checkout isn’t connected yet' }, 501, H) : json({ error: 'D$ can’t be bought' }, 403, H);
       if (p === '/acct/grant') return this.grant(s, b, H);
       if (p === '/acct/chal/join') return this.chalJoin(s, b, H);
       if (p === '/acct/chal/quit') return this.chalQuit(s, b, H);
@@ -489,23 +493,42 @@ export class Accounts {
          handed earlier, and that copy can be a board built before the machine had its lane leaders and proven pairs (board.bx). On
          the same card day a board without bx keeps the last bx this server was given for that board day. */
       if (c.board && !c.board.bx) { const ob = await S.get('card:board'); if (ob && ob.bx && ob.d === c.board.d) c.board = { ...c.board, bx: ob.bx }; } }
+    if (c.board) { try { await this.preKeep(c.board, meta); } catch (e) { console.log('pre kept', String(e && e.message || e).slice(0, 80)); } }
     for (const x of CARD_KEYS) { if (c[x] != null) await S.put('card:' + x, c[x]); else await S.delete('card:' + x); }
     await S.put('card:meta', { d: c.d, at, by, sig: String(b.sig || '').slice(0, 80) }); this._card = null; return json({ ok: true, d: c.d, ...(founderKept ? { founderKept } : {}), days: (await this.days()).slice(-7) }, 200, H); }
+  /* Dec 31 · the finals each character had called when a game started, by day. A card handed in later can't change one: what the app shows
+     after a game (/acct/past) is what was called before it. A day already running when this began takes the card it had. */
+  async preKeep(board, meta) { const S = this.ctx.storage, now = this.now(), by = {}, k = g => g.sp + '|' + g.game; for (const g of board.games || []) if (g && g.sc && Number.isFinite(Date.parse(g.start || ''))) (by[g.day || board.d] = by[g.day || board.d] || []).push(g);
+    for (const [d, L] of Object.entries(by)) { const was = await S.get('pre:' + d), P = { ...was }, on = g => now >= Date.parse(g.start); let old = null; if (!was && meta && L.some(on)) old = await S.get('card:board');
+      for (const g of L) { if (!on(g)) P[k(g)] = g.sc; else if (old && !P[k(g)]) { const o = (old.games || []).find(x => x && k(x) === k(g) && (x.day || old.d) === d); if (o && o.sc) P[k(g)] = o.sc; } }
+      if (!was || JSON.stringify(P) !== JSON.stringify(was)) await S.put('pre:' + d, P); } }
   /* Dec 25 · each finished day's board, 30 days of them (card-lib.mjs dayBoards). over: the server's own copy replaces one handed in later */
   async days() { return (await this.ctx.storage.get('dayidx')) || []; }   /* which days it holds, by name only: the boards are big, so nothing lists them */
   async dayKeep(board, until, over) { const S = this.ctx.storage, I = await this.days(), lo = new Date(this.now() - DAY_KEEP * 864e5).toISOString().slice(0, 10), out = [];
     for (const [d, x] of Object.entries(dayBoards(board, until))) { if (d < lo || (!over && I.includes(d))) continue; await S.put('day:' + d, { ...x, at: this.now() }); out.push(d); }
-    if (out.length) { const old = I.filter(d => d < lo); if (old.length) await S.delete(old.map(d => 'day:' + d)); await S.put('dayidx', [...new Set([...I, ...out])].filter(d => d >= lo).sort()); }
+    if (out.length) { const old = I.filter(d => d < lo); if (old.length) await S.delete(old.flatMap(d => ['day:' + d, 'pre:' + d])); await S.put('dayidx', [...new Set([...I, ...out])].filter(d => d >= lo).sort()); }
     return out; }
   async day(s, b, H) { const S = this.ctx.storage, d = String(b.d || ''), u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
     if (!A.all && !A.sp.length) return json({ error: 'the members’ card is for members', access: A }, 403, H);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: 'which day?' }, 400, H);
     const B = await S.get('day:' + d); if (!B) return json({ d, none: true, from: (await this.days())[0] || '' }, 200, H);
     return json({ d, at: B.at, board: dayFor(B, A, now) }, 200, H); }
+  /* Every character's full final, open to everyone once the game is over (past-lib.mjs says what leaves and what never does). ?d=day lists the day; &sp=&g= is one game's box numbers.
+     EARLY (wrangler.toml, off) is the only thing that opens a game before it's final. */
+  async past(q, H) { const S = this.ctx.storage, d = String(q.get('d') || ''), sp = String(q.get('sp') || ''), g = String(q.get('g') || ''), now = this.now(), today = this.bankDay0(), H2 = { ...H, 'cache-control': 'public, max-age=60' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ error: 'which day?' }, 400, H); const early = String(this.env.EARLY || '') === '1', o = { today, now, early }; if (d > today && !early) return json({ d, games: [], cast: {} }, 200, H);
+    const C = this._past = this._past || new Map(); let M = C.get(d); const old = !M || now - M.t > (today > d && now - Date.parse(d + 'T12:00:00Z') > 48 * 36e5 ? 60 : 2) * 60e3 || M.early !== early;
+    if (old) { const pre = await S.get('pre:' + d), cur = await S.get('card:board'), has = b => b && (b.games || []).some(x => x && (x.day || b.d) === d), B = called(has(cur) && cur.d === d ? cur : (await S.get('day:' + d)) || (has(cur) ? cur : null), d, pre), sc = new Map(), day = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t)).replace(/-/g, '');
+      const at = x => (Number.isFinite(Date.parse(x.start || '')) ? day(Date.parse(x.start)) : d.replace(/-/g, '')), L = ((B || {}).games || []).filter(x => x && (x.day || B.d) === d && x.sc);
+      await Promise.all([...new Set(L.map(x => x.sp + '|' + at(x)))].filter(k => ESPN_PATH[k.split('|')[0]]).map(async k => { try { sc.set(k, await this.scores(...k.split('|'))); } catch (e) { } }));
+      const find = x => { const m = sc.get(x.sp + '|' + at(x)); if (!m) return null; const [a, h] = String(x.game).split('@').map(t => t.replace(/^#\d+\s*/, '')); return m.get(a + '@' + h) || m.get(drAb(x.sp, a) + '@' + drAb(x.sp, h)) || null; };
+      M = { t: now, early, v: pastDay(B, d, find, o), box: new Map() }; for (const x of M.v.games) if (x.box) M.box.set(x.sp + '|' + x.game, pastBox(B, d, x.sp, x.game, find, o)); C.set(d, M); if (C.size > 5) C.delete(C.keys().next().value); }
+    if (sp && g) { const pb = M.box.get(sp + '|' + g); return json(pb ? { d, sp, game: g, pb } : { d, sp, game: g, none: true }, 200, H2); }
+    return json({ ...M.v, days: (await this.days()).slice(-14) }, 200, H2); }
   async cardGet() { const S = this.ctx.storage, meta = await S.get('card:meta'); if (!meta) return null; if (this._card && this._card.at === meta.at) return this._card.c;
     const c = { d: meta.d, at: meta.at }; for (const x of CARD_KEYS) { const v = await S.get('card:' + x); if (v != null) c[x] = v; } this._card = { at: meta.at, c }; return c; }
   async card(s, H) { const u = await this.ctx.storage.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const now = this.now(), A = accessOf(u, now);
-    if (!u.owner && String(this.env.PAUSED || '') === '1') return json({ none: true, paused: true, access: A }, 200, H);   /* Dec 31 · live picks are paused (wrangler.toml): the card goes to the owner's own account only */
+    if (!u.owner && String(this.env.PAUSED || '') === '1') return json({ none: true, access: A }, 200, H);   /* wrangler.toml, PAUSED: the card goes to the owner's own account only */
     if (!A.all && !A.sp.length) return json({ error: 'the members’ card is for members', access: A }, 403, H);
     const c = await this.cardGet(); if (!c) return json({ none: true, access: A }, 200, H);
     return json({ card: cardFor(c, A, now), access: A, last: c.d, at: c.at }, 200, H); }
@@ -519,12 +542,13 @@ export class Accounts {
   /* XP and D$ prizes land here: XP on the account (with a short log), prizes in the wallet as earned D$ */
   async award(key, xp, prize, why) { const S = this.ctx.storage, u = await S.get('u:' + key); if (!u) return; u.xp = (u.xp || 0) + (xp || 0); u.xpl = [...(u.xpl || []), { t: this.now(), xp: xp || 0, dd: prize || 0, why }].slice(-40);
     if (prize) { const W = ddWallet(u); W.bal = r2(W.bal + prize); W.prize = r2((W.prize || 0) + prize); u.dd = W; } await S.put('u:' + key, u); this._bd = null; }
+  noLines() { return String(this.env.LINES_OFF || '') === '1'; }
   async slate() { if (this._sl && this.now() - this._sl.t < 5 * 60e3) return this._sl.v; const f = this.fetchFn || fetch; const r = await f(SLATE_URL, { cf: { cacheTtl: 120 } }); if (!r.ok) throw new Error('slate');
-    const v = await r.json(); const G = new Map(); (v.days || []).forEach(d => (d.games || []).forEach(g => G.set(g.k, g))); this._sl = { t: this.now(), v: G }; return G; }
+    const v = await r.json(); const G = new Map(); (v.days || []).forEach(d => (d.games || []).forEach(g => G.set(g.k, this.noLines() ? ownGame(g) : g))); this._sl = { t: this.now(), v: G }; return G; }
   async bet(s, b, H) { if (!Array.isArray(b.legs) || !b.legs.length) return json({ error: 'add a leg' }, 400, H);
     /* v3.2 · the lines first: a Durable Object lets another request in only while it waits on outside I/O, so with the fetch up here every
        read-check-write of the wallet below is atomic. (Fetched after the read, two bets sent at once could both spend the same balance.) */
-    let G; try { G = await this.slate(); } catch (e) { return json({ error: 'the lines can’t be reached right now — try again in a minute' }, 503, H); }
+    let G; try { G = await this.slate(); } catch (e) { return json({ error: `the ${this.noLines() ? 'Slate' : 'lines'} can’t be reached right now — try again in a minute` }, 503, H); }
     const S = this.ctx.storage, u = await S.get('u:' + s.key); if (!u) return json({ error: 'sign in first' }, 401, H); const W = ddWallet(u);
     const rk = b.run ? 'c:' + s.key + ':' + String(b.run).replace(/[^a-z0-9]/gi, '').slice(0, 24) : null, run = rk ? await S.get(rk) : null;
     if (rk && (!run || run.status !== 'live')) return json({ error: 'that challenge run is over' }, 400, H);
@@ -540,12 +564,13 @@ export class Accounts {
     const mode = b.mode === 'sgp' ? 'sgp' : 'parlay', seen = new Set(), per = new Map(), legs = [];
     for (const w of want) { const k = String(w.k || ''); const g = G.get(k); if (!g) return json({ error: 'that game isn’t on the board' }, 400, H);
       if (!['ml', 'spread', 'total'].includes(w.mk)) return json({ error: 'that line isn’t available' }, 400, H);
+      if (this.noLines() && w.mk !== 'ml') return json({ error: 'Desk Dollars picks are winners only right now — refresh the app and pick a team' }, 400, H);
       per.set(k, (per.get(k) || 0) + 1);
       if (!(g.t > this.now() + 60e3)) return json({ error: `${g.a.ab} at ${g.h.ab} has started — bets are closed` }, 400, H);
       const pr = ddPrice(g, w.mk, w.side); if (!pr) return json({ error: 'that line isn’t available' }, 400, H);
-      legs.push({ k, sp: g.sp, t: g.t, game: g.a.ab + '@' + g.h.ab, mk: w.mk, side: w.side, line: pr.line, price: pr.price, pick: pr.pick, res: null }); }
+      legs.push({ k, sp: g.sp, t: g.t, game: g.a.ab + '@' + g.h.ab, mk: w.mk, side: w.side, line: pr.line, price: pr.price, ...(pr.x ? { x: pr.x } : {}), pick: pr.pick, res: null }); }
     { const bad = ddRules(legs, mode); if (bad) return json({ error: bad }, 400, H); }
-    if (run) { const c = chal(run.cid); const bad = c && ruleCheck(c, legs); if (bad) return json({ error: bad }, 400, H); }
+    if (run) { const c = chal(run.cid); const bad = c && !(this.noLines() && NEED_LINE.includes(c.rule)) && ruleCheck(c, legs); if (bad) return json({ error: bad }, 400, H); }
     if (lg) { if (lg.sports && legs.some(l => !lg.sports.includes(l.sp))) return json({ error: `${lg.name} is ${lg.sports.map(x => x.toUpperCase()).join(' / ')} only` }, 400, H);
       if (legs.some(l => l.t > lg.ends)) return json({ error: `every game has to start before ${lg.name} ends` }, 400, H); }
     if (room) { /* every leg is one of YOUR characters' calls, at most 2 from any one of them (or exactly 2 legs in a two-pick room) */
@@ -614,7 +639,7 @@ export class Accounts {
     if (end === 'won' && c) { await this.award(key, c.xp, c.prize, `🏆 ${c.name}`); const u = await S.get('u:' + key); if (u) { u.tr = u.tr || {}; u.tr[c.tier] = (u.tr[c.tier] || 0) + 1; u.trd = (u.trd || 0) + 1; await S.put('u:' + key, u); } }
     await S.put('cx:' + String(run.done).padStart(14, '0') + ':' + key, { name: run.name, cid: run.cid, cname: c ? c.name : run.cid, tier: c ? c.tier : null, status: end, bal: run.bal, goal: run.goal, took: run.done - run.ts, bets: run.bets || 0, prize: run.paid || 0 });
     const X = await S.list({ prefix: 'cx:' }); if (X.size > 80) await S.delete([...X.keys()].slice(0, X.size - 80)); this._ch = null; }
-  async chalJoin(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key), c = chal(b.id); if (!u) return json({ error: 'sign in first' }, 401, H); if (!c || !inLib(c.id)) return json({ error: 'no such challenge' }, 400, H);
+  async chalJoin(s, b, H) { const S = this.ctx.storage, u = await S.get('u:' + s.key), c = chal(b.id); if (!u) return json({ error: 'sign in first' }, 401, H); if (!c || !inLib(c.id)) return json({ error: 'no such challenge' }, 400, H); if (this.noLines() && NEED_LINE.includes(c.rule)) return json({ error: 'that one needs a spread or a total, and those are off right now — pick another challenge' }, 400, H);
     const live = [...(await S.list({ prefix: 'c:' + s.key + ':' })).values()].filter(r => r.status === 'live');
     if (live.some(r => r.cid === c.id)) return json({ error: 'you’re already running this one' }, 400, H); if (live.length >= RUNS_MAX) return json({ error: `${RUNS_MAX} runs at a time — finish or quit one first` }, 400, H);
     const W = ddWallet(u); if (!(W.bal >= c.start)) return json({ error: `${c.name} costs D$${c.start.toLocaleString('en-US')} from your wallet. You have D$${(+W.bal || 0).toLocaleString('en-US')}.` }, 400, H);
@@ -876,7 +901,7 @@ export class Accounts {
     const B = [...(await S.list({ prefix: 'b:' + key + ':' })).values()].sort((a, b) => b.ts - a.ts), done = B.filter(x => x.status !== 'open');
     const R = ddRecord(done), out = { ...base, w: R.w, l: R.l, p: R.p, roi: R.roi };
     if (!u.pub && !u.cap) return json({ ...out, private: true }, 200, H);
-    const show = x => ({ ts: x.ts, status: x.status, stake: x.stake, dec: x.dec, back: x.back == null ? null : x.back, mode: x.mode, ctx: x.run ? 'challenge' : x.lg ? 'league' : 'wallet', legs: (x.legs || []).map(l => ({ sp: l.sp, game: l.game, pick: l.pick, price: l.price, t: l.t, res: l.res || null })) });
+    const show = x => ({ ts: x.ts, status: x.status, stake: x.stake, dec: x.dec, back: x.back == null ? null : x.back, mode: x.mode, ctx: x.run ? 'challenge' : x.lg ? 'league' : 'wallet', legs: (x.legs || []).map(l => ({ sp: l.sp, game: l.game, pick: l.pick, price: l.price, ...(l.x ? { x: l.x } : {}), t: l.t, res: l.res || null })) });
     return json({ ...out, settled: done.slice(0, 25).map(show), open: u.pubOpen ? B.filter(x => x.status === 'open').slice(0, 15).map(show) : null, openHidden: !u.pubOpen && B.some(x => x.status === 'open') }, 200, H); }
   async grant(s, b, H) { const admin = this.env.ADMIN_CODE; if (!s.owner && !(typeof admin === 'string' && admin.length >= 24 && await sameSecret(String(b.code || ''), admin))) return json({ error: 'owner only' }, 403, H);
     const S = this.ctx.storage, key = String(b.name || '').trim().toLowerCase(), u = await S.get('u:' + key); if (!u) return json({ error: 'no such member' }, 404, H);

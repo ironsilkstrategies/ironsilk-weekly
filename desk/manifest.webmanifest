@@ -55,7 +55,7 @@
       ]
     },
     {
-      "name": "My tickets",
+      "name": "My picks",
       "url": "./#tix",
       "icons": [
         {
@@ -81,16 +81,16 @@
     {
       "name": "TheDesk · Today",
       "short_name": "Today",
-      "description": "Today's Best 3, sealed, open, live and graded, through your My Desk filters.",
+      "description": "Last night’s finals and how close the characters came.",
       "tag": "today",
       "ms_ac_template": "widget/today.json",
       "data": "widget/today-data.json",
       "type": "application/json",
       "screenshots": [
         {
-          "src": "img/widget-today.png",
+          "src": "img/widget-finals.png",
           "sizes": "600x400",
-          "label": "Today's Best 3 on the Windows Widgets Board"
+          "label": "The latest finals on the Windows Widgets Board"
         }
       ],
       "icons": [

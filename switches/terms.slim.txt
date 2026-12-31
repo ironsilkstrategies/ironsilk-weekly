@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terms — TheDesk</title>
+<meta name="description" content="The terms for using TheDesk: a sports and games app for entertainment, with play money only; accounts, the chat and what to expect.">
+<link rel="canonical" href="https://ironsilkweekly.com/desk/terms.html">
+<meta name="theme-color" content="#0E3B2C">
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
+<script src="edge.js?v=3"></script>
+<link rel="stylesheet" href="app.css?v=4">
+<style>
+.doc{max-width:720px;margin:26px auto 0;padding:26px 22px 30px}
+.doc h1{margin:0 0 4px;font:900 clamp(40px,10vw,60px)/.9 var(--display);text-transform:uppercase}
+.doc .up{margin:0 0 18px;font-size:13.5px;color:var(--ink-2)}
+.doc h2{margin:26px 0 6px;font:800 24px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.doc p,.doc li{font-size:16px;line-height:1.55;color:var(--ink)}
+.doc p{margin:0 0 10px}.doc ul{margin:0 0 10px;padding-left:20px}.doc li{margin:0 0 6px}
+.doc a{color:var(--ink);font-weight:650;text-underline-offset:3px}
+.back{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+</style>
+</head>
+<body>
+<div class="felt" aria-hidden="true"></div>
+<header class="top"><a class="brand" href="./" aria-label="TheDesk, today's card"><img src="../brand/badge-112.png" width="44" height="44" alt=""><b>TheDesk</b></a><span class="gap"></span><a class="chip" href="./">TheDesk</a></header>
+<main class="view" style="padding-bottom:20px"><article class="paper doc">
+<h1>Terms</h1>
+<p class="up">Last updated December 31, 2026</p>
+<p>These terms cover TheDesk: the app at ironsilkweekly.com/desk, its chat and its free games. TheDesk is published by IronSilk Strategies LLC, an Oklahoma company. By using TheDesk you agree to these terms. If you don't agree, please don't use it.</p>
+
+<h2 id="what">What TheDesk is</h2>
+<p>TheDesk is a sports and games app for entertainment: scores, finals, software characters that each predict how a game will end, a record of past results, and free games played with Desk Dollars. It doesn't take wagers, hold money or pay out winnings, and it doesn't link you to a place that does.</p>
+<p>Desk Dollars (D$) are play money inside the app. They're never sold here, and they can't be cashed out, traded or exchanged for anything of value.</p>
+
+<h2 id="characters">The characters</h2>
+<p>The characters are fictional and run on software. Each one's final is its own prediction, made before the game, and it opens here once the game is over.</p>
+
+<h2 id="noguarantee">No guarantee</h2>
+<p>Predictions are opinions, and they're often wrong. Past results, the record and the Proof Vault show what happened before; they don't promise what happens next. Nothing on TheDesk is financial, legal or professional advice.</p>
+
+<h2 id="age">21 and over</h2>
+<p>You must be 21 or older to use TheDesk. If gambling ever stops being fun, call or text 1-800-MY-RESET, or visit <a href="https://www.ncpgambling.org/" rel="noopener">ncpgambling.org</a>.</p>
+
+<h2 id="account">Your account</h2>
+<ul><li>Reading TheDesk needs no account. An account is optional and lets you use Desk Dollars, take on challenges, keep your picks and post in the chat.</li>
+<li>Pick a username that isn't someone else's name, a brand or offensive. Keep your password to yourself; you're responsible for what happens under your account.</li>
+<li>You can delete your account at any time from Account. See the <a href="privacy.html">privacy page</a> for what we keep and what deleting removes.</li></ul>
+
+<h2 id="conduct">The chat and messages</h2>
+<p>Be decent. No threats, harassment, hate, spam, scams, selling, or other people's private information. Don't pretend to be TheDesk or anyone else. We can delete messages, mute or ban a name, or close an account that breaks these rules.</p>
+
+<h2 id="content">Our content</h2>
+<p>The characters, their predictions, the writing, the graphics and the app belong to IronSilk Strategies. You may share a screenshot or a link with credit to TheDesk. You may not copy, resell or republish them, or scrape the app.</p>
+
+<h2 id="changes">When TheDesk changes or stops</h2>
+<p>We improve TheDesk often, and features can change or end. The app can be down at times, and a score or a prediction can be late, missing or wrong.</p>
+
+<h2 id="orders">If you have an order on Whop</h2>
+<p>Whop (whop.com) bills it and keeps the receipts, and the terms you bought it under still apply to it. You can cancel any time in your Whop account under your orders, or ask us and we'll help. Cancelling stops the next renewal, and you keep it until the end of the period you already paid for. Billing mistakes, such as a double charge or a charge after you cancelled, are always refunded. If consumer law where you live gives you a refund, that law comes first.</p>
+<p>To add the key from an order, sign in and <a href="./?key=1#me">open your account here</a>. For anything else, write to <a href="mailto:editor@ironsilkweekly.com">editor@ironsilkweekly.com</a> with your order.</p>
+
+<h2 id="liability">Limits</h2>
+<p>TheDesk is provided as is. As far as the law allows, IronSilk Strategies isn't liable for losses from using TheDesk, and our total liability to you is no more than what you paid us in the last 12 months.</p>
+<p>These terms are governed by the laws of the State of Oklahoma. We may update them; the date at the top shows the last change, and if a change is important we'll say so in the app.</p>
+
+<h2 id="contact">Questions</h2>
+<p>Write to <a href="mailto:editor@ironsilkweekly.com">editor@ironsilkweekly.com</a>.</p>
+</article></main>
+<div class="back"><a class="btn line" href="./">Back to TheDesk</a> <a class="btn line" href="privacy.html">Privacy</a></div>
+</body>
+</html>

@@ -2,6 +2,7 @@
    Chris, Nov 30 ("Yes to all"): buying VIP on Whop unlocks VIP and Back a Character in the app by itself, until the plan renews. The member
    pastes the license key from their orders on Whop; TheDesk checks it with Whop (never in the app) and the account unlocks for as long as the
    plan runs. The owner's numbers: free to paid, the Character of the Day's readers, phones with alerts on, the books members back. */
+import { JOIN_OFF } from './gates.js?v=1';
 const D = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' });
 const N = n => (n == null ? '—' : Number(n).toLocaleString('en-US'));
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
@@ -20,6 +21,7 @@ const box = (me, A, sub, more) => `<form data-form="vipclaim" autocomplete="off"
 export function slot(el, me, A, sub) {
   if (!el) return; if (!me || me.owner) { el.innerHTML = ''; return; }
   const w = me.whop, lg = me.access && !me.access.all && (me.access.sp || []).length;
+  if (JOIN_OFF && !me.member && !lg && !w && !/[?&]key=1/.test(location.search)) { el.innerHTML = ''; return; }   /* nothing on this account to show; terms.html has the way in for a key somebody already bought */
   if (me.member) {
     const viaWhop = w && w.st && w.until >= (me.vip || 0) - 1000;
     const why = !viaWhop ? 'The desk switched it on for you.'

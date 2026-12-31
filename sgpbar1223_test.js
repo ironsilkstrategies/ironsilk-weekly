@@ -78,7 +78,7 @@ const TK={id:'sgp1223',date:'2026-12-23',name:'Ticket #sgp1223',source:'mine',im
   h=fl('CLE@WSH','Over 217.5','open');T('public final read before the grade lands: Over 217.5 at 242 green ✓',/fl-bar gl ok/.test(h)&&/✓/.test(h),h);
 
   /* ── the public Sweat Board lanes (desk/sweat.js) ── */
-  let ss=fs.readFileSync(path.join(W,'desk/sweat.js'),'utf8').replace(/^import \{ entitled \}.*$/m,'const entitled=()=>true;').replace(/^import \{ gl \}.*$/m,()=>inScope(glsrc,'gl')).replace(/^import \{ gcSpan \}.*$/m,()=>gosrc).replace(/^export /gm,'');
+  let ss=fs.readFileSync(path.join(W,'desk/sweat.js'),'utf8').replace(/^import \{ entitled \}.*$/m,'const entitled=()=>true;').replace(/^import \{ gl \}.*$/m,()=>inScope(glsrc,'gl')).replace(/^import \{ gcSpan \}.*$/m,()=>gosrc).replace(/^import \{ LINES_OFF, legX.*$/m,'const LINES_OFF=false,legX=(l,o)=>o(l.price),tixX=(d,a)=>a(d),nm=s=>s;').replace(/^import \{ PLAIN \}.*$/m,'const PLAIN=false;').replace(/^export /gm,'');
   const c2={console,Date,Math,Number,String,JSON,Object,Array,isFinite,parseFloat,setTimeout,clearTimeout,setInterval,clearInterval};vm.createContext(c2);vm.runInContext(ss+'\nthis.legOf=legOf;this.laneHtml=laneHtml;',c2);
   LIVE={'CHA@ORL':{a:60,h:55,state:'in',detail:'Halftime'},'CLE@WSH':{a:69,h:61,state:'in',detail:'Halftime'}};
   const A={liveOf:x=>LIVE[x.game]||null,liveQ:()=>null,propNow:()=>null,whenLabel:()=>'',ab:(sp,x)=>String(x||'').toUpperCase()};

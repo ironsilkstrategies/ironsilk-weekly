@@ -4,6 +4,7 @@
    the stamp burst; a constellation for every character (an heir's stars come from both parents); and the bell's sheet: alerts, sound and
    feel, and My Desk (the widget). The app loads this once it's up; ?fx=0 never loads it, and the app is the same app without it.
    Malik's rules: a win gets gold, a loss gets an honest stamp and a low note (never hidden, never an "almost!"), and nothing nags. */
+import { PAUSED } from './gates.js?v=1';
 let A = null;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -150,7 +151,8 @@ const ALP = Object.assign({ lock: true, open: true, graded: true, final: true, l
 const SPORTS = { nfl: 'NFL', ncaaf: 'College football', nba: 'NBA', ncaab: 'College hoops', nhl: 'NHL', mlb: 'MLB' };
 const MD0 = { sp: [], ch: [], show: { best3: true, live: true, longshots: true, record: true, tix: false }, theme: 'felt', size: 'm' };
 const MD = Object.assign({}, MD0, rd('tdp.mydesk') || {}); MD.show = Object.assign({}, MD0.show, MD.show || {});
-let CC = { tab: 'alerts', open: false, push: null, busy: false, msg: '' };
+/* with no card there's nothing to send an alert about and no card to put on a widget: the sheet is sound and feel */
+let CC = { tab: PAUSED ? 'feel' : 'alerts', open: false, push: null, busy: false, msg: '' };
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
@@ -180,7 +182,7 @@ function alertsHtml() { const st = CC.push || {};
     ${on ? `<div class="cc-test"><button type="button" class="btn line sm" data-act="ccx" data-k="pushtest"${CC.busy ? ' disabled' : ''}>${CC.busy ? 'Sending…' : 'Send me a test'}</button></div>` : ''}
     <p class="cc-fine">Your sports and characters in My Desk filter these too.</p>`; }
 const hrs = v => Array.from({ length: 24 }, (_, h) => `<option value="${h}"${+v === h ? ' selected' : ''}>${h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : h - 12 + ' PM'}</option>`).join('');
-function feelHtml() { return `${sw('p.sound', P.sound, 'Sound', 'Felt ticks, chips, the deal, brass for a win. Your phone’s silent switch silences it.')}
+function feelHtml() { return `${PAUSED && rd('tdp.alerts.on') ? `<div class="cc-card hero on"><div><h3 class="cc-t">Alerts on this device</h3><p>You turned these on before. Turning them off removes this device from our list.</p></div><button type="button" class="btn line sm" data-act="ccx" data-k="pushoff">Turn off</button></div>` : ''}${sw('p.sound', P.sound, 'Sound', 'Felt ticks, chips, the deal, brass for a win. Your phone’s silent switch silences it.')}
     <div class="cc-vol"><label for="ccVol">Volume</label><input id="ccVol" type="range" min="0" max="1" step="0.05" value="${P.vol}" data-ccx="vol"><button type="button" class="btn line sm" data-act="ccx" data-k="hear">Hear it</button></div>
     ${sw('p.haptics', P.haptics, 'Haptics', navigator.vibrate ? 'A light buzz on taps and results' : IOS_HX ? 'A light tick on taps (iPhone)' : 'Not on this device')}
     <h3 class="cc-k">Motion</h3><div class="cc-seg" role="group" aria-label="Motion">${[['full', 'Full'], ['calm', 'Calm']].map(([v, l]) => `<button type="button" data-act="ccx" data-k="motion" data-v="${v}" aria-pressed="${P.motion === v}">${l}</button>`).join('')}</div>
@@ -193,7 +195,7 @@ function deskHtml() { const C = ((A.feed() || {}).characters) || [];
   return `<p class="cc-lede">Build the desk you want on your screen. It drives your widget, your pop-out, your overlay and the alerts you get.</p>
     <h3 class="cc-k">Sports</h3><div class="cc-chips">${chip('md.sp', '', 'All sports', !MD.sp.length)}${Object.entries(SPORTS).map(([k, l]) => chip('md.sp', k, l, MD.sp.includes(k))).join('')}</div>
     <h3 class="cc-k">Characters</h3><div class="cc-chips">${chip('md.ch', '', 'Every character', !MD.ch.length)}${C.slice(0, 40).map(c => chip('md.ch', c.v, esc(c.name), MD.ch.includes(c.v))).join('')}</div>
-    <h3 class="cc-k">What to show</h3><div class="cc-chips">${[['best3', 'Today’s Best 3'], ['live', 'Live scores'], ['longshots', 'LongShots'], ['record', 'The record'], ['tix', 'My tickets']].filter(([k]) => k !== 'longshots' || !(A.feed() || {}).paused).map(([k, l]) => chip('md.show', k, l, !!MD.show[k])).join('')}</div>
+    <h3 class="cc-k">What to show</h3><div class="cc-chips">${[['best3', 'Today’s Best 3'], ['live', 'Live scores'], ['longshots', 'LongShots'], ['record', 'The record'], ['tix', 'My tickets']].map(([k, l]) => chip('md.show', k, l, !!MD.show[k])).join('')}</div>
     <h3 class="cc-k">Look</h3><div class="cc-chips">${[['felt', 'Felt'], ['midnight', 'Midnight'], ['gold', 'Gold']].map(([k, l]) => chip('md.theme', k, l, MD.theme === k)).join('')}<span class="cc-gap"></span>${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([k, l]) => chip('md.size', k, l, MD.size === k)).join('')}</div>
     <div class="cc-prev"><iframe title="Your widget, live" src="${esc(mdUrl('embed', '&prev=1'))}" loading="lazy"></iframe></div>
     <h3 class="cc-k">Put it on your screen</h3><div class="cc-outs">
@@ -204,16 +206,16 @@ function deskHtml() { const C = ((A.feed() || {}).characters) || [];
       <button type="button" class="cc-out" data-act="ccx" data-k="win"><i>🪄</i><span><b>Windows widget</b><small>Install TheDesk from Edge, then Win + W → Add widgets</small></span></button></div>
     <div id="ccHow"></div>`; }
 function ccHtml() { const T = [['alerts', '🔔 Alerts'], ['feel', '🎚 Sound & feel'], ['desk', '🧩 My Desk']];
-  return `<div class="sheet-bg" data-act="ccclose"></div><section class="csheet fsheet ccsheet" role="dialog" aria-modal="true" aria-label="Alerts and settings">
-    <div class="fs-h"><h2>Your desk</h2><button type="button" class="fs-x" data-act="ccclose" aria-label="Close">✕</button></div>
-    <div class="cc-tabs" role="tablist">${T.map(([k, l]) => `<button type="button" role="tab" aria-selected="${CC.tab === k}" data-act="ccx" data-k="tab" data-v="${k}">${l}</button>`).join('')}</div>
+  return `<div class="sheet-bg" data-act="ccclose"></div><section class="csheet fsheet ccsheet" role="dialog" aria-modal="true" aria-label="${PAUSED ? 'Settings' : 'Alerts and settings'}">
+    <div class="fs-h"><h2>${PAUSED ? 'Sound and feel' : 'Your desk'}</h2><button type="button" class="fs-x" data-act="ccclose" aria-label="Close">✕</button></div>
+    ${PAUSED ? '' : `<div class="cc-tabs" role="tablist">${T.map(([k, l]) => `<button type="button" role="tab" aria-selected="${CC.tab === k}" data-act="ccx" data-k="tab" data-v="${k}">${l}</button>`).join('')}</div>`}
     <div class="cc-body">${CC.tab === 'alerts' ? alertsHtml() : CC.tab === 'feel' ? feelHtml() : deskHtml()}</div>
-    <p class="cc-rg">Entertainment only, 21+. If betting stops being fun, call or text 1-800-MY-RESET.</p></section>`; }
+    <p class="cc-rg">Entertainment only, 21+. If gambling ever stops being fun, call or text 1-800-MY-RESET.</p></section>`; }
 let CC_RET = null;
 function ccPaint(keepScroll) { const n = $('#ccLayer'); if (!n) return; const s = n.querySelector('.ccsheet'), y = s ? s.scrollTop : 0; n.innerHTML = ccHtml(); const s2 = n.querySelector('.ccsheet'); if (s2 && keepScroll) { s2.classList.add('still'); s2.scrollTop = y; } }
 export async function openCC(tab) { let n = $('#ccLayer'); if (!n) { n = document.createElement('div'); n.id = 'ccLayer'; document.body.appendChild(n); }
-  CC_RET = document.activeElement; CC.open = true; if (tab === 'widget') CC.tab = 'desk'; else if (tab) CC.tab = tab; CC.msg = ''; document.body.classList.add('cc-on'); ccPaint(false);
-  const x = n.querySelector('.fs-x'); try { x && x.focus({ preventScroll: true }); } catch (e) { } CC.push = await pushState(); if (CC.open && CC.tab === 'alerts') ccPaint(true); }
+  CC_RET = document.activeElement; CC.open = true; if (PAUSED) CC.tab = 'feel'; else if (tab === 'widget') CC.tab = 'desk'; else if (tab) CC.tab = tab; CC.msg = ''; document.body.classList.add('cc-on'); ccPaint(false);
+  const x = n.querySelector('.fs-x'); try { x && x.focus({ preventScroll: true }); } catch (e) { } if (PAUSED) return; CC.push = await pushState(); if (CC.open && CC.tab === 'alerts') ccPaint(true); }
 function ccClose() { const n = $('#ccLayer'); if (n) n.innerHTML = ''; CC.open = false; document.body.classList.remove('cc-on'); try { CC_RET && CC_RET.isConnected && CC_RET.focus({ preventScroll: true }); } catch (e) { } }
 const toast = m => { try { A.toast(m); } catch (e) { } };
 async function copy(t, ok) { try { await navigator.clipboard.writeText(t); toast(ok); } catch (e) { const h = $('#ccHow'); if (h) h.innerHTML = `<textarea class="cc-code" readonly>${esc(t)}</textarea>`; } }
@@ -334,5 +336,5 @@ export function boot(api) { if (A) return; A = api; const st = document.createEl
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { all(n); moments(n); } }).observe(main, { childList: true, subtree: true });
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.id !== 'ccLayer') hxArm(n); }).observe(document.body, { childList: true });
   all(main); hxArm(document.body); moments(main); widgetSync(); badge(); setInterval(badge, 60e3);
-  const bell = $('#ccBtn'); if (bell) { bell.classList.toggle('on', !!rd('tdp.alerts.on')); const dot = bell.querySelector('.cc-dot'); if (dot) dot.hidden = !!rd('tdp.alerts.on') || !!rd('tdp.fx.seenbell'); }
+  const bell = $('#ccBtn'); if (bell) { bell.classList.toggle('on', !!rd('tdp.alerts.on')); const dot = bell.querySelector('.cc-dot'); if (dot) dot.hidden = PAUSED || !!rd('tdp.alerts.on') || !!rd('tdp.fx.seenbell'); }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'push') cue(d.kind === 'graded' ? 'tick' : d.kind === 'open' ? 'live' : d.kind === 'longshot' ? 'cashbig' : 'tap'); }); }

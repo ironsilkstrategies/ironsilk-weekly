@@ -51,7 +51,7 @@ const later = async (v, ms = 3200) => { await v.p.clock.runFor(ms); await v.p.wa
     T('…the first pick starts in the top 60% of an iPhone screen, so the Best 3 is what greets them', top < vh * 0.6, `slip top ${top} of ${vh}`);
     const strip = await v.p.locator('#v-today .hello').innerText().catch(() => '');
     const words = (await v.p.locator('#v-today .hello .hl-t').innerText().catch(() => '')).split(/\s+/).filter(Boolean).length;
-    T('…a short strip says what TheDesk is (about 20 words) with "How it works" behind a tap', /New here\?/.test(strip) && /15 sharp minds/.test(strip) && words <= 22 && /how it works/i.test(strip), `${words} words: ${strip}`);
+    T('…a short strip says what TheDesk is (about 20 words) with "How it works" behind a tap', /New here\?/.test(strip) && /15 software characters/.test(strip) && words <= 22 && /how it works/i.test(strip), `${words} words: ${strip}`);
     T('…and it sits above the title, the picks right under it', await v.p.evaluate(() => { const h = document.querySelector('#v-today .hello'), ti = document.querySelector('#v-today .title'); return !!h && !!ti && (h.compareDocumentPosition(ti) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
     T('…no page errors', !v.errs.length, v.errs.join(' | '));
     await shot(v.p, '1-first-visit');

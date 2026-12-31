@@ -6,9 +6,12 @@ workers_dev = true
 
 [vars]
 ALLOW_ORIGINS = "https://ironsilkweekly.com,https://www.ironsilkweekly.com"
-# Dec 31 · live picks are paused: the members' card and the Character of the Day go to the owner's own account only, and the Facebook inbox
-# sends no picks. "" switches them back on (with desk/pause.js, autopilot/pause.mjs and shared.js).
+# The next three are written by /switch.mjs (see switches.json). PAUSED "1": the card and the Character of the Day go to the owner's own account
+# only, and the Facebook inbox answers without picks. LINES_OFF "1": Desk Dollars gives back by team records (pay-lib.mjs). EARLY "1": a
+# character's full prediction opens before its game, "" at the final (past-lib.mjs).
 PAUSED = "1"
+LINES_OFF = "1"
+EARLY = ""
 
 [[durable_objects.bindings]]
 name = "ROOM"

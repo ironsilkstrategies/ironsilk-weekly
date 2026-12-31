@@ -109,11 +109,12 @@ summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}detai
   <section class="board" id="board" aria-live="polite"><div class="cell"><b>…</b><small>Loading</small></div><div class="cell"><b>…</b><small></small></div><div class="cell"><b>…</b><small></small></div></section>
   <nav class="chips" id="chips" aria-label="League"></nav>
   <main id="list"></main>
-  <p class="note">The robot reads each page every hour and saves the numbers to a public file. These are the platforms' own numbers, not the Desk's picks. A game marked held kept the platform's last read because the latest pull came back empty (at most 6 hours old).</p>
+  <p class="note" id="swnote">The robot reads each page every hour and saves the numbers to a public file. These are the platforms' own numbers, not the Desk's picks. A game marked held kept the platform's last read because the latest pull came back empty (at most 6 hours old).</p>
   <a class="back" href="./">← Back to TheDesk</a>
 </div>
+<script>window.__DESK_SW__=window.__DESK_SW__||{picks:0,plans:0,founder:0,lines:0,logos:0,copies:0,early:0}/*switches*/;</script>
 <script type="module">
-/* Dec 31 · while live picks are paused (pause.js), the page shows each platform's pull and nothing about a game; the owner's own phone still sees the games */
+/* with picks or copies switched off (switch.mjs) the page shows each platform's pull and nothing about a game; the owner's own phone still sees the games */
 let HOLD = false; const mine = () => { try { return !!(JSON.parse(localStorage.getItem('tdp.acct') || 'null') || {}).owner; } catch { return false; } };
 const FEED = ['https://raw.githubusercontent.com/ironsilkstrategies/ironsilk-weekly/feeds/oracle.json'];
 const LEAGUE = { nfl: 'NFL', ncaaf: 'College football', nba: 'NBA', ncaab: 'College hoops', nhl: 'NHL', all: 'Every league' };
@@ -207,7 +208,9 @@ function render() { if (D && !D.wire) { const w = wireOf(D); if (w) D.wire = w; 
   $('#list').innerHTML = keys.slice().sort((a, b) => rank[stateOf(S[a])[0]] - rank[stateOf(S[b])[0]]).map(k => card(k, S[k])).join('');
   $('#pins').innerHTML = keys.map((k, i) => { const c = stateOf(S[k])[2], x = 12 + (i * 76 / Math.max(1, keys.length - 1)), y = 64 + ((i * 37) % 26); return `<span class="pin" style="left:${x}%;top:${y}%;--c:${c};--d:${(i * 0.23).toFixed(2)}s"></span>`; }).join(''); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; SP = b.dataset.sp; render(); });
-HOLD = !mine() && await import('./pause.js?v=1').then(m => m.PAUSED, () => !/jsdom/i.test(navigator.userAgent));
+HOLD = !mine() && (await import('./gates.js?v=1').then(m => m.PAUSED || !m.ON.copies, () => !/jsdom/i.test(navigator.userAgent)));
+/* gates.js, copies: what another site picked is on that site, and this page only links to it */
+if (HOLD) $('#swnote').textContent = 'The robot checks each page every hour. This page shows when it last answered and links to it. What each site picked is on that site, not here.';
 D = await load(); render();
 setInterval(async () => { const n = await load(); if (n) { D = n; render(); } }, 5 * 60e3);
 </script>

@@ -13,7 +13,9 @@
 
 import { entitled } from './member.js?v=2';
 import { gl } from './gl.js?v=1';
-import { gcSpan } from './gcgo.js?v=7';
+import { LINES_OFF, legX, tixX, nm } from './clean.js?v=1';
+import { gcSpan } from './gcgo-app.js?v=1';
+import { PLAIN } from './gates.js?v=1';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -129,22 +131,22 @@ function laneHtml(l) { const badge = { won: ['WON', 'won'], lost: ['LOST', 'lost
     bar = `<div class="sw-bar"><i class="${c}" style="width:${Math.round(l.q * 100)}%"></i></div><div class="sw-bt"><b>${pctTxt(l.q)}%</b> to hit${mv ? ` · <span class="${mv > 0 ? 'up' : 'dn'}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span> from ${Math.round(l.p0 * 100)}%` : ''}</div>`; }
   else if (l.st === 'pre' && l.p0 != null) bar = `<div class="sw-bt dim">${pctTxt(l.p0)}% before it starts</div>`;
   return `<div class="sw-lane ${badge[1]}"><span class="sw-sp sp-${esc(l.sp || 'x')}">${LAB[l.sp] || (l.sp ? esc(String(l.sp).toUpperCase()) : '·')}</span>
-    <div class="sw-lm"><div class="sw-pk">${esc(l.pick)}${l.price != null ? ` <span class="sw-pr">${sgn(l.price)}</span>` : ''}</div><div class="sw-gm">${gm}</div>${bar}</div>
+    <div class="sw-lm"><div class="sw-pk">${esc(l.dd ? nm(l.pick) : l.pick)}${l.price != null ? ` <span class="sw-pr">${l.dd ? legX(l, sgn) : sgn(l.price)}</span>` : ''}</div><div class="sw-gm">${gm}</div>${bar}</div>
     <span class="sw-bd ${badge[1]}">${badge[1] === 'live' ? '<i></i>' : ''}${esc(badge[0])}</span></div>`; }
 const KIND = { mine: 'Tracked', dd: 'D$ bet', ls: 'LongShot' };
 function cardHtml(v, settled) { const rec = v.lost ? 'bust' : v.legs.length && v.won + v.push === v.legs.length && v.won > 0 ? 'cash' : '';
-  const meta = [KIND[v.kind] || '', v.legs.length + ' leg' + (v.legs.length > 1 ? 's' : ''), v.odds != null ? sgn(v.odds) : ''].filter(Boolean).join(' · ');
+  const meta = [KIND[v.kind] || '', v.legs.length + ' leg' + (v.legs.length > 1 ? 's' : ''), v.kind === 'dd' && LINES_OFF ? tixX(v.dec) : v.odds != null ? sgn(v.odds) : ''].filter(Boolean).join(' · ');
   const mon = v.stake > 0 && v.payout > 0 ? `<div class="sw-mon"><span>Stake <b>${money(v.stake, v.unit)}</b></span><span class="arw">→</span><span>Pays <b class="gold">${money(v.payout, v.unit)}</b>${v.real === false ? ' <small>est.</small>' : ''}</span></div>`
-    : v.kind === 'mine' ? '<div class="sw-mon none">No stake set. Add one when you track a ticket and the payout and hedge math show here.</div>' : '';
+    : v.kind === 'mine' && !PLAIN ? '<div class="sw-mon none">No stake set. Add one when you track a ticket and the payout and hedge math show here.</div>' : '';
   const togo = v.legs.length - v.won - v.lost - v.push;
   const tally = v.won || v.lost || v.push ? `<div class="sw-tal">${v.won ? `<span class="w">${v.won} in</span>` : ''}${v.lost ? `<span class="l">${v.lost} lost</span>` : ''}${v.push ? `<span>${v.push} push</span>` : ''}${togo > 0 ? `<span>${togo} to go</span>` : ''}</div>` : '';
-  return `<article class="sw-card${v.live ? ' live' : ''}${v.hedge && v.hedge.window ? ' hw' : ''}${settled ? ' done ' + rec : ''}" data-key="sw-${esc(v.id)}">
+  return `<article class="sw-card${v.live ? ' live' : ''}${v.hedge && v.hedge.window && !PLAIN ? ' hw' : ''}${settled ? ' done ' + rec : ''}" data-key="sw-${esc(v.id)}">
     ${settled && rec ? `<div class="sw-stamp ${rec}">${rec === 'cash' ? 'CASHED' : 'BUSTED'}</div>` : ''}
     <div class="sw-head"><div class="sw-hl"><div class="sw-nm">${esc(v.name)}</div><div class="sw-meta">${esc(meta)}</div>${mon}${tally}</div>${dialHtml(v, !settled)}</div>
     ${settled ? '' : `<div class="sw-lanes">${v.legs.map(laneHtml).join('')}</div>`}</article>`; }
 function hedgeHtml(v) { const H = v.hedge, I = H.info, l = H.leg, id = esc(v.id);
   const head = `<div class="sw-hwt"><span class="sw-tag">${H.live ? '<i></i>HEDGE CHECK · LAST LEG LIVE' : 'HEDGE CHECK · ONE LEG LEFT'}</span><span class="sw-hwn">${esc(v.name)}</span></div>
-    <div class="sw-hwl"><span class="sw-sp sp-${esc(l.sp || 'x')}">${LAB[l.sp] || '·'}</span><b>${esc(l.pick)}${l.price != null ? ' ' + sgn(l.price) : ''}</b>
+    <div class="sw-hwl"><span class="sw-sp sp-${esc(l.sp || 'x')}">${LAB[l.sp] || '·'}</span><b>${esc(l.dd ? nm(l.pick) : l.pick)}${l.price != null ? ' ' + (l.dd ? legX(l, sgn) : sgn(l.price)) : ''}</b>
       <span class="sw-now">${l.st === 'live' && l.a != null ? gcSpan(l.sp, { id: l.gid }, 'sw-ls', `${esc(l.aw)} ${l.a}–${l.h} ${esc(l.hm)}${l.clock ? ' · ' + esc(l.clock) : ''}`, l.pk) : l.when ? 'Starts ' + esc(l.when) : l.st === 'own' ? 'Not matched to a game' : 'Not started'}${H.q != null ? ` · <b>${pctTxt(H.q)}%</b> to hit` : ''}</span></div>`;
   if (!I) return `<section class="sw-hw${H.live ? ' hot' : ''}">${head}<div class="sw-hwno">Add the stake and odds when you track a ticket and the hedge math shows here.</div><div class="sw-hwf">TheDesk shows the math only. It places nothing.</div></section>`;
   const ev = rideEV(H.q, I.P, I.S), op = `${esc(H.oppLabel)} at ${sgn(I.opp)}`, u = v.unit;
@@ -164,7 +166,7 @@ export function html(D) { const now = D.now || Date.now();
   if (D.gate === 'signin') return `<div class="sw">${top('')}<div class="sw-empty"><b>Sign in to sweat your tickets</b>Track a ticket on My tickets and it shows up here live: the score, every leg’s chance and the hedge math when one leg is left.<div class="sw-row"><button type="button" class="btn foil" data-go="me">Sign in or create an account</button></div></div></div>`;
   if (D.gate === 'wait') return `<div class="sw">${top('')}<div class="shimmer"></div></div>`;
   if (D.gate === 'members') return `<div class="sw">${top('')}<div class="sw-empty lockd"><b>The Sweat Board is for members</b>Every ticket you track, live on one screen: the score and clock on each leg, its chance to hit as the game moves, the cash chance on the whole ticket, and the hedge math the moment one leg is left.<div class="sw-row">${D.join ? `<a class="btn foil" href="${esc(D.join)}" target="_blank" rel="noopener">Join VIP</a>` : ''}<button type="button" class="btn line" data-go="join">What you get</button><button type="button" class="btn line" data-go="tix">My tickets</button></div></div></div>`;
-  const V = order((D.open || []).map(view)), S2 = (D.settled || []).map(view), T = totals(V), hw = V.filter(v => v.hedge && v.hedge.window);
+  const V = order((D.open || []).map(view)), S2 = (D.settled || []).map(view), T = totals(V), hw = PLAIN ? [] : V.filter(v => v.hedge && v.hedge.window);
   const clock = new Date(now).toLocaleTimeString('en-US', { timeZone: D.tz, hour: 'numeric', minute: '2-digit' });
   const live = T.live ? `<div class="sw-live"><i></i>${T.live} LEG${T.live > 1 ? 'S' : ''} IN PLAY · ${esc(clock)}</div>` : `<div class="sw-live calm"><i></i>${V.length ? 'NOTHING LIVE RIGHT NOW' : 'QUIET'} · ${esc(clock)}</div>`;
   const M = T.usd.n ? { ...T.usd, u: '$' } : T.dd.n ? { ...T.dd, u: 'D$' } : null;
@@ -314,7 +316,7 @@ function scoreOf(A, x) { const lv = x.sp && x.game ? A.liveOf(x) : null; if (!lv
   return { gid: lv.id, a: +lv.a, h: +lv.h, clock: lv.state === 'in' ? lv.detail || '' : '', final: lv.state === 'post' }; }
 /* the other side of a one-leg-left hedge, priced from today's Slate when the line there is the one on the ticket */
 function oppOf(A, l, x) { const S = A.S, g = S.slate && (S.slate.days || []).flatMap(d => d.games || []).find(z => z.sp === x.sp && `${A.ab(z.sp, z.a.ab)}@${A.ab(z.sp, z.h.ab)}` === `${A.ab(x.sp, l.aw)}@${A.ab(x.sp, l.hm)}`);
-  const n = g && g.ln, pk = String(x.pick || '').trim(); let m; if (!n) return {};
+  const n = g && g.ln, pk = String(x.pick || '').trim(); let m; if (!n || n.own) return {};   /* a D$ payout is never a price for a real ticket */
   if ((m = pk.match(/^(\S+)\s+ML$/i))) { const home = A.ab(x.sp, m[1]) === A.ab(x.sp, g.h.ab), o = home ? n.mlA : n.mlH; return fin(o) ? { opp: o, oppReal: true, oppLabel: (home ? g.a.ab : g.h.ab) + ' ML' } : { oppLabel: (home ? g.a.ab : g.h.ab) + ' ML' }; }
   if ((m = pk.match(/^(\S+)\s+([+-]\d+(?:\.\d+)?)$/))) { const home = A.ab(x.sp, m[1]) === A.ab(x.sp, g.h.ab), L = +m[2], other = (home ? g.a.ab : g.h.ab) + ' ' + (L > 0 ? '−' : '+') + Math.abs(L);
     const homeLine = fin(n.line) && n.fav ? (A.ab(x.sp, n.fav) === A.ab(x.sp, g.h.ab) ? -Math.abs(n.line) : Math.abs(n.line)) : null, mine = home ? homeLine : homeLine == null ? null : -homeLine, o = home ? n.spA : n.spH;
@@ -327,8 +329,8 @@ export function build(A) { const me = A.AC.me || {}, now = Date.now(), open = []
     if (it.k === 'mine') { const L = (t.legs || []).map(l => { const gp = gradePick(l), x = { sp: l.sp, game: l.game, pick: gp || l.pick, start: l.start || '', day: A.tkLegDay(l, t), price: l.price };
         const lg = legOf(A, l.src === 'own' && !gp ? { ...x, sp: '', game: '' } : x, l.res || A.legAuto(l, t), l.pick); return { ...lg, ...(lg.st !== 'won' && lg.st !== 'lost' && x.sp ? oppOf(A, lg, x) : {}) }; });
       const D = decOfT(t), stake = +t.stake || 0; T = { id: 'm' + t.id, kind: 'mine', name: t.title || `${L.length}-leg ticket`, unit: '$', stake, payout: stake && D.d ? stake * D.d : 0, real: D.real, odds: t.odds || (D.d ? Math.round(D.d >= 2 ? (D.d - 1) * 100 : -100 / (D.d - 1)) : null), p0: impP(t.odds), legs: L }; }
-    else if (it.k === 'dd') { const L = (t.legs || []).map(l0 => { const l = A.ddLeg(l0); return legOf(A, l, l0.res || null); });
-      T = { id: 'd' + (t.id || t.ts), kind: 'dd', name: t.mode === 'sgp' ? 'D$ SGP' : L.length > 1 ? `D$ ${L.length}-leg parlay` : 'D$ straight bet', unit: 'D$', stake: +t.stake || 0, payout: (+t.stake || 0) * (+t.dec || 0), real: true, odds: t.dec ? Math.round(t.dec >= 2 ? (t.dec - 1) * 100 : -100 / (t.dec - 1)) : null, p0: t.dec ? 1 / t.dec : null, legs: L }; }
+    else if (it.k === 'dd') { const L = (t.legs || []).map(l0 => { const l = A.ddLeg(l0); return { ...legOf(A, l, l0.res || null), dd: 1, ...(l0.x ? { x: l0.x } : {}) }; });
+      T = { id: 'd' + (t.id || t.ts), kind: 'dd', name: t.mode === 'sgp' ? 'D$ SGP' : L.length > 1 ? `D$ ${L.length}-leg parlay` : 'D$ straight bet', unit: 'D$', dec: +t.dec || 0, stake: +t.stake || 0, payout: (+t.stake || 0) * (+t.dec || 0), real: true, odds: t.dec ? Math.round(t.dec >= 2 ? (t.dec - 1) * 100 : -100 / (t.dec - 1)) : null, p0: t.dec ? 1 / t.dec : null, legs: L }; }
     else if (it.k === 'ls') { const E = A.effTicket(t), L = E.legs.map(l => { const res = l.st === 'hit' ? 'hit' : l.st === 'miss' ? 'miss' : l.st === 'push' ? 'push' : null, x = { sp: l.sp, game: l.game, pick: l.pick, start: l.start || '', day: l.day || t.date, price: l.price };
         const lg = legOf(A, x, res); if (l.prog && !lg.prog) lg.prog = l.prog; if (lg.p0 == null && l.p > 0 && l.p < 1) lg.p0 = l.p; return { ...lg, ...(res ? {} : oppOf(A, lg, x)) }; });
       T = { id: 'l' + t.id, kind: 'ls', name: t.name || 'LongShot', unit: '$', stake: +t.stake || 0, payout: +t.stake && t.dec ? +t.stake * t.dec : 0, real: true, odds: t.dec ? Math.round((t.dec - 1) * 100) : null, p0: t.dec ? 1 / t.dec : null, legs: L, hedge: +t.stake ? undefined : false }; }

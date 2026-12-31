@@ -12,7 +12,7 @@ T('…and an underdog with its own plus', decAm(dog) === '+150', decAm(dog));
 T('a two-leg ticket at −105 each reads +281', decAm(two) === '+281', decAm(two));
 T('formatting that text a second time is what made "−NaN" (the old bug)', /NaN/.test(odds(decAm(fav))), odds(decAm(fav)));
 T('the app never runs decAm() through odds() any more', !/odds\(\s*decAm\(/.test(src));
-T('the slip header shows decAm() as is', /leg\$\{S\.dd\.length > 1 \? 's' : ''\} · \$\{esc\(decAm\(dec\)\)\}/.test(src));
+T('the slip header shows decAm() as is', /leg\$\{S\.dd\.length > 1 \? 's' : ''\} · \$\{esc\(tixX\(dec, decAm\)\)\}/.test(src) && /tixX = \(d, am\) => \(LINES_OFF \? [^\n]* : am\(d\)\);/.test(fs.readFileSync(new URL('./desk/clean.js', import.meta.url), 'utf8')));
 T('a placed ticket shows decAm() as is', /<div class="f-odds"><b>\$\{esc\(decAm\(dec\)\)\}<\/b>/.test(src));
 const idx = fs.readFileSync(new URL('./desk/index.html', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('./desk/sw.js', import.meta.url), 'utf8');
 const v = (idx.match(/app\.js\?v=(\d+)/) || [])[1];

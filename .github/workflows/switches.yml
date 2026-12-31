@@ -1,0 +1,71 @@
+name: TheDesk switches
+# Turns a feature of the public app on or off with one press: Actions → TheDesk switches → Run workflow.
+# Only the repository's owner can press it (or the names in the repository variable SWITCH_USERS, commas between, which only an owner can set).
+# "Test run" shows what would change and changes nothing. For the real thing, type the same two words again in the last box (on all, off picks…).
+# What it does: /switch.mjs writes the same answer into the app, its widget, the chat server and the robots, the check runs, the change goes
+# in as one commit (so it can be undone like any other), then the site and the chat server are rebuilt.
+on:
+  workflow_dispatch:
+    inputs:
+      feature:
+        description: Which feature
+        type: choice
+        options: [all, picks, plans, founder, lines, logos, copies, early]
+        default: all
+      turn:
+        description: Turn it
+        type: choice
+        options: ['on', 'off']
+        default: 'off'
+      mode:
+        description: Test run, or for real
+        type: choice
+        options: ['Test run', 'For real']
+        default: 'Test run'
+      confirm:
+        description: 'For real: type it again, like "on all"'
+        type: string
+        required: false
+permissions:
+  contents: write
+  actions: write
+  pages: write
+concurrency:
+  group: desk-switches
+  cancel-in-progress: false
+jobs:
+  switch:
+    if: contains(format(',{0},', vars.SWITCH_USERS || github.repository_owner), format(',{0},', github.actor)) && github.actor == github.triggering_actor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FEATURE: ${{ inputs.feature }}
+      TURN: ${{ inputs.turn }}
+      MODE: ${{ inputs.mode }}
+      CONFIRM: ${{ inputs.confirm }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the second answer
+        run: |
+          if [ "$MODE" != "For real" ]; then echo "A test run: nothing will change."; exit 0; fi
+          if [ "$(printf '%s' "$CONFIRM" | tr 'A-Z' 'a-z' | xargs)" != "$TURN $FEATURE" ]; then echo "::error::To go ahead, type \"$TURN $FEATURE\" in the last box. Nothing changed."; exit 1; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Press it on the main branch. Nothing changed."; exit 1; fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Turn it
+        run: |
+          node switch.mjs "$TURN" "$FEATURE" | tee out.txt
+          node switches1231_test.mjs
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; rm out.txt
+          git add -A; git diff --cached --stat
+      - name: Save it and rebuild
+        if: inputs.mode == 'For real'
+        run: |
+          if git diff --cached --quiet; then echo "Already that way: nothing to do."; exit 0; fi
+          git config user.name "TheDesk switches"; git config user.email "switches@users.noreply.github.com"
+          git commit -q -m "Switches: $FEATURE $TURN"
+          git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null && echo "The site is rebuilding (about two minutes)."
+          gh workflow run chat-deploy.yml --ref main && echo "The chat server is updating."

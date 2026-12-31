@@ -528,7 +528,7 @@ const SLATE = { v: 1, ts: now, tz: 'America/Chicago', ranks: { nfl: [{ rk: 1, ab
     await v.p.click('.tabs [data-go="props"]'); await v.p.click('.pcard [data-act="pslip"] >> nth=0'); await v.p.waitForTimeout(200); await v.p.click('[data-act="psliptrack"]'); await v.p.waitForTimeout(400);
     T('…build a slip on Props → Track it saves it to your tickets', lastSave && lastSave.legs[0].src === 'prop' && /Kaprizov|Edwards/.test(lastSave.legs[0].pick) && !(await v.p.locator('.pslipbar').count()), JSON.stringify(lastSave));
     await v.p.click('#acctBtn'); await v.p.waitForTimeout(400); t = await v.text();
-    T('Desk Dollars: D$1,000 in the wallet; the leaderboard ranks earned D$, bought shown apart', /D\$1,000/.test(t) && /THE LEADERBOARD/i.test(t) && /\+D\$5,000 bought/.test(t), JSON.stringify([/D\$1,000/.test(t), /THE LEADERBOARD/i.test(t), /\+D\$5,000 bought/.test(t), (t.match(/leaderboard[^]{0,300}/i)||[])[0]]));
+    T('Desk Dollars: D$1,000 in the wallet; the leaderboard ranks earned D$, added shown apart', /D\$1,000/.test(t) && /THE LEADERBOARD/i.test(t) && /\+D\$5,000 added/.test(t), JSON.stringify([/D\$1,000/.test(t), /THE LEADERBOARD/i.test(t), /\+D\$5,000 added/.test(t), (t.match(/leaderboard[^]{0,300}/i)||[])[0]]));
     await v.p.click('.tabs [data-go="slate"]'); await v.p.waitForTimeout(500);
     const gk = await v.p.evaluate(() => { const b = [...document.querySelectorAll('.game > button[data-act="game"]')]; return b.length ? b[0].dataset.k : null; });
     if (gk) { await v.p.click(`.game > button[data-k="${gk}"]`); await v.p.waitForTimeout(300); }

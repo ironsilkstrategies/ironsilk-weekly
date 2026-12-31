@@ -4,6 +4,7 @@
    sheets here, the real app reads them. Invented numbers, no network, the clock pinned to a Monday night. */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process';
 const need = createRequire(import.meta.url); let pw; try { pw = need('playwright'); } catch (e) { pw = need('/opt/npm-tools/node_modules/playwright'); }
+process.env.DESK_LINES = 'on';   /* Dec 31 · this file is about a started game staying put, with its line; the files without lines are clean1231_test's */
 const W = path.dirname(fileURLToPath(import.meta.url)); let pass = 0, fail = 0; const T = (n, c, x) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  — ' + String(typeof x === 'string' ? x : JSON.stringify(x) || '').slice(0, 700))); };
 const { keepStarted } = await import('./feeds/onnow.mjs'); const { lateOf, onSheet } = await import('./desk/late.js');
 const at = s => Date.parse(s), D1 = '2026-12-14', D2 = '2026-12-15', EVE = at('2026-12-15T02:40Z'), NIGHT = at('2026-12-15T06:20Z');   /* 8:40 PM Monday, then 12:20 AM Tuesday, Central */

@@ -267,3 +267,66 @@ The longer history comments moved here word for word so app.js stays under its 4
    and time. Share images say SPOT, Studio reads the spot's line instead of "percent confidence", the Proof Vault's fine print has the date.
    Test seat1227_test.js. ── */
 ```
+
+## Inside Telegram (Nov 15)
+
+```
+/* ── Inside Telegram (Chris, Nov 15: "facilitate it into a TG app that I'll run in the lounge"). The same public app, opened as a
+   Telegram Mini App from the lounge's pinned button: full screen in our colors, Telegram's own back button, no "save to home screen"
+   (it already lives in Telegram), swipe-down doesn't close it (pull to refresh keeps working), links open the Telegram way, and
+   t.me/<bot>/desk?startapp=props opens straight on that tab. */
+```
+
+## v73 · Parlay history on a character (Nov 25)
+
+```
+/* v73 · Nov 25, 2:57 PM, Chris: "I want them in the actual character menu when you click the character… so I can see the record it carries
+   with parlays and its parlay history". Every ticket from the last 60 days (feed: par.hist, newest first): the day, the kind, how many legs
+   hit, its price, its chance to cash and what it paid; tap one for its legs — each pick, its price, ✓ / ✗. A chip row narrows it by kind. */
+```
+
+## v81 · Draft leagues (Nov 26)
+
+```
+/* ── v81 · DRAFT LEAGUES (Chris, Nov 26: a mirror of the machine's draft, "dumbed down so that a novice could jump right on"). You and
+   1–3 others draft the desk's characters (snake order), then play from the room's bankroll. Head-to-head: one ticket a day from your
+   characters' calls, up to 2 from each. Team draft: your characters' 2 best calls play themselves daily. Most D$ at the end takes the pot. ── */
+```
+
+## Following a ticket live (Nov 15)
+
+```
+/* ── following a ticket live (v3.0.34, Chris, Nov 15: "make the public site do these features for the picks, parlays and longshots so
+   people can follow easily"): every multi-leg ticket gets a summary — its chance, "1 in N", legs live, legs to go, the next start, and a
+   📡 live cash chance against the pre-game number; every leg shows its live score and clock and its live chance (was X% pre-game). */
+```
+
+## Props (Nov 14)
+
+```
+/* ── Props (v3.0.20, Chris, Nov 14: "better than them… way more modern"). The Desk Score (0–100 from his last 10, last 5, the room's
+   confidence and how many characters are on it), the run strip (last 10 games as stubs against the line), lenses (smart presets), the
+   room (every character's read), whispers (a ticker) and the slip (stack props, see the combined chance and fair odds, copy it). */
+```
+
+## v94 · Records counted live (Nov 29)
+
+```
+/* v94 · Nov 29, Chris (the Grinder's profile read 5–0 under "Today 1–1"): "Why isn't these records being updated live?" A character's
+   record counts today's finals as they land (the desk's grades are in it already; the page's own are added), and its parlay record a
+   ticket of today's the page has seen decided, unless the desk's record already has that day's ticket (par.last). */
+```
+
+## v166 · Finals, records and the characters; a switch for every feature (Dec 31)
+
+The public app, its chat server, the robots' switches and the app's own two public files. Every file the machine loads is as it was.
+
+- `gates.js` holds seven switches the page hands it: picks, plans, founder, lines, logos, copies, early. `switches.json` says what's on. `switch.mjs` writes one answer into the page, the widget, the archive pages, the offline copy, the chat server and the robots, and Actions → TheDesk switches presses it (owner only, a test run first, typed twice).
+- With picks off the app is arranged around what it has: `home.js` draws Today and the Characters room, rooms with nothing in them aren't listed anywhere, and an old link opens the nearest room.
+- `plain.js` and `words.js`: everyday words on every room, one list, left column to right column. A saved pick on Receipts keeps its own words and price: that's the record.
+- `calls.js`, `story.js`, `pre3d-app.js` and `chat/past-lib.mjs`: a finished game opens every character's predicted final, its story and its player box, as they stood when the game started. `early` is the only thing that opens one before.
+- `pay.js` (the same file as `chat/pay-lib.mjs`) says what a Desk Dollars pick pays: from both teams' wins and losses and who's at home. No number from a sportsbook, a betting market or another site's model goes in or comes out. Desk Dollars can't be bought.
+- Challenges that need a spread or a total aren't offered while lines are off. A run that already has one of those rules takes any winner, so nobody's run is stuck.
+- `gamecast-app.js` and `gcgo-app.js` are the app's own copies, written by `node gamecast-app.mjs`. After a change to `gamecast.js` or `gcgo.js`, run it again (clean1231_test.mjs fails until you do).
+- The Covers character is off the app while copies is off: its calls repeat another site's predicted scores. Nothing is deleted, and its record stays where it is.
+- Every room carries one line: "Our characters are fictional and run on software."
